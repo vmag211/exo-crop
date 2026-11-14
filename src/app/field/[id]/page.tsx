@@ -25,7 +25,16 @@ export async function generateMetadata({ params }: PageProps<"/field/[id]">): Pr
   return { title: field?.name ?? "Field" };
 }
 
-export default async function FieldPage({ params }: PageProps<"/field/[id]">) {
+export default function FieldPage({ params }: PageProps<"/field/[id]">) {
+  // The field id is URL data: read it inside Suspense so navigation to a field is instant.
+  return (
+    <Suspense fallback={<LoadingState label="Opening your field" className="py-10" />}>
+      <FieldViews params={params} />
+    </Suspense>
+  );
+}
+
+async function FieldViews({ params }: Pick<PageProps<"/field/[id]">, "params">) {
   const { id } = await params;
   const [field, index, glossary, scenarios, layers] = await Promise.all([
     loadField(id),
@@ -37,7 +46,7 @@ export default async function FieldPage({ params }: PageProps<"/field/[id]">) {
   if (!field) notFound();
 
   return (
-    <Suspense fallback={<LoadingState label="Opening your field" className="py-10" />}>
+    <>
       <Descent field={{ id: field.id, name: field.name, county: field.county, acres: field.acres, lat: field.lat, lon: field.lon }} />
       <ViewSwitch
         views={{
@@ -48,6 +57,6 @@ export default async function FieldPage({ params }: PageProps<"/field/[id]">) {
           map: <MapView field={field} fields={index} layers={layers} />,
         }}
       />
-    </Suspense>
+    </>
   );
 }
