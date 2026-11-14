@@ -25,12 +25,12 @@ export type ScoreRowDef = {
 
 /** The seven scores in the order used everywhere in Compare. */
 export const SCORE_ROWS: readonly ScoreRowDef[] = [
-  { key: "water", label: "Water", gloss: "Fits the field's water", noun: "water" },
-  { key: "soil", label: "Soil", gloss: "Builds soil", noun: "soil" },
-  { key: "erosion", label: "Erosion", gloss: "Keeps soil covered", noun: "erosion" },
-  { key: "nitrogen", label: "Nitrogen", gloss: "Adds nitrogen", noun: "nitrogen" },
-  { key: "pests", label: "Pests", gloss: "Breaks pest cycles", noun: "pests" },
-  { key: "climateFit", label: "Climate fit", gloss: "Fits heat and frost", noun: "climate fit" },
+  { key: "water", label: "Water", gloss: "Fit with your field's water", noun: "water" },
+  { key: "soil", label: "Soil", gloss: "Soil health", noun: "soil" },
+  { key: "erosion", label: "Erosion", gloss: "Protection from erosion", noun: "erosion" },
+  { key: "nitrogen", label: "Nitrogen", gloss: "Nitrogen supply", noun: "nitrogen" },
+  { key: "pests", label: "Pests", gloss: "Fewer pest problems", noun: "pests" },
+  { key: "climateFit", label: "Climate fit", gloss: "Fit with heat and frost", noun: "climate fit" },
   { key: "market", label: "Income", gloss: "Gross revenue, not profit", noun: "income" },
 ];
 

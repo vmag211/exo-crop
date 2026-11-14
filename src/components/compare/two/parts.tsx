@@ -72,7 +72,7 @@ function Glyph({ name, className = "" }: { name: keyof typeof GLYPHS; className?
 /** The calm emphasis on the better side of a row: a tick and the difference in words. */
 export function BetterMark({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-flex h-[22px] items-center gap-1 whitespace-nowrap rounded-full bg-sage-soft pl-1.5 pr-2.5 text-[13px] font-medium leading-none text-loam">
+    <span className="inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-full bg-sage-soft pl-1.5 pr-2.5 text-[14px] font-medium leading-none text-loam">
       <Icon name="check" size={16} className="text-field-green" />
       {children}
     </span>
@@ -81,7 +81,7 @@ export function BetterMark({ children }: { children: ReactNode }) {
 
 export function SameMark() {
   return (
-    <span className="inline-flex h-[22px] items-center gap-1 text-[13px] leading-none text-muted">
+    <span className="inline-flex h-6 items-center gap-1 text-[14px] leading-none text-muted">
       <Glyph name="equals" />
       Same
     </span>
@@ -95,13 +95,13 @@ export function SameMark() {
  */
 function Outcome({ gap, side, children }: { gap: Gap; side: Side; children: ReactNode }) {
   return (
-    <div className="mt-1 flex h-[22px] items-center">
+    <div className="mt-1 flex h-6 items-center">
       {gap.better === side ? (
         <BetterMark>{children}</BetterMark>
       ) : gap.better === "same" ? (
         <SameMark />
       ) : gap.better === null ? (
-        <span className="text-[13px] leading-none text-muted">Not enough data to compare</span>
+        <span className="text-[14px] leading-none text-muted">Not enough data to compare</span>
       ) : null}
     </div>
   );
@@ -112,7 +112,7 @@ function Outcome({ gap, side, children }: { gap: Gap; side: Side; children: Reac
 export function RowLabel({ title, sub }: { title: string; sub?: string }) {
   return (
     <>
-      <span className="block text-[15px] font-medium leading-snug text-loam">{title}</span>
+      <span className="block text-base font-medium leading-snug text-loam">{title}</span>
       {sub ? <span className="mt-0.5 block text-[13px] font-normal leading-snug text-muted">{sub}</span> : null}
     </>
   );
@@ -156,7 +156,7 @@ export function ScoreAxis({ side }: { side: Side }) {
       <span className="flex w-24 shrink-0 items-center">
         <SideChip side={side} />
       </span>
-      <span aria-hidden="true" className="figure relative block h-4 min-w-0 flex-1 text-[11px] leading-4 text-muted">
+      <span aria-hidden="true" className="figure relative block h-4 min-w-0 flex-1 text-[12px] leading-4 text-muted">
         <span className="absolute left-0">0</span>
         <span className="absolute left-1/2 -translate-x-1/2">50</span>
         <span className="absolute right-0">100</span>
@@ -168,7 +168,7 @@ export function ScoreAxis({ side }: { side: Side }) {
 export function ScoreCell({ row, side }: { row: ScoreRow; side: Side }) {
   const value = row[side];
   if (value === null) {
-    return <p className="text-[14px] leading-6 text-muted">No {row.noun} score in the data for this rotation.</p>;
+    return <p className="text-[15px] leading-6 text-muted">No {row.noun} score in the data for this rotation.</p>;
   }
   const lead = row.better === side;
   return (
@@ -267,8 +267,8 @@ export function WordsList({ items, kind }: { items: readonly string[]; kind: Wor
   return (
     <ul role="list" className="space-y-2">
       {items.map((text, i) => (
-        <li key={i} className="flex gap-2 text-[15px] leading-snug text-loam">
-          <Glyph name={style.glyph} className={`mt-px ${style.tone}`} />
+        <li key={i} className="flex gap-2 text-base leading-snug text-loam">
+          <Glyph name={style.glyph} className={`mt-[3px] ${style.tone}`} />
           <span className="min-w-0">{text}</span>
         </li>
       ))}

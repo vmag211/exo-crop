@@ -66,6 +66,17 @@ const BAND = "bg-oat/70";
 const ENTER =
   "transition-[opacity,translate] duration-200 ease-out starting:opacity-0 motion-safe:starting:translate-y-2";
 
+const TEXT_INPUT_TYPES = new Set(["text", "search", "email", "url", "tel", "number", "password"]);
+
+/** True when the element lets the grower type, where Escape already means something else. */
+function isTextEntry(element: HTMLElement): boolean {
+  const field = element.closest("input, textarea, select, [contenteditable]");
+  if (!field) return false;
+  if (field instanceof HTMLInputElement) return TEXT_INPUT_TYPES.has(field.type);
+  if (field instanceof HTMLElement && field.hasAttribute("contenteditable")) return field.getAttribute("contenteditable") !== "false";
+  return true;
+}
+
 /** How a rotation is named inside the summary sentence. */
 function spokenName(strategy: RankedStrategy, startsSentence: boolean): string {
   if (strategy.isCurrent) return startsSentence ? "What you grow now" : "what you grow now";
@@ -113,7 +124,7 @@ function Identity({ side, strategy }: { side: Side; strategy: RankedStrategy }) 
         {strategy.name}
       </span>
       {typeof strategy.summary === "string" && strategy.summary ? (
-        <span className="mt-1.5 block text-[14px] font-normal leading-snug text-loam-2">{strategy.summary}</span>
+        <span className="mt-1.5 block text-[15px] font-normal leading-snug text-loam-2">{strategy.summary}</span>
       ) : null}
     </>
   );
@@ -123,7 +134,7 @@ function Identity({ side, strategy }: { side: Side; strategy: RankedStrategy }) 
 function FitNotes({ adjustments }: { adjustments: readonly Adjustment[] }) {
   if (adjustments.length === 0) return null;
   return (
-    <ul role="list" className="mt-2.5 space-y-1 text-[13px] leading-snug text-loam-2">
+    <ul role="list" className="mt-2.5 space-y-1 text-[14px] leading-snug text-loam-2">
       {adjustments.map((adj, i) => (
         <li key={i}>
           Fit includes{" "}
@@ -193,18 +204,12 @@ export function CompareTwo({ a, b, fieldId, region = "piedmont", scenario = null
   }, []);
 
   // Escape closes, unless another control has already handled the key or the grower is typing
-  // in a field outside this panel.
+  // in a text field outside this panel (switches and chips ignore Escape, so it can close from them).
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
       const target = event.target;
-      if (
-        target instanceof HTMLElement &&
-        !panelRef.current?.contains(target) &&
-        target.closest("input, textarea, select, [contenteditable='true'], [contenteditable='']")
-      ) {
-        return;
-      }
+      if (target instanceof HTMLElement && !panelRef.current?.contains(target) && isTextEntry(target)) return;
       onClose();
     };
     document.addEventListener("keydown", onKeyDown);
@@ -414,6 +419,10 @@ export function CompareTwo({ a, b, fieldId, region = "piedmont", scenario = null
                 : "No sources are listed for these two rotations in the data."
             }
           />
+          <p className="text-[13px] leading-snug text-muted">
+            Income uses USDA NASS prices received in North Carolina (5-year marketing-year average) times yield. It is
+            gross revenue, not profit.
+          </p>
           <p className="text-[13px] leading-snug text-muted">
             Advice only: you and your extension agent make the call. Satellites see kilometres, not your fence line:
             check locally.
