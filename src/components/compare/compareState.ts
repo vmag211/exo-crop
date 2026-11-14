@@ -151,33 +151,71 @@ const LIMIT_SAID: Record<LimitKey, [on: string, off: string]> = {
   specialtyMarket: ["you can sell specialty crops", "you can't sell specialty crops"],
 };
 
-function reasonFor(before: RankedStrategy, after: RankedStrategy, change: Change, others: RankedStrategy[]): string {
+const sumPoints = (s: RankedStrategy) => s.adjustments.reduce((sum, a) => sum + a.points, 0);
+
+/** Points the way the card prints them ("-25", "+5"). */
+const pointsText = (n: number) => `${n > 0 ? "+" : ""}${n}`;
+
+function reasonFor(
+  before: RankedStrategy,
+  after: RankedStrategy,
+  change: Change,
+  beforeAll: RankedStrategy[],
+  afterAll: RankedStrategy[],
+): string {
   const up = after.rank < before.rank;
   const lead = up ? "Moved up" : "Moved down";
+  const others = afterAll.filter((x) => x.id !== after.id);
 
   if (change.type === "reset") return `${lead}: your choices are back to balanced, so every priority counts the same.`;
 
   if (change.type === "chip") {
     const chip = CHIPS.find((c) => c.key === change.key)!;
-    if (change.on) {
-      if (up) return `${lead}: you chose ${chip.label}, and this rotation ${scorePhrase(after, chip)}.`;
-      const better =
-        chip.score !== null && others.some((o) => o.effectiveScores[chip.score!] > after.effectiveScores[chip.score!]);
-      return better
-        ? `${lead}: you chose ${chip.label}, and other rotations score higher on ${chip.topic}; this one ${scorePhrase(after, chip)}.`
-        : `${lead}: you chose ${chip.label}, and this rotation ${scorePhrase(after, chip)}.`;
-    }
-    return `${lead}: ${chip.label} no longer counts extra, and this rotation ${scorePhrase(after, chip)}.`;
+    if (!change.on) return `${lead}: ${chip.label} no longer counts extra, and this rotation ${scorePhrase(after, chip)}.`;
+    if (up) return `${lead}: you chose ${chip.label}, and this rotation ${scorePhrase(after, chip)}.`;
+    // Moved down: only say another rotation does better when one really does on what was chosen.
+    const score = chip.score;
+    const mine = forageScore(strategyTraits(after));
+    const better =
+      score !== null
+        ? others.some((o) => o.effectiveScores[score] > after.effectiveScores[score])
+        : others.some((o) => forageScore(strategyTraits(o)) > mine);
+    if (!better) return `${lead}: you chose ${chip.label}, and other rotations gained more from it.`;
+    return score !== null
+      ? `${lead}: you chose ${chip.label}, and other rotations score higher on ${chip.topic}; this one ${scorePhrase(after, chip)}.`
+      : `${lead}: you chose ${chip.label}, and other rotations feed livestock better; this one ${forageWords(after)}.`;
   }
 
+  // A limit switch: quote an adjustment only when it points the same way as the move.
+  const said = LIMIT_SAID[change.key][change.on ? 0 : 1];
   const added = after.adjustments.filter((a) => !before.adjustments.some((b) => b.reason === a.reason));
   const removed = before.adjustments.filter((b) => !after.adjustments.some((a) => a.reason === b.reason));
-  const said = LIMIT_SAID[change.key][change.on ? 0 : 1];
-  if (added.length > 0) {
-    const a = added[0];
-    return `${lead}: ${said}. ${a.reason} (${a.points > 0 ? "+" : ""}${a.points} points).`;
+  if (up) {
+    const gained = added.find((a) => a.points > 0);
+    if (gained) return `${lead}: ${said}. ${gained.reason} (${pointsText(gained.points)} points).`;
+    const freed = removed.find((b) => b.points < 0);
+    if (freed) return `${lead}: ${said}, so "${freed.reason.toLowerCase()}" no longer takes points off.`;
+  } else {
+    const lost = added.find((a) => a.points < 0);
+    if (lost) return `${lead}: ${said}. ${lost.reason} (${pointsText(lost.points)} points).`;
+    const dropped = removed.find((b) => b.points > 0);
+    if (dropped) return `${lead}: ${said}, so "${dropped.reason.toLowerCase()}" no longer adds points.`;
   }
-  if (removed.length > 0) return `${lead}: ${said}, so "${removed[0].reason.toLowerCase()}" no longer takes points off.`;
+  // This rotation's own points do not explain the move, so it came from a rotation that passed it
+  // (or one it passed): name that one when its points moved the right way.
+  const rankBefore = (x: RankedStrategy) => beforeAll.find((b) => b.id === x.id)?.rank ?? x.rank;
+  const delta = (x: RankedStrategy) => {
+    const b = beforeAll.find((y) => y.id === x.id);
+    return b ? sumPoints(x) - sumPoints(b) : 0;
+  };
+  const mover = up
+    ? others.find((x) => x.rank > after.rank && rankBefore(x) < before.rank && delta(x) < 0)
+    : others.find((x) => x.rank < after.rank && rankBefore(x) > before.rank && delta(x) > 0);
+  if (mover) {
+    return up
+      ? `${lead}: ${said}, and ${mover.name} lost points for it.`
+      : `${lead}: ${said}, and ${mover.name} gained points from it.`;
+  }
   return up
     ? `${lead}: ${said}, and another rotation lost points for it.`
     : `${lead}: ${said}, and another rotation gained points from it.`;
@@ -189,7 +227,7 @@ export function moveReasons(before: RankedStrategy[], after: RankedStrategy[], c
   for (const a of after) {
     const b = before.find((x) => x.id === a.id);
     if (!b || b.rank === a.rank) continue;
-    out[a.id] = reasonFor(b, a, change, after.filter((x) => x.id !== a.id));
+    out[a.id] = reasonFor(b, a, change, before, after);
   }
   return out;
 }
@@ -204,8 +242,10 @@ export function changeSummary(before: RankedStrategy[], after: RankedStrategy[],
     what = change.on ? `${chip.label} now counts five times as much.` : `${chip.label} no longer counts extra.`;
   } else what = `Noted: ${LIMIT_SAID[change.key][change.on ? 0 : 1]}.`;
   const moved = after.some((a) => before.find((b) => b.id === a.id)?.rank !== a.rank);
+  const fitsChanged = after.some((a) => before.find((b) => b.id === a.id)?.fit !== a.fit);
   if (!top) return what;
-  return moved
-    ? `${what} The order changed. Best fit for you is now ${top.name} (fit ${top.fit} out of 100).`
-    : `${what} The order stays the same; the fit numbers are updated.`;
+  if (moved) return `${what} The order changed. Best fit for you is now ${top.name} (fit ${top.fit} out of 100).`;
+  return fitsChanged
+    ? `${what} The order stays the same; the fit numbers are updated.`
+    : `${what} None of these rotations are affected, so nothing changes.`;
 }

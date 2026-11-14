@@ -7,7 +7,6 @@ import Link from "next/link";
 import type { Ref } from "react";
 
 import { buttonClass } from "@/components/shared/Button";
-import { sequenceInWords } from "@/components/shared/crops";
 import { scoreWord } from "@/components/shared/format";
 import { Icon } from "@/components/shared/Icon";
 import { fieldHref, rotationHref } from "@/components/shared/nav";
@@ -58,7 +57,11 @@ export function RotationCard({
     ? `Why does ${s.name} score the way it does on my field?`
     : `What would change on my field if I switched to ${s.name}?`;
   const titleId = `rotation-${s.id}-title`;
-  const why = s.why || s.summary;
+  // The short summary is the one "why" sentence; the longer why only fills in when it is missing.
+  const why = s.summary || s.why;
+  // layout.bareMonthsPerYear averages the full cycle, but the bar shows only the first two years.
+  const longCycle = layout.cycleMonths > 24;
+  const bare = layout.bareMonthsPerYear;
 
   return (
     <li
@@ -78,7 +81,7 @@ export function RotationCard({
         <span aria-hidden="true" className="absolute inset-y-6 left-0 w-[3px] rounded-r-full bg-field-green" />
       ) : null}
 
-      <div className="grid grid-cols-[minmax(0,236px)_minmax(0,1fr)_minmax(0,236px)] gap-x-8 px-7 pb-5 pt-6">
+      <div className="grid grid-cols-[minmax(0,208px)_minmax(0,1fr)_minmax(0,248px)] gap-x-6 px-7 pb-5 pt-6">
         {/* Left: who, how well, why */}
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -99,12 +102,11 @@ export function RotationCard({
             ) : null}
           </div>
 
-          <h3 id={titleId} className="mt-3 font-display text-[20px] font-semibold leading-snug tracking-[-0.01em] text-loam">
+          <h3 id={titleId} className="mt-3 font-display text-[18px] font-semibold leading-snug tracking-[-0.01em] text-loam">
             {s.name}
           </h3>
-          <p className="mt-0.5 text-[14px] text-muted">{sequenceInWords(s.sequence)}</p>
 
-          <p className="mt-4 flex items-baseline gap-1.5">
+          <p className="mt-3 flex items-baseline gap-1.5">
             <span className={`figure text-[40px] font-medium leading-none tracking-[-0.02em] ${faded ? "text-loam-2" : "text-loam"}`}>
               {s.fit}
             </span>
@@ -116,19 +118,23 @@ export function RotationCard({
         </div>
 
         {/* Middle: the two-year season bars */}
-        <div className={`min-w-0 transition-opacity duration-200 ${faded ? "opacity-70" : ""}`}>
+        <div className="min-w-0">
           <SeasonBars sequence={s.sequence} region={region} size="md" />
-          <p className="mt-3 flex items-center gap-2 text-[14px] text-loam-2">
-            <span aria-hidden="true" className="fill-bare-hatch size-3.5 rounded-[4px] border border-line" />
+          <p className="mt-3 flex items-start gap-2 text-[14px] leading-snug text-loam-2">
+            <span aria-hidden="true" className="fill-bare-hatch mt-0.5 size-3.5 shrink-0 rounded-[4px] border border-line" />
             <span>
-              <span className="figure font-medium text-loam">{layout.bareMonthsPerYear}</span>{" "}
-              {layout.bareMonthsPerYear === 1 ? "month" : "months"} of bare soil a year
+              About <span className="figure font-medium text-loam">{bare}</span> {bare === 1 ? "month" : "months"} of
+              bare soil a year, from typical planting windows
+              {longCycle
+                ? `, averaged over the full ${layout.cycleMonths / 12}-year rotation; the bar shows the first 2 years`
+                : ""}
             </span>
           </p>
         </div>
 
         {/* Right: the seven scores */}
         <div className="min-w-0">
+          <p className="mb-2 text-[13px] text-muted">Scores out of 100</p>
           <ScoreBars
             scores={s.effectiveScores}
             today={showScenarioChange ? s.scores : null}
@@ -176,23 +182,33 @@ export function RotationCard({
             checked={picked}
             disabled={pickDisabled}
             onChange={onPick}
+            aria-label={`Compare two: pick ${s.name}${pickDisabled ? " (two already picked)" : ""}`}
             className="size-[18px] cursor-pointer accent-field-green disabled:cursor-not-allowed"
           />
           Compare two
           {pickDisabled ? <span className="text-[13px]">(two already picked)</span> : null}
         </label>
-        <Link href={fieldHref(fieldId, { view: "ask", scenario, q: question })} className={buttonClass("secondary", "sm")}>
+        <Link
+          href={fieldHref(fieldId, { view: "ask", scenario, q: question })}
+          aria-label={`Ask about this: ${s.name}`}
+          className={buttonClass("secondary", "sm")}
+        >
           <Icon name="chat" size={16} />
           Ask about this
         </Link>
         <Link
           href={fieldHref(fieldId, { view: "plant", scenario, ...(plantCrop ? { crop: plantCrop } : {}) })}
+          aria-label={`Plan the planting: ${s.name}`}
           className={buttonClass("secondary", "sm")}
         >
           <Icon name="calendar" size={16} />
           Plan the planting
         </Link>
-        <Link href={rotationHref(fieldId, s.id, scenario)} className={buttonClass("primary", "sm")}>
+        <Link
+          href={rotationHref(fieldId, s.id, scenario)}
+          aria-label={`See why: ${s.name}`}
+          className={buttonClass("primary", "sm")}
+        >
           See why
           <Icon name="arrowRight" size={16} />
         </Link>

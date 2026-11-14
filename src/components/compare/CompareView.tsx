@@ -7,7 +7,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { CompareTwo } from "@/components/compare/CompareTwo";
 import {
@@ -68,6 +68,14 @@ function regionOf(field: LoadedField): Region {
 }
 
 const EASE = "cubic-bezier(0.2, 0, 0, 1)";
+
+function prefersReducedMotion(): boolean {
+  try {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  } catch {
+    return false;
+  }
+}
 
 export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
   const params = useSearchParams();
@@ -148,12 +156,7 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
     const animate = animateNext.current && lastOrder.current !== null && lastOrder.current !== order;
     animateNext.current = false;
     lastOrder.current = order;
-    let reduce = false;
-    try {
-      reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    } catch {
-      reduce = false;
-    }
+    const reduce = prefersReducedMotion();
     const prev = lastTops.current;
     const next = new Map<string, number>();
     itemEls.current.forEach((el, id) => {
@@ -196,6 +199,17 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
 
   const pickedPair = picked.length === 2 ? picked.map((id) => ranked.find((r) => r.id === id)) : [];
   const [pa, pb] = pickedPair;
+  const pairShown = !!(pa && pb);
+
+  // The ticked checkbox is at the bottom of a tall card and the panel opens above the list, so bring
+  // the panel into view and move focus to it when the second card is picked.
+  const pairRef = useRef<HTMLElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!pairShown) return;
+    pairRef.current?.scrollIntoView({ block: "start", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    pairRef.current?.focus({ preventScroll: true });
+  }, [pairShown]);
 
   if (strategies.length === 0) {
     return (
@@ -209,8 +223,21 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
   const togglePick = (id: string) =>
     setPicked((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : cur.length >= 2 ? cur : [...cur, id]));
 
+  /** Closing the panel drops focus on the list heading rather than on a control that has gone. */
+  const closePair = () => {
+    setPicked([]);
+    titleRef.current?.focus();
+  };
+
+  const pickStatus =
+    pa && pb
+      ? `Showing ${pa.name} and ${pb.name} side by side, above the list.`
+      : picked.length === 1
+        ? "Pick one more to compare two."
+        : "Tick two cards to compare them side by side.";
+
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <PriorityPanel
         choices={choices}
         onChip={onChip}
@@ -245,31 +272,41 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
       ) : null}
 
       {pa && pb ? (
-        <section aria-label="Two rotations side by side">
-          <CompareTwo a={pa} b={pb} fieldId={field.id} region={region} scenario={scenarioKey} onClose={() => setPicked([])} />
+        <section
+          ref={pairRef}
+          tabIndex={-1}
+          aria-label="Two rotations side by side"
+          className="scroll-mt-20 outline-none"
+        >
+          <CompareTwo a={pa} b={pb} fieldId={field.id} region={region} scenario={scenarioKey} onClose={closePair} />
         </section>
       ) : null}
 
       <section aria-labelledby="ranked-title">
         <div className="flex items-end justify-between gap-6 px-1">
-          <div>
-            <h2 id="ranked-title" className="font-display text-[22px] font-semibold tracking-[-0.01em] text-loam">
+          <div className="min-w-0">
+            <h2
+              id="ranked-title"
+              ref={titleRef}
+              tabIndex={-1}
+              className="font-display text-[20px] font-semibold tracking-[-0.01em] text-loam outline-none"
+            >
               {ranked.length} rotations for {field.name}, best fit first
             </h2>
-            <p className="mt-1 text-[14px] text-muted">
+            <p className="mt-0.5 text-[14px] text-muted">
               Two years of each, month by month. {SEASON_BARS_NOTE}
             </p>
           </div>
-          <p className="shrink-0 text-[14px] text-muted">
-            {picked.length === 1 ? "Pick one more to compare two." : "Tick two cards to compare them side by side."}
+          <p aria-live="polite" className="max-w-[40ch] shrink-0 text-right text-[14px] text-muted">
+            {pickStatus}
           </p>
         </div>
-        <div className="mt-3 flex items-center justify-between gap-6 px-1">
-          <CropLegend kinds={legendKinds} />
-          <WhatDoesThisMean glossary={glossary} glossaryKey="cover-crop" className="shrink-0" />
+        <div className="mt-2.5 flex flex-wrap items-start justify-between gap-x-6 gap-y-2 px-1">
+          <CropLegend kinds={legendKinds} className="min-w-0" />
+          <WhatDoesThisMean glossary={glossary} glossaryKey="cover-crop" className="min-w-0 max-w-[60ch]" />
         </div>
 
-        <ul className="relative mt-4 flex flex-col gap-4 p-0">
+        <ul className="relative mt-3 flex flex-col gap-4 p-0">
           {ranked.map((s) => (
             <RotationCard
               key={s.id}
@@ -291,10 +328,17 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
       </section>
 
       <footer className="flex flex-col gap-3 border-t border-line px-1 pt-5 text-[15px] text-loam-2">
-        <p>
-          Income uses USDA NASS prices received in North Carolina (5-year marketing-year average) times yield. It is
-          gross revenue, not profit.
-        </p>
+        {region === "choluteca" ? (
+          <p>
+            Income here is a rough estimate. USDA NASS prices received in North Carolina do not apply to Honduras, and
+            no local price source is on file. It is gross revenue, not profit.
+          </p>
+        ) : (
+          <p>
+            Income uses USDA NASS prices received in North Carolina (5-year marketing-year average) times yield. It is
+            gross revenue, not profit.
+          </p>
+        )}
         <p>
           This is advice, not a plan. You and your extension agent know this field best and make the call.
         </p>
