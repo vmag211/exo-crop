@@ -201,7 +201,7 @@ function YearSplit({
   if (first === undefined || last === undefined || last < MODEL.testFrom || first >= MODEL.testFrom) {
     return (
       <EmptyState>
-        The field files do not give the years of the rainfall record, so we cannot draw which seasons the methods
+        We do not have the years of the rainfall record yet, so we cannot draw which seasons the methods
         learn from and which are held back. The split itself is fixed: seasons from {MODEL.testFrom} on are kept for
         testing.
       </EmptyState>
@@ -407,7 +407,7 @@ export function PlantingMethod({
               We do not quote a test score on this page. The score from the latest run is written beside each
               field&apos;s planting advice, under &ldquo;How sure are we?&rdquo;.
               {sampleData
-                ? " In this build the example fields hold sample numbers, so a score shown there is a placeholder, not a test result."
+                ? " The example fields hold sample values, so a score shown there is not a real test result."
                 : ""}
             </p>
             {exampleFields.length > 0 ? (
