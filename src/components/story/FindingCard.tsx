@@ -45,6 +45,17 @@ const TOPICS: Record<FindingId, { label: string; icon: IconName | "snowflake" }>
   frost: { label: "Frost window", icon: "snowflake" },
 };
 
+/** The round icon badge for a finding topic. Shared with the "What stands out" row. */
+export function FindingTopicIcon({ id }: { id: FindingId }) {
+  const topic = TOPICS[id];
+  if (!topic) return null;
+  return (
+    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-sage-soft text-field-green">
+      {topic.icon === "snowflake" ? <SnowflakeIcon /> : <Icon name={topic.icon} />}
+    </span>
+  );
+}
+
 function FindingChart({ finding }: { finding: Finding }) {
   const { kind, data } = finding.chart;
   switch (kind) {
@@ -65,16 +76,19 @@ function FindingChart({ finding }: { finding: Finding }) {
 
 export function FindingCard({ finding, glossary }: FindingCardProps) {
   const topic = TOPICS[finding.id];
-  const headingId = `finding-${finding.id}`;
+  const headingId = `finding-${finding.id}-title`;
 
+  // The article carries the anchor the "What stands out" tiles link to (#finding-<id>).
   return (
-    <article aria-labelledby={headingId} className={`${CARD_CLASS} flex h-full flex-col p-6`}>
+    <article
+      id={`finding-${finding.id}`}
+      aria-labelledby={headingId}
+      className={`${CARD_CLASS} flex h-full scroll-mt-24 flex-col p-6`}
+    >
       <div className="flex items-center justify-between gap-3">
         {topic ? (
           <p className="flex items-center gap-2.5 text-[14px] font-medium text-loam-2">
-            <span className="grid size-8 place-items-center rounded-full bg-sage-soft text-field-green">
-              {topic.icon === "snowflake" ? <SnowflakeIcon /> : <Icon name={topic.icon} />}
-            </span>
+            <FindingTopicIcon id={finding.id} />
             {topic.label}
           </p>
         ) : (
