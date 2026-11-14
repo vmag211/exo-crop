@@ -104,7 +104,14 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
     [strategies, choices, scenarioScores],
   );
 
-  const [reasons, setReasons] = useState<Record<string, string>>({});
+  // Why-it-moved lines belong to the scenario they were made under.
+  const [moved, setMoved] = useState<{ scenario: string | null; reasons: Record<string, string> }>({
+    scenario: null,
+    reasons: {},
+  });
+  const reasons = moved.scenario === scenarioKey ? moved.reasons : {};
+  /** Set by a grower's change so only that re-order slides (not the restore from storage). */
+  const animateNext = useRef(false);
   const [summary, setSummary] = useState<string | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
 
@@ -112,11 +119,12 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
     (next: Choices, change: Change) => {
       const before = rankStrategies(strategies, toPriorities(choices), scenarioScores);
       const after = rankStrategies(strategies, toPriorities(next), scenarioScores);
-      setReasons(moveReasons(before, after, change));
+      setMoved({ scenario: scenarioKey, reasons: moveReasons(before, after, change) });
+      animateNext.current = true;
       setSummary(changeSummary(before, after, change));
       writeChoices(field.id, next);
     },
-    [strategies, choices, scenarioScores, field.id],
+    [strategies, choices, scenarioScores, scenarioKey, field.id],
   );
 
   const onChip = (key: PriorityKey) => {
@@ -133,8 +141,13 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
   // FLIP re-order: offsetTop ignores transforms, so it measures layout positions only.
   const itemEls = useRef(new Map<string, HTMLLIElement>());
   const lastTops = useRef(new Map<string, number>());
+  const lastOrder = useRef<string | null>(null);
   const order = ranked.map((r) => r.id).join("|");
+  // Runs after every render so the stored positions stay current when card heights change.
   useLayoutEffect(() => {
+    const animate = animateNext.current && lastOrder.current !== null && lastOrder.current !== order;
+    animateNext.current = false;
+    lastOrder.current = order;
     let reduce = false;
     try {
       reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -147,7 +160,7 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
       const top = el.offsetTop;
       next.set(id, top);
       const before = prev.get(id);
-      if (reduce || before === undefined || before === top) return;
+      if (!animate || reduce || before === undefined || before === top) return;
       el.style.transition = "none";
       el.style.transform = `translateY(${before - top}px)`;
       void el.offsetHeight; // commit the inverted position before animating back
@@ -155,7 +168,7 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
       el.style.transform = "";
     });
     lastTops.current = next;
-  }, [order]);
+  });
 
   const setItemRef = useCallback(
     (id: string) => (el: HTMLLIElement | null) => {
