@@ -243,7 +243,7 @@ export function FivePart({ strategy, headingLevel = 2, expertLabel = "your exten
   return (
     <div>
       <Part n={1} id={`${id}-why`} title="Why we suggest it" level={headingLevel}>
-        {why ? <p className="max-w-[62ch] text-[17px] leading-[1.6] text-loam">{why}</p> : <Nothing />}
+        {why ? <p className="max-w-[30em] text-[17px] leading-[1.6] text-loam">{why}</p> : <Nothing />}
       </Part>
 
       <Part n={2} id={`${id}-evidence`} title="The evidence" level={headingLevel}>
@@ -272,7 +272,7 @@ export function FivePart({ strategy, headingLevel = 2, expertLabel = "your exten
         last
       >
         <div className="rounded-control border border-clay bg-[color-mix(in_oklab,var(--color-clay)_7%,var(--color-paper))] p-5 text-loam">
-          <p className="max-w-[60ch] text-[15px] leading-[1.55] text-loam-2">
+          <p className="max-w-[32em] text-[15px] leading-[1.55] text-loam-2">
             Satellites see kilometres, not your fence line, so these are worth confirming with {expertLabel} before you change anything.
           </p>
           {checks.length > 0 ? (
