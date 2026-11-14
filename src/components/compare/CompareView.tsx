@@ -1,12 +1,378 @@
 "use client";
 
-import { Placeholder } from "@/components/shared/Placeholder";
+// Compare rotations (?view=compare): the core screen. Priority chips and limit switches feed
+// rankStrategies; the cards re-rank live with a 250 ms slide (FLIP) and say why each one moved.
+// Choices live in sessionStorage per field so they survive switching views. An active what-if
+// scenario (?scenario=) replaces the card scores with data/scenarios.json.
+
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+
+import { CompareTwo } from "@/components/compare/CompareTwo";
+import {
+  CHIPS,
+  CHOSEN_WEIGHT,
+  DEFAULT_CHOICES,
+  isDefaultChoices,
+  moveReasons,
+  changeSummary,
+  parseChoices,
+  readChoicesRaw,
+  subscribeChoices,
+  toPriorities,
+  writeChoices,
+  type Change,
+  type Choices,
+} from "@/components/compare/compareState";
+import { PriorityPanel } from "@/components/compare/PriorityPanel";
+import { RotationCard } from "@/components/compare/RotationCard";
+import { CropLegend } from "@/components/shared/CropSwatch";
+import type { CropKind } from "@/components/shared/crops";
+import { Icon } from "@/components/shared/Icon";
+import { fieldHref } from "@/components/shared/nav";
+import { isBaseline, scenarioFromParam } from "@/components/shared/scenarios";
+import { SEASON_BARS_NOTE } from "@/components/shared/SeasonBars";
+import { layoutSeasons, type Region } from "@/components/shared/seasons";
+import { SourceCaption } from "@/components/shared/SourceCaption";
+import { EmptyState } from "@/components/shared/States";
+import { WhatDoesThisMean } from "@/components/shared/WhatDoesThisMean";
 import type { FieldScenarios, LoadedField } from "@/lib/content";
-import type { Glossary } from "@/lib/types";
+import { BASELINE_WEIGHT, LIVESTOCK_FORAGE_BONUS, PENALTY, rankStrategies } from "@/lib/ranking";
+import type { Glossary, LimitKey, PriorityKey, ScoreKey, Strategy, StrategyScores } from "@/lib/types";
 
 /** `scenarios`: this field's slice of data/scenarios.json (scenarioKey -> strategyId -> scores). */
 export type CompareViewProps = { field: LoadedField; scenarios: FieldScenarios; glossary: Glossary };
 
-export function CompareView({ field }: CompareViewProps) {
-  return <Placeholder name={`Compare rotations: ${field.name}`} />;
+const SCORE_KEYS: ScoreKey[] = ["water", "soil", "erosion", "nitrogen", "pests", "climateFit", "market"];
+
+function isScores(v: unknown): v is StrategyScores {
+  if (!v || typeof v !== "object") return false;
+  return SCORE_KEYS.every((k) => typeof (v as Record<string, unknown>)[k] === "number");
+}
+
+function isStrategy(v: unknown): v is Strategy {
+  if (!v || typeof v !== "object") return false;
+  const s = v as Partial<Strategy>;
+  return (
+    typeof s.id === "string" &&
+    typeof s.name === "string" &&
+    Array.isArray(s.sequence) &&
+    s.sequence.every((c) => typeof c === "string") &&
+    isScores(s.scores)
+  );
+}
+
+function regionOf(field: LoadedField): Region {
+  return /choluteca|honduras/i.test(`${field.id} ${field.county}`) ? "choluteca" : "piedmont";
+}
+
+const EASE = "cubic-bezier(0.2, 0, 0, 1)";
+
+function prefersReducedMotion(): boolean {
+  try {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  } catch {
+    return false;
+  }
+}
+
+export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
+  const params = useSearchParams();
+  const scenarioDef = scenarioFromParam(params.get("scenario"));
+  const scenarioActive = !isBaseline(scenarioDef);
+  const scenarioKey = scenarioActive ? scenarioDef.key : null;
+
+  // Only scenario rows with a full set of scores count; anything else falls back to today.
+  const scenarioScores = useMemo(() => {
+    if (!scenarioKey) return null;
+    const slice = scenarios[scenarioKey];
+    if (!slice || typeof slice !== "object") return null;
+    const out: Record<string, StrategyScores> = {};
+    for (const [id, sc] of Object.entries(slice)) if (isScores(sc)) out[id] = sc;
+    return Object.keys(out).length > 0 ? out : null;
+  }, [scenarios, scenarioKey]);
+
+  const strategies = useMemo(
+    () => (Array.isArray(field.strategies) ? field.strategies.filter(isStrategy) : []),
+    [field.strategies],
+  );
+  const region = regionOf(field);
+
+  // Choices: sessionStorage via an external store (server render and first paint use defaults).
+  const raw = useSyncExternalStore(
+    subscribeChoices,
+    () => readChoicesRaw(field.id),
+    () => null,
+  );
+  const choices = useMemo(() => parseChoices(raw), [raw]);
+
+  const ranked = useMemo(
+    () => rankStrategies(strategies, toPriorities(choices), scenarioScores),
+    [strategies, choices, scenarioScores],
+  );
+
+  // Why-it-moved lines belong to the scenario they were made under.
+  const [moved, setMoved] = useState<{ scenario: string | null; reasons: Record<string, string> }>({
+    scenario: null,
+    reasons: {},
+  });
+  const reasons = moved.scenario === scenarioKey ? moved.reasons : {};
+  /** Set by a grower's change so only that re-order slides (not the restore from storage). */
+  const animateNext = useRef(false);
+  const [summary, setSummary] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string[]>([]);
+
+  const apply = useCallback(
+    (next: Choices, change: Change) => {
+      const before = rankStrategies(strategies, toPriorities(choices), scenarioScores);
+      const after = rankStrategies(strategies, toPriorities(next), scenarioScores);
+      setMoved({ scenario: scenarioKey, reasons: moveReasons(before, after, change) });
+      animateNext.current = true;
+      setSummary(changeSummary(before, after, change));
+      writeChoices(field.id, next);
+    },
+    [strategies, choices, scenarioScores, scenarioKey, field.id],
+  );
+
+  const onChip = (key: PriorityKey) => {
+    const on = !choices.chips.includes(key);
+    const chips = on ? [...choices.chips, key] : choices.chips.filter((k) => k !== key);
+    apply({ ...choices, chips }, { type: "chip", key, on });
+  };
+  const onLimit = (key: LimitKey) => {
+    const on = !choices.limits[key];
+    apply({ ...choices, limits: { ...choices.limits, [key]: on } }, { type: "limit", key, on });
+  };
+  const onReset = () => apply(DEFAULT_CHOICES, { type: "reset" });
+
+  // FLIP re-order: offsetTop ignores transforms, so it measures layout positions only.
+  const itemEls = useRef(new Map<string, HTMLLIElement>());
+  const lastTops = useRef(new Map<string, number>());
+  const lastOrder = useRef<string | null>(null);
+  const order = ranked.map((r) => r.id).join("|");
+  // Runs after every render so the stored positions stay current when card heights change.
+  useLayoutEffect(() => {
+    const animate = animateNext.current && lastOrder.current !== null && lastOrder.current !== order;
+    animateNext.current = false;
+    lastOrder.current = order;
+    const reduce = prefersReducedMotion();
+    const prev = lastTops.current;
+    const next = new Map<string, number>();
+    itemEls.current.forEach((el, id) => {
+      const top = el.offsetTop;
+      next.set(id, top);
+      const before = prev.get(id);
+      if (!animate || reduce || before === undefined || before === top) return;
+      el.style.transition = "none";
+      el.style.transform = `translateY(${before - top}px)`;
+      void el.offsetHeight; // commit the inverted position before animating back
+      el.style.transition = `transform 250ms ${EASE}`;
+      el.style.transform = "";
+    });
+    lastTops.current = next;
+  });
+
+  const setItemRef = useCallback(
+    (id: string) => (el: HTMLLIElement | null) => {
+      if (el) itemEls.current.set(id, el);
+      else itemEls.current.delete(id);
+    },
+    [],
+  );
+
+  const legendKinds = useMemo(() => {
+    const kinds = new Set<CropKind>();
+    for (const s of strategies) for (const seg of layoutSeasons(s.sequence, region, 24).segments) kinds.add(seg.kind);
+    return [...kinds];
+  }, [strategies, region]);
+
+  const focus = useMemo(
+    () => CHIPS.filter((c) => choices.chips.includes(c.key) && c.score).map((c) => c.score as ScoreKey),
+    [choices.chips],
+  );
+
+  const evidenceSources = useMemo(
+    () => strategies.flatMap((s) => (Array.isArray(s.evidence) ? s.evidence.map((e) => e.source) : [])).filter(Boolean),
+    [strategies],
+  );
+
+  const pickedPair = picked.length === 2 ? picked.map((id) => ranked.find((r) => r.id === id)) : [];
+  const [pa, pb] = pickedPair;
+  const pairShown = !!(pa && pb);
+
+  // The ticked checkbox is at the bottom of a tall card and the panel opens above the list, so bring
+  // the panel into view and move focus to it when the second card is picked.
+  const pairRef = useRef<HTMLElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!pairShown) return;
+    pairRef.current?.scrollIntoView({ block: "start", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    pairRef.current?.focus({ preventScroll: true });
+  }, [pairShown]);
+
+  if (strategies.length === 0) {
+    return (
+      <EmptyState className="mt-2">
+        There are no rotations on file for this field yet, so there is nothing to compare. The field story still shows
+        what grows here now.
+      </EmptyState>
+    );
+  }
+
+  const togglePick = (id: string) =>
+    setPicked((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : cur.length >= 2 ? cur : [...cur, id]));
+
+  /** Closing the panel drops focus on the list heading rather than on a control that has gone. */
+  const closePair = () => {
+    setPicked([]);
+    titleRef.current?.focus();
+  };
+
+  const pickStatus =
+    pa && pb
+      ? `Showing ${pa.name} and ${pb.name} side by side, above the list.`
+      : picked.length === 1
+        ? "Pick one more to compare two."
+        : "Tick two cards to compare them side by side.";
+
+  return (
+    <div className="flex flex-col gap-5">
+      <PriorityPanel
+        choices={choices}
+        onChip={onChip}
+        onLimit={onLimit}
+        onReset={onReset}
+        canReset={!isDefaultChoices(choices)}
+        summary={summary}
+      />
+
+      {scenarioActive ? (
+        <div
+          role="status"
+          className="flex items-center gap-4 rounded-card border border-sage bg-sage-soft px-5 py-3.5 text-loam"
+        >
+          <Icon name="layers" size={20} className="shrink-0 text-field-green" />
+          <p className="flex-1 text-[16px]">
+            <span className="font-medium">
+              {scenarioDef.showing}: {scenarioDef.detail}.
+            </span>{" "}
+            {scenarioScores
+              ? "Scores on every card are for this future; small numbers show the change from today."
+              : "We have no what-if scores for this field yet, so these are today's scores."}
+          </p>
+          <Link
+            href={fieldHref(field.id, { view: "compare" })}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-md font-medium text-field-green underline decoration-sage underline-offset-4 hover:text-loam"
+          >
+            <Icon name="arrowLeft" size={16} />
+            Back to today
+          </Link>
+        </div>
+      ) : null}
+
+      {pa && pb ? (
+        <section
+          ref={pairRef}
+          tabIndex={-1}
+          aria-label="Two rotations side by side"
+          className="scroll-mt-20 outline-none"
+        >
+          <CompareTwo a={pa} b={pb} fieldId={field.id} region={region} scenario={scenarioKey} onClose={closePair} />
+        </section>
+      ) : null}
+
+      <section aria-labelledby="ranked-title">
+        <div className="flex items-end justify-between gap-6 px-1">
+          <div className="min-w-0">
+            <h2
+              id="ranked-title"
+              ref={titleRef}
+              tabIndex={-1}
+              className="font-display text-[20px] font-semibold tracking-[-0.01em] text-loam outline-none"
+            >
+              {ranked.length} rotations for {field.name}, best fit first
+            </h2>
+            <p className="mt-0.5 text-[14px] text-muted">
+              Two years of each, month by month. {SEASON_BARS_NOTE}
+            </p>
+          </div>
+          <p aria-live="polite" className="max-w-[40ch] shrink-0 text-right text-[14px] text-muted">
+            {pickStatus}
+          </p>
+        </div>
+        <div className="mt-2.5 flex flex-wrap items-start justify-between gap-x-6 gap-y-2 px-1">
+          <CropLegend kinds={legendKinds} className="min-w-0" />
+          <WhatDoesThisMean glossary={glossary} glossaryKey="cover-crop" className="min-w-0 max-w-[60ch]" />
+        </div>
+
+        <ul className="relative mt-3 flex flex-col gap-4 p-0">
+          {ranked.map((s) => (
+            <RotationCard
+              key={s.id}
+              cardRef={setItemRef(s.id)}
+              strategy={s}
+              fieldId={field.id}
+              region={region}
+              scenario={scenarioKey}
+              plantingCrop={field.planting?.crop ?? ""}
+              showScenarioChange={!!scenarioScores?.[s.id]}
+              focus={focus}
+              reason={reasons[s.id]}
+              picked={picked.includes(s.id)}
+              pickDisabled={picked.length >= 2 && !picked.includes(s.id)}
+              onPick={() => togglePick(s.id)}
+            />
+          ))}
+        </ul>
+      </section>
+
+      <footer className="flex flex-col gap-3 border-t border-line px-1 pt-5 text-[15px] text-loam-2">
+        {region === "choluteca" ? (
+          <p>
+            Income here is a rough estimate. USDA NASS prices received in North Carolina do not apply to Honduras, and
+            no local price source is on file. It is gross revenue, not profit.
+          </p>
+        ) : (
+          <p>
+            Income uses USDA NASS prices received in North Carolina (5-year marketing-year average) times yield. It is
+            gross revenue, not profit.
+          </p>
+        )}
+        <p>
+          This is advice, not a plan. You and your extension agent know this field best and make the call.
+        </p>
+        <details className="group">
+          <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-md font-medium text-field-green hover:underline [&::-webkit-details-marker]:hidden">
+            <Icon name="info" size={16} />
+            How is fit worked out?
+            <Icon name="chevronDown" size={16} className="transition-transform duration-150 group-open:rotate-180" />
+          </summary>
+          <div className="mt-2 flex max-w-[72ch] flex-col gap-2 rounded-lg bg-paper px-4 py-3.5 text-loam shadow-card">
+            <p>
+              Fit is a weighted blend of the seven scores, out of 100, using your priorities. Each priority you pick
+              counts {CHOSEN_WEIGHT} times as much as one you leave off; with none picked, all six count the same.
+              Pests and climate fit always count {BASELINE_WEIGHT === 1 ? "once" : `${BASELINE_WEIGHT} times`}, so
+              the basics never drop out.
+            </p>
+            <p>
+              Feed livestock uses a forage score: 100 for hay or pasture, 60 for a cover crop livestock can graze, 20
+              for none.
+            </p>
+            <p>
+              Your limits then take points off rotations that need what you said you lack: {PENALTY.irrigation} for
+              irrigation, {PENALTY.specialtyMarket} for a specialty-crop market, {PENALTY.livestockGrazing} for
+              grazing without livestock ({PENALTY.livestockHay} for hay), {PENALTY.noTill} for no-till equipment.
+              Keeping livestock adds {LIVESTOCK_FORAGE_BONUS} to rotations that grow forage. The rotation you grow now
+              is always shown, wherever it ranks.
+            </p>
+          </div>
+        </details>
+        <SourceCaption
+          sources={evidenceSources}
+          note="Scores are Exo Crop estimates; each rotation's “See why” page lists the evidence behind them."
+        />
+      </footer>
+    </div>
+  );
 }
