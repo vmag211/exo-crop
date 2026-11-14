@@ -1,0 +1,3 @@
+{
+  "setup": ["./.paradev/setup.sh"]
+}
