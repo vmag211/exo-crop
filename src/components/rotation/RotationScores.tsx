@@ -47,7 +47,7 @@ function Delta({ change }: { change: number }) {
     <span className="figure text-[13px] text-muted">
       {up ? "+" : "−"}
       {Math.abs(change)}
-      <span className="sr-only">{up ? " higher than today" : " lower than today"}</span>
+      <span className="sr-only">{up ? " points higher than today" : " points lower than today"}</span>
     </span>
   );
 }
@@ -64,7 +64,10 @@ function ScoresView({ fieldId, strategyId, scores, scenarioScores, incomeNote, s
       <h2 id={titleId} className="font-display text-[22px] font-semibold">
         How it scores
       </h2>
-      <p className="mt-1 text-[15px] text-loam-2">Seven scores for your field, each out of 100. Higher is better.</p>
+      <p className="mt-1 max-w-[68ch] text-[15px] leading-snug text-loam-2">
+        Seven scores for your field, each out of 100. Higher is better. They are Exo Crop&rsquo;s own estimates, not measurements: standard crop facts matched to
+        this field&rsquo;s satellite record (the datasets are listed under The evidence below).
+      </p>
 
       {active ? (
         <p className="mt-4 flex items-start gap-2.5 rounded-control bg-sage-soft px-4 py-3 text-[15px] leading-snug text-loam">
@@ -84,7 +87,7 @@ function ScoresView({ fieldId, strategyId, scores, scenarioScores, incomeNote, s
         </p>
       ) : null}
 
-      <ul className="m-0 mt-6 grid list-none grid-flow-col grid-rows-4 gap-x-12 gap-y-5 p-0">
+      <ul className="m-0 mt-6 grid list-none grid-flow-col grid-cols-2 grid-rows-4 gap-x-12 gap-y-5 p-0">
         {ROWS.map(({ key, label }) => {
           const score = shown[key];
           const base = scores[key];

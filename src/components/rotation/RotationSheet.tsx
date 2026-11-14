@@ -79,9 +79,11 @@ export function RotationSheet({ field, strategy, glossary, scenarios }: Rotation
 
         <section aria-labelledby="rotation-seasons" className="mt-8">
           <h2 id="rotation-seasons" className="font-display text-[22px] font-semibold">
-            Two years on your field
+            A typical two-year calendar
           </h2>
-          <p className="mt-1 text-[15px] text-loam-2">Month by month: what is growing, and when the soil is bare.</p>
+          <p className="mt-1 text-[15px] text-loam-2">
+            Month by month: what is growing and when the soil is bare, drawn from typical planting windows for this area, not measured on your field.
+          </p>
           {hasSequence ? (
             <div className="mt-4">
               <SeasonBars sequence={strategy.sequence} region={region} size="lg" />
