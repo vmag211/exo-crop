@@ -5,7 +5,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { sourceName } from "@/components/data-page/DatasetList";
 import { toContractSource, type ResolvedDataset } from "@/components/data-page/registry";
 import { Card } from "@/components/shared/Card";
 import { mmToInches } from "@/components/shared/format";
@@ -104,9 +103,9 @@ function WindowDiagram({ sources }: { sources: Source[] }) {
           className="mt-5"
         >
           <div className="relative h-6 text-[13px] font-medium text-loam">
-            <span className="absolute left-0 top-0">It reads the last {MODEL.historyDays} days</span>
-            <span className="absolute top-0" style={{ left: `calc(${pct(0)}% + 10px)` }}>
-              It is asked about the next {MODEL.horizonDays}
+            <span className="absolute left-0 top-0">Reads the last {MODEL.historyDays} days</span>
+            <span className="absolute top-0 whitespace-nowrap" style={{ left: `calc(${pct(0)}% + 10px)` }}>
+              Asked about the next {MODEL.horizonDays}
             </span>
           </div>
 
@@ -173,7 +172,8 @@ function WindowDiagram({ sources }: { sources: Source[] }) {
           <dd className="text-loam-2">Total rain, and average soil moisture in the root zone.</dd>
           <dt className="text-muted">From the last 14 days</dt>
           <dd className="text-loam-2">
-            The number of dry days, the hottest high, how drying the air was, and whether the soil is wetting or drying.
+            Soil moisture today and how it changed, the number of dry days, the hottest high, and how drying the air
+            was.
           </dd>
           <dt className="text-muted">From all {MODEL.historyDays} days</dt>
           <dd className="text-loam-2">The longest run of dry days.</dd>
@@ -207,23 +207,25 @@ function YearSplit({
       </EmptyState>
     );
   }
-  const soilStart = soil?.span ? Math.min(Math.max(soil.span.start, first), MODEL.testFrom) : MODEL.testFrom;
+  const soilStart = soil?.span ? Math.min(Math.max(soil.span.start, first), MODEL.testFrom) : first;
   const testTo = Math.min(last, MODEL.testTo);
 
+  // Finding a "good sowing day" needs a soil-moisture reading (dataset.py is_trigger), so seasons
+  // before the soil-moisture record add almost nothing to what either method learns.
   const groups = [
     {
-      key: "rain",
+      key: "early",
       from: first,
       to: soilStart - 1,
-      label: "Rain record only",
-      who: "The look-alike count learns here.",
-      cell: "bg-sage-soft",
+      label: `Before ${soil?.short ?? "the soil-moisture record"}`,
+      who: "Too early to find good sowing days, so little is learned here.",
+      cell: "bg-line",
     },
     {
       key: "both",
       from: soilStart,
       to: MODEL.testFrom - 1,
-      label: `Rain and ${soil?.short ?? "soil moisture"}`,
+      label: "Learning years",
       who: "Both methods learn here.",
       cell: "bg-sage",
     },
@@ -460,9 +462,4 @@ export function PlantingMethod({
       </div>
     </div>
   );
-}
-
-/** Names the dataset behind a role, for captions that need it in words. */
-export function datasetLabel(dataset: ResolvedDataset | undefined): string | null {
-  return dataset ? sourceName(dataset.source) : null;
 }

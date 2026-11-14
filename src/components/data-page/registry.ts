@@ -5,7 +5,7 @@
 
 import { CATALOG, GROUP_ORDER, type CatalogEntry, type DatasetGroup, type DatasetSource } from "@/components/data-page/catalog";
 import type { LoadedField } from "@/lib/content";
-import type { FindingId } from "@/lib/types";
+import type { FindingId, Source, SourceProvider } from "@/lib/types";
 
 /** Where on the site a dataset is cited. */
 export type Place = FindingId | "evidence" | "answers";
@@ -91,6 +91,20 @@ export function readSource(value: unknown): DatasetSource | null {
   return { dataset, provider, url, years: optionalText(value.years), resolution: optionalText(value.resolution) };
 }
 
+const CONTRACT_PROVIDERS: readonly string[] = ["NASA", "USDA", "Open-Meteo", "FAO", "CoCoRaHS"] satisfies SourceProvider[];
+
+/** The contract's Source type, for SourceCaption. Census sources have no contract provider: null. */
+export function toContractSource(source: DatasetSource): Source | null {
+  if (!CONTRACT_PROVIDERS.includes(source.provider)) return null;
+  return { ...source, provider: source.provider as SourceProvider };
+}
+
+/**
+ * Sources the pipeline no longer reads. The sample field files still cite USDA AMS Market News;
+ * commit 0dc4b99 dropped it (prices now come from NASS QuickStats), so it is not listed as used.
+ */
+const RETIRED = /Market News/i;
+
 function list(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [];
 }
@@ -170,7 +184,7 @@ function collect(fields: readonly LoadedField[]): Citation[] {
   const out: Citation[] = [];
   const add = (value: unknown, place: Place, fieldId: string) => {
     const source = readSource(value);
-    if (source) out.push({ source, place, fieldId });
+    if (source && !RETIRED.test(`${source.provider} ${source.dataset}`)) out.push({ source, place, fieldId });
   };
   for (const field of fields) {
     const raw: unknown = field;

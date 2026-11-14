@@ -9,7 +9,7 @@ import { SourceCaption } from "@/components/shared/SourceCaption";
 import { EmptyState } from "@/components/shared/States";
 
 const SQ_M_PER_ACRE = 4046.86;
-const GRID = "grid grid-cols-[176px_minmax(0,1fr)] gap-x-4";
+const GRID = "grid grid-cols-[148px_minmax(0,1fr)] gap-x-4";
 
 type Mark = "finer" | "similar" | "coarser" | "plain";
 
@@ -87,7 +87,7 @@ export function ResolutionScale({
     "Resolutions as listed for each dataset on this page; where one is a range, the coarser end is drawn.",
     placed.some((p) => p.fromDegrees) ? "Readings given in degrees are converted at about 111 km per degree." : "",
     band
-      ? `Field width assumes a square field of ${acresLabel}, the size of the example fields (about ${formatUsLength(band.min)} to ${formatUsLength(band.max)} across).`
+      ? `Field width assumes a square field of ${acresLabel}, the size of the Charlotte-area example fields (about ${formatUsLength(band.min)} to ${formatUsLength(band.max)} across).`
       : "",
     unplaced.length > 0
       ? `Not on the scale, because they are not given as a distance: ${unplaced.map((d) => `${d.short} (${d.source.resolution})`).join("; ")}.`
@@ -126,7 +126,7 @@ export function ResolutionScale({
                   className="absolute bottom-1 -translate-x-1/2 whitespace-nowrap text-center leading-tight text-loam"
                   style={{ left: `${(x(band.min) + x(band.max)) / 2}%` }}
                 >
-                  <span className="font-medium">Example fields</span>
+                  <span className="font-medium">Example fields near Charlotte</span>
                   <span className="figure block text-[12.5px] text-loam-2">{bandLabel}</span>
                 </span>
               </span>

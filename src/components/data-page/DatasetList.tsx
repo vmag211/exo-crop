@@ -10,7 +10,7 @@ import { Icon } from "@/components/shared/Icon";
 
 export type YearAxis = { min: number; max: number };
 
-const ROW_GRID = "grid grid-cols-[minmax(0,1fr)_184px] gap-x-8";
+const ROW_GRID = "grid grid-cols-[minmax(0,1fr)_168px] gap-x-8";
 
 /** "NASA SMAP L4 ..." without doubling a provider the dataset name already starts with. */
 export function sourceName(source: DatasetSource): string {
@@ -99,22 +99,26 @@ function DatasetRow({ item, axis }: { item: ResolvedDataset; axis: YearAxis | nu
             .
           </p>
         ) : null}
-        <dl className="mt-3.5 grid max-w-[66ch] grid-cols-[88px_minmax(0,1fr)] gap-x-4 gap-y-2 text-[15px] leading-[1.45]">
-          <dt className="text-[13px] leading-[1.68] text-muted">Measures</dt>
-          <dd className="text-loam">{item.measures}</dd>
-          <dt className="text-[13px] leading-[1.68] text-muted">How we use it</dt>
-          <dd className="text-loam-2">
-            {item.use}
-            {item.credit ? (
-              <>
-                {" "}
-                <ExternalLink href={item.credit.url} className="text-loam-2">
-                  {item.credit.text}
-                </ExternalLink>
-                .
-              </>
-            ) : null}
-          </dd>
+        <dl className="mt-3.5 max-w-[62ch] space-y-3 text-[15px] leading-[1.5]">
+          <div>
+            <dt className="text-[13px] leading-5 text-muted">What it measures</dt>
+            <dd className="text-loam">{item.measures}</dd>
+          </div>
+          <div>
+            <dt className="text-[13px] leading-5 text-muted">How Exo Crop uses it</dt>
+            <dd className="text-loam-2">
+              {item.use}
+              {item.credit ? (
+                <>
+                  {" "}
+                  <ExternalLink href={item.credit.url} className="text-loam-2">
+                    {item.credit.text}
+                  </ExternalLink>
+                  .
+                </>
+              ) : null}
+            </dd>
+          </div>
         </dl>
         {item.uncited ? (
           <p className="mt-3 flex items-start gap-1.5 text-[13px] leading-snug text-loam-2">
