@@ -1,20 +1,282 @@
-import { Placeholder } from "@/components/shared/Placeholder";
-import type { Strategy } from "@/lib/types";
+// The five-part explanation of one rotation, in this order:
+//   1 Why we suggest it          2 The evidence (ruled table: fact, source with years)
+//   3 What you gain              4 What we don't know
+//   5 Check with your extension agent (clay-tinted box, says calmly that this is advice)
+// Server-safe and self-contained: used by the rotation sheet and by /honduras. An empty section
+// says "Nothing recorded" instead of disappearing. Nothing here changes a value from the data:
+// figures in the evidence sentences are only set in mono (see figures.ts).
 
-/**
- * The five-part explanation of one rotation, in order: Why we suggest it; The evidence (ruled
- * table: fact, value with unit in mono, source with years); What you gain; What we don't know;
- * Check with your extension agent (clay-tinted box). Server-safe. Used by the rotation sheet
- * and by /honduras. Foundation stub.
- */
+import { Fragment, type ReactNode } from "react";
+
+import { splitFigures } from "@/components/rotation/figures";
+import { Icon } from "@/components/shared/Icon";
+import { WhatDoesThisMean } from "@/components/shared/WhatDoesThisMean";
+import type { Glossary, Source, Strategy } from "@/lib/types";
+
 export type FivePartProps = {
   strategy: Strategy;
   /** Heading level for the five section titles (default 2). */
   headingLevel?: 2 | 3;
   /** Who to check with; Honduras passes "your local extension technician". */
   expertLabel?: string;
+  /** When given, the science terms used in the text get a "What does this mean?" below the table. */
+  glossary?: Glossary;
 };
 
-export function FivePart({ strategy }: FivePartProps) {
-  return <Placeholder name={`Five-part explanation: ${strategy.name}`} />;
+type Evidence = Strategy["evidence"][number];
+
+function isEvidence(value: unknown): value is Evidence {
+  if (!value || typeof value !== "object") return false;
+  const v = value as { text?: unknown; source?: unknown };
+  if (typeof v.text !== "string" || !v.text.trim()) return false;
+  const s = v.source as Partial<Source> | null | undefined;
+  return !!s && typeof s === "object" && typeof s.dataset === "string" && typeof s.provider === "string";
+}
+
+function textList(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string" && v.trim() !== "") : [];
+}
+
+/** "NASA POWER ..." stays as written; "MODIS/Terra ..." gets its provider in front. */
+function datasetName(source: Source): string {
+  return source.dataset.startsWith(source.provider) ? source.dataset : `${source.provider} ${source.dataset}`;
+}
+
+const SAFE_URL = /^https?:\/\//i;
+
+// Science terms that can appear in the text, and the glossary entry that explains each one.
+const TERM_RULES: [RegExp, string][] = [
+  [/dry[- ]spell/i, "dry-spell"],
+  [/root[- ]zone/i, "root-zone"],
+  [/below normal|above normal|moisture anomal/i, "soil-moisture-anomaly"],
+  [/greenness|NDVI|vegetation index/i, "ndvi"],
+  [/evapotranspiration/i, "evapotranspiration"],
+  [/frost/i, "frost-risk"],
+  [/water balance/i, "water-balance"],
+  [/erosion|erodible|erode/i, "erosion-risk"],
+  [/cover crop|\brye\b|clover|vetch|triticale|velvet bean|mucuna/i, "cover-crop"],
+  [/fix(?:es|ing)? nitrogen|supply \d[\d–-]* lb N|nitrogen credit|free nitrogen/i, "nitrogen-fixing"],
+];
+
+function glossaryKeysFor(strategy: Strategy, glossary: Glossary | undefined): string[] {
+  if (!glossary) return [];
+  const evidence = Array.isArray(strategy.evidence) ? strategy.evidence.filter(isEvidence) : [];
+  const haystack = [strategy.name, strategy.why, ...evidence.map((e) => e.text), ...textList(strategy.benefits)].join("\n");
+  const keys: string[] = [];
+  for (const [re, key] of TERM_RULES) if (glossary[key] && re.test(haystack) && !keys.includes(key)) keys.push(key);
+  return keys.slice(0, 4);
+}
+
+function FigureText({ text }: { text: string }) {
+  return (
+    <>
+      {splitFigures(text).map((part, i) =>
+        part.figure ? (
+          <span key={i} className="figure whitespace-nowrap text-[0.93em] font-medium text-loam">
+            {part.text}
+          </span>
+        ) : (
+          <Fragment key={i}>{part.text}</Fragment>
+        ),
+      )}
+    </>
+  );
+}
+
+function SourceCell({ source }: { source: Source }) {
+  const name = datasetName(source);
+  return (
+    <>
+      <p className="text-[14.5px] leading-snug text-loam-2">
+        {SAFE_URL.test(source.url) ? (
+          <a
+            href={source.url}
+            target="_blank"
+            rel="noreferrer"
+            className="text-loam-2 underline decoration-sage decoration-1 underline-offset-[3px] transition-colors duration-150 hover:text-field-green hover:decoration-field-green"
+          >
+            {name}
+            <Icon name="external" size={16} className="ml-1 inline-block -translate-y-px" />
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
+        ) : (
+          name
+        )}
+      </p>
+      <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 text-[13px] leading-snug text-muted">
+        <span>
+          Years <span className="figure text-loam-2">{source.years ?? "not stated"}</span>
+        </span>
+        {source.resolution ? (
+          <span>
+            Resolution <span className="figure text-loam-2">{source.resolution}</span>
+          </span>
+        ) : null}
+      </p>
+    </>
+  );
+}
+
+function EvidenceTable({ id, rows, strategyName }: { id: string; rows: Evidence[]; strategyName: string }) {
+  return (
+    <table className="w-full table-fixed border-collapse border-y border-loam/50 text-left">
+      <caption className="sr-only">
+        Evidence for {strategyName}: each fact, with the dataset, years and resolution it comes from
+      </caption>
+      <colgroup>
+        <col className="w-[58%]" />
+        <col className="w-[42%]" />
+      </colgroup>
+      <thead>
+        <tr className="border-b border-line">
+          <th scope="col" className="py-2 pr-6 text-[13px] font-medium text-muted">
+            Fact
+          </th>
+          <th scope="col" className="py-2 text-[13px] font-medium text-muted">
+            Source
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row, i) => (
+          <tr key={`${id}-${i}`} className="border-b border-line align-top last:border-b-0">
+            <td className="py-3.5 pr-6 text-[16px] leading-[1.6] text-loam-2">
+              <FigureText text={row.text} />
+            </td>
+            <td className="py-3.5">
+              <SourceCell source={row.source} />
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function Nothing() {
+  return <p className="text-[16px] text-muted">Nothing recorded</p>;
+}
+
+function Bullets({ items, icon, iconClass }: { items: string[]; icon: "check" | "info"; iconClass: string }) {
+  if (items.length === 0) return <Nothing />;
+  return (
+    <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+      {items.map((item, i) => (
+        <li key={i} className="flex items-start gap-3 text-[16px] leading-[1.55] text-loam">
+          <Icon name={icon} size={20} className={`mt-[3px] ${iconClass}`} />
+          <span>{item}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Part({
+  n,
+  id,
+  title,
+  level,
+  last = false,
+  tone = "default",
+  children,
+}: {
+  n: number;
+  id: string;
+  title: string;
+  level: 2 | 3;
+  last?: boolean;
+  tone?: "default" | "clay";
+  children: ReactNode;
+}) {
+  const Heading = level === 3 ? "h3" : "h2";
+  return (
+    <section aria-labelledby={`${id}-title`} className={`relative pl-14 ${last ? "" : "pb-10"}`}>
+      <span
+        aria-hidden="true"
+        className={`figure absolute left-0 top-0 grid size-8 place-items-center rounded-full border bg-paper text-[13px] font-medium text-loam ${
+          tone === "clay" ? "border-clay" : "border-line"
+        }`}
+      >
+        {n}
+      </span>
+      {last ? null : <span aria-hidden="true" className="absolute bottom-2 left-[15px] top-11 w-px bg-line" />}
+      <Heading id={`${id}-title`} className="font-display text-[22px] font-semibold leading-8 tracking-tight text-loam">
+        {title}
+      </Heading>
+      <div className="mt-3">{children}</div>
+    </section>
+  );
+}
+
+export function FivePart({ strategy, headingLevel = 2, expertLabel = "your extension agent", glossary }: FivePartProps) {
+  const id = `five-${strategy.id.replace(/[^A-Za-z0-9_-]/g, "-")}`;
+  const why = typeof strategy.why === "string" ? strategy.why.trim() : "";
+  const evidence = (Array.isArray(strategy.evidence) ? strategy.evidence : []).filter(isEvidence);
+  const benefits = textList(strategy.benefits);
+  const gaps = textList(strategy.gaps);
+  const checks = textList(strategy.checkLocally);
+  const terms = glossaryKeysFor(strategy, glossary);
+
+  return (
+    <div>
+      <Part n={1} id={`${id}-why`} title="Why we suggest it" level={headingLevel}>
+        {why ? <p className="max-w-[62ch] text-[17px] leading-[1.6] text-loam">{why}</p> : <Nothing />}
+      </Part>
+
+      <Part n={2} id={`${id}-evidence`} title="The evidence" level={headingLevel}>
+        {evidence.length > 0 ? (
+          <EvidenceTable id={id} rows={evidence} strategyName={strategy.name} />
+        ) : (
+          <Nothing />
+        )}
+        {glossary && terms.length > 0 ? (
+          <div className="mt-4 flex flex-col gap-2">
+            {terms.map((key) => (
+              <WhatDoesThisMean key={key} glossary={glossary} glossaryKey={key} />
+            ))}
+          </div>
+        ) : null}
+      </Part>
+
+      <Part n={3} id={`${id}-gain`} title="What you gain" level={headingLevel}>
+        <Bullets items={benefits} icon="check" iconClass="text-field-green" />
+      </Part>
+
+      <Part n={4} id={`${id}-unknown`} title="What we don't know" level={headingLevel}>
+        <Bullets items={gaps} icon="info" iconClass="text-muted" />
+      </Part>
+
+      <Part
+        n={5}
+        id={`${id}-check`}
+        title={`Check with ${expertLabel}`}
+        level={headingLevel}
+        tone="clay"
+        last
+      >
+        <div className="rounded-control border border-clay bg-[color-mix(in_oklab,var(--color-clay)_7%,var(--color-paper))] p-5 text-loam">
+          <p className="max-w-[60ch] text-[15px] leading-[1.55] text-loam-2">
+            Satellites see kilometres, not your fence line, so these are worth confirming with {expertLabel} before you change anything.
+          </p>
+          {checks.length > 0 ? (
+            <ul className="m-0 mt-3.5 flex list-none flex-col gap-2.5 p-0">
+              {checks.map((item, i) => (
+                <li key={i} className="flex items-start gap-3 text-[16px] leading-[1.55] text-loam">
+                  <span aria-hidden="true" className="mt-[9px] size-2 shrink-0 rounded-full bg-clay" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="mt-3.5">
+              <Nothing />
+            </div>
+          )}
+          <p className="mt-4 border-t border-clay/30 pt-3.5 text-[15px] leading-[1.55] text-loam">
+            <span className="font-medium">This is advice, not an order.</span> You know your field best, and the choice is yours.
+          </p>
+        </div>
+      </Part>
+    </div>
+  );
 }
