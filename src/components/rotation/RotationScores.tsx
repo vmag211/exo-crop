@@ -61,7 +61,7 @@ function ScoresView({ fieldId, strategyId, scores, scenarioScores, incomeNote, s
 
   return (
     <section aria-labelledby={titleId}>
-      <h2 id={titleId} className="font-display text-[22px] font-semibold leading-8 tracking-tight">
+      <h2 id={titleId} className="font-display text-[22px] font-semibold">
         How it scores
       </h2>
       <p className="mt-1 text-[15px] text-loam-2">Seven scores for your field, each out of 100. Higher is better.</p>
@@ -77,7 +77,7 @@ function ScoresView({ fieldId, strategyId, scores, scenarioScores, incomeNote, s
             ) : (
               <>We have no scores for this what-if on this rotation, so these are today&rsquo;s. </>
             )}
-            <Link href={rotationHref(fieldId, strategyId)} className="font-medium text-field-green">
+            <Link href={rotationHref(fieldId, strategyId)} className="font-medium text-field-green underline">
               Back to today
             </Link>
           </span>

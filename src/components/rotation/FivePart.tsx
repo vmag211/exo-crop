@@ -10,7 +10,6 @@ import { Fragment, type ReactNode } from "react";
 
 import { splitFigures } from "@/components/rotation/figures";
 import { Icon } from "@/components/shared/Icon";
-import { WhatDoesThisMean } from "@/components/shared/WhatDoesThisMean";
 import type { Glossary, Source, Strategy } from "@/lib/types";
 
 export type FivePartProps = {
@@ -93,7 +92,7 @@ function SourceCell({ source }: { source: Source }) {
             href={source.url}
             target="_blank"
             rel="noreferrer"
-            className="text-loam-2 underline decoration-sage decoration-1 underline-offset-[3px] transition-colors duration-150 hover:text-field-green hover:decoration-field-green"
+            className="text-loam-2! underline decoration-sage decoration-1 underline-offset-[3px] transition-colors duration-150 hover:text-field-green! hover:decoration-field-green"
           >
             {name}
             <Icon name="external" size={16} className="ml-1 inline-block -translate-y-px" />
@@ -153,6 +152,30 @@ function EvidenceTable({ id, rows, strategyName }: { id: string; rows: Evidence[
   );
 }
 
+/** One "What does this mean?" for all the science terms used above, same look as the shared one. */
+function Terms({ glossary, keys }: { glossary: Glossary; keys: string[] }) {
+  const entries = keys.map((k) => glossary[k]).filter((e) => !!e && typeof e.term === "string" && typeof e.plain === "string");
+  if (entries.length === 0) return null;
+  return (
+    <details className="group mt-4 text-[15px]">
+      <summary className="inline-flex cursor-pointer list-none flex-wrap items-center gap-x-1.5 rounded-md font-medium text-field-green hover:underline [&::-webkit-details-marker]:hidden">
+        <Icon name="info" size={16} />
+        What does this mean?
+        <Icon name="chevronDown" size={16} className="transition-transform duration-150 group-open:rotate-180" />
+        <span className="font-normal text-muted">{entries.map((e) => e.term).join(" \u00b7 ")}</span>
+      </summary>
+      <dl className="m-0 mt-2 flex flex-col gap-3 rounded-lg bg-sage-soft px-4 py-3.5 text-loam">
+        {entries.map((e) => (
+          <div key={e.term}>
+            <dt className="font-medium">{e.term}</dt>
+            <dd className="m-0 text-loam-2">{e.plain}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  );
+}
+
 function Nothing() {
   return <p className="text-[16px] text-muted">Nothing recorded</p>;
 }
@@ -199,8 +222,8 @@ function Part({
       >
         {n}
       </span>
-      {last ? null : <span aria-hidden="true" className="absolute bottom-2 left-[15px] top-11 w-px bg-line" />}
-      <Heading id={`${id}-title`} className="font-display text-[22px] font-semibold leading-8 tracking-tight text-loam">
+      {last ? null : <span aria-hidden="true" className="absolute bottom-3 left-[15px] top-11 w-px bg-line" />}
+      <Heading id={`${id}-title`} className="flex min-h-8 items-center font-display text-[22px] font-semibold text-loam">
         {title}
       </Heading>
       <div className="mt-3">{children}</div>
@@ -229,13 +252,7 @@ export function FivePart({ strategy, headingLevel = 2, expertLabel = "your exten
         ) : (
           <Nothing />
         )}
-        {glossary && terms.length > 0 ? (
-          <div className="mt-4 flex flex-col gap-2">
-            {terms.map((key) => (
-              <WhatDoesThisMean key={key} glossary={glossary} glossaryKey={key} />
-            ))}
-          </div>
-        ) : null}
+        {glossary && terms.length > 0 ? <Terms glossary={glossary} keys={terms} /> : null}
       </Part>
 
       <Part n={3} id={`${id}-gain`} title="What you gain" level={headingLevel}>

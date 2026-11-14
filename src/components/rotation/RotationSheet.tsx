@@ -71,14 +71,14 @@ export function RotationSheet({ field, strategy, glossary, scenarios }: Rotation
               ) : null}
             </span>
           </div>
-          <h1 id="rotation-title" className="mt-4 font-display text-[34px] font-semibold leading-[1.1] tracking-[-0.025em]">
+          <h1 id="rotation-title" className="mt-4 font-display text-[34px] font-semibold">
             {strategy.name}
           </h1>
           {summary ? <p className="mt-3 max-w-[58ch] text-[18px] leading-[1.55] text-loam-2">{summary}</p> : null}
         </header>
 
         <section aria-labelledby="rotation-seasons" className="mt-8">
-          <h2 id="rotation-seasons" className="font-display text-[22px] font-semibold leading-8 tracking-tight">
+          <h2 id="rotation-seasons" className="font-display text-[22px] font-semibold">
             Two years on your field
           </h2>
           <p className="mt-1 text-[15px] text-loam-2">Month by month: what is growing, and when the soil is bare.</p>

@@ -18,13 +18,13 @@ type ActionProps = { fieldId: string; strategyName: string };
 function Actions({ fieldId, strategyName, scenario }: ActionProps & { scenario: string | null }) {
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <Link href={fieldHref(fieldId, { view: "plant", scenario })} className={buttonClass("primary")}>
+      <Link href={fieldHref(fieldId, { view: "plant", scenario })} className={buttonClass("primary", "md", "text-paper!")}>
         <Icon name="calendar" />
         Plan the planting
       </Link>
       <Link
         href={fieldHref(fieldId, { view: "ask", scenario, q: `What should I know about ${strategyName} on my field?` })}
-        className={buttonClass("secondary")}
+        className={buttonClass("secondary", "md", "text-loam!")}
       >
         <Icon name="chat" />
         Ask about this
@@ -50,7 +50,7 @@ function Back({ fieldId, scenario }: { fieldId: string; scenario: string | null 
   return (
     <Link
       href={fieldHref(fieldId, { view: "compare", scenario })}
-      className="inline-flex h-10 items-center gap-1.5 rounded-control pr-3 text-[15px] font-medium text-field-green no-underline transition-colors duration-150 hover:text-loam"
+      className="inline-flex h-10 items-center gap-1.5 rounded-control pr-3 text-[15px] font-medium text-field-green no-underline transition-colors duration-150 hover:text-loam!"
     >
       <Icon name="arrowLeft" />
       Back to compare

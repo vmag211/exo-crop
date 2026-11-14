@@ -14,7 +14,7 @@ type State = "idle" | "copied" | "manual";
 // Icon and label cross-fade: scale 0.25 -> 1, opacity, 4 px blur, 300 ms, cubic-bezier(0.2, 0, 0, 1).
 const SWAP = "transition-[opacity,scale,filter] duration-300 ease-[cubic-bezier(0.2,0,0,1)]";
 const HIDDEN = "scale-[0.25] opacity-0 blur-[4px]";
-const SHOWN = "scale-100 opacity-100 blur-0";
+const SHOWN = "scale-[1] opacity-100 blur-[0px]";
 
 export function ShareLinkButton({ label = "Share with your extension agent" }: { label?: string }) {
   const [state, setState] = useState<State>("idle");
@@ -52,19 +52,19 @@ export function ShareLinkButton({ label = "Share with your extension agent" }: {
       <button
         type="button"
         onClick={share}
-        className={buttonClass("secondary", "md", copied ? "!border-field-green !bg-sage-soft" : "")}
+        className={buttonClass("secondary", "md", copied ? "border-field-green! bg-sage-soft!" : "")}
       >
         <span className="relative size-5 shrink-0">
           <Icon name="link" className={`absolute inset-0 ${SWAP} ${copied ? HIDDEN : SHOWN}`} />
           <Icon name="check" className={`absolute inset-0 text-field-green ${SWAP} ${copied ? SHOWN : HIDDEN}`} />
         </span>
         <span className="grid">
-          <span className={`col-start-1 row-start-1 ${SWAP} ${copied ? "opacity-0 blur-[4px]" : "opacity-100 blur-0"}`}>
+          <span className={`col-start-1 row-start-1 ${SWAP} ${copied ? "opacity-0 blur-[4px]" : "opacity-100 blur-[0px]"}`}>
             {label}
           </span>
           <span
             aria-hidden="true"
-            className={`col-start-1 row-start-1 text-center text-field-green ${SWAP} ${copied ? "opacity-100 blur-0" : "opacity-0 blur-[4px]"}`}
+            className={`col-start-1 row-start-1 text-center text-field-green ${SWAP} ${copied ? "opacity-100 blur-[0px]" : "opacity-0 blur-[4px]"}`}
           >
             Link copied
           </span>
