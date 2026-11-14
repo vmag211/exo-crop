@@ -4,8 +4,9 @@
 // legend and the what-if picker in a right column. Everything is drawn from data/maps/*.json
 // (0.1 degree grids), offline, with hand-built SVG.
 //
-// The layer files carry no per-scenario values, so the grid always shows measured years. When a
-// what-if is active, a banner says so and links to Compare, where the scenario does change scores.
+// The layer files carry no per-scenario values, so the grid always shows the years on file ("measured
+// years" once the data is real, not sample). When a what-if is active, a banner says so and links to
+// Compare, where the scenario does change scores.
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -108,6 +109,11 @@ export function MapView({ field, fields, layers, glossary }: MapViewProps) {
   const point = useMemo(() => ({ id: field.id, name: field.name, lat: field.lat, lon: field.lon }), [field.id, field.name, field.lat, field.lon]);
 
   const showScenario = !isBaseline(scenario);
+  // With no layer drawn, say "measured" only when every layer we do have is real data, not samples.
+  const allMeasured = useMemo(() => {
+    const ready = MAP_LAYERS.map((id) => prepared[id]).filter((p): p is Extract<Prepared, { status: "ready" }> => p.status === "ready");
+    return ready.length > 0 && ready.every((p) => !p.layer.mock);
+  }, [prepared]);
 
   return (
     <section aria-labelledby={headingId}>
@@ -116,7 +122,7 @@ export function MapView({ field, fields, layers, glossary }: MapViewProps) {
           Map and what-ifs
         </h2>
         <p className="mt-2 text-[17px] leading-snug text-loam-2">
-          Six counties around Charlotte as satellites see them. Choose a layer, slide through the years, and find your field.
+          Six counties around Charlotte, one layer at a time. Choose a layer, slide through the years, and find your field.
         </p>
       </header>
 
@@ -133,14 +139,17 @@ export function MapView({ field, fields, layers, glossary }: MapViewProps) {
                 <p className="mt-1 text-[15px] leading-snug text-loam">
                   {layer ? (
                     <>
-                      The map shows measured years, <span className="figure">{yearSpan(layer.years)}</span>, not this what-if: the layer files hold no what-if values yet.
+                      The map shows {layer.mock ? "the years on file" : "measured years"}, <span className="figure">{yearSpan(layer.years)}</span>, not this what-if: the map has no
+                      what-if values yet.
                     </>
                   ) : (
-                    "The map shows measured years, not this what-if: the layer files hold no what-if values yet."
+                    `The map shows ${allMeasured ? "measured years" : "the years on file"}, not this what-if: the map has no what-if values yet.`
                   )}{" "}
                   Your rotation scores are where it shows up.
                 </p>
-                <Link href={fieldHref(field.id, { view: "compare", scenario: scenario.key })} className={buttonClass("primary", "md", "mt-3")}>
+                {/* text-paper! (important) works around the unlayered `a { color }` rule in globals.css, which
+                    would otherwise paint this label green on the green button. */}
+                <Link href={fieldHref(field.id, { view: "compare", scenario: scenario.key })} className={buttonClass("primary", "md", "mt-3 text-paper!")}>
                   See how the rotations compare
                   <Icon name="arrowRight" />
                 </Link>
@@ -260,9 +269,9 @@ function MissingLayer({ id, prepared, titleId }: { id: MapLayerId; prepared: Pre
       </h3>
       <EmptyState title={`Not enough data for ${LAYER_IN_WORDS[id]}`}>
         {prepared.status === "unreadable" ? (
-          <>The {LAYER_IN_WORDS[id]} layer file is there, but {prepared.reason}. Choose another layer.</>
+          <>We could not use the {LAYER_IN_WORDS[id]} map data: {prepared.reason}. Choose another layer.</>
         ) : (
-          <>The {LAYER_IN_WORDS[id]} layer file is missing, so there is nothing to draw. Choose another layer.</>
+          <>We do not have map data for {LAYER_IN_WORDS[id]} yet, so there is nothing to draw. Choose another layer.</>
         )}
       </EmptyState>
     </Card>
@@ -287,7 +296,7 @@ function LayerSource({ layer }: { layer: ParsedLayer }) {
     <div className="mt-3">
       <SourceCaption sources={sources} note={note} />
       {own ? null : (
-        <p className="mt-1 text-[13px] leading-snug text-muted">The layer file does not list its sources; these are the datasets documented for this layer.</p>
+        <p className="mt-1 text-[13px] leading-snug text-muted">The map data does not list its sources; these are the datasets documented for this layer.</p>
       )}
     </div>
   );

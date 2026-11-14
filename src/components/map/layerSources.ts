@@ -55,9 +55,9 @@ export const DOCUMENTED_SOURCES: Record<MapLayerId, DocumentedSources> = {
   // The layer is titled "rain minus crop water use". The spec names IMERG rainfall for the maps;
   // it does not say which dataset gives crop water use for this layer, so that part is not cited.
   "water-stress": { sources: [IMERG], gap: "The dataset behind crop water use is not recorded." },
-  // Titled "slope, soil, heavy rain, bare soil": SRTM slope, SSURGO erodibility, IMERG heavy-rain
-  // days, and bare soil from NDVI.
-  erosion: { sources: [SRTM, SSURGO, IMERG, MODIS] },
+  // docs/spec.md F2: erosion risk is "SRTM slope, SSURGO erodibility, heavy-rain days" (IMERG).
+  // No document ties the bare-soil part of the layer's title to a dataset, so MODIS is not cited.
+  erosion: { sources: [SRTM, SSURGO, IMERG], gap: "The dataset behind the bare-soil part is not recorded." },
   frost: { sources: [POWER] },
   "bare-months": { sources: [MODIS] },
 };

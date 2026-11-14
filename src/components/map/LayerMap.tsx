@@ -498,7 +498,7 @@ function CellCard({ layer, cell, box, yearIndex, isFieldCell }: { layer: ParsedL
             <span className="size-3.5 shrink-0 rounded-[4px] border border-loam/15" style={{ background: layer.steps[step].color }} />
             <span className="figure text-[22px] font-medium leading-none text-loam">{formatValue(layer, value)}</span>
           </p>
-          <p className="mt-1.5 text-[13px] leading-snug text-loam-2">{layer.unit ? unitAfter(value, layer.unit) : "Unit not recorded in the layer file"}</p>
+          <p className="mt-1.5 text-[13px] leading-snug text-loam-2">{layer.unit ? unitAfter(value, layer.unit) : "Unit not recorded"}</p>
           <p className="mt-1 text-[13px] leading-snug text-loam-2">
             {LAYER_LABEL[layer.id]}, <span className="figure">{year}</span> · step {step + 1} of {layer.steps.length}
           </p>

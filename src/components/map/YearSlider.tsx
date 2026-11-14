@@ -57,7 +57,7 @@ export function YearSlider({
         aria-valuetext={String(year)}
         className="mt-3 block h-6 w-full cursor-pointer accent-field-green"
       />
-      <div aria-hidden="true" className="figure mt-1 flex justify-between text-[12px] leading-none text-muted">
+      <div aria-hidden="true" className="figure mt-1 flex justify-between text-[14px] leading-none text-muted">
         <span>{years[0]}</span>
         <span>{years[years.length - 1]}</span>
       </div>

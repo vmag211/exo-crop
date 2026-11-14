@@ -25,7 +25,19 @@ export const LAYER_IN_WORDS: Record<MapLayerId, string> = {
 
 export const STEP_COUNT = 5;
 
-const mix = (a: string, pct: number, b: string) => `color-mix(in oklab, var(--color-${a}) ${pct}%, var(--color-${b}))`;
+// Each token is written out in full on purpose. Tailwind only emits a design token (such as
+// --color-sky) when it finds the whole name as text in a scanned file, and a name built by string
+// interpolation is never found. Keep these literal.
+const TOKEN = {
+  oat: "var(--color-oat)",
+  sky: "var(--color-sky)",
+  wheat: "var(--color-wheat)",
+  clay: "var(--color-clay)",
+  loam: "var(--color-loam)",
+  "loam-2": "var(--color-loam-2)",
+} as const;
+
+const mix = (a: keyof typeof TOKEN, pct: number, b: keyof typeof TOKEN) => `color-mix(in oklab, ${TOKEN[a]} ${pct}%, ${TOKEN[b]})`;
 
 /**
  * One sequential ramp per layer, light to dark, mixed from the design tokens only. Each ramp
@@ -197,11 +209,11 @@ function buildSteps(min: number, max: number, decimals: number, ramp: readonly s
 /** Check a layer file and prepare it for drawing. Says plainly why when it cannot be drawn. */
 export function parseLayer(id: MapLayerId, raw: LoadedMapLayer): ParseResult {
   const file: unknown = raw;
-  if (!isRecord(file)) return { ok: false, reason: "the layer file is not in the expected shape" };
+  if (!isRecord(file)) return { ok: false, reason: "it is not in the expected shape" };
 
   const years = Array.isArray(file.years) ? file.years.filter(isFiniteNumber) : [];
-  if (years.length === 0) return { ok: false, reason: "the layer file lists no years" };
-  if (!Array.isArray(file.grid) || file.grid.length === 0) return { ok: false, reason: "the layer file has no grid cells" };
+  if (years.length === 0) return { ok: false, reason: "it lists no years" };
+  if (!Array.isArray(file.grid) || file.grid.length === 0) return { ok: false, reason: "it has no grid cells" };
 
   const placed: { lat: number; lon: number; values: (number | null)[] }[] = [];
   let skipped = 0;
