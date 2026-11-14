@@ -39,8 +39,8 @@ export type SoilBucketProps = {
   forecastSource?: "live" | "saved";
   glossary: Glossary;
   /**
-   * Where the soil water level and the bucket size come from. The planting data does not name
-   * its sources yet, so nothing is shown unless the caller has them.
+   * Where the soil water level and the bucket size come from: callers should pass the soil
+   * moisture source(s). When none are given, the card says the source is not recorded.
    */
   sources?: readonly Source[];
   /** Heading level of the card title. Default 2. */
@@ -74,6 +74,9 @@ function VerdictText({ model, crop, day }: { model: BucketModel; crop: string; d
   const now = <Fig>{formatDepth(model.currentMm)}</Fig>;
   const line = <Fig>{formatDepth(model.plantLineMm)}</Fig>;
   const rain = model.rainMm !== null && model.rainMm > 0 ? <Fig>{formatDepth(model.rainMm)}</Fig> : null;
+  // A trace too small to print as a depth reads as "a trace of rain", not "the under 0.01 in of rain".
+  const trace = model.rainMm !== null && model.rainMm > 0 && formatDepth(model.rainMm).startsWith("under");
+  const rainOf = trace ? "trace of rain" : <>{rain} of rain</>;
   // Gaps are worked out in tenths of an inch from the figures as printed, so they add up.
   const nowTenths = depthTenths(model.currentMm);
   const lineTenths = depthTenths(model.plantLineMm);
@@ -92,7 +95,7 @@ function VerdictText({ model, crop, day }: { model: BucketModel; crop: string; d
     return (
       <>
         The root zone holds {now} of water, <Fig>{formatTenths(lineTenths - nowTenths)}</Fig> short of the {line} that
-        is {enough}. The {rain} of rain in the forecast would be enough to reach it.
+        is {enough}. The {rainOf} in the forecast would be enough to reach it.
         {day ? (
           <>
             {" "}
@@ -106,7 +109,7 @@ function VerdictText({ model, crop, day }: { model: BucketModel; crop: string; d
   if (rain) {
     return (
       <>
-        The root zone holds {now} of water. Even with the {rain} of rain in the forecast, it would be{" "}
+        The root zone holds {now} of water. Even with the {rainOf} in the forecast, it would be{" "}
         <Fig>{formatTenths(lineTenths - nowTenths - rainTenths)}</Fig> short of the {line} that is {enough}.
       </>
     );
@@ -169,6 +172,11 @@ export function SoilBucket({
 
   const { model } = result;
   const verdict = VERDICTS[model.verdict];
+  // The soil water numbers must never appear without a source or a plain statement that it is missing.
+  const hasSources = (sources ?? []).length > 0;
+  const captionNote = hasSources
+    ? forecastNote(model)
+    : `The field data does not say where the soil water level and bucket size come from. ${forecastNote(model)}`;
 
   return (
     <section aria-label="Soil water bucket" className={frame}>
@@ -179,10 +187,10 @@ export function SoilBucket({
           <Icon name={verdict.icon} size={24} className={verdict.iconClass} />
           {verdict.title}
         </p>
-        <p className="mt-1.5 text-[15px] leading-snug text-loam">
+        <p className="mt-1.5 text-[16px] leading-normal text-loam">
           <VerdictText model={model} crop={crop} day={dayInWords(bestDate)} />
         </p>
-        <p className="mt-2 text-[13px] leading-snug text-loam-2">
+        <p className="mt-2 text-[14px] leading-snug text-loam-2">
           Advice only: you know this field, and you make the call.
         </p>
       </div>
@@ -192,7 +200,7 @@ export function SoilBucket({
       </figure>
 
       <WhatDoesThisMean glossary={glossary} glossaryKey="root-zone" className="mt-4" />
-      <SourceCaption sources={sources ?? []} note={forecastNote(model)} className="mt-3" />
+      <SourceCaption sources={sources ?? []} note={captionNote} className="mt-3" />
     </section>
   );
 }

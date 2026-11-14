@@ -127,11 +127,19 @@ export function BucketGauge({ model }: { model: BucketModel }) {
     { key: "full", word: "Full", figures: formatDepth(model.capacityMm), anchor: RIM, dot: false },
   ];
   if (rainMm !== null) {
+    const depth = formatDepth(rainMm);
+    // The label column is narrow and never wraps, so a trace drops what would not fit or read well:
+    // "under 0.01 in" stands alone (no "+"), and a share that rounds to "under 1 %" is left out.
+    // When the rain does not all fit, its share of the bucket is not what the stripes show.
+    const figures = depth.startsWith("under")
+      ? depth
+      : model.overflows || formatPct(model.rainPct).startsWith("under")
+        ? `+${depth}`
+        : `+${depth} · ${formatPct(model.rainPct)}`;
     callouts.push({
       key: "rain",
       word: "Forecast rain",
-      // When the rain does not all fit, its share of the bucket is not what the stripes show.
-      figures: model.overflows ? `+${formatDepth(rainMm)}` : `+${formatDepth(rainMm)} · ${formatPct(model.rainPct)}`,
+      figures,
       anchor: (yNow + yAfter) / 2,
       dot: true,
     });
