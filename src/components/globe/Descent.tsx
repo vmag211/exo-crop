@@ -83,15 +83,16 @@ export function Descent({ field }: DescentProps) {
 const SPIN_END = 700;
 const POSITION_END = 2600;
 const MOVE_END = 3050;
-const MAP_IN_START = 2300;
-const MAP_IN_END = 2900;
-const FADE_START = 3250;
-const TOTAL = 3650;
+const MAP_IN_START = 2200;
+const MAP_IN_END = 2700;
+const LABEL_IN_START = 2500; // fully opaque by MAP_IN_END, so it reads for 0.6 s before the fade
+const FADE_START = 3300;
+const TOTAL = 3700; // counted from mount: a late texture joins the move part-way, never extends it
 const TEXTURE_TIMEOUT = 1500;
 const STILL_FOR = 1000;
 
 const ALT_START = 6.4; // Earth radii above the surface
-const ALT_END = 0.012; // about 75 km
+const ALT_END = 0.012; // about 75 km: the end altitude when there is no outline to frame
 const CAPTION_SWITCH_ALT = 0.45;
 const FOV = 36;
 const MAX_DPR = 1.5; // full-viewport canvas: keep fill rate modest on integrated GPUs
@@ -99,8 +100,13 @@ const MAX_DPR = 1.5; // full-viewport canvas: keep fill rate modest on integrate
 // Flat map frame (CSS "slice" fit, so it always covers the viewport).
 const MAP_W = 1600;
 const MAP_H = 900;
-const MAP_KM = 24;
+const MAP_KM = 24; // half-height of the frame (km) when there is no outline to frame
+const MAP_KM_MIN = 3;
 const MAP_ZOOM = 1.7;
+const OUTLINE_ASPECT = 1.5; // approximateOutline's width : height
+const SQ_M_PER_ACRE = 4046.86;
+const FRAME_PER_OUTLINE = 5; // the frame is about five outline-widths across
+const KM_PER_ALT = 2070; // visible half-height in km per Earth radius of altitude at FOV 36
 
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const easeInOutCubic = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
@@ -121,6 +127,7 @@ function DescentOverlay({ field, onEnd }: DescentProps & { onEnd: () => void }) 
   const mapRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLDivElement>(null);
   const skipRef = useRef<HTMLButtonElement>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
   const endRef = useRef<() => void>(() => {});
   const onEndRef = useRef(onEnd);
 
@@ -131,21 +138,43 @@ function DescentOverlay({ field, onEnd }: DescentProps & { onEnd: () => void }) 
   const withMap = inSixCounties(field.lat, field.lon);
   const acres = formatAcres(field.acres);
 
+  // The flat map is framed on the field: about five outline-widths across, so the outline is a
+  // clear shape on screen and the globe's last frame matches it. With no usable acreage there is
+  // no outline (and no "Approximate outline" label): only the field point on the wide frame.
   const map = useMemo(() => {
     if (!withMap) return null;
-    const projection = makeProjection(bboxAround(field.lat, field.lon, MAP_KM), MAP_W, MAP_H);
-    const rings = approximateOutline(field.lat, field.lon, field.acres ?? 1);
+    const acresValue =
+      typeof field.acres === "number" && Number.isFinite(field.acres) && field.acres > 0 ? field.acres : null;
+    let frameKm = MAP_KM;
+    let altEnd = ALT_END;
+    if (acresValue !== null) {
+      const widthKm = Math.sqrt(acresValue * SQ_M_PER_ACRE * OUTLINE_ASPECT) / 1000;
+      frameKm = Math.min(MAP_KM, Math.max(MAP_KM_MIN, widthKm * FRAME_PER_OUTLINE));
+      altEnd = frameKm / KM_PER_ALT;
+    }
+    const projection = makeProjection(bboxAround(field.lat, field.lon, frameKm), MAP_W, MAP_H);
+    let outline: string | null = null;
     let halfH = 0;
-    for (const p of rings[0]) halfH = Math.max(halfH, Math.abs(projection.project(p)[1] - MAP_H / 2));
+    if (acresValue !== null) {
+      const rings = approximateOutline(field.lat, field.lon, acresValue);
+      for (const p of rings[0]) halfH = Math.max(halfH, Math.abs(projection.project(p)[1] - MAP_H / 2));
+      outline = projection.path(rings);
+    }
     const [cx, cy] = projection.project([field.lon, field.lat]);
-    return { projection, outline: projection.path(rings), halfH, cx, cy };
+    return { projection, outline, halfH, cx, cy, altEnd };
   }, [field.acres, field.lat, field.lon, withMap]);
 
   useEffect(() => {
+    const mountAt = performance.now();
+    // Remember where focus was (not Skip, not body) so it can be put back when the overlay ends.
+    // A ref, so React's dev double-run of this effect does not overwrite it with Skip itself.
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active !== document.body && active !== skipRef.current) {
+      returnFocusRef.current = active;
+    }
     skipRef.current?.focus({ preventScroll: true });
     let ended = false;
     let raf = 0;
-    let t0 = 0;
     let shownCaption: 0 | 1 = 0;
     let renderer: EarthRenderer | null = null;
     let canvas: HTMLCanvasElement | null = null;
@@ -156,7 +185,7 @@ function DescentOverlay({ field, onEnd }: DescentProps & { onEnd: () => void }) 
     const startLat = Math.max(-60, Math.min(60, field.lat - 8));
     const view: EarthView = { lon: startLon, lat: startLat, dist: 1 + ALT_START, fovY: FOV };
     const logAltStart = Math.log(ALT_START);
-    const logAltEnd = Math.log(ALT_END);
+    const logAltEnd = Math.log(map ? map.altEnd : ALT_END);
 
     const stop = () => {
       if (raf) cancelAnimationFrame(raf);
@@ -173,6 +202,8 @@ function DescentOverlay({ field, onEnd }: DescentProps & { onEnd: () => void }) 
       if (ended) return;
       ended = true;
       stop();
+      const back = returnFocusRef.current;
+      if (back && back.isConnected) back.focus({ preventScroll: true });
       onEndRef.current();
     };
     endRef.current = end;
@@ -197,8 +228,8 @@ function DescentOverlay({ field, onEnd }: DescentProps & { onEnd: () => void }) 
     const tick = (now: number) => {
       raf = 0;
       if (ended || !renderer) return;
-      if (!t0) t0 = now;
-      const t = now - t0;
+      // Counted from mount, so a slow texture shortens the move instead of extending the overlay.
+      const t = Math.max(0, now - mountAt);
 
       // Camera: a slow turn, then one eased move to the field.
       const spinLon = startLon - 0.008 * Math.min(t, SPIN_END);
@@ -236,7 +267,7 @@ function DescentOverlay({ field, onEnd }: DescentProps & { onEnd: () => void }) 
         if (label) {
           const slice = Math.max(w / MAP_W, h / MAP_H);
           const below = map.halfH * zoom * slice + 14;
-          label.style.opacity = String(clamp01((t - MAP_IN_END) / 200));
+          label.style.opacity = String(clamp01((t - LABEL_IN_START) / (MAP_IN_END - LABEL_IN_START)));
           label.style.transform = `translate(-50%, ${below.toFixed(1)}px)`;
         }
       }
@@ -297,6 +328,10 @@ function DescentOverlay({ field, onEnd }: DescentProps & { onEnd: () => void }) 
       if (e.key === "Escape") {
         e.preventDefault();
         end();
+      } else if (e.key === "Tab") {
+        // Modal: Skip is the only control, so Tab and Shift+Tab both stay on it.
+        e.preventDefault();
+        skipRef.current?.focus({ preventScroll: true });
       }
     };
     window.addEventListener("keydown", onKey);
@@ -354,31 +389,37 @@ function DescentOverlay({ field, onEnd }: DescentProps & { onEnd: () => void }) 
             className="absolute inset-0 h-full w-full"
           >
             <CountyBase projection={map.projection} />
-            <path
-              d={map.outline}
-              fill="color-mix(in srgb, var(--color-field-green) 18%, transparent)"
-              stroke="var(--color-field-green)"
-              strokeWidth={2}
-              strokeLinejoin="round"
-              vectorEffect="non-scaling-stroke"
-            />
+            {map.outline ? (
+              <path
+                d={map.outline}
+                fill="color-mix(in srgb, var(--color-field-green) 18%, transparent)"
+                stroke="var(--color-field-green)"
+                strokeWidth={2}
+                strokeLinejoin="round"
+                vectorEffect="non-scaling-stroke"
+              />
+            ) : null}
             <circle
               cx={map.cx}
               cy={map.cy}
-              r={3}
+              r={2}
               fill="var(--color-field-green)"
               stroke="var(--color-paper)"
               strokeWidth={1.5}
               vectorEffect="non-scaling-stroke"
             />
           </svg>
-          <div
-            ref={labelRef}
-            className="absolute left-1/2 top-1/2 whitespace-nowrap rounded-control border border-line bg-paper/90 px-2 py-0.5 text-[13px] font-medium text-loam-2 shadow-card"
-            style={{ opacity: 0 }}
-          >
-            Approximate outline
-          </div>
+        </div>
+      ) : null}
+      {map?.outline ? (
+        // Outside the scaled map layer (its offset already includes the zoom), centred on the field.
+        <div
+          ref={labelRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 top-1/2 whitespace-nowrap rounded-control border border-line bg-paper/90 px-2 py-0.5 text-[13px] font-medium text-loam-2 shadow-card"
+          style={{ opacity: 0 }}
+        >
+          Approximate outline
         </div>
       ) : null}
 

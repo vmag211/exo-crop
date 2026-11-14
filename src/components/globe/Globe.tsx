@@ -274,6 +274,8 @@ export function Globe({ className = "", markers = [], focus = NORTH_CAROLINA }: 
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    // Modified arrows (Cmd/Alt+Left is Back) belong to the browser.
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
     const m = motionRef.current;
     if (!m) return;
     let dLon = 0;
