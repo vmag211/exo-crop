@@ -10,7 +10,7 @@ import { Icon } from "@/components/shared/Icon";
 
 export type YearAxis = { min: number; max: number };
 
-const ROW_GRID = "grid grid-cols-[minmax(0,1fr)_168px] gap-x-8";
+const ROW_GRID = "grid grid-cols-[minmax(0,1fr)_200px] gap-x-8";
 
 /** "NASA SMAP L4 ..." without doubling a provider the dataset name already starts with. */
 export function sourceName(source: DatasetSource): string {
@@ -64,7 +64,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
       <dt className="text-[13px] leading-5 text-muted">{label}</dt>
-      <dd className="text-[14px] leading-[1.4] text-loam">{children}</dd>
+      <dd className="text-base leading-[1.4] text-loam">{children}</dd>
     </div>
   );
 }
@@ -88,7 +88,7 @@ function DatasetRow({ item, axis }: { item: ResolvedDataset; axis: YearAxis | nu
           </ExternalLink>
         </p>
         {item.variants.length > 0 ? (
-          <p className="mt-1 text-[13px] leading-snug text-muted">
+          <p className="mt-1 text-[14px] leading-snug text-muted">
             Also cited as{" "}
             {item.variants.map((v, i) => (
               <span key={`${v.dataset}|${v.url}|${v.years ?? ""}|${v.resolution ?? ""}`}>
@@ -101,7 +101,7 @@ function DatasetRow({ item, axis }: { item: ResolvedDataset; axis: YearAxis | nu
             .
           </p>
         ) : null}
-        <dl className="mt-3.5 max-w-[62ch] space-y-3 text-[15px] leading-[1.5]">
+        <dl className="mt-3.5 max-w-[62ch] space-y-3 text-base leading-[1.5]">
           <div>
             <dt className="text-[13px] leading-5 text-muted">What it measures</dt>
             <dd className="text-loam">{item.measures}</dd>
@@ -123,7 +123,7 @@ function DatasetRow({ item, axis }: { item: ResolvedDataset; axis: YearAxis | nu
           </div>
         </dl>
         {item.uncited ? (
-          <p className="mt-3 flex items-start gap-1.5 text-[13px] leading-snug text-loam-2">
+          <p className="mt-3 flex items-start gap-1.5 text-[14px] leading-snug text-loam-2">
             <Icon name="info" size={16} className="mt-px" />
             No field in this build cites it, so its name and years come from our pipeline notes.
           </p>
@@ -139,7 +139,7 @@ function DatasetRow({ item, axis }: { item: ResolvedDataset; axis: YearAxis | nu
         </Fact>
         {item.places.length > 0 ? (
           <Fact label="Where you see it">
-            <span className="text-[13px] leading-snug text-loam-2">{item.places.join(", ")}</span>
+            <span className="text-[14px] leading-snug text-loam-2">{item.places.join(", ")}</span>
           </Fact>
         ) : null}
       </dl>
@@ -194,7 +194,7 @@ export function ReferenceList({ items }: { items: readonly Reference[] }) {
     <ul aria-label="Guides and references" className="divide-y divide-line border-y border-line">
       {items.map(({ source, places }) => (
         <li key={`${source.dataset}|${source.url}`} className={`${ROW_GRID} items-baseline py-3`}>
-          <p className="min-w-0 text-[15px] leading-snug text-loam">
+          <p className="min-w-0 text-base leading-snug text-loam">
             <ExternalLink href={source.url}>{sourceName(source)}</ExternalLink>
             {source.years || source.resolution ? (
               <span className="figure ml-2 text-[13px] text-muted">
@@ -202,7 +202,7 @@ export function ReferenceList({ items }: { items: readonly Reference[] }) {
               </span>
             ) : null}
           </p>
-          <p className="text-[13px] leading-snug text-loam-2">{places.join(", ")}</p>
+          <p className="text-[14px] leading-snug text-loam-2">{places.join(", ")}</p>
         </li>
       ))}
     </ul>

@@ -213,10 +213,20 @@ export const CATALOG: CatalogEntry[] = [
     match: /NLDAS|GLDAS/i,
     // pipeline/sources/ldas.py: Noah land surface model, NLDAS-2 in the US, GLDAS-2.1 elsewhere.
     measures: "Soil moisture and rain worked out by NASA land models from weather observations.",
-    // docs/spec.md section 4: "NLDAS (US) and GLDAS (global) for earlier years".
-    use: "Carries the soil-moisture record back before SMAP launched: NLDAS for US fields, GLDAS elsewhere.",
-    show: "cited",
+    // docs/spec.md section 4: "NLDAS (US) and GLDAS (global) for earlier years"; pipeline/analysis/findings.py
+    // water-trend (long soil-moisture series); pipeline/build.py planting_series (rain and soil fallback).
+    // The planting network itself trains on SMAP (train.py --sm smap), so it is not named here.
+    use: "Carries the soil-moisture record back before SMAP launched, for the long soil-moisture trend: NLDAS for US fields, GLDAS elsewhere. It also stands in for rain and soil moisture when the satellite record is missing.",
+    show: "always",
     scope: "field",
+    // pipeline/sources/ldas.py SOURCE
+    fallback: {
+      dataset: "NLDAS-2 / GLDAS-2.1 Noah soil moisture and precipitation",
+      provider: "NASA",
+      url: "https://ldas.gsfc.nasa.gov/",
+      years: "2000–2025",
+      resolution: "0.125° (NLDAS) / 0.25° (GLDAS), daily aggregates",
+    },
   },
   {
     key: "blue-marble",
@@ -355,8 +365,16 @@ export const CATALOG: CatalogEntry[] = [
     // pipeline/sources/cocorahs.py: volunteer gauges near each Charlotte-area field, for checking IMERG.
     measures: "Daily rain measured by volunteers with gauges in their own yards.",
     use: "A ground check on the satellite rainfall near Charlotte-area fields.",
-    show: "cited",
+    show: "always",
     scope: "field",
+    // pipeline/sources/cocorahs.py SOURCE
+    fallback: {
+      dataset: "CoCoRaHS daily precipitation (via RCC-ACIS)",
+      provider: "CoCoRaHS",
+      url: "https://www.cocorahs.org/",
+      years: "1998-present",
+      resolution: "point gauges",
+    },
   },
   {
     key: "gaez",
@@ -367,8 +385,16 @@ export const CATALOG: CatalogEntry[] = [
     // pipeline/sources/gaez.py: rain-fed suitability for maize and sorghum; Honduras only.
     measures: "How well a crop suits the local climate and land, from the Food and Agriculture Organization's global study.",
     use: "Used for Honduras only, where there is no USDA crop or soil record, to compare how well maize and sorghum suit the land.",
-    show: "cited",
+    show: "always",
     scope: "field",
+    // pipeline/sources/gaez.py SOURCE
+    fallback: {
+      dataset: "FAO GAEZ v4 crop suitability (rainfed)",
+      provider: "FAO",
+      url: "https://gaez.fao.org/pages/data-access-download",
+      years: "1981-2010; 2041-2070 projections",
+      resolution: "5 arc-min (~9 km)",
+    },
   },
   {
     key: "census-geocoder",
@@ -383,7 +409,7 @@ export const CATALOG: CatalogEntry[] = [
     scope: "site",
     where: ["Find your field"],
     fallback: {
-      dataset: "US Census Geocoder",
+      dataset: "Geocoder (address search)",
       provider: "US Census Bureau",
       url: "https://geocoding.geo.census.gov/geocoder/",
     },

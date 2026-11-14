@@ -61,10 +61,14 @@ export default async function DataPage() {
       : []),
   ];
 
-  const years = registry.nasaRecordYears;
+  // The Earth picture is listed with the NASA sets but no advice comes from it, so it is not counted as data.
+  const nasaDatasets = groups.nasa.filter((d) => d.key !== "blue-marble").length;
+  const nasaRecords = registry.axis
+    ? `NASA satellite records back to ${registry.axis.min}`
+    : "decades of NASA satellite records";
   const facts: { label: string; value: string }[] = [
-    { label: "NASA datasets", value: String(groups.nasa.length) },
-    ...(registry.axis ? [{ label: "NASA record, years", value: `${registry.axis.min}–${registry.axis.max}` }] : []),
+    { label: "NASA datasets", value: String(nasaDatasets) },
+    ...(registry.axis ? [{ label: "Longest NASA record", value: `${registry.axis.min}–${registry.axis.max}` }] : []),
     { label: "USDA records", value: String(groups.usda.length) },
     { label: "Other sources", value: String(groups.other.length) },
   ];
@@ -92,41 +96,48 @@ export default async function DataPage() {
     <>
       <Header />
       <main className="mx-auto w-full max-w-[1600px] flex-1 px-8 pb-24 pt-14">
-        {/* Title, one paragraph on what Exo Crop reads, the globe, and the dataset list. */}
-        <div className={`${PAGE_COLUMNS} items-start`}>
-          <h1 className="text-[64px] leading-[1] tracking-tight">Our data</h1>
-          <div className={CONTENT_WIDTH}>
+        {/* Title, one paragraph on what Exo Crop reads, the globe, and the dataset list. The left cell runs the
+            full height of the list, so the globe can stay in view beside it while the datasets scroll. */}
+        <div className={PAGE_COLUMNS}>
+          <div>
+            <h1 className="text-[64px] leading-[1] tracking-tight">Our data</h1>
+            <div className="sticky top-24 mt-6">
+              <GlobePanel
+                markers={markers}
+                credit={blueMarble ? { text: "NASA Blue Marble", url: blueMarble.source.url } : undefined}
+              />
+            </div>
+          </div>
+
+          <div className={`min-w-0 ${CONTENT_WIDTH}`}>
             <p className="max-w-[58ch] text-[21px] leading-[1.5] text-loam">
-              Exo Crop reads {years ? `${years} years of` : "decades of"} NASA satellite records and USDA farm records for
-              one field, then turns them into plain sentences, a comparison of crop rotations and the best days to plant.
-              This page lists every dataset it uses: what it measures, how finely it sees, which years it covers and why
-              we use it.
+              Exo Crop reads {nasaRecords} and USDA farm records for one field, then turns them into plain sentences, a
+              comparison of crop rotations and the best days to plant. This page lists every dataset it uses: what it
+              measures, how finely it sees, which years it covers and why we use it.
             </p>
-            <dl className="mt-8 grid grid-cols-4 gap-x-6 border-y border-line py-5">
+            <dl
+              className="mt-8 grid justify-between gap-x-6 border-y border-line py-5"
+              style={{ gridTemplateColumns: `repeat(${facts.length}, auto)` }}
+            >
               {facts.map((fact) => (
                 <div key={fact.label}>
                   <dt className="text-[13px] leading-5 text-muted">{fact.label}</dt>
-                  <dd className="figure mt-1 text-[28px] leading-none text-loam">{fact.value}</dd>
+                  <dd className="figure mt-1 whitespace-nowrap text-[26px] leading-none text-loam">{fact.value}</dd>
                 </div>
               ))}
             </dl>
             {sampleData ? (
-              <p className="mt-5 flex max-w-[66ch] items-start gap-2.5 text-[15px] leading-[1.5] text-loam-2">
-                <Icon name="info" className="mt-[3px] text-muted" />
+              <p className="mt-5 flex max-w-[66ch] items-start gap-2.5 text-base leading-[1.5] text-loam-2">
+                <Icon name="info" className="mt-[3px] shrink-0 text-muted" />
                 <span>
-                  Dataset names, years, resolutions and links below are the real ones. The numbers inside the example
-                  fields are sample values for now, until the final data run replaces them.
+                  Dataset names and links are the real ones. Years and resolutions come from the sample field files for
+                  now and are confirmed after the final data run. The numbers inside the example fields are sample
+                  values.
                 </span>
               </p>
             ) : null}
-          </div>
 
-          <div className="sticky top-24 mt-12 self-start">
-            <GlobePanel markers={markers} credit={blueMarble ? { text: "NASA Blue Marble", url: blueMarble.source.url } : undefined} />
-          </div>
-
-          <div className={`mt-12 min-w-0 ${CONTENT_WIDTH}`}>
-            <nav aria-label="On this page">
+            <nav aria-label="On this page" className="mt-10">
               <ul className="flex flex-wrap gap-2">
                 {jumps.map((jump) => (
                   <li key={jump.href}>
@@ -146,12 +157,12 @@ export default async function DataPage() {
                 <h2 id={`${GROUP_COPY[group].id}-heading`} className="text-[30px] leading-[1.1]">
                   {GROUP_COPY[group].title}
                 </h2>
-                <p className="mb-6 mt-2 max-w-[60ch] text-[16px] text-loam-2">{GROUP_COPY[group].lede}</p>
+                <p className="mb-6 mt-2 max-w-[60ch] text-base leading-[1.5] text-loam-2">{GROUP_COPY[group].lede}</p>
                 <DatasetList items={groups[group]} axis={registry.axis} label={GROUP_COPY[group].title} />
                 {group === "other" && registry.references.length > 0 ? (
                   <div className="mt-10">
                     <h3 className="text-[19px]">Guides the field files also cite</h3>
-                    <p className="mb-3 mt-1 max-w-[60ch] text-[15px] text-loam-2">
+                    <p className="mb-3 mt-1 max-w-[60ch] text-base leading-[1.5] text-loam-2">
                       Reference guides rather than data, used for the crop facts behind the rotation scores.
                     </p>
                     <ReferenceList items={registry.references} />
@@ -202,17 +213,22 @@ export default async function DataPage() {
             lede="The same method, pointed at a place with far less data."
           >
             <div className="rounded-card border border-sky/50 bg-sky/10 p-7">
-              <p className="text-[14px] font-medium text-loam-2">Coarser estimate: no field-level crop history here.</p>
+              <p className="text-base font-medium leading-[1.5] text-loam-2">Coarser estimate: no field-level crop history here.</p>
               <h3 className="mt-2 text-[26px] leading-[1.15]">Maize growers in Choluteca, Honduras</h3>
               <p className="mt-3 max-w-[62ch] text-[16px] leading-[1.55] text-loam-2">
-                Exo Crop has an early look at a maize farm near Choluteca. It uses the same NASA data and the same
-                five-part explanation for each strategy:
-                {honduras && honduras.strategies.length > 0
-                  ? ` ${honduras.strategies.length} strategies, shown side by side.`
-                  : " why it was suggested, the evidence, the benefits, the gaps and what to check locally."}
+                Exo Crop has an early look at a maize farm near Choluteca. It uses the same NASA data and gives each
+                strategy the same five-part explanation: why it was suggested, the evidence, the benefits, the gaps
+                and what to check locally.
               </p>
               {honduras && honduras.strategies.length > 0 ? (
-                <ul className="mt-4 max-w-[62ch] divide-y divide-sky/40 border-y border-sky/40">
+                <p className="mt-3 max-w-[62ch] text-[16px] leading-[1.55] text-loam-2">
+                  {honduras.strategies.length === 1
+                    ? "It covers one strategy:"
+                    : `It compares ${honduras.strategies.length} strategies:`}
+                </p>
+              ) : null}
+              {honduras && honduras.strategies.length > 0 ? (
+                <ul className="mt-2 max-w-[62ch] divide-y divide-sky/40 border-y border-sky/40">
                   {honduras.strategies.map((s) => (
                     <li key={s.id} className="py-2.5 text-[16px] text-loam">
                       {s.name}

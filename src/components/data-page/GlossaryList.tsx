@@ -19,7 +19,7 @@ export function GlossaryList({ glossary }: { glossary: Glossary }) {
       {entries.map((e) => (
         <div key={e.key} id={`term-${e.key}`} className="grid grid-cols-[190px_minmax(0,1fr)] gap-x-6 py-4">
           <dt className="font-display text-[18px] font-semibold leading-snug tracking-tight text-loam">{e.term}</dt>
-          <dd className="max-w-[62ch] text-[15px] leading-[1.55] text-loam-2">{e.plain}</dd>
+          <dd className="max-w-[62ch] text-base leading-[1.5] text-loam-2">{e.plain}</dd>
         </div>
       ))}
     </dl>

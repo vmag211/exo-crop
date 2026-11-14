@@ -167,7 +167,7 @@ function WindowDiagram({ sources }: { sources: Source[] }) {
           </div>
         </div>
 
-        <dl className="mt-5 grid grid-cols-[152px_minmax(0,1fr)] gap-x-4 gap-y-1.5 border-t border-line pt-4 text-[14px] leading-[1.45]">
+        <dl className="mt-5 grid grid-cols-[168px_minmax(0,1fr)] gap-x-4 gap-y-1.5 border-t border-line pt-4 text-[15px] leading-[1.45]">
           <dt className="text-muted">In each of the four windows</dt>
           <dd className="text-loam-2">Total rain, and average soil moisture in the root zone.</dd>
           <dt className="text-muted">From the last 14 days</dt>
@@ -372,7 +372,7 @@ export function PlantingMethod({
           <p>
             Its output is adjusted so the percentages mean what they say, using blocks of years inside the learning
             period. A second kind of model, gradient boosting, is trained on the same seasons as a cross-check; we
-            keep the network unless the cross-check is clearly better.
+            keep the network unless the cross-check scores clearly better on the held-back seasons.
           </p>
         </Step>
 
@@ -382,11 +382,13 @@ export function PlantingMethod({
             <Fig>
               {MODEL.testFrom} to {MODEL.testTo}
             </Fig>{" "}
-            are held back and used once, to score them. Where both regions have data, a network trained only on the
-            Charlotte area is also scored on Honduras: a place it never saw, not just years.
+            are held back: neither method learns from them. We use them to score both methods, and also to decide
+            whether the cross-check model replaces the network (it must beat the network by a clear margin on those
+            same seasons). Where both regions have data, a network trained only on the Charlotte area is also scored
+            on Honduras: a place it never saw, not just years.
           </p>
           <YearSplit rain={rain} soil={soil} />
-          <dl className="grid max-w-[70ch] grid-cols-[132px_minmax(0,1fr)] gap-x-4 gap-y-2 text-[15px] leading-[1.45]">
+          <dl className="grid max-w-[70ch] grid-cols-[144px_minmax(0,1fr)] gap-x-4 gap-y-2 text-base leading-[1.5]">
             <dt className="font-medium text-loam">Brier score</dt>
             <dd>The average squared gap between the chance we gave and what happened. Zero is perfect.</dd>
             <dt className="font-medium text-loam">Brier skill score</dt>
@@ -409,7 +411,7 @@ export function PlantingMethod({
                 : ""}
             </p>
             {exampleFields.length > 0 ? (
-              <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-1.5 text-[15px]">
+              <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-1.5 text-base">
                 {exampleFields.map((f) => (
                   <li key={f.id}>
                     <Link
@@ -451,6 +453,7 @@ export function PlantingMethod({
             "Soil temperature, seed depth and crop variety are not modelled.",
             "Good sowing days cluster inside the same wet week, so the model has seen fewer truly separate seasons than the count of days suggests.",
             `With ${soilName} as an input, the network can learn only from the years that record covers.`,
+            "The held-back seasons also helped choose the model, so a score on them is a little optimistic.",
             "When the trained network is not available, the calendar uses the look-alike count alone and says so.",
           ].map((line) => (
             <li key={line} className="grid grid-cols-[20px_minmax(0,1fr)] items-baseline">

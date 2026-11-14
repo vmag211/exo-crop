@@ -107,7 +107,7 @@ export function Limits({ reading }: { reading: Readings }) {
           <span aria-hidden="true" className="mt-[0.62rem] size-2 rounded-full bg-clay" />
           <div className="min-w-0">
             <h3 className="text-[19px] leading-snug">{item.lead}</h3>
-            <p className="mt-1.5 max-w-[66ch] text-[15px] leading-[1.55] text-loam-2">{item.body}</p>
+            <p className="mt-1.5 max-w-[66ch] text-base leading-[1.5] text-loam-2">{item.body}</p>
           </div>
         </li>
       ))}
