@@ -1,0 +1,202 @@
+"use client";
+
+// One ranked rotation as a wide card: name, fit and why (left), two-year season bars (middle),
+// seven score bars (right), then the actions and the "Compare two" pick along the bottom.
+
+import Link from "next/link";
+import type { Ref } from "react";
+
+import { buttonClass } from "@/components/shared/Button";
+import { sequenceInWords } from "@/components/shared/crops";
+import { scoreWord } from "@/components/shared/format";
+import { Icon } from "@/components/shared/Icon";
+import { fieldHref, rotationHref } from "@/components/shared/nav";
+import { SeasonBars } from "@/components/shared/SeasonBars";
+import { layoutSeasons, type Region } from "@/components/shared/seasons";
+import { ScoreBars } from "@/components/compare/ScoreBars";
+import type { RankedStrategy } from "@/lib/ranking";
+import type { ScoreKey } from "@/lib/types";
+
+export type RotationCardProps = {
+  strategy: RankedStrategy;
+  fieldId: string;
+  region: Region;
+  /** Active scenario key (null for today), carried on every link. */
+  scenario: string | null;
+  /** The crop the planting view covers, matched against this sequence. */
+  plantingCrop: string;
+  /** Today's scores shown as a change when a scenario replaced them. */
+  showScenarioChange: boolean;
+  focus: readonly ScoreKey[];
+  reason?: string;
+  picked: boolean;
+  pickDisabled: boolean;
+  onPick: () => void;
+  cardRef?: Ref<HTMLLIElement>;
+};
+
+export function RotationCard({
+  strategy: s,
+  fieldId,
+  region,
+  scenario,
+  plantingCrop,
+  showScenarioChange,
+  focus,
+  reason,
+  picked,
+  pickDisabled,
+  onPick,
+  cardRef,
+}: RotationCardProps) {
+  const penalties = s.adjustments.filter((a) => a.points < 0);
+  const bonuses = s.adjustments.filter((a) => a.points > 0);
+  const faded = penalties.length > 0;
+  const layout = layoutSeasons(s.sequence, region, 24);
+  const plantCrop = s.sequence.find((c) => c.trim().toLowerCase() === plantingCrop.trim().toLowerCase());
+  const question = s.isCurrent
+    ? `Why does ${s.name} score the way it does on my field?`
+    : `What would change on my field if I switched to ${s.name}?`;
+  const titleId = `rotation-${s.id}-title`;
+  const why = s.why || s.summary;
+
+  return (
+    <li
+      ref={cardRef}
+      aria-labelledby={titleId}
+      className={`relative list-none rounded-card border transition-[background-color,border-color,box-shadow] duration-200 ${
+        picked
+          ? "border-field-green bg-paper shadow-lift"
+          : faded
+            ? "border-dashed border-line bg-paper/70 shadow-none"
+            : s.isBestFit
+              ? "border-sage bg-paper shadow-lift"
+              : "border-line bg-paper shadow-card"
+      }`}
+    >
+      {s.isBestFit && !faded ? (
+        <span aria-hidden="true" className="absolute inset-y-6 left-0 w-[3px] rounded-r-full bg-field-green" />
+      ) : null}
+
+      <div className="grid grid-cols-[minmax(0,236px)_minmax(0,1fr)_minmax(0,236px)] gap-x-8 px-7 pb-5 pt-6">
+        {/* Left: who, how well, why */}
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="figure inline-flex h-6 min-w-6 items-center justify-center rounded-full border border-line px-1.5 text-[13px] text-loam-2">
+              <span className="sr-only">Rank </span>
+              {s.rank}
+            </span>
+            {s.isBestFit ? (
+              <span className="inline-flex h-6 items-center rounded-full bg-field-green px-2.5 text-[13px] font-medium text-paper">
+                Best fit for you
+              </span>
+            ) : null}
+            {s.isCurrent ? (
+              <span className="inline-flex h-6 items-center gap-1 rounded-full bg-sage-soft px-2.5 text-[13px] font-medium text-loam">
+                <Icon name="field" size={16} />
+                What you grow now
+              </span>
+            ) : null}
+          </div>
+
+          <h3 id={titleId} className="mt-3 font-display text-[20px] font-semibold leading-snug tracking-[-0.01em] text-loam">
+            {s.name}
+          </h3>
+          <p className="mt-0.5 text-[14px] text-muted">{sequenceInWords(s.sequence)}</p>
+
+          <p className="mt-4 flex items-baseline gap-1.5">
+            <span className={`figure text-[40px] font-medium leading-none tracking-[-0.02em] ${faded ? "text-loam-2" : "text-loam"}`}>
+              {s.fit}
+            </span>
+            <span className="figure text-[15px] text-muted">/ 100 fit</span>
+            <span className="ml-1 text-[14px] text-loam-2">· {scoreWord(s.fit)}</span>
+          </p>
+
+          <p className="mt-3 text-[15px] leading-normal text-loam-2">{why}</p>
+        </div>
+
+        {/* Middle: the two-year season bars */}
+        <div className={`min-w-0 transition-opacity duration-200 ${faded ? "opacity-70" : ""}`}>
+          <SeasonBars sequence={s.sequence} region={region} size="md" />
+          <p className="mt-3 flex items-center gap-2 text-[14px] text-loam-2">
+            <span aria-hidden="true" className="fill-bare-hatch size-3.5 rounded-[4px] border border-line" />
+            <span>
+              <span className="figure font-medium text-loam">{layout.bareMonthsPerYear}</span>{" "}
+              {layout.bareMonthsPerYear === 1 ? "month" : "months"} of bare soil a year
+            </span>
+          </p>
+        </div>
+
+        {/* Right: the seven scores */}
+        <div className="min-w-0">
+          <ScoreBars
+            scores={s.effectiveScores}
+            today={showScenarioChange ? s.scores : null}
+            focus={focus}
+            faded={faded}
+          />
+        </div>
+      </div>
+
+      {reason || penalties.length > 0 || bonuses.length > 0 ? (
+        <div className="flex flex-wrap gap-2 px-7 pb-4">
+          {reason ? (
+            <p className="inline-flex items-start gap-2 rounded-lg bg-sage-soft px-3 py-1.5 text-[14px] text-loam">
+              <Icon name="compare" size={16} className="mt-0.5 shrink-0 text-field-green" />
+              {reason}
+            </p>
+          ) : null}
+          {penalties.map((p) => (
+            <p key={p.reason} className="inline-flex items-start gap-2 rounded-lg border border-clay/40 bg-paper px-3 py-1.5 text-[14px] text-loam">
+              <Icon name="alert" size={16} className="mt-0.5 shrink-0 text-clay" />
+              <span>
+                {p.reason}
+                <span className="figure ml-1.5 text-clay">{p.points} points</span>
+              </span>
+            </p>
+          ))}
+          {bonuses.map((p) => (
+            <p key={p.reason} className="inline-flex items-start gap-2 rounded-lg border border-line px-3 py-1.5 text-[14px] text-loam">
+              <Icon name="check" size={16} className="mt-0.5 shrink-0 text-field-green" />
+              <span>
+                {p.reason}
+                <span className="figure ml-1.5 text-field-green">+{p.points} points</span>
+              </span>
+            </p>
+          ))}
+        </div>
+      ) : null}
+
+      <div className="flex items-center gap-3 border-t border-line px-7 py-3.5">
+        <label
+          className={`mr-auto inline-flex items-center gap-2.5 text-[15px] ${pickDisabled ? "cursor-not-allowed text-muted" : "cursor-pointer text-loam"}`}
+        >
+          <input
+            type="checkbox"
+            checked={picked}
+            disabled={pickDisabled}
+            onChange={onPick}
+            className="size-[18px] cursor-pointer accent-field-green disabled:cursor-not-allowed"
+          />
+          Compare two
+          {pickDisabled ? <span className="text-[13px]">(two already picked)</span> : null}
+        </label>
+        <Link href={fieldHref(fieldId, { view: "ask", scenario, q: question })} className={buttonClass("secondary", "sm")}>
+          <Icon name="chat" size={16} />
+          Ask about this
+        </Link>
+        <Link
+          href={fieldHref(fieldId, { view: "plant", scenario, ...(plantCrop ? { crop: plantCrop } : {}) })}
+          className={buttonClass("secondary", "sm")}
+        >
+          <Icon name="calendar" size={16} />
+          Plan the planting
+        </Link>
+        <Link href={rotationHref(fieldId, s.id, scenario)} className={buttonClass("primary", "sm")}>
+          See why
+          <Icon name="arrowRight" size={16} />
+        </Link>
+      </div>
+    </li>
+  );
+}

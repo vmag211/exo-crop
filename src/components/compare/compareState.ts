@@ -1,0 +1,211 @@
+// Compare view state: priority chips and limit switches, how they map onto rankStrategies, where
+// they are kept (sessionStorage, per field), and the plain "why it moved" sentences.
+// Pure helpers plus a tiny external store; safe to import from client components.
+
+import { scoreWord } from "@/components/shared/format";
+import { DEFAULT_PRIORITIES, forageScore, strategyTraits, type RankedStrategy } from "@/lib/ranking";
+import type { LimitKey, Priorities, PriorityKey, ScoreKey } from "@/lib/types";
+
+/** A chosen chip weighs this much on its rankStrategies slider; one left off weighs UNCHOSEN. */
+export const CHOSEN_WEIGHT = 5;
+export const UNCHOSEN_WEIGHT = 1;
+
+export type ChipDef = { key: PriorityKey; label: string; score: ScoreKey | null; topic: string };
+
+export const CHIPS: ChipDef[] = [
+  { key: "water", label: "Save water", score: "water", topic: "water" },
+  { key: "soil", label: "Build soil", score: "soil", topic: "soil" },
+  { key: "erosion", label: "Stop erosion", score: "erosion", topic: "erosion" },
+  { key: "nitrogen", label: "Add nitrogen", score: "nitrogen", topic: "nitrogen" },
+  { key: "forage", label: "Feed livestock", score: null, topic: "forage" },
+  { key: "income", label: "Earn more", score: "market", topic: "income" },
+];
+
+export const LIMITS: { key: LimitKey; label: string }[] = [
+  { key: "irrigation", label: "I can irrigate" },
+  { key: "noTill", label: "I have no-till equipment" },
+  { key: "livestock", label: "I keep livestock" },
+  { key: "specialtyMarket", label: "I can sell specialty crops" },
+];
+
+/** Score bars, in this fixed order on every card. */
+export const SCORE_ROWS: { key: ScoreKey; label: string }[] = [
+  { key: "water", label: "Water" },
+  { key: "soil", label: "Soil" },
+  { key: "erosion", label: "Erosion" },
+  { key: "nitrogen", label: "Nitrogen" },
+  { key: "pests", label: "Pests" },
+  { key: "climateFit", label: "Climate fit" },
+  { key: "market", label: "Income" },
+];
+
+export type Choices = { chips: PriorityKey[]; limits: Record<LimitKey, boolean> };
+
+export const DEFAULT_CHOICES: Choices = { chips: [], limits: { ...DEFAULT_PRIORITIES.limits } };
+
+export function toPriorities(choices: Choices): Priorities {
+  if (choices.chips.length === 0) return { ...DEFAULT_PRIORITIES, limits: { ...choices.limits } };
+  const w = (k: PriorityKey) => (choices.chips.includes(k) ? CHOSEN_WEIGHT : UNCHOSEN_WEIGHT);
+  return {
+    water: w("water"),
+    soil: w("soil"),
+    erosion: w("erosion"),
+    nitrogen: w("nitrogen"),
+    forage: w("forage"),
+    income: w("income"),
+    limits: { ...choices.limits },
+  };
+}
+
+export function isDefaultChoices(c: Choices): boolean {
+  return c.chips.length === 0 && LIMITS.every((l) => c.limits[l.key] === DEFAULT_CHOICES.limits[l.key]);
+}
+
+/** Validates whatever is in storage; anything unexpected falls back to the defaults. */
+export function parseChoices(raw: string | null): Choices {
+  if (!raw) return DEFAULT_CHOICES;
+  try {
+    const v: unknown = JSON.parse(raw);
+    if (!v || typeof v !== "object") return DEFAULT_CHOICES;
+    const o = v as { chips?: unknown; limits?: unknown };
+    const keys = CHIPS.map((c) => c.key);
+    const chips = Array.isArray(o.chips)
+      ? keys.filter((k) => (o.chips as unknown[]).includes(k))
+      : [];
+    const limits = { ...DEFAULT_CHOICES.limits };
+    if (o.limits && typeof o.limits === "object") {
+      for (const l of LIMITS) {
+        const val = (o.limits as Record<string, unknown>)[l.key];
+        if (typeof val === "boolean") limits[l.key] = val;
+      }
+    }
+    return { chips, limits };
+  } catch {
+    return DEFAULT_CHOICES;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Per-field store over sessionStorage, read through useSyncExternalStore so nothing touches
+// storage during the server render or the first client render. An in-memory copy keeps the
+// controls working when storage is blocked (private windows, previews).
+
+const memory = new Map<string, string>();
+const listeners = new Set<() => void>();
+
+export const storageKey = (fieldId: string) => `exo-crop:compare:${fieldId}`;
+
+export function subscribeChoices(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+export function readChoicesRaw(fieldId: string): string | null {
+  const key = storageKey(fieldId);
+  const mem = memory.get(key);
+  if (mem !== undefined) return mem;
+  try {
+    return window.sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+export function writeChoices(fieldId: string, choices: Choices): void {
+  const key = storageKey(fieldId);
+  const raw = JSON.stringify(choices);
+  memory.set(key, raw);
+  try {
+    window.sessionStorage.setItem(key, raw);
+  } catch {
+    // Storage blocked: the in-memory copy still holds the choice for this visit.
+  }
+  listeners.forEach((l) => l());
+}
+
+// ---------------------------------------------------------------------------
+// Why it moved
+
+export type Change =
+  | { type: "chip"; key: PriorityKey; on: boolean }
+  | { type: "limit"; key: LimitKey; on: boolean }
+  | { type: "reset" };
+
+function forageWords(s: RankedStrategy): string {
+  const f = forageScore(strategyTraits(s));
+  if (f >= 100) return "grows hay or pasture";
+  if (f >= 60) return "has a cover crop livestock can graze";
+  return "grows no forage";
+}
+
+function scorePhrase(s: RankedStrategy, chip: ChipDef): string {
+  if (!chip.score) return forageWords(s);
+  const n = Math.round(s.effectiveScores[chip.score]);
+  return `scores ${scoreWord(n)} on ${chip.topic} (${n})`;
+}
+
+const LIMIT_SAID: Record<LimitKey, [on: string, off: string]> = {
+  irrigation: ["you can irrigate", "you can't irrigate"],
+  noTill: ["you have no-till equipment", "you don't have no-till equipment"],
+  livestock: ["you keep livestock", "you don't keep livestock"],
+  specialtyMarket: ["you can sell specialty crops", "you can't sell specialty crops"],
+};
+
+function reasonFor(before: RankedStrategy, after: RankedStrategy, change: Change, others: RankedStrategy[]): string {
+  const up = after.rank < before.rank;
+  const lead = up ? "Moved up" : "Moved down";
+
+  if (change.type === "reset") return `${lead}: your choices are back to balanced, so every priority counts the same.`;
+
+  if (change.type === "chip") {
+    const chip = CHIPS.find((c) => c.key === change.key)!;
+    if (change.on) {
+      if (up) return `${lead}: you chose ${chip.label}, and this rotation ${scorePhrase(after, chip)}.`;
+      const better =
+        chip.score !== null && others.some((o) => o.effectiveScores[chip.score!] > after.effectiveScores[chip.score!]);
+      return better
+        ? `${lead}: you chose ${chip.label}, and other rotations score higher on ${chip.topic}; this one ${scorePhrase(after, chip)}.`
+        : `${lead}: you chose ${chip.label}, and this rotation ${scorePhrase(after, chip)}.`;
+    }
+    return `${lead}: ${chip.label} no longer counts extra, and this rotation ${scorePhrase(after, chip)}.`;
+  }
+
+  const added = after.adjustments.filter((a) => !before.adjustments.some((b) => b.reason === a.reason));
+  const removed = before.adjustments.filter((b) => !after.adjustments.some((a) => a.reason === b.reason));
+  const said = LIMIT_SAID[change.key][change.on ? 0 : 1];
+  if (added.length > 0) {
+    const a = added[0];
+    return `${lead}: ${said}. ${a.reason} (${a.points > 0 ? "+" : ""}${a.points} points).`;
+  }
+  if (removed.length > 0) return `${lead}: ${said}, so "${removed[0].reason.toLowerCase()}" no longer takes points off.`;
+  return up
+    ? `${lead}: ${said}, and another rotation lost points for it.`
+    : `${lead}: ${said}, and another rotation gained points from it.`;
+}
+
+/** One sentence for every rotation whose place changed. */
+export function moveReasons(before: RankedStrategy[], after: RankedStrategy[], change: Change): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const a of after) {
+    const b = before.find((x) => x.id === a.id);
+    if (!b || b.rank === a.rank) continue;
+    out[a.id] = reasonFor(b, a, change, after.filter((x) => x.id !== a.id));
+  }
+  return out;
+}
+
+/** The short line under the controls, also read out by screen readers. */
+export function changeSummary(before: RankedStrategy[], after: RankedStrategy[], change: Change): string {
+  const top = after[0];
+  let what: string;
+  if (change.type === "reset") what = "Back to balanced priorities.";
+  else if (change.type === "chip") {
+    const chip = CHIPS.find((c) => c.key === change.key)!;
+    what = change.on ? `${chip.label} now counts five times as much.` : `${chip.label} no longer counts extra.`;
+  } else what = `Noted: ${LIMIT_SAID[change.key][change.on ? 0 : 1]}.`;
+  const moved = after.some((a) => before.find((b) => b.id === a.id)?.rank !== a.rank);
+  if (!top) return what;
+  return moved
+    ? `${what} The order changed. Best fit for you is now ${top.name} (fit ${top.fit} out of 100).`
+    : `${what} The order stays the same; the fit numbers are updated.`;
+}
