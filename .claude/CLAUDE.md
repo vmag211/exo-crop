@@ -42,7 +42,7 @@ Before committing code changes, `pnpm lint && pnpm typecheck && pnpm build` must
 - Vars: `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. `NEXT_PUBLIC_` values ship to the browser, and the publishable key is safe there.
 - The Supabase secret / service_role key never goes in client code, a `NEXT_PUBLIC_` var, or git.
 - `.env.local` is gitignored and owned by the repo owner. Do not read, print, or commit it (it is denied in `.claude/settings.json`). `.env.example` is tracked via a `!.env.example` line in `.gitignore`; keep its values empty.
-- Production env vars are set in the Vercel dashboard. Vercel is connected to this repo, so a push to `main` starts a build.
+- Production: https://fieldshift-dun.vercel.app/ (Vercel is connected to this repo, so a push to `main` starts a build). Production env vars are set in the Vercel dashboard.
 
 ## Supabase
 
