@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 
+import { SkipLink } from "@/components/shared/SkipLink";
+
 import "./globals.css";
 
 // Red Hat variable fonts (SIL Open Font License), bundled in the repo so the demo works offline.
@@ -34,7 +36,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${display.variable} ${text.variable} ${mono.variable} h-full antialiased`}>
       <body className="min-h-full bg-oat text-loam">
-        <div className="desktop-app flex min-h-screen flex-col">{children}</div>
+        <div className="desktop-app flex min-h-screen flex-col">
+          <SkipLink />
+          {children}
+        </div>
         <div className="narrow-note min-h-screen flex-col items-center justify-center gap-3 px-8 text-center">
           <p className="font-display text-2xl font-semibold tracking-tight">Exo Crop</p>
           <p className="max-w-sm text-loam-2">
