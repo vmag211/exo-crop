@@ -40,7 +40,7 @@ function Suggestion({
         className={`${ITEM} ${tone}`}
       >
         <span className="min-w-0 flex-1">
-          <span className="block text-[15px] font-medium leading-snug text-loam">{question}</span>
+          <span className="block text-[16px] font-medium leading-snug text-loam">{question}</span>
           <span className="mt-1.5 flex items-center gap-1.5 text-[13px] leading-none text-muted">{tag}</span>
         </span>
         {asked ? (
@@ -85,7 +85,7 @@ export function Suggestions({
         <h3 id="ask-saved-heading" className="font-display text-[18px] font-semibold tracking-tight">
           Saved for your field
         </h3>
-        <p className="mt-1 flex items-start gap-1.5 text-[13px] leading-snug text-muted">
+        <p className="mt-1 flex items-start gap-1.5 text-[14px] leading-snug text-muted">
           <OrbitMark size={16} className="mt-px text-field-green" />
           <span>{ANSWER_LABEL}. Works without internet.</span>
         </p>
@@ -117,7 +117,7 @@ export function Suggestions({
         <h3 id="ask-live-heading" className="font-display text-[18px] font-semibold tracking-tight">
           Ask live
         </h3>
-        <p className="mt-1 flex items-start gap-1.5 text-[13px] leading-snug text-muted">
+        <p className="mt-1 flex items-start gap-1.5 text-[14px] leading-snug text-muted">
           {online ? <SignalIcon size={16} className="mt-px" /> : <SignalOffIcon size={16} className="mt-px text-clay" />}
           <span>{online ? "These need internet." : "You are offline, so these cannot be answered right now."}</span>
         </p>

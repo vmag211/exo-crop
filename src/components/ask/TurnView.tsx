@@ -4,16 +4,24 @@
 import type { Ref } from "react";
 
 import { AnswerCard } from "@/components/ask/AnswerCard";
-import type { Turn } from "@/components/ask/conversation";
+import { useOnline, type Turn } from "@/components/ask/conversation";
 import { Button } from "@/components/shared/Button";
 import { Icon } from "@/components/shared/Icon";
 import { ErrorState } from "@/components/shared/States";
 
 const FAILURE_TITLE = {
-  offline: "You are offline",
   unavailable: "Live answers are not available right now",
   failed: "We could not get an answer",
 } as const;
+
+/**
+ * The wrapper reports "offline" for any request that never got a reply: no connection, but also a
+ * timeout, a DNS failure or a stopped server. Only say "You are offline" when the browser agrees.
+ */
+function failureTitle(reason: "offline" | "unavailable" | "failed", online: boolean): string {
+  if (reason !== "offline") return FAILURE_TITLE[reason];
+  return online ? "Live answers did not come back" : "You are offline";
+}
 
 function TypingIndicator() {
   return (
@@ -34,16 +42,20 @@ function TypingIndicator() {
 export function TurnView({
   turn,
   onRetry,
+  busy = false,
   ref,
 }: {
   turn: Turn;
   onRetry: (question: string) => void;
+  /** Another answer is on its way, so Try again waits for it. */
+  busy?: boolean;
   ref?: Ref<HTMLLIElement>;
 }) {
+  const online = useOnline();
   return (
-    <li ref={ref} className="scroll-mb-52 scroll-mt-24 space-y-3">
+    <li ref={ref} className="scroll-mb-64 scroll-mt-24 space-y-3">
       <div className="flex justify-end">
-        <p className="max-w-[85%] rounded-card rounded-br-md border border-sage bg-sage-soft px-4 py-2.5 text-[16px] leading-relaxed text-loam">
+        <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-card rounded-br-md border border-sage bg-sage-soft px-4 py-2.5 text-[16px] leading-relaxed text-loam">
           <span className="sr-only">You asked: </span>
           {turn.question}
         </p>
@@ -52,9 +64,16 @@ export function TurnView({
       {turn.status === "answered" ? <AnswerCard question={turn.question} answer={turn.answer} /> : null}
       {turn.status === "failed" ? (
         <ErrorState
-          title={FAILURE_TITLE[turn.reason]}
+          title={failureTitle(turn.reason, online)}
           action={
-            <Button variant="secondary" size="sm" onClick={() => onRetry(turn.question)}>
+            <Button
+              variant="secondary"
+              size="sm"
+              aria-disabled={busy || undefined}
+              onClick={() => {
+                if (!busy) onRetry(turn.question);
+              }}
+            >
               <Icon name="reset" size={16} />
               Try again
             </Button>

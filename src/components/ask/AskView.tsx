@@ -99,13 +99,17 @@ export function AskView({ field }: AskViewProps) {
     if (typed) setDraft("");
     const id = addTurn(fieldId, { question, status: "pending" });
     const result = await ask(fieldId, question);
-    const stillThere = settleTurn(fieldId, id, result);
-    if (stillThere && !result.ok && typed) setDraft((current) => (current.trim() ? current : question));
+    const settled = settleTurn(fieldId, id, result);
+    if (settled === "failed" && typed) setDraft((current) => (current.trim() ? current : question));
   }
 
   function retry(question: string) {
-    if (normaliseQuestion(draft) === normaliseQuestion(question)) setDraft("");
-    void send(question, false);
+    // Nothing is cleared or sent while another answer is on its way; send() would drop the retry.
+    if (busy) return;
+    // A retry of what is in the box takes it from there, and puts it back if it fails again.
+    const fromBox = normaliseQuestion(draft) === normaliseQuestion(question);
+    if (fromBox) setDraft("");
+    void send(question, fromBox);
   }
 
   function clear() {
@@ -125,7 +129,7 @@ export function AskView({ field }: AskViewProps) {
       </header>
 
       <div className="mt-8 grid grid-cols-[17.5rem_minmax(0,1fr)] gap-8">
-        <aside aria-labelledby="ask-suggested-heading" className="sticky top-24 max-h-[calc(100vh-7rem)] self-start overflow-y-auto pb-2 pr-1">
+        <aside aria-labelledby="ask-suggested-heading" className="sticky top-24 -mx-1 max-h-[calc(100vh-7rem)] self-start overflow-y-auto px-1 pb-2">
           <h2 id="ask-suggested-heading" className="sr-only">
             Suggested questions
           </h2>
@@ -141,7 +145,7 @@ export function AskView({ field }: AskViewProps) {
         </aside>
 
         <div className="flex min-h-[34rem] min-w-0 flex-col">
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex min-h-10 items-center justify-between gap-4">
             <h2 className="font-display text-[18px] font-semibold tracking-tight">Conversation</h2>
             {turns.length > 0 ? (
               <Button variant="secondary" size="sm" onClick={clear}>
@@ -168,7 +172,7 @@ export function AskView({ field }: AskViewProps) {
             ) : null}
             <ol aria-live="polite" aria-relevant="additions text" className="space-y-6">
               {turns.map((turn) => (
-                <TurnView key={turn.id} turn={turn} onRetry={retry} ref={turn === last ? lastRef : undefined} />
+                <TurnView key={turn.id} turn={turn} onRetry={retry} busy={busy} ref={turn === last ? lastRef : undefined} />
               ))}
             </ol>
           </div>

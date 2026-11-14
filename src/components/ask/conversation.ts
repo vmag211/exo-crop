@@ -161,13 +161,14 @@ export function addTurn(fieldId: string, turn: NewTurn): number {
 }
 
 /**
- * Fills in a pending turn with the route's result. Returns false when the turn is gone (the
- * conversation was cleared while the request was out), so the caller can drop the result.
+ * Fills in a pending turn with the route's result and returns how it ended: "answered" or "failed".
+ * Returns null when the turn is gone (the conversation was cleared while the request was out), so
+ * the caller can drop the result. A route reply that cannot be read settles as "failed".
  */
-export function settleTurn(fieldId: string, id: number, result: AskResult): boolean {
+export function settleTurn(fieldId: string, id: number, result: AskResult): "answered" | "failed" | null {
   const turns = read(fieldId);
   const pending = turns.find((t) => t.id === id && t.status === "pending");
-  if (!pending) return false;
+  if (!pending) return null;
   const answer = result.ok ? tidyAnswer(result.data) : null;
   let settled: Turn;
   if (answer) {
@@ -187,7 +188,7 @@ export function settleTurn(fieldId: string, id: number, result: AskResult): bool
     fieldId,
     turns.map((t) => (t.id === id ? settled : t)),
   );
-  return true;
+  return settled.status === "answered" ? "answered" : "failed";
 }
 
 export function clearConversation(fieldId: string) {

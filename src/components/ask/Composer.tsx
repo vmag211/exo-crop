@@ -39,7 +39,7 @@ export function Composer({
       className="rounded-card border border-line bg-paper p-4 shadow-lift"
     >
       <div className="flex items-baseline justify-between gap-4">
-        <label htmlFor={id} className="text-[15px] font-medium text-loam">
+        <label htmlFor={id} className="text-[16px] font-medium text-loam">
           Ask your own question
         </label>
         <span className={`figure text-[13px] ${nearLimit ? "text-clay" : "text-muted"}`}>
@@ -71,7 +71,7 @@ export function Composer({
           <Icon name="arrowRight" />
         </Button>
       </div>
-      <p id={hintId} className="mt-2.5 flex items-start gap-1.5 text-[13px] leading-snug text-muted">
+      <p id={hintId} className="mt-2.5 flex items-start gap-1.5 text-[14px] leading-snug text-muted">
         {online ? (
           "Enter sends, Shift and Enter start a new line. Typed questions get a live answer."
         ) : (
