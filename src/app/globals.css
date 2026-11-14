@@ -79,6 +79,15 @@
     outline: 2px solid var(--color-field-green);
     outline-offset: 2px;
   }
+
+  /* Tailwind's preflight resets buttons to the arrow: every enabled control shows the hand. */
+  button:not(:disabled):not([aria-disabled="true"]),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not(:disabled):not([aria-disabled="true"]),
+  [role="switch"]:not(:disabled):not([aria-disabled="true"]),
+  summary {
+    cursor: pointer;
+  }
 }
 
 /* Figures with units: mono, tabular. */
