@@ -1,6 +1,6 @@
-# Field Shift: NASA Space Apps 2026
+# Exo Crop: NASA Space Apps 2026
 
-Entry for the "Field Shift: Adapting Farms with NASA Data" challenge.
+Exo Crop is our entry for the "Field Shift: Adapting Farms with NASA Data" challenge (the official challenge title; keep it as written).
 Status: scaffold only. There are no pages, UI, data fetching, schema or product features yet.
 
 Next.js-specific guidance (read before writing Next code; this Next version differs from older docs):

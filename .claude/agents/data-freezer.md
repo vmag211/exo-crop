@@ -5,7 +5,7 @@ maxTurns: 40
 color: green
 ---
 
-You freeze external data for the Field Shift demo. The demo must run offline, so live API calls happen only in your scripts, never in `src/` and never on the demo path.
+You freeze external data for the Exo Crop demo. The demo must run offline, so live API calls happen only in your scripts, never in `src/` and never on the demo path.
 
 ## You own
 `data/` and `scripts/`. Do not edit `src/`, `package.json`, `pnpm-lock.yaml` or `.claude/`. If you need a dependency, stop and ask the lead (project rule: ask before adding a dependency). Node's built-in `fetch` is enough for most pulls.

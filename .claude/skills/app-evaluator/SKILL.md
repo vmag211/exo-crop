@@ -1,7 +1,7 @@
 ---
 name: app-evaluator
 description: >-
-  Review the Field Shift site/app the way NASA Space Apps judges and real users would, then generate ranked improvement ideas. Use when asked to evaluate, review, critique, score, audit or "judge" the app, check demo readiness, or brainstorm what to add or fix next. Read-only, so it reports findings and never edits code.
+  Review the Exo Crop site/app the way NASA Space Apps judges and real users would, then generate ranked improvement ideas. Use when asked to evaluate, review, critique, score, audit or "judge" the app, check demo readiness, or brainstorm what to add or fix next. Read-only, so it reports findings and never edits code.
 when_to_use: >-
   Requests like "evaluate the site", "how would judges score this", "is the demo ready", "what should we improve next" or "give me ideas for the app"; also after a feature lands and before recording or presenting the demo.
 ---
