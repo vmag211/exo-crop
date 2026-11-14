@@ -24,26 +24,46 @@ export type DemoPlacement = {
   rect: Rect;
 };
 
+/** The gap between an outline and the label that names it. */
+const OUTLINE_GAP = 8;
+
 /**
- * Where each example field's point and label go. Points outside the frame are left out, and a
- * label turns to the left when it would run off the right edge. `skip` holds ids drawn some other
- * way (a nearby outline stands for that field once the map is zoomed to it).
+ * Where each example field's point and label go: every example is always drawn. Points outside the
+ * frame are left out, and a label turns to the left when it would run off the right edge.
+ *
+ * `outlineRects` holds, by example id, the screen box of that example's outline once the outline
+ * is on the map. The label is then centred below the outline (above it when there is no room
+ * below), so the label never covers the shape it names.
  */
 export function placeDemoMarkers(
   projection: Projection,
   size: Size,
   demos: DemoFields,
-  skip: ReadonlySet<string>,
+  outlineRects?: ReadonlyMap<string, Rect>,
 ): DemoPlacement[] {
   const placements: DemoPlacement[] = [];
   for (const demo of demos) {
-    if (skip.has(demo.id)) continue;
-    const [x, y] = projection.project([demo.lon, demo.lat]);
-    if (x < 8 || x > size.w - 8 || y < 8 || y > size.h - 8) continue;
+    const [px, py] = projection.project([demo.lon, demo.lat]);
+    if (px < 8 || px > size.w - 8 || py < 8 || py > size.h - 8) continue;
     const w = pillWidth(demo.name);
-    const side = x - DOT_INSET + w <= size.w - 8 ? "right" : "left";
-    const rect: Rect =
-      side === "right" ? { x: x - DOT_INSET, y: y - PILL_H / 2, w, h: PILL_H } : { x: x + DOT_INSET - w, y: y - PILL_H / 2, w, h: PILL_H };
+    const outline = outlineRects?.get(demo.id);
+
+    let x = px;
+    let y = py;
+    let side: DemoPlacement["side"] = px - DOT_INSET + w <= size.w - 8 ? "right" : "left";
+    let rect: Rect =
+      side === "right" ? { x: px - DOT_INSET, y: py - PILL_H / 2, w, h: PILL_H } : { x: px + DOT_INSET - w, y: py - PILL_H / 2, w, h: PILL_H };
+
+    if (outline) {
+      const left = Math.min(Math.max(outline.x + outline.w / 2 - w / 2, 8), Math.max(8, size.w - 8 - w));
+      const below = outline.y + outline.h + OUTLINE_GAP;
+      const top = below + PILL_H <= size.h - 8 ? below : Math.max(8, outline.y - OUTLINE_GAP - PILL_H);
+      side = "right";
+      rect = { x: left, y: top, w, h: PILL_H };
+      x = left + DOT_INSET;
+      y = top + PILL_H / 2;
+    }
+
     const acres = formatAcres(demo.acres);
     placements.push({
       id: demo.id,

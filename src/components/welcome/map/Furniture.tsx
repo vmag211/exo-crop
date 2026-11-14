@@ -32,10 +32,13 @@ export function MapTag({ icon, children }: { icon?: "layers" | "map"; children: 
   );
 }
 
-/** Where a note sits: bottom centre, never in the way of the example fields' points. */
+/**
+ * Where a note sits: bottom centre, never in the way of the example fields' points. It sits above
+ * the scale bar (about 45 px tall, 16 px up) so the two cannot overlap at any width.
+ */
 export function MapNote({ children }: { children: ReactNode }) {
   return (
-    <div className="pointer-events-none absolute inset-x-4 bottom-4 flex justify-center">
+    <div className="pointer-events-none absolute inset-x-4 bottom-20 flex justify-center">
       <div className="max-w-sm">{children}</div>
     </div>
   );

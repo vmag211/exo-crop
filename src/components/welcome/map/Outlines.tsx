@@ -7,7 +7,7 @@
 // outline in that direction, Enter or Space picks, Escape (handled by the map) clears. A real
 // field-lookup can return hundreds of outlines, so tabbing through each one would be hopeless.
 
-import { memo, type KeyboardEvent } from "react";
+import { memo, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import { CropSwatch } from "@/components/shared/CropSwatch";
 import { Icon } from "@/components/shared/Icon";
@@ -172,6 +172,11 @@ export function OutlineLayer({
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), Math.max(min, max));
 
 const CARD_W = 236;
+/** The distance kept between the card and the edge of the frame, and between the card and its outline. */
+const CARD_EDGE = 8;
+const CARD_GAP = 10;
+/** Used for the card's height until it has been measured (the tallest card is about this high). */
+const CARD_H_GUESS = 240;
 
 /** What a field is, beside its outline: size, county and (only when the route gave it) last year's crop. */
 export function OutlineCard({
@@ -188,13 +193,25 @@ export function OutlineCard({
   exampleName?: string;
   frame: Size;
 }) {
-  const above = shape.rect.y > 168;
-  const x = clamp(shape.rect.x + shape.rect.w / 2, CARD_W / 2 + 8, frame.w - CARD_W / 2 - 8);
-  const y = clamp(above ? shape.rect.y - 10 : shape.rect.y + shape.rect.h + 10, 12, frame.h - 12);
+  // The card's real height depends on what it says, so it is measured (before the browser paints)
+  // and the card goes on whichever side of the outline has room for all of it.
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState(CARD_H_GUESS);
+  useLayoutEffect(() => {
+    const measured = cardRef.current?.offsetHeight;
+    if (measured) setHeight((old) => (old === measured ? old : measured));
+  }, [shape.id, info, selected, exampleName]);
+
+  const spaceAbove = shape.rect.y - CARD_GAP - CARD_EDGE;
+  const spaceBelow = frame.h - CARD_EDGE - (shape.rect.y + shape.rect.h + CARD_GAP);
+  const above = spaceAbove >= height || (spaceBelow < height && spaceAbove > spaceBelow);
+  const x = clamp(shape.rect.x + shape.rect.w / 2, CARD_W / 2 + CARD_EDGE, frame.w - CARD_W / 2 - CARD_EDGE);
+  const top = clamp(above ? shape.rect.y - CARD_GAP - height : shape.rect.y + shape.rect.h + CARD_GAP, CARD_EDGE, frame.h - height - CARD_EDGE);
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute left-0 top-0 z-20" style={{ transform: `translate(${x}px, ${y}px)` }}>
+    <div aria-hidden="true" className="pointer-events-none absolute left-0 top-0 z-20" style={{ transform: `translate(${x}px, ${top}px)` }}>
       <div
-        className={`-translate-x-1/2 rounded-control border border-line bg-paper px-3.5 py-3 shadow-lift transition-opacity duration-150 starting:opacity-0 ${above ? "-translate-y-full" : ""}`}
+        ref={cardRef}
+        className="-translate-x-1/2 rounded-control border border-line bg-paper px-3.5 py-3 shadow-lift transition-opacity duration-150 starting:opacity-0"
         style={{ width: CARD_W }}
       >
         {selected ? (
@@ -214,6 +231,7 @@ export function OutlineCard({
           )}
         </p>
         {info.county ? <p className="mt-0.5 text-[14px] text-loam-2">{info.county}</p> : null}
+        {info.sample ? <p className="mt-1 text-[13px] text-muted">Sample outline, shape approximate</p> : null}
         {info.crop ? (
           <div className="mt-2 border-t border-line pt-2">
             <p className="text-[13px] text-muted">

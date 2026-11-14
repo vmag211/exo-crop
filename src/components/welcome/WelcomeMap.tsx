@@ -12,7 +12,7 @@ import { MapNote, MapTag, ScaleBar } from "@/components/welcome/map/Furniture";
 import { useFrameSize, useGlidingView, type ViewTarget } from "@/components/welcome/map/hooks";
 import { DemoMarkers, FocusMarker, placeDemoMarkers } from "@/components/welcome/map/Markers";
 import { OutlineCard, OutlineLayer, SelectedLabel } from "@/components/welcome/map/Outlines";
-import { buildOutlines, describeField, shapesFor } from "@/components/welcome/map/nearby";
+import { buildOutlines, describeField, sampleInfo, shapesFor } from "@/components/welcome/map/nearby";
 import { projectionFor, scaleBar, type Rect, type Size } from "@/components/welcome/map/view";
 
 /**
@@ -35,12 +35,6 @@ export type WelcomeMapProps = {
   onSelect: (csbid: string | null) => void;
   /** Called when an example-field point is clicked. */
   onSelectDemo: (fieldId: string) => void;
-  /**
-   * Optional. Called when the grower presses "Back to six counties", so the parent can clear its
-   * own search state. The map goes back to the overview either way; without this the parent's
-   * `focus` simply stays set until the next search.
-   */
-  onResetView?: () => void;
 };
 
 /** What the map is sized as before the browser has measured it (server render and first paint). */
@@ -48,7 +42,6 @@ const FALLBACK_SIZE: Size = { w: 820, h: 560 };
 const GLIDE_MS = 400;
 /** The zoomed view is a window about 4 km across: 2 km each way from the search point. */
 const ZOOM_RADIUS_KM = 2;
-const NO_IDS: ReadonlySet<string> = new Set<string>();
 
 const TIGER_URL = "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/1";
 const CSB_URL = "https://www.nass.usda.gov/Research_and_Science/Crop-Sequence-Boundaries/index.php";
@@ -64,7 +57,6 @@ export function WelcomeMap({
   selectedCsbid,
   onSelect,
   onSelectDemo,
-  onResetView,
 }: WelcomeMapProps) {
   // ids must be plain: they go inside url(#...) references.
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
@@ -98,7 +90,11 @@ export function WelcomeMap({
   const near = useMemo(() => (focusLat !== undefined && focusLon !== undefined ? { lat: focusLat, lon: focusLon } : null), [focusLat, focusLon]);
   const outlines = useMemo(() => buildOutlines(nearby, near), [nearby, near]);
   const showOutlines = zoomed && !moving;
-  const shapes = useMemo(() => (showOutlines ? shapesFor(outlines, projection) : []), [showOutlines, outlines, projection]);
+  // Sample outlines never carry a size of their own: it comes from the matching example field, or is left out.
+  const shapes = useMemo(
+    () => (showOutlines ? shapesFor(outlines, projection, nearbyMock ? demoFields : null) : []),
+    [showOutlines, outlines, projection, nearbyMock, demoFields],
+  );
 
   const [hoverId, setHoverId] = useState<string | null>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
@@ -122,13 +118,19 @@ export function WelcomeMap({
   const tabStopId = has(rovingId) ? rovingId : has(selectedCsbid) ? selectedCsbid : (shapes[0]?.id ?? null);
 
   // --- Example fields and the search point -------------------------------------------------------
-  // Once zoomed, an example field that has an outline here is that outline (its card says so).
-  const outlineOfExample = useMemo(() => {
-    const ids = new Set<string>();
-    for (const o of outlines) if (typeof o.field.fieldId === "string") ids.add(o.field.fieldId);
-    return ids;
-  }, [outlines]);
-  const placements = placeDemoMarkers(projection, size, demoFields, zoomed ? outlineOfExample : NO_IDS);
+  // Every example field keeps its labelled point. Once its outline is on screen the label moves to
+  // sit beside that outline (below it, or above when there is no room), so it never covers the shape.
+  const exampleOutlines = useMemo(() => {
+    const rects = new Map<string, Rect>();
+    if (shapes.length === 0) return rects;
+    const rectOf = new Map(shapes.map((s) => [s.id, s.rect]));
+    for (const o of outlines) {
+      const rect = rectOf.get(o.csbid);
+      if (rect && typeof o.field.fieldId === "string") rects.set(o.field.fieldId, rect);
+    }
+    return rects;
+  }, [outlines, shapes]);
+  const placements = placeDemoMarkers(projection, size, demoFields, exampleOutlines);
   const reserved = useMemo<Rect[]>(
     () => [
       { x: 0, y: 0, w: 360, h: 112 },
@@ -159,7 +161,8 @@ export function WelcomeMap({
   };
   const stepBack = () => {
     setDismissedKey(focusKey);
-    onResetView?.();
+    // The outlines leave the map, so the choice must too: the parent must not keep a field the grower can no longer see.
+    if (selectedCsbid !== null) onSelect(null);
   };
 
   const bar = scaleBar(projection.pxPerKm);
@@ -187,6 +190,29 @@ export function WelcomeMap({
           <CountyLabels projection={projection} size={size} avoid={placements.map((p) => p.rect)} moving={moving} />
         </svg>
 
+        {/* First in the tab order, as it is first on screen; z-10 keeps it clickable above the outlines and points. */}
+        <div className="pointer-events-none absolute left-4 top-4 z-10 flex flex-col items-start gap-2">
+          {zoomed ? (
+            <>
+              <div className="pointer-events-auto" data-map-control>
+                <Button variant="secondary" size="sm" onClick={stepBack}>
+                  <Icon name="arrowLeft" size={16} />
+                  Back to six counties
+                </Button>
+              </div>
+              {nearbyMock ? <MapTag icon="layers">Sample outlines</MapTag> : null}
+              {showOutlines && focusId !== null ? (
+                // The same words are already read out through the outlines' description.
+                <div aria-hidden="true">
+                  <MapTag>Arrow keys move between fields. Enter selects.</MapTag>
+                </div>
+              ) : null}
+            </>
+          ) : (
+            <MapTag icon="map">Six counties around Charlotte, NC</MapTag>
+          )}
+        </div>
+
         {shapes.length > 0 ? (
           <OutlineLayer
             shapes={shapes}
@@ -210,28 +236,12 @@ export function WelcomeMap({
         {cardShape && cardOutline ? (
           <OutlineCard
             shape={cardShape}
-            info={describeField(cardOutline.field)}
+            info={describeField(cardOutline.field, nearbyMock ? sampleInfo(cardOutline.field, demoFields) : undefined)}
             selected={cardShape.id === selectedCsbid}
             exampleName={exampleName}
             frame={size}
           />
         ) : null}
-
-        <div className="pointer-events-none absolute left-4 top-4 flex flex-col items-start gap-2">
-          {zoomed ? (
-            <>
-              <div className="pointer-events-auto" data-map-control>
-                <Button variant="secondary" size="sm" onClick={stepBack}>
-                  <Icon name="arrowLeft" size={16} />
-                  Back to six counties
-                </Button>
-              </div>
-              {nearbyMock ? <MapTag icon="layers">Sample outlines</MapTag> : null}
-            </>
-          ) : (
-            <MapTag icon="map">Six counties around Charlotte, NC</MapTag>
-          )}
-        </div>
 
         <ScaleBar bar={bar} moving={moving} />
 
@@ -254,7 +264,11 @@ export function WelcomeMap({
         </p>
         <p role="status" className="sr-only">
           {zoomed && focus && !loading
-            ? `Zoomed to about 4 kilometres around ${focus.label}. ${outlines.length === 0 ? "No field outlines found here." : `${outlines.length} field outlines found. Press Tab to reach them.`}`
+            ? `Zoomed to about 4 kilometres around ${focus.label}. ${
+                outlines.length === 0
+                  ? "No field outlines found here."
+                  : `${outlines.length} ${nearbyMock ? "sample " : ""}field outline${outlines.length === 1 ? "" : "s"} found. Press Tab to reach ${outlines.length === 1 ? "it" : "them"}.`
+              }`
             : ""}
         </p>
       </div>
@@ -264,11 +278,19 @@ export function WelcomeMap({
         <a href={TIGER_URL} target="_blank" rel="noreferrer" className={CAPTION_LINK}>
           US Census Bureau TIGER
         </a>
-        . Field outlines:{" "}
-        <a href={CSB_URL} target="_blank" rel="noreferrer" className={CAPTION_LINK}>
-          USDA NASS Crop Sequence Boundaries
-        </a>
-        . The soft shading is decoration, not terrain.
+        .{" "}
+        {zoomed && nearbyMock ? (
+          "Field outlines shown here are sample shapes, not USDA data."
+        ) : (
+          <>
+            Field outlines:{" "}
+            <a href={CSB_URL} target="_blank" rel="noreferrer" className={CAPTION_LINK}>
+              USDA NASS Crop Sequence Boundaries
+            </a>
+            .
+          </>
+        )}{" "}
+        The soft shading is decoration, not terrain.
       </p>
     </section>
   );

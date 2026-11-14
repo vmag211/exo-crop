@@ -4,7 +4,7 @@
 
 import { cropLabel, historyParts, type CropKind } from "@/components/shared/crops";
 import type { LonLat, Projection } from "@/components/shared/geo/projection";
-import type { CsbField } from "@/components/shared/routes";
+import type { CsbField, DemoFields } from "@/components/shared/routes";
 import { ringBounds, ringCentroid, screenRect, type Rect } from "@/components/welcome/map/view";
 
 type Ring = LonLat[];
@@ -85,6 +85,8 @@ export type FieldInfo = {
   crop: { year: number; parts: CropPart[] } | null;
   /** The USDA field id, unless it is one of our own sample ids. */
   idText: string | null;
+  /** True for a sample outline (the route is not built yet): its shape is approximate. */
+  sample: boolean;
   /** One sentence for screen readers. */
   summary: string;
 };
@@ -93,6 +95,19 @@ function formatAcres(acres: unknown): string | null {
   if (!isNumber(acres) || acres <= 0) return null;
   const rounded = acres >= 100 ? Math.round(acres) : Math.round(acres * 10) / 10;
   return rounded.toLocaleString("en-US");
+}
+
+/**
+ * Passed for a sample outline. The route's sample puts a stand-in size on every field, so for a
+ * sample the size can come only from the matching example field, never from the outline itself.
+ */
+export type SampleInfo = { acres: number | null };
+
+/** The example field a sample outline stands for, and its size when that is known (number only). */
+export function sampleInfo(field: CsbField, demos: DemoFields): SampleInfo {
+  const id: unknown = field.fieldId;
+  const demo = typeof id === "string" ? demos.find((d) => d.id === id) : undefined;
+  return { acres: isNumber(demo?.acres) ? demo.acres : null };
 }
 
 /** The most recent year in cropHistory, as words; null when the history is missing or empty. */
@@ -106,22 +121,30 @@ function lastCrop(history: unknown): FieldInfo["crop"] {
     if (!best || year > best.year) best = { year, crop };
   }
   if (!best) return null;
-  const parts = historyParts(best.crop).map((part, i) => ({
-    text: part.kind === "dcsoy" ? "double-crop soybean" : part.name,
+  // Every part is a line of its own on the card, so each one is in sentence case.
+  const parts = historyParts(best.crop).map((part) => ({
+    text: cropLabel(part.kind === "dcsoy" ? "double-crop soybean" : part.name),
     kind: part.kind,
-    first: i === 0,
   }));
-  return { year: best.year, parts: parts.map(({ text, kind, first }) => ({ text: first ? cropLabel(text) : text, kind })) };
+  return { year: best.year, parts };
 }
 
-export function describeField(field: CsbField): FieldInfo {
-  const acres = formatAcres(field.acres);
+const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
+
+/** `sample` is set for a sample outline: the size then comes from it, never from `field.acres`. */
+export function describeField(field: CsbField, sample?: SampleInfo): FieldInfo {
+  const acres = formatAcres(sample ? sample.acres : field.acres);
   const county = typeof field.county === "string" ? field.county.trim() : "";
   const crop = lastCrop(field.cropHistory);
   const idText = typeof field.csbid === "string" && /^\d{15}$/.test(field.csbid) ? field.csbid : null;
-  const cropWords = crop ? `${crop.year} crop: ${crop.parts.map((p) => p.text).join(", then ")}` : null;
-  const summary = [acres ? `${acres} acres` : "Field", county || null, cropWords].filter(Boolean).join(", ");
-  return { acres, county, crop, idText, summary };
+  // The crop parts are separate lines on the card; in a sentence the later ones read on from the first.
+  const cropWords = crop
+    ? `${crop.year} crop: ${crop.parts.map((p, i) => (i === 0 ? p.text : lowerFirst(p.text))).join(", then ")}`
+    : null;
+  const summary = [sample ? "Sample outline" : null, acres ? `${acres} acres` : sample ? null : "Field", county || null, cropWords]
+    .filter(Boolean)
+    .join(", ");
+  return { acres, county, crop, idText, sample: sample !== undefined, summary };
 }
 
 // ---------------------------------------------------------------------------
@@ -140,7 +163,11 @@ export type Shape = {
   summary: string;
 };
 
-export function shapesFor(outlines: readonly Outline[], projection: Projection): Shape[] {
+/**
+ * Outlines in screen pixels. Pass the example fields as `sampleOf` when the outlines are sample
+ * data, so their screen-reader text says so and takes its size from the example field only.
+ */
+export function shapesFor(outlines: readonly Outline[], projection: Projection, sampleOf?: DemoFields | null): Shape[] {
   return outlines.map((outline) => {
     const [cx, cy] = projection.project(outline.center);
     return {
@@ -149,7 +176,7 @@ export function shapesFor(outlines: readonly Outline[], projection: Projection):
       rect: screenRect(projection, ringBounds(outline.rings[0])),
       cx,
       cy,
-      summary: describeField(outline.field).summary,
+      summary: describeField(outline.field, sampleOf ? sampleInfo(outline.field, sampleOf) : undefined).summary,
     };
   });
 }
