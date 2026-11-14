@@ -110,8 +110,11 @@ function ScoresView({ fieldId, strategyId, scores, scenarioScores, incomeNote, s
                 )}
               </div>
               <div aria-hidden="true" className="relative mt-1.5 h-2.5 overflow-hidden rounded-full border border-line bg-oat">
+                {/* Under 40 ("Low") is clay, so a weak score does not look as good as a strong one; the word stays beside it. */}
                 <span
-                  className="absolute inset-y-0 left-0 rounded-full bg-field-green transition-[width] duration-200 ease-out"
+                  className={`absolute inset-y-0 left-0 rounded-full transition-[width] duration-200 ease-out ${
+                    ok && scoreWord(score) === "Low" ? "bg-clay" : "bg-field-green"
+                  }`}
                   style={{ width: `${pct}%` }}
                 />
                 {[40, 60, 80].map((t) => (
