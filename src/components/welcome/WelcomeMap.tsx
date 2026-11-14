@@ -12,7 +12,7 @@ import { MapNote, MapTag, ScaleBar } from "@/components/welcome/map/Furniture";
 import { useFrameSize, useGlidingView, type ViewTarget } from "@/components/welcome/map/hooks";
 import { DemoMarkers, FocusMarker, placeDemoMarkers } from "@/components/welcome/map/Markers";
 import { OutlineCard, OutlineLayer, SelectedLabel } from "@/components/welcome/map/Outlines";
-import { buildOutlines, describeField, shapesFor } from "@/components/welcome/map/outlines";
+import { buildOutlines, describeField, shapesFor } from "@/components/welcome/map/nearby";
 import { projectionFor, scaleBar, type Rect, type Size } from "@/components/welcome/map/view";
 
 /**

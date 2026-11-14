@@ -11,7 +11,7 @@ import { memo, type KeyboardEvent } from "react";
 
 import { CropSwatch } from "@/components/shared/CropSwatch";
 import { Icon } from "@/components/shared/Icon";
-import { neighbour, type Direction, type FieldInfo, type Shape } from "@/components/welcome/map/outlines";
+import { neighbour, type Direction, type FieldInfo, type Shape } from "@/components/welcome/map/nearby";
 import type { Size } from "@/components/welcome/map/view";
 
 const ARROWS: Record<string, Direction | undefined> = {
