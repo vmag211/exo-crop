@@ -47,3 +47,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# data pipeline: local caches and the Python virtual environment
+.cache/
+.venv/
+__pycache__/
+*.pyc
+pipeline/model/artifacts/
