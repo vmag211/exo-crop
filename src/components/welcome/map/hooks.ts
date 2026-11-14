@@ -52,7 +52,7 @@ const shown = (move: Move, size: Size): View =>
  * `durationMs` (straight there under prefers-reduced-motion). Targets are kept as areas, not
  * pixels, so resizing the window re-fits the view without replaying the move.
  */
-export function useGlidingView(target: ViewTarget, size: Size, durationMs: number): { view: View; settled: View; moving: boolean } {
+export function useGlidingView(target: ViewTarget, size: Size, durationMs: number): { view: View; moving: boolean } {
   const [move, setMove] = useState<Move>(() => ({ from: target, to: target, progress: 1 }));
 
   // A new target: start from whatever is on screen right now. (State derived from a changed prop
@@ -81,5 +81,5 @@ export function useGlidingView(target: ViewTarget, size: Size, durationMs: numbe
     return () => cancelAnimationFrame(frame);
   }, [key, moving, durationMs]);
 
-  return { view: shown(current, size), settled: viewOf(target, size), moving };
+  return { view: shown(current, size), moving };
 }

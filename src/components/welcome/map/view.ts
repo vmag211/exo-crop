@@ -99,17 +99,6 @@ export function ringCentroid(ring: Ring): LonLat {
   return [ox + cx / (3 * area), oy + cy / (3 * area)];
 }
 
-/** Is [lon, lat] inside the ring? (Ray casting.) */
-export function pointInRing(lon: number, lat: number, ring: Ring): boolean {
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, yi] = ring[i];
-    const [xj, yj] = ring[j];
-    if (yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
-}
-
 export function ringBounds(ring: Ring): Bbox {
   let west = Infinity;
   let east = -Infinity;

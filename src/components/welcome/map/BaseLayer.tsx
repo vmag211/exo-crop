@@ -77,7 +77,16 @@ export const BaseLayer = memo(function BaseLayer({
             <line key={`lon-${l.at}`} x1={l.x} x2={l.x} y1={0} y2={height} />
           ))}
         </g>
-        <g fill="var(--color-muted)" fontFamily="var(--font-mono)" fontSize={11}>
+        <g
+          fill="var(--color-loam-2)"
+          fontFamily="var(--font-mono)"
+          fontSize={11}
+          stroke="var(--color-paper)"
+          strokeWidth={3}
+          strokeOpacity={0.7}
+          strokeLinejoin="round"
+          style={{ paintOrder: "stroke" }}
+        >
           {grid.lats
             .filter((l) => l.y > 24 && l.y < height - 24 && !reserved.some((r) => rectsTouch(r, { x: width - 72, y: l.y - 10, w: 64, h: 14 })))
             .map((l) => (
