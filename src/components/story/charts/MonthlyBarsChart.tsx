@@ -1,0 +1,157 @@
+// Risky seasons: grouped monthly bars. For each month, the share of years with dry spells in the
+// earlier period, dry spells in the recent period, and heat waves. Bars start at zero. A hidden
+// table carries the same numbers for screen readers, and each month shows them on hover.
+
+import {
+  ChartEmpty,
+  ChartSubtitle,
+  FillKey,
+  GridLine,
+  INK,
+  READOUT_CLASS,
+  YTick,
+  readoutAlign,
+} from "@/components/story/charts/parts";
+import { parseMonthlyBars, type BarSeries } from "@/components/story/charts/guards";
+import { along, niceAxis, pct, withUnit } from "@/components/story/charts/scale";
+
+type Look = { fill: string; edge?: string };
+
+/** Earlier period is the pale outlined bar, the recent period the solid one, heat is clay. */
+function lookFor(series: BarSeries, index: number): Look {
+  const key = series.key.toLowerCase();
+  if (key.includes("heat")) return { fill: INK.clay };
+  if (key.includes("early")) return { fill: INK.skyPale, edge: INK.skyDeep };
+  if (key.includes("recent")) return { fill: INK.skyDeep };
+  return [{ fill: INK.skyPale, edge: INK.skyDeep }, { fill: INK.skyDeep }, { fill: INK.clay }][index % 3];
+}
+
+function Swatch({ look }: { look: Look }) {
+  return (
+    <FillKey
+      className={look.edge ? "border" : ""}
+      style={{ background: look.fill, borderColor: look.edge }}
+    />
+  );
+}
+
+const PLOT_H = "h-[156px]";
+
+export function MonthlyBarsChart({ data }: { data: unknown }) {
+  const parsed = parseMonthlyBars(data);
+  if (!parsed.ok) return <ChartEmpty reason={parsed.reason} />;
+  const { months, unit, series } = parsed.data;
+
+  const axis = niceAxis(0, Math.max(1, ...series.flatMap((s) => s.values)), 5);
+  const looks = series.map(lookFor);
+
+  return (
+    <div>
+      <ChartSubtitle>By month, in {unit}. Bars start at zero.</ChartSubtitle>
+
+      <div aria-hidden="true" className="mt-3 grid grid-cols-[2.25rem_1fr] gap-x-2">
+        <p className="col-span-2 mb-2 text-[12px] leading-none text-muted">{unit}</p>
+
+        <div className={`relative ${PLOT_H}`}>
+          {axis.ticks.map((t) => (
+            <YTick key={t} fromBottom={pct(along(axis, t))}>
+              {t.toLocaleString("en-US", { maximumFractionDigits: axis.decimals })}
+            </YTick>
+          ))}
+        </div>
+
+        <div className={`relative ${PLOT_H}`}>
+          {axis.ticks.map((t) => (
+            <GridLine key={t} fromBottom={pct(along(axis, t))} strong={t === axis.lo} />
+          ))}
+          <ol className="absolute inset-0 grid grid-cols-12">
+            {months.map((m, i) => (
+              <li
+                key={`${m}-${i}`}
+                className="group/mark relative flex h-full items-end justify-center gap-px px-[3px] transition-colors duration-150 hover:bg-sage-soft/70"
+              >
+                {series.map((s, si) => (
+                  <span
+                    key={s.key}
+                    className="block max-w-[10px] flex-1 rounded-t-[2px]"
+                    style={{
+                      height: pct(along(axis, s.values[i])),
+                      background: looks[si].fill,
+                      boxShadow: looks[si].edge ? `inset 0 0 0 1px ${looks[si].edge}` : undefined,
+                    }}
+                  />
+                ))}
+                <div className={`${READOUT_CLASS} bottom-full mb-1 ${readoutAlign(i, 12, 3)}`}>
+                  <p className="mb-1 text-[13px] font-medium leading-none text-loam">{m}</p>
+                  {series.map((s, si) => (
+                    <p key={s.key} className="flex items-center gap-2 py-px text-[12px] leading-snug text-loam-2">
+                      <Swatch look={looks[si]} />
+                      <span>{s.label}</span>
+                      <span className="figure ml-auto pl-3 text-loam">{withUnit(String(s.values[i]), unit)}</span>
+                    </p>
+                  ))}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        <span />
+        <div className="mt-1.5 grid grid-cols-12 text-center text-[12px] leading-none text-muted">
+          {months.map((m, i) => (
+            <span key={`${m}-${i}`}>{m.charAt(0)}</span>
+          ))}
+        </div>
+      </div>
+
+      {/* The key doubles as the summary: each series, with its highest month. */}
+      <ul className="mt-4 border-t border-line">
+        {series.map((s, si) => {
+          const peak = Math.max(...s.values);
+          const at = s.values.indexOf(peak);
+          return (
+            <li key={s.key} className="flex items-center gap-2.5 border-b border-line py-2 text-[14px] leading-snug">
+              <Swatch look={looks[si]} />
+              <span className="text-loam">{s.label}</span>
+              <span className="ml-auto text-right text-[13px] text-muted">
+                {peak > 0 ? (
+                  <>
+                    Highest in {months[at]}: <span className="figure text-loam">{withUnit(String(peak), unit)}</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="figure text-loam">{withUnit("0", unit)}</span> in every month
+                  </>
+                )}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+
+      <table className="sr-only">
+        <caption>Share of years with each event, by month, in {unit}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Month</th>
+            {series.map((s) => (
+              <th key={s.key} scope="col">
+                {s.label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {months.map((m, i) => (
+            <tr key={`${m}-${i}`}>
+              <th scope="row">{m}</th>
+              {series.map((s) => (
+                <td key={s.key}>{withUnit(String(s.values[i]), unit)}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

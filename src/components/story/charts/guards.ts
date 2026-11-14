@@ -43,7 +43,8 @@ export function parseMonths(data: unknown): Parsed<MonthsData> {
   }
   const bareCount = isNum(data.bareCount) && data.bareCount >= 0 && data.bareCount <= 12 ? data.bareCount : null;
   if (bareCount === null) return fail("The count of bare months is missing or is not between 0 and 12.");
-  const ndviOk = isTwelve(data.ndvi, isNum) && data.ndvi.every((v) => v >= -1 && v <= 1);
+  // Greenness over farmland runs from about 0 (bare) to 1 (dense crop). Anything else is not drawn.
+  const ndviOk = isTwelve(data.ndvi, isNum) && data.ndvi.every((v) => v >= 0 && v <= 1);
   return {
     ok: true,
     data: { months: data.months, cover: data.cover, ndvi: ndviOk ? (data.ndvi as number[]) : null, bareCount },

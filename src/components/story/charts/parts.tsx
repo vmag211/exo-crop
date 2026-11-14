@@ -3,6 +3,8 @@
 
 import type { CSSProperties, ReactNode } from "react";
 
+import { EmptyState } from "@/components/shared/States";
+
 /**
  * Chart colours, all mixed from the tokens in src/app/globals.css (no literals).
  * Sky is water and rain, clay is heat and erosion, sage and field-green are cover.
@@ -18,7 +20,16 @@ export const INK = {
   clay: "var(--color-clay)",
   /** Between bare soil and full cover. */
   sagePale: "color-mix(in srgb, var(--color-sage) 42%, var(--color-paper))",
+  /** A darker edge for sage fills, so cover reads against white (3:1 for graphics). */
+  sageEdge: "color-mix(in srgb, var(--color-sage) 55%, var(--color-loam))",
+  /** Quiet ink for whiskers, trend lines and axis furniture. */
+  rule: "color-mix(in srgb, var(--color-loam-2) 70%, var(--color-paper))",
 } as const;
+
+/** "Not enough data" with the plain reason a chart could not be drawn. */
+export function ChartEmpty({ reason }: { reason: string }) {
+  return <EmptyState>{reason}</EmptyState>;
+}
 
 /** One line under the card headline saying what is drawn and in which unit. */
 export function ChartSubtitle({ children }: { children: ReactNode }) {
@@ -89,7 +100,7 @@ export function GridLine({ fromBottom, strong = false }: { fromBottom: string; s
 export function YTick({ fromBottom, children }: { fromBottom: string; children: ReactNode }) {
   return (
     <span
-      className="figure absolute right-0 translate-y-1/2 whitespace-nowrap text-[11px] leading-none text-muted"
+      className="figure absolute right-0 translate-y-1/2 whitespace-nowrap text-[12px] leading-none text-muted"
       style={{ bottom: fromBottom }}
     >
       {children}
