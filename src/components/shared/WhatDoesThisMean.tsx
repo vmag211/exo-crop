@@ -16,7 +16,7 @@ export function WhatDoesThisMean({
   const entry = glossaryKey ? glossary[glossaryKey] : undefined;
   if (!entry) return null;
   return (
-    <details className={`group text-[15px] ${className}`}>
+    <details className={`group text-base ${className}`}>
       <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-md font-medium text-field-green hover:underline [&::-webkit-details-marker]:hidden">
         <Icon name="info" size={16} />
         What does this mean?

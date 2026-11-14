@@ -4,8 +4,10 @@
 
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import { RotationSheet } from "@/components/rotation/RotationSheet";
+import { LoadingState } from "@/components/shared/States";
 import { loadField, loadFieldIndex, loadFieldScenarios, loadGlossary } from "@/lib/content";
 
 export async function generateStaticParams() {
@@ -22,7 +24,16 @@ export async function generateMetadata({ params }: PageProps<"/field/[id]/rotati
   return { title: `${strategy.name}: ${field.name}`, description: strategy.summary };
 }
 
-export default async function RotationPage({ params }: PageProps<"/field/[id]/rotation/[strategyId]">) {
+export default function RotationPage({ params }: PageProps<"/field/[id]/rotation/[strategyId]">) {
+  // The ids are URL data: read them inside Suspense so opening a rotation is instant.
+  return (
+    <Suspense fallback={<LoadingState label="Opening this rotation" className="py-10" />}>
+      <Rotation params={params} />
+    </Suspense>
+  );
+}
+
+async function Rotation({ params }: Pick<PageProps<"/field/[id]/rotation/[strategyId]">, "params">) {
   const { id, strategyId } = await params;
   const [field, glossary, scenarios] = await Promise.all([loadField(id), loadGlossary(), loadFieldScenarios(id)]);
   const strategy = field?.strategies.find((s) => s.id === strategyId);

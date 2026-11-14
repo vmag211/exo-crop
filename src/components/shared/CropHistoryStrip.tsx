@@ -4,6 +4,12 @@
 import { CropLegend } from "@/components/shared/CropSwatch";
 import { CROP_STYLES, WHITE_TEXT_FILLS, cropLabel, historyParts, type CropKind } from "@/components/shared/crops";
 
+/** Two crops share one year's block, so each gets a short whole word, never a cut-off one. */
+function shortLabel(name: string): string {
+  if (/soy/i.test(name)) return "Soy";
+  return cropLabel(name.split(" ").pop() ?? name);
+}
+
 export function CropHistoryStrip({
   history,
   legend = true,
@@ -40,7 +46,7 @@ export function CropHistoryStrip({
                       style ? style.fillClass : "bg-paper"
                     } ${p.kind && WHITE_TEXT_FILLS.has(p.kind) ? "text-paper" : "text-loam"}`}
                   >
-                    <span className="truncate">{row.parts.length === 1 ? cropLabel(p.name) : cropLabel(p.name).slice(0, 5)}</span>
+                    <span className="truncate">{row.parts.length === 1 ? cropLabel(p.name) : shortLabel(p.name)}</span>
                   </div>
                 );
               })}

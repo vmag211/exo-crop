@@ -28,7 +28,8 @@ export type GeocodeMatch = { label: string; lat: number; lon: number };
 export type CsbField = {
   /** 15-digit USDA Crop Sequence Boundaries id. */
   csbid: string;
-  acres: number;
+  /** Absent only on sample results built from a demo field with no acreage on file. */
+  acres?: number;
   county: string;
   /** GeoJSON Polygon. */
   outline: { type: "Polygon"; coordinates: LonLat[][] };
@@ -85,13 +86,13 @@ async function call<T>(url: string, pick: (body: Json) => T | null, mock: () => 
 // Samples (used only while the real routes are missing). Built from the demo fields.
 
 function sampleField(f: FieldSummary & { acres?: number }): CsbField {
-  const acres = f.acres ?? 60;
+  const acres = f.acres;
   return {
     // Not a real CSB id: the "sample" prefix makes that obvious if it is ever shown.
     csbid: `sample-${f.id}`,
     acres,
     county: f.county,
-    outline: { type: "Polygon", coordinates: approximateOutline(f.lat, f.lon, acres) },
+    outline: { type: "Polygon", coordinates: approximateOutline(f.lat, f.lon, acres ?? 40) },
     fieldId: f.id,
   };
 }
@@ -105,6 +106,9 @@ export type DemoFields = readonly (FieldSummary & { acres?: number })[];
 // ---------------------------------------------------------------------------
 // Routes
 
+/** Words every address shares: they must not make the sample geocoder match every county. */
+const GEOCODE_STOPWORDS = new Set(["county", "north", "carolina", "road", "farm", "the"]);
+
 /** GET /api/geocode?q=<address> -> { matches: [{ label, lat, lon }] } (US Census Geocoder). */
 export function geocode(q: string, demo: DemoFields): Promise<RouteResult<GeocodeMatch[]>> {
   return call(
@@ -112,7 +116,8 @@ export function geocode(q: string, demo: DemoFields): Promise<RouteResult<Geocod
     (b) => (Array.isArray(b.matches) ? (b.matches as GeocodeMatch[]) : null),
     () => {
       const needle = q.trim().toLowerCase();
-      const hits = demo.filter((f) => needle.split(/[\s,]+/).some((w) => w.length > 2 && f.county.toLowerCase().includes(w)));
+      const words = needle.split(/[\s,]+/).filter((w) => w.length > 2 && !GEOCODE_STOPWORDS.has(w));
+      const hits = demo.filter((f) => words.some((w) => f.county.toLowerCase().includes(w)));
       return (hits.length ? hits : demo).map((f) => ({ label: `Near ${f.county} (sample match)`, lat: f.lat, lon: f.lon }));
     },
   );

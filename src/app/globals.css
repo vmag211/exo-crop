@@ -4,7 +4,7 @@
   Exo Crop design tokens (docs/fable-build-prompt.md section 3).
   The default Tailwind palette is removed on purpose: only these colours exist.
 */
-@theme {
+@theme static {
   --color-*: initial;
 
   --color-oat: #f6f3ea;
@@ -40,43 +40,45 @@
   --shadow-lift: 0 1px 0 rgb(31 42 31 / 0.04), 0 24px 48px -22px rgb(31 42 31 / 0.3);
 }
 
-html {
-  background: var(--color-oat);
-  color: var(--color-loam);
-}
+/* Element defaults live in the base layer so Tailwind utilities always win over them. */
+@layer base {
+  html {
+    background: var(--color-oat);
+    color: var(--color-loam);
+  }
 
-body {
-  font-family: var(--font-sans);
-  font-size: 16px;
-  line-height: 1.5;
-  text-rendering: optimizeLegibility;
-}
+  body {
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    text-rendering: optimizeLegibility;
+  }
 
-h1,
-h2,
-h3,
-h4 {
-  font-family: var(--font-display);
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-  text-wrap: balance;
-}
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
 
-p {
-  text-wrap: pretty;
-}
+  p {
+    text-wrap: pretty;
+  }
 
-a {
-  color: var(--color-field-green);
-  text-underline-offset: 3px;
-}
+  a {
+    color: var(--color-field-green);
+    text-underline-offset: 3px;
+  }
 
-/* Visible focus on everything interactive. */
-:focus-visible {
-  outline: 2px solid var(--color-field-green);
-  outline-offset: 2px;
-  border-radius: 6px;
+  /* Visible focus on everything interactive. */
+  :focus-visible {
+    outline: 2px solid var(--color-field-green);
+    outline-offset: 2px;
+  }
 }
 
 /* Figures with units: mono, tabular. */

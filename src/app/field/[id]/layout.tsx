@@ -21,7 +21,7 @@ export default function FieldLayout({ children, params }: LayoutProps<"/field/[i
             <Rail params={params} />
           </Suspense>
         </aside>
-        <main className="min-w-0 flex-1 px-10 py-8">
+        <main id="main" tabIndex={-1} className="min-w-0 flex-1 px-10 py-8 outline-none">
           <div className="mx-auto w-full max-w-[1100px]">{children}</div>
         </main>
       </div>

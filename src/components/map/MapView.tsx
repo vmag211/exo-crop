@@ -192,10 +192,6 @@ export function MapView({ field, fields, layers, glossary }: MapViewProps) {
           ) : null}
 
           <Card padded={false} className="mt-1 px-4 py-4">
-            <h3 className="font-display text-[17px] font-semibold tracking-tight">What if the weather shifts?</h3>
-            <p className="mt-1 mb-3 text-[14px] leading-snug text-loam-2">
-              Pick a future. It carries into how the rotations compare for your field.
-            </p>
             <ScenarioPicker fieldId={field.id} activeKey={scenario.key} />
           </Card>
         </div>

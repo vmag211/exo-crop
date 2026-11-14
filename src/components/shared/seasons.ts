@@ -47,9 +47,9 @@ const PIEDMONT: Record<string, Window> = {
 };
 
 const CHOLUTECA: Record<string, Window> = {
-  corn: { plantFrom: 4.5, plantBy: 5.5, length: 4 }, // primera maize: mid May -> mid Sep
+  corn: { plantFrom: 4, plantBy: 5.5, length: 7 }, // maize, primera then postrera: May -> end Nov
   sorghum: { plantFrom: 4.5, plantBy: 6, length: 7 }, // maicillo: mid May -> mid Dec
-  cover: { plantFrom: 8, plantBy: 10, length: 6 }, // velvet bean after maize: Sep -> Mar (the dry season)
+  cover: { plantFrom: 8, plantBy: 11.5, length: 6 }, // velvet bean after maize, into the dry season: -> end Feb
 };
 
 /** Hay or pasture is seeded in autumn (Sep to mid Nov), then held. Same in both regions. */

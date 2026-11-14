@@ -30,7 +30,7 @@ export function EmptyState({
   return (
     <div className={`rounded-control border border-dashed border-line bg-oat px-4 py-3.5 ${className}`}>
       <p className="font-medium text-loam">{title}</p>
-      {children ? <div className="mt-1 text-[15px] text-loam-2">{children}</div> : null}
+      {children ? <div className="mt-1 text-base text-loam-2">{children}</div> : null}
     </div>
   );
 }
@@ -52,7 +52,7 @@ export function ErrorState({
       <Icon name="alert" className="mt-0.5 text-clay" />
       <div className="min-w-0 flex-1">
         <p className="font-medium text-loam">{title}</p>
-        {children ? <div className="mt-1 text-[15px] text-loam-2">{children}</div> : null}
+        {children ? <div className="mt-1 text-base text-loam-2">{children}</div> : null}
         {action ? <div className="mt-3">{action}</div> : null}
       </div>
     </div>

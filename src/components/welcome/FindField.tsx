@@ -11,7 +11,6 @@ import { useMemo, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/shared/Button";
 import { CARD_CLASS } from "@/components/shared/Card";
 import { Icon } from "@/components/shared/Icon";
-import { Wordmark } from "@/components/shared/Wordmark";
 import { formatAcres } from "@/components/shared/format";
 import { bboxAround } from "@/components/shared/geo/projection";
 import { fieldHref } from "@/components/shared/nav";
@@ -381,10 +380,9 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
     >
       {/* Left: who we are, what we do, and the search. */}
       <div className="flex min-h-0 min-w-0 flex-col">
-        <Wordmark size="lg" />
         <h1
           id="welcome-heading"
-          className="mt-6 max-w-[15em] font-display text-[40px] font-semibold leading-[1.06] tracking-[-0.03em] text-loam"
+          className="max-w-[15em] font-display text-[44px] font-semibold leading-[1.06] tracking-[-0.03em] text-loam"
         >
           Choose a better rotation for your field.
         </h1>

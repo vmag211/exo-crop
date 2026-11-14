@@ -34,7 +34,7 @@ export function LevelChart({ data }: { data: unknown }) {
               <span
                 aria-hidden="true"
                 className="block h-3 rounded-full"
-                style={{ background: i <= current ? RISK_COLOR[level] : "var(--color-line)" }}
+                style={{ background: isCurrent ? RISK_COLOR[step] : `color-mix(in srgb, ${RISK_COLOR[step]} 26%, var(--color-paper))` }}
               />
               <span
                 className={`mt-2 flex items-center gap-1.5 text-[14px] leading-none ${

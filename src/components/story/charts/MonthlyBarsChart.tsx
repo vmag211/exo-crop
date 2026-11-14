@@ -136,7 +136,8 @@ export function MonthlyBarsChart({ data }: { data: unknown }) {
         })}
       </ul>
 
-      <table className="sr-only">
+      <div className="sr-only">
+        <table>
         <caption>Share of years with each event, by month, in {unit}</caption>
         <thead>
           <tr>
@@ -159,6 +160,7 @@ export function MonthlyBarsChart({ data }: { data: unknown }) {
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }

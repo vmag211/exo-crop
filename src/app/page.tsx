@@ -4,6 +4,7 @@
 // search (FindField), which owns every piece of search state.
 
 import { EmptyState } from "@/components/shared/States";
+import { PreloadEarth } from "@/components/globe/PreloadEarth";
 import { Footer } from "@/components/shared/Footer";
 import { Header } from "@/components/shared/Header";
 import { SourceCaption } from "@/components/shared/SourceCaption";
@@ -93,6 +94,7 @@ export default async function WelcomePage() {
           />
         </section>
       </main>
+      <PreloadEarth />
       <Footer>
         <p>
           Addresses matched with the US Census Geocoder. Field outlines from USDA NASS Crop Sequence Boundaries.

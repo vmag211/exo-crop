@@ -54,7 +54,7 @@ async function FieldViews({ params }: Pick<PageProps<"/field/[id]">, "params">) 
           compare: <CompareView field={field} scenarios={scenarios} glossary={glossary} />,
           plant: <PlantView field={field} glossary={glossary} />,
           ask: <AskView field={field} />,
-          map: <MapView field={field} fields={index} layers={layers} />,
+          map: <MapView field={field} fields={index} layers={layers} glossary={glossary} />,
         }}
       />
     </>
