@@ -31,6 +31,7 @@ const UNIT =
   `|${SP}\\u00b0${SP}[CF]${END}` + // 32 °F
   `|${SP}(?:${COMPOUND}|${WORD})${END}${RATE}` + // 128 bu/acre · 6 months a year
   `|-(?:year|month|week|day|inch|acre|foot|hour)${END}` + // 30-year
+  `|\\/${PER}${END}` + // $5.60/bu
   ")";
 
 // "10 of 11 years" · "6 of the last 10 years"
@@ -60,9 +61,12 @@ export function splitFigures(text: string): FigurePart[] {
     const after2 = end + 1 < text.length ? text[end + 1] : "";
 
     // Part of a word, a code name, a decimal or a date: leave it alone.
-    if (before && (WORD_CHAR.test(before) || /[.,/:$°]/.test(before))) continue;
+    if (before && (WORD_CHAR.test(before) || /[.,/:°]/.test(before))) continue;
     if (after && WORD_CHAR.test(after)) continue;
-    if ((after === "/" || after === ":") && /\d/.test(after2)) continue;
+    if ((after === "/" || after === ":" || after === "-") && /\d/.test(after2)) continue;
+
+    // "$5.60": the currency sign belongs to the figure.
+    if (before === "$") start -= 1;
 
     if (before && (SIGN.test(before) || before === "–")) {
       // "t+2", "Sentinel-2", "June–2025": joined to a word, not a signed number.
