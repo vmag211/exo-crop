@@ -187,7 +187,7 @@ export function HondurasView({ field, glossary }: { field: LoadedField; glossary
               Scores are rough relative estimates. Water, Soil, Erosion and Climate fit follow the evidence listed under
               each strategy. We have no source for Income and Pests, and no Honduran price data is used, so check them
               with your extension technician. For water, a higher score means the crop needs less water or fits the
-              plot&rsquo;s water better. Satellites see kilometres, not your fence line: check locally.
+              plot&rsquo;s water better, and a low Erosion score means more erosion risk. Satellites see kilometres, not your fence line: check locally.
             </p>
           </>
         ) : (
