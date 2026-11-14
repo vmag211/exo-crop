@@ -61,6 +61,18 @@ Before committing code changes, `pnpm lint && pnpm typecheck && pnpm build` must
 
 Workspaces are git worktrees and only contain git-tracked files. `.paradev/config.json` runs `.paradev/setup.sh`, which runs `pnpm install --frozen-lockfile` and copies `.env.local` from the root repo (`$SUPERSET_ROOT_PATH`). Keep setup fast.
 
+## Parallel work and agent teams
+
+Agent teams are on (experimental, set in `.claude/settings.json`). Terminal.app has no split panes, so teammates run in-process: arrow keys in the agent panel switch between them, Ctrl+T shows the task list. `claude agents` (or `←` on an empty prompt) opens agent view for background sessions.
+
+- **Size:** 3-5 teammates at most, one workstream each. Every teammate costs a full context window, so use a single session for sequential or same-file work.
+- **Own distinct files.** Two agents never edit the same file. Suggested split: data (`data/`, `scripts/`) goes to `data-freezer`; UI (`src/app/`, `src/components/`) goes to builders, only after the Design section is filled in; `src/lib/` and Supabase SQL go to one owner; `evaluator` is read-only.
+- **Lead-only files:** `package.json`, `pnpm-lock.yaml`, `.claude/**`, root configs and this file. Teammates ask the lead for a dependency (rule: ask before adding one).
+- **Git:** stage only your own paths (`git add <paths>`, never `git add -A`), make small commits, `git pull --rebase` before pushing, and only the lead pushes to `main`.
+- **Machine:** one agent at a time runs `pnpm build`; at most two dev servers in total, each on its own port (`pnpm dev -p <port>`).
+- **Isolation:** for parallel sessions use `claude --worktree <name>`. `.worktreeinclude` copies `.env.local` into each worktree, and Paradev's `setup.sh` does the same for its workspaces. Worktrees live under `.claude/worktrees/` (gitignored).
+- **Agents and skills:** `data-freezer` freezes NASA/USDA data into `data/`. `evaluator`, which preloads the `app-evaluator` skill, scores the app against the Space Apps criteria, finds blockers and proposes ranked ideas.
+
 ## Machine limits
 
 2019 Intel MacBook Pro, 16 GB. Run at most about 2 dev servers at once, stop them when done, and do not run builds in parallel.
