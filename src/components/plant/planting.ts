@@ -87,6 +87,12 @@ export function riskPercent(risk: number): number {
 /** A non-breaking space, so a figure never splits from its unit across lines. */
 export const NBSP = String.fromCharCode(160);
 
+/** "2026-11-15" -> "Nov 15" (for ranges, where the weekday would only add commas). */
+export function shortDay(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, (m ?? 1) - 1, d ?? 1).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
 /** "38 %", kept on one line. */
 export function percentLabel(value: number): string {
   return `${value}${NBSP}%`;

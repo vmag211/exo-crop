@@ -29,6 +29,7 @@ import {
   readPlanting,
   riskPercent,
   sameCrop,
+  shortDay,
 } from "@/components/plant/planting";
 import { SoilBucket } from "@/components/plant/SoilBucket";
 import { Button, buttonClass } from "@/components/shared/Button";
@@ -270,12 +271,12 @@ export function PlantView({ field, glossary }: PlantViewProps) {
         <div className="flex items-start justify-between gap-8">
           <div className="min-w-0">
             <h2 id={`${detailId}-title`} className="text-[21px]">
-              Sowing risk, {formatDay(first)} to {formatDay(last)}
+              Sowing risk for {plan.crop}, {shortDay(first)} to {shortDay(last)}
             </h2>
             <p className="mt-1 text-[15px] text-loam-2">{countsInWords(plan.counts)}. Pick a day to see why.</p>
           </div>
 
-          <div className="shrink-0 text-right">
+          <div className="shrink-0 text-right" aria-live="polite">
             {status.kind === "loading" ? (
               <LoadingState label={STATUS_WORD.loading} className="justify-end text-[14px]" />
             ) : (
