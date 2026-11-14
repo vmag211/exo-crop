@@ -40,7 +40,9 @@ export function HowSure({
   const withBrier: Glossary = { "brier-skill-score": BRIER_ENTRY, ...glossary };
 
   return (
-    <details className={`group ${CARD_CLASS}`}>
+    // Open from the start: the model note is the only test result behind the headline, so it is not
+    // left behind a click. The grower can still fold it away.
+    <details open className={`group ${CARD_CLASS}`}>
       <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-card! px-5 py-4 [&::-webkit-details-marker]:hidden">
         <span>
           <span className="block font-display text-[19px] font-semibold leading-tight tracking-tight text-loam">How sure are we?</span>

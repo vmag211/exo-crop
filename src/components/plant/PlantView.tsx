@@ -155,6 +155,8 @@ export function PlantView({ field, glossary }: PlantViewProps) {
   const selected = days.find((d) => d.date === picked) ?? best ?? days[0] ?? null;
   const savedAnswer = plantingAnswer(field.savedAnswers, plan.crop);
   const isSample = field._meta?.mock === true;
+  // The glossary's own words for a dry spell, quoted under the headline so the percentage has a meaning.
+  const dryEntry = glossary["dry-spell"];
   const askHref = (question: string) => fieldHref(field.id, { view: "ask", scenario: scenarioParam, q: question });
   const compareHref = fieldHref(field.id, { view: "compare", scenario: scenarioParam });
 
@@ -253,6 +255,26 @@ export function PlantView({ field, glossary }: PlantViewProps) {
               </span>
               <RiskLevel level={best.level} />
             </p>
+            {dryEntry || plan.modelNote ? (
+              <p className="mt-2 max-w-[40em] text-[15px] leading-snug text-muted">
+                {dryEntry ? (
+                  <>
+                    <span className="font-medium text-loam-2">{dryEntry.term}:</span> {dryEntry.plain}
+                  </>
+                ) : null}
+                {plan.modelNote ? (
+                  <>
+                    {dryEntry ? " " : null}
+                    {isSample ? (
+                      <span className="me-1.5 inline-block rounded-full border border-dashed border-line px-2 align-[1px] text-[13px] leading-[18px] text-loam-2">
+                        Sample data
+                      </span>
+                    ) : null}
+                    {plan.modelNote}
+                  </>
+                ) : null}
+              </p>
+            ) : null}
             {plan.counts.low === 0 ? (
               <p className="mt-2 text-[15px] text-loam-2">
                 None of these {n} days is rated low risk, so even the best day carries real risk. It may be worth waiting,
