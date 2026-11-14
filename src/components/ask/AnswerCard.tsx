@@ -62,7 +62,7 @@ function SourceChips({ sources }: { sources: readonly Source[] }) {
               </span>
             </>
           );
-          const chip = "flex items-start gap-2 rounded-control! border border-line bg-paper py-1.5 pl-1.5 text-[13px] leading-5";
+          const chip = "flex items-start gap-2 rounded-control border border-line bg-paper py-1.5 pl-1.5 text-[13px] leading-5";
           return (
             <li key={source.url || source.dataset} className="max-w-full">
               {source.url ? (

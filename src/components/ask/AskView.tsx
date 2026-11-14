@@ -1,10 +1,195 @@
 "use client";
 
-import { Placeholder } from "@/components/shared/Placeholder";
+// Ask Exo Crop (?view=ask). Two columns: suggested questions on the left, the conversation on the
+// right with the question box at the bottom.
+//
+// - A saved question is answered straight from field.savedAnswers in the browser: no network call,
+//   so it works fully offline. A typed question that is word for word a saved one is answered the
+//   same way (the route would return that saved answer anyway).
+// - Any other typed question, and the generic suggestions, call ask() (POST /api/ask) and need
+//   internet. A failed question keeps its text in the box so it can be sent again.
+// - ?q= (from "Ask about this") fills the box and focuses it; it never sends by itself.
+// - The conversation lives in memory (conversation.ts), so it survives a switch between views and
+//   is lost on reload.
+
+import { useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
+
+import { OrbitMark } from "@/components/ask/AskIcons";
+import { Composer } from "@/components/ask/Composer";
+import {
+  GENERIC_QUESTIONS,
+  MAX_QUESTION,
+  addTurn,
+  clearConversation,
+  findSavedAnswer,
+  normaliseQuestion,
+  savedAsAnswer,
+  settleTurn,
+  useConversation,
+  useOnline,
+  usableSavedAnswers,
+} from "@/components/ask/conversation";
+import { Suggestions } from "@/components/ask/Suggestions";
+import { TurnView } from "@/components/ask/TurnView";
+import { Button } from "@/components/shared/Button";
+import { Icon } from "@/components/shared/Icon";
+import { ask } from "@/components/shared/routes";
 import type { LoadedField } from "@/lib/content";
+import type { SavedAnswer } from "@/lib/types";
 
 export type AskViewProps = { field: LoadedField };
 
 export function AskView({ field }: AskViewProps) {
-  return <Placeholder name={`Ask Exo Crop: ${field.name}`} />;
+  const fieldId = field.id;
+  const turns = useConversation(fieldId);
+  const online = useOnline();
+  const saved = useMemo(() => usableSavedAnswers(field.savedAnswers), [field.savedAnswers]);
+
+  const busy = turns.some((turn) => turn.status === "pending");
+  const turnKeys = useMemo(
+    () => new Set(turns.filter((t) => t.status === "answered").map((t) => normaliseQuestion(t.question))),
+    [turns],
+  );
+
+  // ?q= prefill. The value is applied when it first appears or changes, never re-applied on its own,
+  // so the grower can edit or empty the box afterwards.
+  const prefill = (useSearchParams().get("q") ?? "").trim().slice(0, MAX_QUESTION);
+  const [draft, setDraft] = useState(prefill);
+  const [appliedPrefill, setAppliedPrefill] = useState(prefill);
+  if (prefill !== appliedPrefill) {
+    setAppliedPrefill(prefill);
+    if (prefill) setDraft(prefill);
+  }
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (prefill) inputRef.current?.focus({ preventScroll: true });
+  }, [prefill]);
+
+  // Bring the newest turn into view when one is added or its answer arrives, but not on first render.
+  const last = turns[turns.length - 1];
+  const lastKey = last ? `${last.id}:${last.status}` : "";
+  const lastRef = useRef<HTMLLIElement>(null);
+  const previousKey = useRef<string | null>(null);
+  useEffect(() => {
+    const before = previousKey.current;
+    previousKey.current = lastKey;
+    if (before === null || !lastKey || lastKey === before) return;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    lastRef.current?.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" });
+  }, [lastKey]);
+
+  function showSaved(answer: SavedAnswer) {
+    addTurn(fieldId, { question: answer.question, status: "answered", answer: savedAsAnswer(answer), local: true });
+  }
+
+  /** `typed`: the question came from the box, so its text returns there if the answer fails. */
+  async function send(raw: string, typed: boolean) {
+    const question = raw.trim();
+    if (!question || question.length > MAX_QUESTION) return;
+
+    const match = findSavedAnswer(saved, question);
+    if (match) {
+      showSaved(match);
+      if (typed) setDraft("");
+      return;
+    }
+    if (busy) return;
+
+    if (typed) setDraft("");
+    const id = addTurn(fieldId, { question, status: "pending" });
+    const result = await ask(fieldId, question);
+    const stillThere = settleTurn(fieldId, id, result);
+    if (stillThere && !result.ok && typed) setDraft((current) => (current.trim() ? current : question));
+  }
+
+  function retry(question: string) {
+    if (normaliseQuestion(draft) === normaliseQuestion(question)) setDraft("");
+    void send(question, false);
+  }
+
+  function clear() {
+    clearConversation(fieldId);
+    inputRef.current?.focus({ preventScroll: true });
+  }
+
+  return (
+    <section aria-labelledby="ask-heading">
+      <header className="max-w-[62ch]">
+        <h1 id="ask-heading" className="font-display text-[34px] font-semibold leading-tight tracking-tight">
+          Ask Exo Crop
+        </h1>
+        <p className="mt-2 text-[17px] leading-relaxed text-loam-2">
+          Questions about {field.name}, answered in plain words from the NASA and USDA data Exo Crop holds for it.
+        </p>
+      </header>
+
+      <div className="mt-8 grid grid-cols-[17.5rem_minmax(0,1fr)] gap-8">
+        <aside aria-labelledby="ask-suggested-heading" className="sticky top-24 max-h-[calc(100vh-7rem)] self-start overflow-y-auto pb-2 pr-1">
+          <h2 id="ask-suggested-heading" className="sr-only">
+            Suggested questions
+          </h2>
+          <Suggestions
+            saved={saved}
+            generic={GENERIC_QUESTIONS}
+            turnKeys={turnKeys}
+            online={online}
+            busy={busy}
+            onSaved={showSaved}
+            onLive={(question) => void send(question, false)}
+          />
+        </aside>
+
+        <div className="flex min-h-[34rem] min-w-0 flex-col">
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="font-display text-[18px] font-semibold tracking-tight">Conversation</h2>
+            {turns.length > 0 ? (
+              <Button variant="secondary" size="sm" onClick={clear}>
+                <Icon name="close" size={16} />
+                Clear
+              </Button>
+            ) : null}
+          </div>
+
+          <div className="mt-4 flex-1">
+            {turns.length === 0 ? (
+              <div className="flex flex-col items-start gap-3 rounded-card border border-dashed border-line bg-paper/60 px-8 py-9">
+                <span className="flex size-11 items-center justify-center rounded-full bg-sage-soft text-field-green">
+                  <OrbitMark size={24} />
+                </span>
+                <p className="font-display text-[22px] font-semibold leading-snug tracking-tight">
+                  Ask about {field.name}
+                </p>
+                <p className="max-w-[52ch] text-[16px] leading-relaxed text-loam-2">
+                  Pick a suggested question, or type your own below. Saved questions answer straight away, even without
+                  internet. Typed questions are answered live and need internet.
+                </p>
+              </div>
+            ) : null}
+            <ol aria-live="polite" aria-relevant="additions text" className="space-y-6">
+              {turns.map((turn) => (
+                <TurnView key={turn.id} turn={turn} onRetry={retry} ref={turn === last ? lastRef : undefined} />
+              ))}
+            </ol>
+          </div>
+
+          <div className="sticky bottom-0 mt-6 bg-oat pb-4 pt-1">
+            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-6 h-6 bg-linear-to-t from-oat to-oat/0" />
+            <Composer
+              value={draft}
+              onChange={setDraft}
+              onSubmit={() => void send(draft, true)}
+              busy={busy}
+              online={online}
+              inputRef={inputRef}
+            />
+            <p className="mt-3 text-[13px] leading-snug text-muted">
+              Answers use only Exo Crop&rsquo;s numbers for this field. Advice only: you and your extension agent make the
+              call.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
 }
