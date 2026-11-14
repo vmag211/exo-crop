@@ -1,0 +1,662 @@
+{
+  "_meta": {
+    "description": "Exo Crop crop traits table (F4). One row per crop or cover crop, used by pipeline/rotation/scoring.py. Every row lists its citations (URLs, described under 'references').",
+    "version": "2026-11-14",
+    "units": {
+      "waterNeedMm": "mm of crop water need over the growing period [low, high]. FAO values are for maximum yield under the FAO reference method; cover-crop values are rough estimates (marked in 'estimates').",
+      "rootDepthM": "maximum effective rooting depth in metres [low, high], FAO-56 Table 22 where available",
+      "nitrogenFixedKgHa": "N fixed or supplied to the next crop, kg N/ha [low, high] (1 lb/acre = 1.12 kg/ha)",
+      "nitrogenScavengedKgHa": "residual soil N taken up and held over winter, kg N/ha [low, high]",
+      "coverMonths": "calendar months (1-12) with living canopy or dense living cover in a typical year, listed in season order (a wrap past December means the season runs into the next year)",
+      "windows": "MM-DD ranges for planting and harvest (or termination for cover crops)"
+    },
+    "scales": {
+      "rootDepth": "shallow (< 0.8 m) | medium (0.8-1.3 m) | deep (> 1.3 m)",
+      "tolerance": "low | medium | high (heatTolerance, droughtTolerance, frostTolerance)",
+      "nitrogenDemand": "none | low | medium | high (fertilizer N the crop needs)",
+      "residue": "low | medium | high | very-high (residue and root biomass returned to the soil, i.e. organic-matter contribution)",
+      "marketScore": "0-100, Exo Crop's own judgement of how easy the crop is to sell near the field (assumption, not a USDA statistic; replaced by AMS price data when the pipeline has it)"
+    },
+    "caveats": [
+      "Charlotte windows are approximate NC Piedmont values for the six-county demo area; check the NC State Extension guides and the county agent for the current year.",
+      "Honduras windows follow the Choluteca rain calendar (primera May-August, canicula mid-summer dry spell in July-August, postrera September-November, dry season December-April).",
+      "FAO seasonal water needs are rough approximations by FAO's own statement; local Extension data is preferable."
+    ]
+  },
+  "references": {
+    "https://www.fao.org/4/s2022e/s2022e02.htm": {
+      "title": "Irrigation Water Management Training Manual 3: Irrigation Water Needs, Ch. 2 Crop water needs (Table 4 growing periods, Table 5 seasonal crop water needs)",
+      "publisher": "FAO",
+      "provider": "FAO"
+    },
+    "https://www.fao.org/4/x0490e/x0490e0e.htm": {
+      "title": "FAO Irrigation and Drainage Paper 56, Crop evapotranspiration, Ch. 8 (Table 22: rooting depth and depletion fraction)",
+      "publisher": "FAO",
+      "provider": "FAO"
+    },
+    "https://gaez.fao.org/": {
+      "title": "FAO/IIASA Global Agro-Ecological Zones (GAEZ v4) crop suitability",
+      "publisher": "FAO",
+      "provider": "FAO"
+    },
+    "https://www.sare.org/resources/managing-cover-crops-profitably-3rd-edition/": {
+      "title": "Managing Cover Crops Profitably, 3rd edition",
+      "publisher": "SARE (USDA NIFA program)",
+      "provider": "USDA"
+    },
+    "https://www.sare.org/publications/managing-cover-crops-profitably/nonlegume-cover-crops/cereal-rye/": {
+      "title": "Managing Cover Crops Profitably: Cereal rye",
+      "publisher": "SARE (USDA NIFA program)",
+      "provider": "USDA"
+    },
+    "https://www.sare.org/publications/managing-cover-crops-profitably/legume-cover-crops/crimson-clover/": {
+      "title": "Managing Cover Crops Profitably: Crimson clover",
+      "publisher": "SARE (USDA NIFA program)",
+      "provider": "USDA"
+    },
+    "https://www.sare.org/publications/managing-cover-crops-profitably/legume-cover-crops/hairy-vetch/": {
+      "title": "Managing Cover Crops Profitably: Hairy vetch",
+      "publisher": "SARE (USDA NIFA program)",
+      "provider": "USDA"
+    },
+    "https://www.sare.org/publications/managing-cover-crops-profitably/crop-rotation-with-cover-crops/": {
+      "title": "Managing Cover Crops Profitably: Crop rotation with cover crops",
+      "publisher": "SARE (USDA NIFA program)",
+      "provider": "USDA"
+    },
+    "https://plants.sc.egov.usda.gov/DocumentLibrary/plantguide/pdf/pg_seca6.pdf": {
+      "title": "USDA NRCS Plant Guide: Cereal rye (Secale cereale)",
+      "publisher": "USDA NRCS",
+      "provider": "USDA"
+    },
+    "https://plants.sc.egov.usda.gov/DocumentLibrary/plantguide/pdf/pg_trin3.pdf": {
+      "title": "USDA NRCS Plant Guide: Crimson clover (Trifolium incarnatum)",
+      "publisher": "USDA NRCS",
+      "provider": "USDA"
+    },
+    "https://plants.sc.egov.usda.gov/DocumentLibrary/plantguide/pdf/pg_vivi.pdf": {
+      "title": "USDA NRCS Plant Guide: Hairy vetch (Vicia villosa)",
+      "publisher": "USDA NRCS",
+      "provider": "USDA"
+    },
+    "https://www.ams.usda.gov/market-news": {
+      "title": "USDA AMS Market News",
+      "publisher": "USDA AMS",
+      "provider": "USDA"
+    },
+    "https://corn.ces.ncsu.edu/corn-production-information/management-for-late-planted-corn": {
+      "title": "NC State Extension Corn Portal: Management for late planted corn",
+      "publisher": "NC State Extension",
+      "provider": null
+    },
+    "https://content.ces.ncsu.edu/north-carolina-soybean-production-guide/soybean-planting-decisions": {
+      "title": "North Carolina Soybean Production Guide: Planting decisions (optimum April 20 - May 20, May 1 best)",
+      "publisher": "NC State Extension",
+      "provider": null
+    },
+    "https://content.ces.ncsu.edu/north-carolina-soybean-production-guide/rotational-considerations": {
+      "title": "North Carolina Soybean Production Guide: Soil health, tillage, cover crops and crop rotation",
+      "publisher": "NC State Extension",
+      "provider": null
+    },
+    "https://content.ces.ncsu.edu/north-carolina-soybean-production-guide/8-soybean-nematode-management": {
+      "title": "North Carolina Soybean Production Guide: Soybean nematode management",
+      "publisher": "NC State Extension",
+      "provider": null
+    },
+    "https://content.ces.ncsu.edu/north-carolina-organic-commodities-production-guide/chapter-4-crop-production-management-organic-wheat-and-small-grains": {
+      "title": "NC Organic Commodities Production Guide, Ch. 4: Wheat and small grains (planting dates, Hessian fly, head scab)",
+      "publisher": "NC State Extension",
+      "provider": null
+    },
+    "https://officialvarietytesting.ces.ncsu.edu/2-year-doublecrop-sorghum-2018-19": {
+      "title": "NC State Official Variety Testing: double-crop grain sorghum",
+      "publisher": "NC State Extension",
+      "provider": null
+    },
+    "https://cals.ncsu.edu/agricultural-and-resource-economics/wp-content/uploads/sites/46/2024/12/Sorghum-2025.pdf": {
+      "title": "NC State Agricultural and Resource Economics: Grain sorghum enterprise budget 2025",
+      "publisher": "NC State University",
+      "provider": null
+    },
+    "https://content.ces.ncsu.edu/planting-guide-for-forage-crops-in-north-carolina": {
+      "title": "Planting Guide for Forage Crops in North Carolina",
+      "publisher": "NC State Extension",
+      "provider": null
+    },
+    "https://content.ces.ncsu.edu/forages-and-forage-utilization-in-north-carolina": {
+      "title": "Forages and Forage Utilization in North Carolina",
+      "publisher": "NC State Extension",
+      "provider": null
+    },
+    "https://idrc-crdi.ca/en/books/cover-crops-hillside-agriculture-farmer-innovation-mucuna": {
+      "title": "Buckles, Triomphe and Sain (1998), Cover Crops in Hillside Agriculture: Farmer Innovation with Mucuna",
+      "publisher": "IDRC / CIMMYT",
+      "provider": null
+    },
+    "https://agritrop.cirad.fr/482255/": {
+      "title": "Adoption of mucuna in the farming systems of northern Honduras",
+      "publisher": "CIRAD",
+      "provider": null
+    },
+    "https://ideas.repec.org/p/ags/cimmew/7676.html": {
+      "title": "Sain and Buckles, Economic analysis of the abonera (maize-mucuna) system, Atlantic coast of Honduras (CIMMYT working paper)",
+      "publisher": "CIMMYT",
+      "provider": null
+    }
+  },
+  "crops": {
+    "corn": {
+      "label": "corn",
+      "name": "Corn (grain)",
+      "kind": "cash",
+      "family": "grass",
+      "lifecycle": "summer annual",
+      "regions": ["charlotte"],
+      "waterNeedMm": [500, 800],
+      "rootDepthM": [1.0, 1.7],
+      "rootDepth": "deep",
+      "nitrogenFixing": false,
+      "nitrogenFixedKgHa": [0, 0],
+      "nitrogenScavengedKgHa": [0, 0],
+      "nitrogenDemand": "high",
+      "coverMonths": {"charlotte": [5, 6, 7, 8, 9]},
+      "heatTolerance": "medium",
+      "droughtTolerance": "low",
+      "frostTolerance": "low",
+      "windows": {"charlotte": {"plant": ["04-15", "05-20"], "harvest": ["08-25", "10-31"]}},
+      "residue": "high",
+      "organicMatterNotes": "Large stalk residue; slow to break down, good soil cover when left on the surface.",
+      "sensitiveStages": "Most sensitive to drought and heat at silking and pollination (about July in the Piedmont).",
+      "pestNotes": [
+        "Rotation breaks corn rootworm and residue-borne leaf diseases (gray leaf spot, northern corn leaf blight).",
+        "Corn residue carries the head-scab (Fusarium) fungus that also infects wheat; plan wheat varieties and residue management after corn."
+      ],
+      "marketNotes": "North Carolina's livestock and poultry industries buy more feed grain than the state grows, so there is steady local demand from feed mills and ethanol plants.",
+      "marketScore": 72,
+      "citations": [
+        "https://www.fao.org/4/s2022e/s2022e02.htm",
+        "https://www.fao.org/4/x0490e/x0490e0e.htm",
+        "https://corn.ces.ncsu.edu/corn-production-information/management-for-late-planted-corn",
+        "https://content.ces.ncsu.edu/north-carolina-organic-commodities-production-guide/chapter-4-crop-production-management-organic-wheat-and-small-grains",
+        "https://www.ams.usda.gov/market-news"
+      ],
+      "estimates": ["marketScore", "windows"]
+    },
+    "soybean": {
+      "label": "soybean",
+      "name": "Soybean (full season)",
+      "kind": "cash",
+      "family": "legume",
+      "lifecycle": "summer annual",
+      "regions": ["charlotte"],
+      "waterNeedMm": [450, 700],
+      "rootDepthM": [0.6, 1.3],
+      "rootDepth": "medium",
+      "nitrogenFixing": true,
+      "nitrogenFixedKgHa": [20, 45],
+      "nitrogenScavengedKgHa": [0, 0],
+      "nitrogenDemand": "none",
+      "coverMonths": {"charlotte": [6, 7, 8, 9]},
+      "heatTolerance": "medium",
+      "droughtTolerance": "medium",
+      "frostTolerance": "low",
+      "windows": {"charlotte": {"plant": ["04-20", "05-20"], "harvest": ["09-25", "11-15"]}},
+      "residue": "low",
+      "organicMatterNotes": "Little, fragile residue that breaks down fast; leaves soil exposed after harvest unless a cover crop follows.",
+      "sensitiveStages": "Pod fill (August) is the most water-sensitive stage.",
+      "pestNotes": [
+        "Soybean cyst nematode builds up in long-term soybean systems; a nematode assay is the only way to track it.",
+        "Soybeans yield about 5 bu/acre more after corn than after soybeans in NC State long-term studies (continuous soybean penalty 4-5 bu/acre)."
+      ],
+      "marketNotes": "Strong export and crush demand through East Coast ports and NC crushers.",
+      "marketScore": 74,
+      "citations": [
+        "https://www.fao.org/4/s2022e/s2022e02.htm",
+        "https://www.fao.org/4/x0490e/x0490e0e.htm",
+        "https://content.ces.ncsu.edu/north-carolina-soybean-production-guide/soybean-planting-decisions",
+        "https://content.ces.ncsu.edu/north-carolina-soybean-production-guide/rotational-considerations",
+        "https://content.ces.ncsu.edu/north-carolina-soybean-production-guide/8-soybean-nematode-management"
+      ],
+      "estimates": ["nitrogenFixedKgHa (net credit to the next crop, not total fixation)", "marketScore", "harvest window"]
+    },
+    "wheat": {
+      "label": "wheat",
+      "name": "Winter wheat (soft red)",
+      "kind": "cash",
+      "family": "grass",
+      "lifecycle": "winter annual",
+      "regions": ["charlotte"],
+      "waterNeedMm": [450, 650],
+      "rootDepthM": [1.5, 1.8],
+      "rootDepth": "deep",
+      "nitrogenFixing": false,
+      "nitrogenFixedKgHa": [0, 0],
+      "nitrogenScavengedKgHa": [20, 40],
+      "nitrogenDemand": "medium",
+      "coverMonths": {"charlotte": [11, 12, 1, 2, 3, 4, 5]},
+      "heatTolerance": "low",
+      "droughtTolerance": "medium",
+      "frostTolerance": "high",
+      "windows": {"charlotte": {"plant": ["10-15", "11-15"], "harvest": ["06-01", "06-25"]}},
+      "residue": "medium",
+      "organicMatterNotes": "Straw residue and a winter-long root system protect soil through the wet season.",
+      "sensitiveStages": "Freeze at heading and wet weather at flowering (head scab) are the main risks.",
+      "pestNotes": [
+        "Hessian fly pupae oversummer in wheat stubble: avoid planting wheat into or near old wheat stubble, and plant on or after the recommended date.",
+        "Planting too early raises risk of powdery mildew, Hessian fly, aphids and barley yellow dwarf virus.",
+        "No-till wheat right behind double-crop soybeans has higher Septoria nodorum blotch risk."
+      ],
+      "marketNotes": "Sold to regional flour mills and feed buyers; also frees the field in June for a double-crop soybean.",
+      "marketScore": 60,
+      "citations": [
+        "https://www.fao.org/4/s2022e/s2022e02.htm",
+        "https://www.fao.org/4/x0490e/x0490e0e.htm",
+        "https://content.ces.ncsu.edu/north-carolina-organic-commodities-production-guide/chapter-4-crop-production-management-organic-wheat-and-small-grains"
+      ],
+      "estimates": ["nitrogenScavengedKgHa", "marketScore", "windows (Piedmont dates; the NC planting map is set 7 days before the 50% first-freeze date)"]
+    },
+    "soybean-dc": {
+      "label": "double-crop soybean",
+      "name": "Double-crop soybean (after wheat)",
+      "kind": "cash",
+      "family": "legume",
+      "lifecycle": "summer annual",
+      "regions": ["charlotte"],
+      "waterNeedMm": [350, 550],
+      "rootDepthM": [0.6, 1.1],
+      "rootDepth": "medium",
+      "nitrogenFixing": true,
+      "nitrogenFixedKgHa": [15, 35],
+      "nitrogenScavengedKgHa": [0, 0],
+      "nitrogenDemand": "none",
+      "coverMonths": {"charlotte": [7, 8, 9, 10]},
+      "heatTolerance": "medium",
+      "droughtTolerance": "low",
+      "frostTolerance": "low",
+      "windows": {"charlotte": {"plant": ["06-05", "06-30"], "harvest": ["10-25", "11-30"]}},
+      "residue": "low",
+      "organicMatterNotes": "Planted into wheat straw, so the field keeps residue cover through summer.",
+      "sensitiveStages": "Emergence in hot, dry late June soil is the weak point: a June dry spell can ruin the stand. An early fall frost can catch late pods.",
+      "pestNotes": [
+        "Same nematode and disease issues as full-season soybean.",
+        "No-till double-crop soybean in the wheat sequence helped Hessian fly become a major pest in NC; manage wheat stubble."
+      ],
+      "marketNotes": "Same soybean market; yields are usually lower than full-season soybean, but two crops are sold in one year.",
+      "marketScore": 66,
+      "citations": [
+        "https://www.fao.org/4/s2022e/s2022e02.htm",
+        "https://content.ces.ncsu.edu/north-carolina-organic-commodities-production-guide/chapter-4-crop-production-management-organic-wheat-and-small-grains",
+        "https://content.ces.ncsu.edu/north-carolina-soybean-production-guide/soybean-planting-decisions"
+      ],
+      "estimates": ["waterNeedMm (shorter season than FAO's full-season 450-700 mm)", "nitrogenFixedKgHa", "marketScore", "windows"]
+    },
+    "sorghum": {
+      "label": "grain sorghum",
+      "name": "Grain sorghum",
+      "kind": "cash",
+      "family": "grass",
+      "lifecycle": "summer annual",
+      "regions": ["charlotte", "honduras"],
+      "waterNeedMm": [450, 650],
+      "rootDepthM": [1.0, 2.0],
+      "rootDepth": "deep",
+      "nitrogenFixing": false,
+      "nitrogenFixedKgHa": [0, 0],
+      "nitrogenScavengedKgHa": [0, 0],
+      "nitrogenDemand": "medium",
+      "coverMonths": {"charlotte": [6, 7, 8, 9], "honduras": [6, 7, 8, 9, 10, 11]},
+      "heatTolerance": "high",
+      "droughtTolerance": "high",
+      "frostTolerance": "low",
+      "windows": {
+        "charlotte": {"plant": ["05-01", "06-20"], "harvest": ["09-01", "10-31"]},
+        "honduras": {"plant": ["05-15", "06-30"], "harvest": ["11-01", "12-31"]}
+      },
+      "residue": "high",
+      "organicMatterNotes": "Large, fibrous residue and deep roots.",
+      "sensitiveStages": "Can pause growth through a dry spell and resume when rain returns ('drought dormancy').",
+      "pestNotes": [
+        "Sugarcane aphid and anthracnose are the main NC sorghum concerns; scout weekly from boot stage.",
+        "A grass like corn, so it breaks fewer grass-crop pest cycles than a legume would; birds can damage grain."
+      ],
+      "marketNotes": "Thinner market than corn in NC: usually sold to feed mills, often priced below corn. In Honduras (maicillo) it is a household food and feed grain.",
+      "marketScore": 46,
+      "marketScoreByRegion": {"honduras": 55},
+      "citations": [
+        "https://www.fao.org/4/s2022e/s2022e02.htm",
+        "https://www.fao.org/4/x0490e/x0490e0e.htm",
+        "https://cals.ncsu.edu/agricultural-and-resource-economics/wp-content/uploads/sites/46/2024/12/Sorghum-2025.pdf",
+        "https://officialvarietytesting.ces.ncsu.edu/2-year-doublecrop-sorghum-2018-19",
+        "https://gaez.fao.org/"
+      ],
+      "estimates": ["marketScore", "windows", "Honduras cover months (photoperiod-sensitive landraces mature in November-December)"]
+    },
+    "cereal-rye": {
+      "label": "cereal rye (cover)",
+      "name": "Cereal rye (cover crop)",
+      "kind": "cover",
+      "family": "grass",
+      "lifecycle": "winter annual",
+      "regions": ["charlotte"],
+      "waterNeedMm": [100, 200],
+      "rootDepthM": [0.9, 1.5],
+      "rootDepth": "deep",
+      "nitrogenFixing": false,
+      "nitrogenFixedKgHa": [0, 0],
+      "nitrogenScavengedKgHa": [28, 56],
+      "nitrogenDemand": "none",
+      "coverMonths": {"charlotte": [11, 12, 1, 2, 3, 4]},
+      "heatTolerance": "low",
+      "droughtTolerance": "medium",
+      "frostTolerance": "high",
+      "windows": {"charlotte": {"plant": ["09-20", "11-30"], "harvest": ["03-25", "04-25"]}},
+      "residue": "very-high",
+      "organicMatterNotes": "Up to 10,000 lb dry matter per acre (3,000-4,000 lb is typical); fibrous roots hold soil and long-lasting residue keeps soil moist under no-till.",
+      "sensitiveStages": "Very winter-hardy: germinates at 34 F and grows above 38 F.",
+      "pestNotes": [
+        "Rarely has serious insect or disease problems and can reduce root-knot nematodes in the South; does not host soybean cyst nematode.",
+        "Allelopathic: suppresses weeds, but wait 3-4 weeks before planting small-seeded crops.",
+        "Burning down rye right before corn can push armyworms into the corn; kill at least 10 days before planting corn."
+      ],
+      "marketNotes": "A cost (seed and planting), not a cash crop; can be grazed or baled. NRCS EQIP cost-share is often available.",
+      "marketScore": 0,
+      "citations": [
+        "https://www.sare.org/publications/managing-cover-crops-profitably/nonlegume-cover-crops/cereal-rye/",
+        "https://plants.sc.egov.usda.gov/DocumentLibrary/plantguide/pdf/pg_seca6.pdf",
+        "https://content.ces.ncsu.edu/north-carolina-soybean-production-guide/rotational-considerations"
+      ],
+      "estimates": ["waterNeedMm (spring soil-water use before termination)", "rootDepthM"]
+    },
+    "crimson-clover": {
+      "label": "crimson clover (cover)",
+      "name": "Crimson clover (cover crop)",
+      "kind": "cover",
+      "family": "legume",
+      "lifecycle": "winter annual",
+      "regions": ["charlotte"],
+      "waterNeedMm": [100, 180],
+      "rootDepthM": [0.3, 0.9],
+      "rootDepth": "shallow",
+      "nitrogenFixing": true,
+      "nitrogenFixedKgHa": [78, 168],
+      "nitrogenScavengedKgHa": [0, 0],
+      "nitrogenDemand": "none",
+      "coverMonths": {"charlotte": [11, 12, 1, 2, 3, 4]},
+      "heatTolerance": "low",
+      "droughtTolerance": "low",
+      "frostTolerance": "medium",
+      "windows": {"charlotte": {"plant": ["09-01", "10-15"], "harvest": ["04-15", "05-05"]}},
+      "residue": "medium",
+      "organicMatterNotes": "3,500-5,500 lb dry matter per acre in the Southeast; residue breaks down quickly and releases N to the next crop.",
+      "sensitiveStages": "Needs seeding 6-8 weeks before first frost; dry fall soil often hinders establishment in the South.",
+      "pestNotes": [
+        "Secondary host of corn earworm / cotton bollworm (Heliothis) and harbours flower thrips and tarnished plant bug.",
+        "After termination, Pythium and Rhizoctonia can attack seedlings: wait 2-3 weeks before planting.",
+        "Does not significantly raise southern corn rootworm risk in no-till corn."
+      ],
+      "marketNotes": "A cost, not a cash crop; replaces part of the corn N fertilizer bill (70-150 lb N/acre in Southern systems). Good grazing.",
+      "marketScore": 0,
+      "citations": [
+        "https://www.sare.org/publications/managing-cover-crops-profitably/legume-cover-crops/crimson-clover/",
+        "https://plants.sc.egov.usda.gov/DocumentLibrary/plantguide/pdf/pg_trin3.pdf"
+      ],
+      "estimates": ["waterNeedMm", "rootDepthM", "windows (Piedmont dates from the 6-8 weeks before first frost rule)"]
+    },
+    "hairy-vetch": {
+      "label": "hairy vetch (cover)",
+      "name": "Hairy vetch (cover crop)",
+      "kind": "cover",
+      "family": "legume",
+      "lifecycle": "winter annual",
+      "regions": ["charlotte"],
+      "waterNeedMm": [100, 200],
+      "rootDepthM": [0.5, 1.0],
+      "rootDepth": "medium",
+      "nitrogenFixing": true,
+      "nitrogenFixedKgHa": [45, 200],
+      "nitrogenScavengedKgHa": [0, 0],
+      "nitrogenDemand": "none",
+      "coverMonths": {"charlotte": [12, 1, 2, 3, 4]},
+      "heatTolerance": "low",
+      "droughtTolerance": "medium",
+      "frostTolerance": "high",
+      "windows": {"charlotte": {"plant": ["09-15", "10-31"], "harvest": ["04-20", "05-10"]}},
+      "residue": "medium",
+      "organicMatterNotes": "Often replaces up to about 100 lb N/acre; slow fall growth, most biomass in April.",
+      "sensitiveStages": "Hardy into Zone 4; plant 30-45 days before killing frost.",
+      "pestNotes": [
+        "Can increase soybean cyst and root-knot nematodes: a poor choice before soybean.",
+        "10-20% hard seed can stay dormant for years and contaminate later small-grain harvests.",
+        "Hosts cutworms and southern corn rootworm in no-till corn, but also lady beetles and pirate bugs."
+      ],
+      "marketNotes": "A cost, not a cash crop; seed is more expensive than clover.",
+      "marketScore": 0,
+      "citations": [
+        "https://www.sare.org/publications/managing-cover-crops-profitably/legume-cover-crops/hairy-vetch/",
+        "https://plants.sc.egov.usda.gov/DocumentLibrary/plantguide/pdf/pg_vivi.pdf"
+      ],
+      "estimates": ["waterNeedMm", "rootDepthM", "windows"]
+    },
+    "hay": {
+      "label": "hay (fescue/orchardgrass)",
+      "name": "Tall fescue / orchardgrass hay",
+      "kind": "forage",
+      "family": "grass",
+      "lifecycle": "perennial",
+      "regions": ["charlotte"],
+      "waterNeedMm": [600, 900],
+      "rootDepthM": [0.5, 1.5],
+      "rootDepth": "medium",
+      "nitrogenFixing": false,
+      "nitrogenFixedKgHa": [0, 0],
+      "nitrogenScavengedKgHa": [0, 0],
+      "nitrogenDemand": "medium",
+      "coverMonths": {"charlotte": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]},
+      "heatTolerance": "low",
+      "droughtTolerance": "medium",
+      "frostTolerance": "high",
+      "windows": {"charlotte": {"plant": ["09-01", "10-15"], "harvest": ["05-01", "10-31"]}},
+      "residue": "very-high",
+      "organicMatterNotes": "Year-round cover and a dense, untilled root system: the strongest soil-building option in the table.",
+      "sensitiveStages": "Cool-season grasses slow down in hot, dry summers ('summer slump'); tall fescue handles it better than orchardgrass.",
+      "pestNotes": [
+        "A multi-year perennial break interrupts annual-crop weed, insect and disease cycles.",
+        "Choose novel-endophyte tall fescue for livestock (toxic endophyte causes fescue toxicosis)."
+      ],
+      "marketNotes": "Sold as hay to local cattle and horse owners, or fed on the farm; needs livestock or a hay buyer nearby.",
+      "marketScore": 52,
+      "citations": [
+        "https://content.ces.ncsu.edu/planting-guide-for-forage-crops-in-north-carolina",
+        "https://content.ces.ncsu.edu/forages-and-forage-utilization-in-north-carolina",
+        "https://www.fao.org/4/x0490e/x0490e0e.htm",
+        "https://www.sare.org/publications/managing-cover-crops-profitably/crop-rotation-with-cover-crops/"
+      ],
+      "estimates": ["waterNeedMm (year-round grass; not in FAO Table 5)", "marketScore"]
+    },
+    "alfalfa": {
+      "label": "alfalfa (hay)",
+      "name": "Alfalfa hay",
+      "kind": "forage",
+      "family": "legume",
+      "lifecycle": "perennial",
+      "regions": ["charlotte"],
+      "waterNeedMm": [800, 1600],
+      "rootDepthM": [1.0, 2.0],
+      "rootDepth": "deep",
+      "nitrogenFixing": true,
+      "nitrogenFixedKgHa": [90, 170],
+      "nitrogenScavengedKgHa": [0, 0],
+      "nitrogenDemand": "none",
+      "coverMonths": {"charlotte": [3, 4, 5, 6, 7, 8, 9, 10, 11]},
+      "heatTolerance": "medium",
+      "droughtTolerance": "high",
+      "frostTolerance": "high",
+      "windows": {"charlotte": {"plant": ["08-25", "10-01"], "harvest": ["04-20", "10-15"]}},
+      "residue": "high",
+      "organicMatterNotes": "Deep taproots and several years without tillage; leaves N for the next corn crop.",
+      "sensitiveStages": "Needs well-drained soil, pH near 6.5-7 and extra boron.",
+      "pestNotes": [
+        "Alfalfa weevil (spring) and potato leafhopper (summer) need scouting.",
+        "A perennial break for annual-crop pests."
+      ],
+      "marketNotes": "Premium horse and dairy hay market, but establishment is costly and Piedmont clay soils often drain poorly.",
+      "marketScore": 58,
+      "citations": [
+        "https://www.fao.org/4/s2022e/s2022e02.htm",
+        "https://www.fao.org/4/x0490e/x0490e0e.htm",
+        "https://content.ces.ncsu.edu/forages-and-forage-utilization-in-north-carolina",
+        "https://content.ces.ncsu.edu/planting-guide-for-forage-crops-in-north-carolina"
+      ],
+      "estimates": ["nitrogenFixedKgHa (credit to the following crop)", "marketScore", "windows"]
+    },
+    "cotton": {
+      "label": "cotton",
+      "name": "Cotton (optional, not used in demo rotations)",
+      "kind": "cash",
+      "family": "mallow",
+      "lifecycle": "summer annual",
+      "regions": ["charlotte"],
+      "waterNeedMm": [700, 1300],
+      "rootDepthM": [1.0, 1.7],
+      "rootDepth": "deep",
+      "nitrogenFixing": false,
+      "nitrogenFixedKgHa": [0, 0],
+      "nitrogenScavengedKgHa": [0, 0],
+      "nitrogenDemand": "medium",
+      "coverMonths": {"charlotte": [6, 7, 8, 9, 10]},
+      "heatTolerance": "high",
+      "droughtTolerance": "medium",
+      "frostTolerance": "low",
+      "windows": {"charlotte": {"plant": ["04-25", "05-25"], "harvest": ["10-01", "11-30"]}},
+      "residue": "low",
+      "organicMatterNotes": "Little residue; soil is bare from harvest to spring unless a cover crop is planted.",
+      "sensitiveStages": "Needs a long, hot season; the Piedmont is near its northern edge.",
+      "pestNotes": ["Corn earworm is also the cotton bollworm, so corn and clover can feed bollworm populations."],
+      "marketNotes": "Few gins near the Charlotte area; mostly grown in the Coastal Plain.",
+      "marketScore": 35,
+      "citations": [
+        "https://www.fao.org/4/s2022e/s2022e02.htm",
+        "https://www.fao.org/4/x0490e/x0490e0e.htm"
+      ],
+      "estimates": ["marketScore", "windows"]
+    },
+    "maize": {
+      "label": "maize",
+      "name": "Maize (primera season)",
+      "kind": "cash",
+      "family": "grass",
+      "lifecycle": "summer annual",
+      "regions": ["honduras"],
+      "waterNeedMm": [500, 800],
+      "rootDepthM": [1.0, 1.7],
+      "rootDepth": "deep",
+      "nitrogenFixing": false,
+      "nitrogenFixedKgHa": [0, 0],
+      "nitrogenScavengedKgHa": [0, 0],
+      "nitrogenDemand": "high",
+      "coverMonths": {"honduras": [6, 7, 8, 9]},
+      "heatTolerance": "medium",
+      "droughtTolerance": "low",
+      "frostTolerance": "low",
+      "windows": {"honduras": {"plant": ["05-10", "06-15"], "harvest": ["08-20", "09-30"]}},
+      "residue": "high",
+      "organicMatterNotes": "Stover is often grazed or burned, which removes most of its soil benefit.",
+      "sensitiveStages": "The canicula (mid-summer dry spell, July-August) can hit flowering of primera maize.",
+      "pestNotes": ["Fall armyworm and tar spot are the main maize pests in Central America; continuous maize keeps them in the field."],
+      "marketNotes": "Staple food grain (tortillas), eaten at home and sold locally; food security matters more than price.",
+      "marketScore": 68,
+      "citations": [
+        "https://www.fao.org/4/s2022e/s2022e02.htm",
+        "https://www.fao.org/4/x0490e/x0490e0e.htm",
+        "https://gaez.fao.org/"
+      ],
+      "estimates": ["marketScore", "windows", "pestNotes (general regional knowledge, not from the cited pages)"]
+    },
+    "beans": {
+      "label": "beans",
+      "name": "Common bean (frijol, postrera season)",
+      "kind": "cash",
+      "family": "legume",
+      "lifecycle": "summer annual",
+      "regions": ["honduras"],
+      "waterNeedMm": [300, 500],
+      "rootDepthM": [0.6, 0.9],
+      "rootDepth": "shallow",
+      "nitrogenFixing": true,
+      "nitrogenFixedKgHa": [10, 40],
+      "nitrogenScavengedKgHa": [0, 0],
+      "nitrogenDemand": "low",
+      "coverMonths": {"honduras": [10, 11]},
+      "heatTolerance": "low",
+      "droughtTolerance": "low",
+      "frostTolerance": "low",
+      "windows": {"honduras": {"plant": ["09-01", "09-30"], "harvest": ["11-15", "12-20"]}},
+      "residue": "low",
+      "organicMatterNotes": "Small residue.",
+      "sensitiveStages": "Flowers drop in heat above about 30 C; postrera beans rely on September-October rain.",
+      "pestNotes": ["Bean golden mosaic virus (whitefly) and web blight in wet years."],
+      "marketNotes": "Staple food and a cash crop sold in local markets.",
+      "marketScore": 72,
+      "citations": [
+        "https://www.fao.org/4/s2022e/s2022e02.htm",
+        "https://www.fao.org/4/x0490e/x0490e0e.htm",
+        "https://gaez.fao.org/"
+      ],
+      "estimates": ["nitrogenFixedKgHa", "marketScore", "windows", "pestNotes (general regional knowledge)"]
+    },
+    "velvet-bean": {
+      "label": "velvet bean (mucuna cover)",
+      "name": "Velvet bean (Mucuna pruriens), relay cover crop",
+      "kind": "cover",
+      "family": "legume",
+      "lifecycle": "annual (relay-sown into maize)",
+      "regions": ["honduras"],
+      "waterNeedMm": [400, 700],
+      "rootDepthM": [0.8, 1.5],
+      "rootDepth": "deep",
+      "nitrogenFixing": true,
+      "nitrogenFixedKgHa": [100, 200],
+      "nitrogenScavengedKgHa": [0, 0],
+      "nitrogenDemand": "none",
+      "coverMonths": {"honduras": [10, 11, 12, 1, 2, 3, 4, 5]},
+      "heatTolerance": "high",
+      "droughtTolerance": "medium",
+      "frostTolerance": "low",
+      "windows": {"honduras": {"plant": ["07-01", "08-15"], "harvest": ["04-15", "05-15"]}},
+      "residue": "very-high",
+      "organicMatterNotes": "A thick vine mat and mulch ('abonera'): in northern Honduras, continuous maize-mucuna fields had higher organic matter, infiltration and porosity, and about double the maize yield of fields without it.",
+      "sensitiveStages": "Relay-sown into standing maize; the mulch is slashed before the next maize is planted.",
+      "pestNotes": [
+        "The mulch smothers weeds, which cuts weeding labour.",
+        "Seeds contain L-dopa and are not safe to eat or feed without processing."
+      ],
+      "marketNotes": "No cash market; the payoff is higher and steadier maize yields and less fertilizer and weeding.",
+      "marketScore": 15,
+      "citations": [
+        "https://idrc-crdi.ca/en/books/cover-crops-hillside-agriculture-farmer-innovation-mucuna",
+        "https://agritrop.cirad.fr/482255/",
+        "https://ideas.repec.org/p/ags/cimmew/7676.html",
+        "https://gaez.fao.org/"
+      ],
+      "estimates": ["waterNeedMm (not in FAO Table 5)", "rootDepthM", "nitrogenFixedKgHa", "coverMonths and windows for the drier Choluteca climate (the system was documented on the humid Atlantic coast)"]
+    }
+  },
+  "aliases": {
+    "corn": "corn", "corn for grain": "corn", "sweet corn": "corn", "pop or orn corn": "corn", "dbl crop winwht/corn": "corn",
+    "soybean": "soybean", "soybeans": "soybean", "full-season soybean": "soybean",
+    "wheat": "wheat", "winter wheat": "wheat", "durum wheat": "wheat", "spring wheat": "wheat", "triticale": "wheat",
+    "double-crop soybean": "soybean-dc", "double crop soybean": "soybean-dc", "dbl crop winwht/soybeans": "soybean-dc",
+    "soybean-dc": "soybean-dc", "dc soybean": "soybean-dc",
+    "sorghum": "sorghum", "grain sorghum": "sorghum", "maicillo": "sorghum",
+    "rye": "cereal-rye", "cereal rye": "cereal-rye", "cereal-rye": "cereal-rye",
+    "crimson clover": "crimson-clover", "crimson-clover": "crimson-clover", "clover": "crimson-clover", "clover/wildflowers": "crimson-clover",
+    "hairy vetch": "hairy-vetch", "hairy-vetch": "hairy-vetch", "vetch": "hairy-vetch",
+    "hay": "hay", "other hay/non alfalfa": "hay", "other hay": "hay", "grassland/pasture": "hay", "pasture": "hay", "pasture/hay": "hay",
+    "alfalfa": "alfalfa",
+    "cotton": "cotton",
+    "maize": "maize",
+    "beans": "beans", "dry beans": "beans", "frijol": "beans", "common bean": "beans",
+    "velvet bean": "velvet-bean", "velvet-bean": "velvet-bean", "mucuna": "velvet-bean"
+  }
+}

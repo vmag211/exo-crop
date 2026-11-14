@@ -1,0 +1,19 @@
+# Exo Crop pipeline: PROPOSED dependencies (not installed; needs the lead's approval, per project rule).
+# Python 3.12+ in a local venv:  python3 -m venv .venv && .venv/bin/pip install -r pipeline/requirements.txt
+# pipeline/config.py, pipeline/common.py and pipeline/build.py use the standard library only and run without these.
+# No PyTorch: there are no current macOS Intel wheels, so the planting model uses scikit-learn's MLPClassifier.
+
+# NASA Earthdata search + authenticated download (SMAP, GPM IMERG, MODIS/VIIRS, HLS, ECOSTRESS, GRACE-FO, SRTM).
+earthaccess>=0.12
+# Labelled N-D arrays for NetCDF/HDF5 granules (SMAP L4, IMERG, GRACE-FO mascons, NLDAS/GLDAS).
+xarray>=2024.10
+# xarray backend for NetCDF4/HDF5 files.
+h5netcdf>=1.4
+# Table work: daily time series, monthly climatologies, CDL histories.
+pandas>=2.2
+# Numerics used by everything above and by the analysis/scoring code.
+numpy>=2.1
+# GeoTIFF reads: CDL rasters, SRTM tiles, HLS/MODIS COGs (point sampling and small windows).
+rasterio>=1.4
+# Planting-risk model (MLPClassifier), calibration, Brier score, train/test splits.
+scikit-learn>=1.5
