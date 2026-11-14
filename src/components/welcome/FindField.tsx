@@ -50,7 +50,8 @@ const SEARCH_RADIUS_KM = 4;
 const MAX_MATCHES = 5;
 const MAX_LISTED_FIELDS = 5;
 
-type Focus = { lat: number; lon: number; label: string };
+/** `byId` marks an exact field-ID lookup: the list is then titled "This field", not "Fields near ...". */
+type Focus = { lat: number; lon: number; label: string; byId?: true };
 type Selection = { kind: "nearby"; csbid: string } | { kind: "demo"; fieldId: string };
 type Geocoded = { query: string; matches: GeocodeMatch[]; mock: boolean };
 
@@ -66,6 +67,10 @@ function failureNotice(failure: RouteFailure): Notice {
       return { tone: "empty", title: "Search is not available yet", body: failure.message };
   }
 }
+
+/** Give up on the "Getting your location" line after this long: the browser's own timeout only starts once the prompt is answered. */
+const LOCATE_GIVE_UP_MS = 15_000;
+const LOCATE_TOOK_TOO_LONG = "Finding your location took too long. Try again, or type an address instead.";
 
 const UNREADABLE: Notice = {
   tone: "error",
@@ -83,7 +88,7 @@ function geolocationMessage(error: GeolocationPositionError): string {
     return "Your browser blocked access to your location. You can allow it in the address bar, or type an address instead.";
   }
   if (error.code === error.TIMEOUT) {
-    return "Finding your location took too long. Try again, or type an address instead.";
+    return LOCATE_TOOK_TOO_LONG;
   }
   return "Your device could not work out where you are. Type an address instead, or open an example field.";
 }
@@ -137,6 +142,8 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
     clearResults();
     if (!inCoverage(point.lat, point.lon)) {
       setBusy(null);
+      // Drop the old place too: the map returns to the six-county view and the card keeps no stale list.
+      setFocus(null);
       setNotice({
         tone: "empty",
         title: "That spot is outside the area we cover",
@@ -202,6 +209,15 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
     await findNearby({ lat: matches[0].lat, lon: matches[0].lon, label: matches[0].label }, request);
   }
 
+  /** Choosing another match searches around it straight away: no second press needed. */
+  function chooseMatch(index: number) {
+    setMatchIdx(index);
+    const m = geocoded?.matches[index];
+    if (!m) return;
+    const request = ++latest.current;
+    void findNearby({ lat: m.lat, lon: m.lon, label: m.label }, request);
+  }
+
   function useMyLocation() {
     clearResults();
     if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
@@ -214,13 +230,22 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
     }
     const request = ++latest.current;
     setBusy("locate");
+    // A permission prompt that is never answered would keep "Getting your location" up for good.
+    // If the browser has not called back by then, say so; a late answer is still used.
+    const giveUp = window.setTimeout(() => {
+      if (request !== latest.current) return;
+      setBusy(null);
+      setNotice({ tone: "empty", title: "We could not get your location", body: LOCATE_TOOK_TOO_LONG });
+    }, LOCATE_GIVE_UP_MS);
     navigator.geolocation.getCurrentPosition(
       (position) => {
+        window.clearTimeout(giveUp);
         if (request !== latest.current) return;
         setGeocoded(null);
         void findNearby({ lat: position.coords.latitude, lon: position.coords.longitude, label: "your location" }, request);
       },
       (error) => {
+        window.clearTimeout(giveUp);
         if (request !== latest.current) return;
         setBusy(null);
         setNotice({ tone: "empty", title: "We could not get your location", body: geolocationMessage(error) });
@@ -262,7 +287,7 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
     }
     const field = res.data;
     const centre = fieldCentre(field);
-    setFocus({ ...centre, label: `field ${field.csbid}` });
+    setFocus({ ...centre, label: `field ${field.csbid}`, byId: true });
     setNearby([field]);
     setNearbyMock(res.mock);
     setNearbyDone(true);
@@ -333,6 +358,21 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
   const radiusMiles = kmToMiles(SEARCH_RADIUS_KM).toFixed(1);
   // The sample geocoder words its labels "Near ...": drop that so "Fields near ..." does not repeat it.
   const place = focus ? focus.label.replace(/^near\s+/i, "") : null;
+  const nearbyHeading = focus?.byId ? "This field" : place ? `Fields near ${place}` : null;
+
+  // One sentence for screen readers, set once per finished search (empty while busy or on a notice,
+  // which the card announces itself). It is derived from state that does not change while typing.
+  let announce = "";
+  if (!busy && !notice && focus && nearbyDone) {
+    const parts: string[] = [];
+    if (!focus.byId && geocoded && geocoded.matches.length > 1) {
+      parts.push(`${geocoded.matches.length} address matches found`);
+    }
+    if (focus.byId) parts.push("Field found");
+    else if (nearby.length === 0) parts.push(`No fields found near ${place}`);
+    else parts.push(`${nearby.length} ${nearby.length === 1 ? "field" : "fields"} found near ${place}`);
+    announce = parts.join(". ");
+  }
 
   return (
     <section
@@ -365,7 +405,7 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
           onQuery={setQuery}
           matches={currentMatches}
           matchIdx={matchIdx}
-          onMatchIdx={setMatchIdx}
+          onMatchIdx={chooseMatch}
           onSubmitAddress={() => void submitAddress()}
           onUseLocation={useMyLocation}
           idValue={idValue}
@@ -378,6 +418,7 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
           sample={sample}
           notice={notice}
           nearbyLabel={place}
+          nearbyHeading={nearbyHeading}
           nearby={listed}
           nearbyMore={Math.max(0, rows.length - listed.length)}
           nearbyDone={nearbyDone}
@@ -386,6 +427,8 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
             setNotAnalysed(null);
             setSelection({ kind: "nearby", csbid });
           }}
+          notAnalysed={showNotAnalysed}
+          announce={announce}
         />
       </div>
 
@@ -420,7 +463,7 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
                   <Icon name="info" className="text-field-green" />
                   Exo Crop has not analysed that field yet
                 </p>
-                <p className="mt-0.5 text-[14px] leading-snug text-muted">
+                <p className="mt-0.5 text-base leading-snug text-muted">
                   We have full reports for the example fields so far.{" "}
                   <a href="#examples" className="font-medium">
                     Open an example field
@@ -430,12 +473,12 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
             ) : summary ? (
               <>
                 <p className="truncate font-medium text-loam">{summary.title}</p>
-                <p className="truncate text-[14px] text-muted">{summary.detail}</p>
+                <p className="truncate text-base text-muted">{summary.detail}</p>
               </>
             ) : (
               <>
                 <p className="font-medium text-loam">No field chosen yet</p>
-                <p className="text-[14px] text-muted">
+                <p className="text-base text-muted">
                   {focus && nearby.length > 0
                     ? `Choose a field on the map, within ${radiusMiles} mi of ${place}.`
                     : "Search for an address, then choose a field on the map."}

@@ -26,11 +26,18 @@ export function rotationInWords(label: string): string {
   return lowered.length === 1 ? `${lowered[0]} every year` : lowered.join(", then ");
 }
 
+/** The crop history of a field file, tolerant of partial pipeline output: only well-formed rows. */
+function historyOf(field: LoadedField | null): { year: number; crop: string }[] {
+  const history = field?.cropHistory;
+  if (!Array.isArray(history)) return [];
+  return history.filter((h) => h && typeof h.year === "number" && typeof h.crop === "string");
+}
+
 /** The crop kinds that appear in any example field's history (for the shared legend). */
 export function historyKinds(examples: readonly ExampleField[]): CropKind[] {
   const kinds = new Set<CropKind>();
   for (const { field } of examples) {
-    for (const h of field?.cropHistory ?? []) {
+    for (const h of historyOf(field)) {
       for (const p of historyParts(h.crop)) if (p.kind) kinds.add(p.kind);
     }
   }
@@ -67,30 +74,38 @@ export function ExampleFields({ examples }: { examples: readonly ExampleField[] 
     <ul className="grid grid-cols-3 gap-5">
       {examples.map(({ summary, field }) => {
         const acres = formatAcres(field?.acres);
-        const lastYear = field?.cropHistory.length
-          ? [...field.cropHistory].sort((a, b) => b.year - a.year)[0]
-          : null;
+        const history = historyOf(field);
+        const lastYear = history.length > 0 ? [...history].sort((a, b) => b.year - a.year)[0] : null;
+        const isSample = field?._meta?.mock === true;
         return (
           <li key={summary.id} className="flex">
             <Link
               href={fieldHref(summary.id, { fromWelcome: true })}
-              className={`${CARD_CLASS} group flex w-full flex-col p-6 text-loam no-underline transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-sage hover:shadow-lift`}
+              className={`${CARD_CLASS} group flex w-full flex-col p-6 text-loam no-underline transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-sage hover:shadow-lift focus-visible:rounded-card!`}
             >
-              <h3 className="font-display text-[22px] font-semibold tracking-tight">{summary.county}</h3>
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+                <h3 className="font-display text-[22px] font-semibold tracking-tight">{summary.county}</h3>
+                {isSample ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-control bg-sage-soft px-2 py-0.5 text-[14px] font-medium text-loam">
+                    <Icon name="info" size={16} />
+                    Sample values
+                  </span>
+                ) : null}
+              </div>
               <p className="mt-1.5 min-h-[3rem] text-[16px] leading-snug text-loam-2">
-                {rotationInWords(field?.rotation.label ?? summary.rotationLabel)}
+                {rotationInWords(field?.rotation?.label ?? summary.rotationLabel ?? "")}
               </p>
               <div className="mt-5">
-                {field && field.cropHistory.length > 0 ? (
-                  <HistoryStrip history={field.cropHistory} />
+                {history.length > 0 ? (
+                  <HistoryStrip history={history} />
                 ) : (
-                  <p className="rounded-control border border-dashed border-line px-3 py-2 text-[14px] text-muted">
+                  <p className="rounded-control border border-dashed border-line px-3 py-2 text-base text-muted">
                     Not enough data: no crop history for this field.
                   </p>
                 )}
               </div>
               <div className="mt-5 flex items-center justify-between border-t border-line pt-4">
-                <p className="text-[15px] text-loam-2">
+                <p className="text-base text-loam-2">
                   {acres ? <span className="figure font-medium text-loam">{acres}</span> : <span className="text-muted">Size not recorded</span>}
                   {lastYear ? (
                     <>
@@ -102,7 +117,7 @@ export function ExampleFields({ examples }: { examples: readonly ExampleField[] 
                     </>
                   ) : null}
                 </p>
-                <span className="inline-flex items-center gap-1.5 text-[15px] font-medium text-field-green">
+                <span className="inline-flex items-center gap-1.5 text-base font-medium text-field-green">
                   Open
                   <span className="sr-only"> the {summary.county} example field</span>
                   <Icon name="arrowRight" className="transition-transform duration-200 group-hover:translate-x-0.5" />

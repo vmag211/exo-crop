@@ -4,7 +4,7 @@
 // near the searched spot, and every loading, sample and failure message. It holds no search
 // state of its own: FindField passes everything in and handles every event.
 
-import { useId, useRef, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 
 import { Button } from "@/components/shared/Button";
 import { CARD_CLASS } from "@/components/shared/Card";
@@ -75,6 +75,8 @@ export type SearchCardProps = {
   notice: Notice | null;
 
   nearbyLabel: string | null;
+  /** The heading over the list: "Fields near ..." by default, "This field" after an ID lookup. */
+  nearbyHeading?: string | null;
   nearby: NearbyRow[];
   /** How many more fields are on the map than are listed. */
   nearbyMore: number;
@@ -82,6 +84,10 @@ export type SearchCardProps = {
   nearbyDone: boolean;
   selectedCsbid: string | null;
   onPickNearby: (csbid: string) => void;
+  /** True when the chosen field has no Exo Crop analysis: say so here, next to the search. */
+  notAnalysed?: boolean;
+  /** One plain sentence read out by screen readers when a search finishes; empty while busy. */
+  announce?: string;
 };
 
 function ExamplesLink({ children = "See the example fields" }: { children?: ReactNode }) {
@@ -118,12 +124,23 @@ export function SearchCard(props: SearchCardProps) {
     selectedCsbid,
     onPickNearby,
   } = props;
+  const nearbyHeading = props.nearbyHeading ?? (nearbyLabel ? `Fields near ${nearbyLabel}` : "");
+  const notAnalysed = props.notAnalysed ?? false;
+  const announce = props.announce ?? "";
 
   const uid = useId();
   const tabRefs = useRef<Partial<Record<SearchTab, HTMLButtonElement | null>>>({});
   const tabId = (t: SearchTab) => `${uid}-tab-${t}`;
   const panelId = (t: SearchTab) => `${uid}-panel-${t}`;
-  const working = busy !== null;
+
+  // Safety net: when a search finishes, make sure its status (sample label, notice) is in view,
+  // even when the card is short and has scrolled.
+  const statusRef = useRef<HTMLDivElement>(null);
+  const wasBusy = useRef(false);
+  useEffect(() => {
+    if (busy === null && wasBusy.current) statusRef.current?.scrollIntoView({ block: "nearest" });
+    wasBusy.current = busy !== null;
+  }, [busy]);
 
   function moveTab(next: SearchTab) {
     onTab(next);
@@ -179,12 +196,14 @@ export function SearchCard(props: SearchCardProps) {
         })}
       </div>
 
-      {/* The body scrolls on its own when results are long, so the map and its Open button stay put. */}
+      {/* The body scrolls on its own when results are long, so the map and its Open button stay put.
+          Order matters at 1280x720: the form, then the status (loading, sample label, notices), and
+          only then the lists, so a slow call and the sample label are never pushed out of view. */}
       <div className="-m-1 min-h-0 flex-1 overflow-y-auto p-1">
         <div className="p-5">
           <div role="tabpanel" id={panelId("address")} aria-labelledby={tabId("address")} hidden={tab !== "address"}>
             <form onSubmit={submit(onSubmitAddress)} noValidate>
-              <label htmlFor={ADDRESS_INPUT_ID} className="block text-[15px] font-medium text-loam">
+              <label htmlFor={ADDRESS_INPUT_ID} className="block text-base font-medium text-loam">
                 Farm or field address
               </label>
               <input
@@ -199,47 +218,18 @@ export function SearchCard(props: SearchCardProps) {
                 aria-describedby={`${ADDRESS_INPUT_ID}-hint`}
                 className={INPUT_CLASS}
               />
-              <p id={`${ADDRESS_INPUT_ID}-hint`} className="mt-1.5 text-[14px] leading-snug text-muted">
+              <p id={`${ADDRESS_INPUT_ID}-hint`} className="mt-1.5 text-base leading-snug text-muted">
                 Covers {coveredCounties()} counties in North Carolina for now.
               </p>
 
-              {matches && matches.length > 1 ? (
-                <fieldset className="mt-4">
-                  <legend className="text-[15px] font-medium text-loam">Choose the best match</legend>
-                  <ul className="mt-2 space-y-1.5">
-                    {matches.map((m, i) => (
-                      <li key={`${m.lat},${m.lon},${m.label}`}>
-                        <label className="flex cursor-pointer items-center gap-3 rounded-control border border-line px-3 py-2.5 text-[15px] transition-colors duration-150 hover:border-sage has-[:checked]:border-field-green has-[:checked]:bg-sage-soft">
-                          <input
-                            type="radio"
-                            name="address-match"
-                            checked={i === matchIdx}
-                            onChange={() => onMatchIdx(i)}
-                            className="size-4 shrink-0 accent-field-green"
-                          />
-                          <span className="min-w-0 leading-snug">{m.label}</span>
-                        </label>
-                      </li>
-                    ))}
-                  </ul>
-                </fieldset>
-              ) : null}
-              {matches && matches.length === 1 ? (
-                <p className="mt-3 flex items-start gap-2 text-[15px] text-loam-2">
-                  <Icon name="check" className="mt-0.5 text-field-green" />
-                  <span>
-                    <span className="font-medium text-loam">Matched: </span>
-                    {matches[0].label}
-                  </span>
-                </p>
-              ) : null}
-
+              {/* Never disabled while a search runs: focus stays put, and a location prompt that is
+                  never answered cannot lock the card. Older answers are dropped by FindField. */}
               <div className="mt-4 flex flex-wrap gap-3">
-                <Button type="submit" disabled={working}>
+                <Button type="submit">
                   <Icon name="search" />
                   Find fields near here
                 </Button>
-                <Button type="button" variant="secondary" disabled={working} onClick={onUseLocation}>
+                <Button type="button" variant="secondary" onClick={onUseLocation}>
                   <Icon name="locate" />
                   Use my location
                 </Button>
@@ -249,7 +239,7 @@ export function SearchCard(props: SearchCardProps) {
 
           <div role="tabpanel" id={panelId("id")} aria-labelledby={tabId("id")} hidden={tab !== "id"}>
             <form onSubmit={submit(onSubmitId)} noValidate>
-              <label htmlFor={FIELD_ID_INPUT_ID} className="block text-[15px] font-medium text-loam">
+              <label htmlFor={FIELD_ID_INPUT_ID} className="block text-base font-medium text-loam">
                 USDA field ID
               </label>
               <input
@@ -265,18 +255,18 @@ export function SearchCard(props: SearchCardProps) {
                 placeholder="371825010377646"
                 className={`${INPUT_CLASS} figure`}
               />
-              <p id={`${FIELD_ID_INPUT_ID}-hint`} className="mt-1.5 text-[14px] leading-snug text-muted">
+              <p id={`${FIELD_ID_INPUT_ID}-hint`} className="mt-1.5 text-base leading-snug text-muted">
                 A 15-digit ID from USDA Crop Sequence Boundaries, for example{" "}
                 <span className="figure text-loam-2">371825010377646</span>
               </p>
               {idError ? (
-                <p id={`${FIELD_ID_INPUT_ID}-error`} role="alert" className="mt-2 flex items-start gap-2 text-[15px] font-medium text-loam">
+                <p id={`${FIELD_ID_INPUT_ID}-error`} role="alert" className="mt-2 flex items-start gap-2 text-base font-medium text-loam">
                   <Icon name="alert" className="mt-0.5 text-clay" />
                   {idError}
                 </p>
               ) : null}
               <div className="mt-4">
-                <Button type="submit" disabled={working}>
+                <Button type="submit">
                   Open field
                   <Icon name="arrowRight" />
                 </Button>
@@ -284,9 +274,12 @@ export function SearchCard(props: SearchCardProps) {
             </form>
           </div>
 
-          {/* Status: loading, then sample label, then any failure. Example fields are never blocked. */}
-          <div aria-live="polite" className="empty:hidden">
-            {busy ? <LoadingState label={BUSY_LABEL[busy]} className="mt-4 text-[15px]" /> : null}
+          {/* Status: loading, then any failure, then the sample label. Example fields are never
+              blocked. The region is always in the DOM (never display:none) so screen readers
+              announce what is inserted into it; the sr-only line sums up a finished search. */}
+          <div ref={statusRef} aria-live="polite">
+            <p className="sr-only">{announce}</p>
+            {busy ? <LoadingState label={BUSY_LABEL[busy]} className="mt-4 text-base" /> : null}
             {!busy && notice ? (
               <div className="mt-4">
                 {notice.tone === "error" ? (
@@ -303,22 +296,63 @@ export function SearchCard(props: SearchCardProps) {
               </div>
             ) : null}
             {!busy && sample ? (
-              <p className="mt-4 flex items-start gap-2 rounded-control bg-sage-soft px-3 py-2 text-[14px] leading-snug text-loam">
-                <Icon name="info" size={16} className="mt-0.5" />
+              <p className="mt-4 flex items-start gap-2 rounded-control bg-sage-soft px-3 py-2 text-base leading-snug text-loam">
+                <Icon name="info" size={16} className="mt-[3px] shrink-0" />
                 {SAMPLE_TEXT}
               </p>
             ) : null}
+            {!busy && notAnalysed ? (
+              <div className="mt-4">
+                <EmptyState title="Exo Crop has not analysed that field yet">
+                  We have full reports for the example fields so far.
+                  <br />
+                  <ExamplesLink />
+                </EmptyState>
+              </div>
+            ) : null}
           </div>
 
-          {nearbyLabel && !busy ? (
+          {/* Address matches: below the status, outside the form (the radios submit nothing). */}
+          {tab === "address" && matches && matches.length > 1 ? (
+            <fieldset className="mt-4">
+              <legend className="text-base font-medium text-loam">Choose the best match</legend>
+              <ul className="mt-2 space-y-1.5">
+                {matches.map((m, i) => (
+                  <li key={`${m.lat},${m.lon},${m.label}`}>
+                    <label className="flex cursor-pointer items-center gap-3 rounded-control border border-line px-3 py-1.5 text-base transition-colors duration-150 hover:border-sage has-[:checked]:border-field-green has-[:checked]:bg-sage-soft">
+                      <input
+                        type="radio"
+                        name="address-match"
+                        checked={i === matchIdx}
+                        onChange={() => onMatchIdx(i)}
+                        className="size-4 shrink-0 accent-field-green"
+                      />
+                      <span className="min-w-0 leading-snug">{m.label}</span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </fieldset>
+          ) : null}
+          {tab === "address" && matches && matches.length === 1 ? (
+            <p className="mt-4 flex items-start gap-2 text-base text-loam-2">
+              <Icon name="check" className="mt-0.5 text-field-green" />
+              <span>
+                <span className="font-medium text-loam">Matched: </span>
+                {matches[0].label}
+              </span>
+            </p>
+          ) : null}
+
+          {nearbyLabel && !busy && (nearby.length > 0 || (nearbyDone && !notice)) ? (
             <div className="mt-5 border-t border-line pt-4">
               {nearby.length > 0 ? (
                 <fieldset>
-                  <legend className="text-[15px] font-medium text-loam">Fields near {nearbyLabel}</legend>
+                  <legend className="text-base font-medium text-loam">{nearbyHeading}</legend>
                   <ul className="mt-2 space-y-1.5">
                     {nearby.map((row) => (
                       <li key={row.csbid}>
-                        <label className="flex cursor-pointer items-center gap-3 rounded-control border border-line px-3 py-2.5 text-[15px] transition-colors duration-150 hover:border-sage has-[:checked]:border-field-green has-[:checked]:bg-sage-soft">
+                        <label className="flex cursor-pointer items-center gap-3 rounded-control border border-line px-3 py-2 text-base transition-colors duration-150 hover:border-sage has-[:checked]:border-field-green has-[:checked]:bg-sage-soft">
                           <input
                             type="radio"
                             name="nearby-field"
@@ -344,13 +378,13 @@ export function SearchCard(props: SearchCardProps) {
                     </p>
                   ) : null}
                 </fieldset>
-              ) : nearbyDone && !notice ? (
+              ) : (
                 <EmptyState title="No field outlines found here">
                   We could not find mapped fields near {nearbyLabel}. Try a nearby address, or open an example field.
                   <br />
                   <ExamplesLink />
                 </EmptyState>
-              ) : null}
+              )}
             </div>
           ) : null}
         </div>

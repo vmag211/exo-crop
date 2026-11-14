@@ -9,23 +9,44 @@ import { Header } from "@/components/shared/Header";
 import { SourceCaption } from "@/components/shared/SourceCaption";
 import { ExampleFields, ExampleLegend, type ExampleField } from "@/components/welcome/ExampleFields";
 import { FindField } from "@/components/welcome/FindField";
-import { loadField, loadFieldIndex } from "@/lib/content";
-import type { Source } from "@/lib/types";
+import { loadField, loadFieldIndex, type LoadedField } from "@/lib/content";
+import type { FieldIndex, Source } from "@/lib/types";
 
 /** The crop-history source, taken from the field files themselves (never typed in here). */
 function cropHistorySource(examples: readonly ExampleField[]): Source | null {
   for (const { field } of examples) {
-    for (const finding of field?.findings ?? []) {
-      const hit = finding.sources.find((s) => /cropland data layer/i.test(s.dataset));
+    const findings = Array.isArray(field?.findings) ? field.findings : [];
+    for (const finding of findings) {
+      const hit = Array.isArray(finding?.sources)
+        ? finding.sources.find((s) => /cropland data layer/i.test(s?.dataset ?? ""))
+        : undefined;
       if (hit) return hit;
     }
   }
   return null;
 }
 
+/** The front door must not go down because one field file is missing, malformed or half-written. */
+async function safeIndex(): Promise<FieldIndex> {
+  try {
+    const index = await loadFieldIndex();
+    return Array.isArray(index) ? index.filter((summary) => typeof summary?.id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+async function safeField(id: string): Promise<LoadedField | null> {
+  try {
+    return await loadField(id);
+  } catch {
+    return null;
+  }
+}
+
 export default async function WelcomePage() {
-  const index = await loadFieldIndex();
-  const fields = await Promise.all(index.map((summary) => loadField(summary.id)));
+  const index = await safeIndex();
+  const fields = await Promise.all(index.map((summary) => safeField(summary.id)));
   const examples: ExampleField[] = index.map((summary, i) => ({ summary, field: fields[i] }));
   const demoFields = examples.map(({ summary, field }) => ({ ...summary, acres: field?.acres }));
 
@@ -45,7 +66,9 @@ export default async function WelcomePage() {
                 Or try an example field
               </h2>
               <p className="mt-1.5 max-w-xl text-[17px] text-loam-2">
-                Each one opens the full tool, with satellite data read for that field. No search needed.
+                {anySample
+                  ? "Each one opens the full tool. These example fields hold sample values for now. No search needed."
+                  : "Each one opens the full tool, with satellite data read for that field. No search needed."}
               </p>
             </div>
             <ExampleLegend examples={examples} />
