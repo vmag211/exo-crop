@@ -1,7 +1,19 @@
 "use client";
 
-import { Placeholder } from "@/components/shared/Placeholder";
+import { useCallback, useId, useMemo, useState, type KeyboardEvent, type MouseEvent } from "react";
+
+import { Button } from "@/components/shared/Button";
+import { bboxAround, SIX_COUNTY_BBOX } from "@/components/shared/geo/projection";
+import { Icon } from "@/components/shared/Icon";
 import type { CsbField, DemoFields } from "@/components/shared/routes";
+import { EmptyState, LoadingState } from "@/components/shared/States";
+import { BaseLayer, CountyLabels } from "@/components/welcome/map/BaseLayer";
+import { MapNote, MapTag, ScaleBar } from "@/components/welcome/map/Furniture";
+import { useFrameSize, useGlidingView, type ViewTarget } from "@/components/welcome/map/hooks";
+import { DemoMarkers, FocusMarker, placeDemoMarkers } from "@/components/welcome/map/Markers";
+import { OutlineCard, OutlineLayer, SelectedLabel } from "@/components/welcome/map/Outlines";
+import { buildOutlines, describeField, shapesFor } from "@/components/welcome/map/outlines";
+import { projectionFor, scaleBar, type Rect, type Size } from "@/components/welcome/map/view";
 
 /**
  * The welcome-page map (right column): the six counties from bundled outlines, no online tiles.
@@ -23,9 +35,241 @@ export type WelcomeMapProps = {
   onSelect: (csbid: string | null) => void;
   /** Called when an example-field point is clicked. */
   onSelectDemo: (fieldId: string) => void;
+  /**
+   * Optional. Called when the grower presses "Back to six counties", so the parent can clear its
+   * own search state. The map goes back to the overview either way; without this the parent's
+   * `focus` simply stays set until the next search.
+   */
+  onResetView?: () => void;
 };
 
-export function WelcomeMap(_props: WelcomeMapProps) {
-  void _props;
-  return <Placeholder name="Map of the six counties" />;
+/** What the map is sized as before the browser has measured it (server render and first paint). */
+const FALLBACK_SIZE: Size = { w: 820, h: 560 };
+const GLIDE_MS = 400;
+/** The zoomed view is a window about 4 km across: 2 km each way from the search point. */
+const ZOOM_RADIUS_KM = 2;
+const NO_IDS: ReadonlySet<string> = new Set<string>();
+
+const TIGER_URL = "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/1";
+const CSB_URL = "https://www.nass.usda.gov/Research_and_Science/Crop-Sequence-Boundaries/index.php";
+
+const CAPTION_LINK = "text-muted! underline decoration-line underline-offset-[3px] hover:text-field-green!";
+
+export function WelcomeMap({
+  demoFields,
+  focus,
+  nearby,
+  nearbyMock,
+  loading,
+  selectedCsbid,
+  onSelect,
+  onSelectDemo,
+  onResetView,
+}: WelcomeMapProps) {
+  // ids must be plain: they go inside url(#...) references.
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const [frameRef, size] = useFrameSize<HTMLDivElement>(FALLBACK_SIZE);
+
+  // --- Which view: the six counties, or the window around the search ----------------------------
+  const focusLat = focus?.lat;
+  const focusLon = focus?.lon;
+  const focusKey = focus ? `${focus.lat},${focus.lon},${focus.label}` : null;
+  /** The search the grower stepped back from; a new search (loading starts) clears it. */
+  const [dismissedKey, setDismissedKey] = useState<string | null>(null);
+  const [wasLoading, setWasLoading] = useState(loading);
+  if (loading !== wasLoading) {
+    setWasLoading(loading);
+    if (loading) setDismissedKey(null);
+  }
+  const zoomed = focusKey !== null && focusKey !== dismissedKey;
+
+  const target = useMemo<ViewTarget>(
+    () =>
+      zoomed && focusLat !== undefined && focusLon !== undefined
+        ? { key: `focus:${focusLat},${focusLon}`, bbox: bboxAround(focusLat, focusLon, ZOOM_RADIUS_KM), padding: 12 }
+        : { key: "six-counties", bbox: SIX_COUNTY_BBOX, padding: 28 },
+    [zoomed, focusLat, focusLon],
+  );
+  const { view, moving } = useGlidingView(target, size, GLIDE_MS);
+  const { lon: viewLon, lat: viewLat, scale: viewScale } = view;
+  const projection = useMemo(() => projectionFor({ lon: viewLon, lat: viewLat, scale: viewScale }, size), [viewLon, viewLat, viewScale, size]);
+
+  // --- The nearby outlines (drawn once the map has settled on the search) -----------------------
+  const near = useMemo(() => (focusLat !== undefined && focusLon !== undefined ? { lat: focusLat, lon: focusLon } : null), [focusLat, focusLon]);
+  const outlines = useMemo(() => buildOutlines(nearby, near), [nearby, near]);
+  const showOutlines = zoomed && !moving;
+  const shapes = useMemo(() => (showOutlines ? shapesFor(outlines, projection) : []), [showOutlines, outlines, projection]);
+
+  const [hoverId, setHoverId] = useState<string | null>(null);
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const [rovingId, setRovingId] = useState<string | null>(null);
+  // Hover and focus belong to the outlines on screen: drop them whenever those go away or return.
+  const [wasShowing, setWasShowing] = useState(showOutlines);
+  if (showOutlines !== wasShowing) {
+    setWasShowing(showOutlines);
+    setHoverId(null);
+    setFocusId(null);
+  }
+
+  const onFocusShape = useCallback((id: string, visible: boolean) => {
+    setRovingId(id);
+    setFocusId(visible ? id : null);
+  }, []);
+  const onBlurShape = useCallback(() => setFocusId(null), []);
+  const onPick = useCallback((id: string) => onSelect(id), [onSelect]);
+
+  const has = (id: string | null): id is string => id !== null && shapes.some((s) => s.id === id);
+  const tabStopId = has(rovingId) ? rovingId : has(selectedCsbid) ? selectedCsbid : (shapes[0]?.id ?? null);
+
+  // --- Example fields and the search point -------------------------------------------------------
+  // Once zoomed, an example field that has an outline here is that outline (its card says so).
+  const outlineOfExample = useMemo(() => {
+    const ids = new Set<string>();
+    for (const o of outlines) if (typeof o.field.fieldId === "string") ids.add(o.field.fieldId);
+    return ids;
+  }, [outlines]);
+  const placements = placeDemoMarkers(projection, size, demoFields, zoomed ? outlineOfExample : NO_IDS);
+  const reserved = useMemo<Rect[]>(
+    () => [
+      { x: 0, y: 0, w: 360, h: 112 },
+      { x: 0, y: size.h - 76, w: 240, h: 76 },
+    ],
+    [size.h],
+  );
+  const [focusX, focusY] = focus ? projection.project([focus.lon, focus.lat]) : [0, 0];
+
+  // --- What the card and the label are about -----------------------------------------------------
+  const cardId = showOutlines ? (hoverId ?? focusId) : null;
+  const cardShape = cardId ? shapes.find((s) => s.id === cardId) : undefined;
+  const cardOutline = cardShape ? outlines.find((o) => o.csbid === cardShape.id) : undefined;
+  const selectedShape = selectedCsbid && cardId !== selectedCsbid ? shapes.find((s) => s.id === selectedCsbid) : undefined;
+  const exampleFieldId = cardOutline?.field.fieldId;
+  const exampleName = exampleFieldId ? demoFields.find((d) => d.id === exampleFieldId)?.name : undefined;
+
+  const noOutlines = showOutlines && !loading && outlines.length === 0;
+
+  // --- Clearing the selection --------------------------------------------------------------------
+  const onFrameClick = (event: MouseEvent<HTMLDivElement>) => {
+    if (selectedCsbid === null) return;
+    if ((event.target as Element).closest("[data-map-control]")) return;
+    onSelect(null);
+  };
+  const onFrameKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Escape" && selectedCsbid !== null) onSelect(null);
+  };
+  const stepBack = () => {
+    setDismissedKey(focusKey);
+    onResetView?.();
+  };
+
+  const bar = scaleBar(projection.pxPerKm);
+  const hintId = `${uid}-hint`;
+
+  return (
+    <section
+      aria-label="Map of the six counties around Charlotte"
+      className="flex h-full min-h-[520px] flex-col overflow-hidden rounded-card border border-line bg-paper shadow-card"
+    >
+      <div
+        ref={frameRef}
+        className="relative min-h-[440px] flex-1 overflow-hidden bg-oat"
+        onClick={onFrameClick}
+        onKeyDown={onFrameKeyDown}
+      >
+        <svg
+          aria-hidden="true"
+          focusable="false"
+          className="absolute inset-0 size-full"
+          viewBox={`0 0 ${size.w} ${size.h}`}
+          preserveAspectRatio="xMidYMid slice"
+        >
+          <BaseLayer projection={projection} uid={uid} moving={moving} reserved={reserved} />
+          <CountyLabels projection={projection} size={size} avoid={placements.map((p) => p.rect)} moving={moving} />
+        </svg>
+
+        {shapes.length > 0 ? (
+          <OutlineLayer
+            shapes={shapes}
+            size={size}
+            tabStopId={tabStopId}
+            selectedId={has(selectedCsbid) ? selectedCsbid : null}
+            hoverId={hoverId}
+            focusId={focusId}
+            describedBy={hintId}
+            onPick={onPick}
+            onHover={setHoverId}
+            onFocusShape={onFocusShape}
+            onBlurShape={onBlurShape}
+          />
+        ) : null}
+
+        {focus ? <FocusMarker x={focusX} y={focusY} label={focus.label} showLabel={zoomed && !moving} frameWidth={size.w} /> : null}
+        <DemoMarkers placements={placements} onSelectDemo={onSelectDemo} />
+
+        {selectedShape ? <SelectedLabel shape={selectedShape} frame={size} /> : null}
+        {cardShape && cardOutline ? (
+          <OutlineCard
+            shape={cardShape}
+            info={describeField(cardOutline.field)}
+            selected={cardShape.id === selectedCsbid}
+            exampleName={exampleName}
+            frame={size}
+          />
+        ) : null}
+
+        <div className="pointer-events-none absolute left-4 top-4 flex flex-col items-start gap-2">
+          {zoomed ? (
+            <>
+              <div className="pointer-events-auto" data-map-control>
+                <Button variant="secondary" size="sm" onClick={stepBack}>
+                  <Icon name="arrowLeft" size={16} />
+                  Back to six counties
+                </Button>
+              </div>
+              {nearbyMock ? <MapTag icon="layers">Sample outlines</MapTag> : null}
+            </>
+          ) : (
+            <MapTag icon="map">Six counties around Charlotte, NC</MapTag>
+          )}
+        </div>
+
+        <ScaleBar bar={bar} moving={moving} />
+
+        {loading ? (
+          <MapNote>
+            <div className="rounded-control border border-line bg-paper px-4 py-3 shadow-lift">
+              <LoadingState label="Finding field outlines" />
+            </div>
+          </MapNote>
+        ) : noOutlines ? (
+          <MapNote>
+            <EmptyState title="No field outlines found here" className="bg-paper! shadow-lift">
+              Try another address, or open one of the example fields.
+            </EmptyState>
+          </MapNote>
+        ) : null}
+
+        <p id={hintId} className="sr-only">
+          Use the arrow keys to move between field outlines, and Enter to select one. Escape clears your choice.
+        </p>
+        <p role="status" className="sr-only">
+          {zoomed && focus && !loading
+            ? `Zoomed to about 4 kilometres around ${focus.label}. ${outlines.length === 0 ? "No field outlines found here." : `${outlines.length} field outlines found. Press Tab to reach them.`}`
+            : ""}
+        </p>
+      </div>
+
+      <p className="border-t border-line px-5 py-3 text-[13px] leading-snug text-muted">
+        County boundaries:{" "}
+        <a href={TIGER_URL} target="_blank" rel="noreferrer" className={CAPTION_LINK}>
+          US Census Bureau TIGER
+        </a>
+        . Field outlines:{" "}
+        <a href={CSB_URL} target="_blank" rel="noreferrer" className={CAPTION_LINK}>
+          USDA NASS Crop Sequence Boundaries
+        </a>
+        . The soft shading is decoration, not terrain.
+      </p>
+    </section>
+  );
 }

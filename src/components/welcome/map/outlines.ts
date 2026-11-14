@@ -1,0 +1,179 @@
+// Nearby field outlines for the welcome map: checking what a route returned, turning it into
+// shapes that can be drawn, and the plain words the hover card and screen readers use.
+// Pure functions, no React. Nothing here guesses: a crop appears only when cropHistory has one.
+
+import { cropLabel, historyParts, type CropKind } from "@/components/shared/crops";
+import type { LonLat, Projection } from "@/components/shared/geo/projection";
+import type { CsbField } from "@/components/shared/routes";
+import { ringBounds, ringCentroid, screenRect, type Rect } from "@/components/welcome/map/view";
+
+type Ring = LonLat[];
+
+/** An outline that passed checking: its rings are real [lon, lat] numbers. */
+export type Outline = {
+  csbid: string;
+  field: CsbField;
+  rings: Ring[];
+  /** Area centroid of the outer ring. */
+  center: LonLat;
+  /** Kilometres from the search point, or 0 when there is none (used to order outlines). */
+  distanceKm: number;
+};
+
+const isNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
+
+/** The rings of a GeoJSON Polygon, or null when the shape is not what the contract promises. */
+function readRings(field: CsbField): Ring[] | null {
+  const outline: unknown = field.outline;
+  if (typeof outline !== "object" || outline === null) return null;
+  const coordinates: unknown = (outline as { coordinates?: unknown }).coordinates;
+  if (!Array.isArray(coordinates) || coordinates.length === 0) return null;
+  const rings: Ring[] = [];
+  for (const ring of coordinates as unknown[]) {
+    // A closed ring has at least four points (the last repeats the first).
+    if (!Array.isArray(ring) || ring.length < 4) return null;
+    const points: Ring = [];
+    for (const point of ring as unknown[]) {
+      if (!Array.isArray(point) || !isNumber(point[0]) || !isNumber(point[1])) return null;
+      points.push([point[0], point[1]]);
+    }
+    rings.push(points);
+  }
+  return rings;
+}
+
+/** A lot of outlines is slow to draw and hopeless to tab through: keep the closest ones. */
+export const MAX_OUTLINES = 400;
+
+/**
+ * The outlines worth drawing, closest to `near` first. Skips anything without a usable id or
+ * shape, and repeats of the same id.
+ */
+export function buildOutlines(
+  fields: readonly CsbField[],
+  near: { lat: number; lon: number } | null,
+  cap = MAX_OUTLINES,
+): Outline[] {
+  const seen = new Set<string>();
+  const outlines: Outline[] = [];
+  for (const field of fields) {
+    const csbid: unknown = field?.csbid;
+    if (typeof csbid !== "string" || csbid === "" || seen.has(csbid)) continue;
+    const rings = readRings(field);
+    if (!rings) continue;
+    seen.add(csbid);
+    const center = ringCentroid(rings[0]);
+    const distanceKm = near
+      ? Math.hypot((center[1] - near.lat) * 111, (center[0] - near.lon) * 111 * Math.cos((near.lat * Math.PI) / 180))
+      : 0;
+    outlines.push({ csbid, field, rings, center, distanceKm });
+  }
+  if (near) outlines.sort((a, b) => a.distanceKm - b.distanceKm);
+  return outlines.slice(0, cap);
+}
+
+// ---------------------------------------------------------------------------
+// Words
+
+export type CropPart = { text: string; kind: CropKind | null };
+
+export type FieldInfo = {
+  /** "62" or "61.7": the number only, the card adds "acres". Null when the route gave no usable size. */
+  acres: string | null;
+  county: string;
+  /** Last year in cropHistory, or null when there is none. */
+  crop: { year: number; parts: CropPart[] } | null;
+  /** The USDA field id, unless it is one of our own sample ids. */
+  idText: string | null;
+  /** One sentence for screen readers. */
+  summary: string;
+};
+
+function formatAcres(acres: unknown): string | null {
+  if (!isNumber(acres) || acres <= 0) return null;
+  const rounded = acres >= 100 ? Math.round(acres) : Math.round(acres * 10) / 10;
+  return rounded.toLocaleString("en-US");
+}
+
+/** The most recent year in cropHistory, as words; null when the history is missing or empty. */
+function lastCrop(history: unknown): FieldInfo["crop"] {
+  if (!Array.isArray(history)) return null;
+  let best: { year: number; crop: string } | null = null;
+  for (const entry of history as unknown[]) {
+    if (typeof entry !== "object" || entry === null) continue;
+    const { year, crop } = entry as { year?: unknown; crop?: unknown };
+    if (!isNumber(year) || typeof crop !== "string" || crop.trim() === "") continue;
+    if (!best || year > best.year) best = { year, crop };
+  }
+  if (!best) return null;
+  const parts = historyParts(best.crop).map((part, i) => ({
+    text: part.kind === "dcsoy" ? "double-crop soybean" : part.name,
+    kind: part.kind,
+    first: i === 0,
+  }));
+  return { year: best.year, parts: parts.map(({ text, kind, first }) => ({ text: first ? cropLabel(text) : text, kind })) };
+}
+
+export function describeField(field: CsbField): FieldInfo {
+  const acres = formatAcres(field.acres);
+  const county = typeof field.county === "string" ? field.county.trim() : "";
+  const crop = lastCrop(field.cropHistory);
+  const idText = typeof field.csbid === "string" && /^\d{15}$/.test(field.csbid) ? field.csbid : null;
+  const cropWords = crop ? `${crop.year} crop: ${crop.parts.map((p) => p.text).join(", then ")}` : null;
+  const summary = [acres ? `${acres} acres` : "Field", county || null, cropWords].filter(Boolean).join(", ");
+  return { acres, county, crop, idText, summary };
+}
+
+// ---------------------------------------------------------------------------
+// Drawing
+
+/** An outline in screen pixels for one projection. */
+export type Shape = {
+  id: string;
+  /** SVG path data (all rings; holes are cut with the even-odd rule). */
+  d: string;
+  /** Screen box, for placing the hover card and the "Selected field" label. */
+  rect: Rect;
+  /** Where the outline's centre sits on screen, for moving between outlines with the arrow keys. */
+  cx: number;
+  cy: number;
+  summary: string;
+};
+
+export function shapesFor(outlines: readonly Outline[], projection: Projection): Shape[] {
+  return outlines.map((outline) => {
+    const [cx, cy] = projection.project(outline.center);
+    return {
+      id: outline.csbid,
+      d: projection.path(outline.rings),
+      rect: screenRect(projection, ringBounds(outline.rings[0])),
+      cx,
+      cy,
+      summary: describeField(outline.field).summary,
+    };
+  });
+}
+
+export type Direction = "left" | "right" | "up" | "down";
+
+/** The outline to move to from `fromId` when an arrow key is pressed: the closest one that way. */
+export function neighbour(shapes: readonly Pick<Shape, "id" | "cx" | "cy">[], fromId: string, direction: Direction): string | null {
+  const from = shapes.find((s) => s.id === fromId);
+  if (!from) return null;
+  let best: string | null = null;
+  let bestCost = Infinity;
+  for (const s of shapes) {
+    if (s.id === fromId) continue;
+    const dx = s.cx - from.cx;
+    const dy = s.cy - from.cy;
+    const along = direction === "right" ? dx : direction === "left" ? -dx : direction === "down" ? dy : -dy;
+    if (along <= 1) continue;
+    const across = direction === "left" || direction === "right" ? Math.abs(dy) : Math.abs(dx);
+    const cost = along + 2 * across;
+    if (cost < bestCost) {
+      bestCost = cost;
+      best = s.id;
+    }
+  }
+  return best;
+}
