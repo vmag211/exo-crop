@@ -1,5 +1,29 @@
-import { Placeholder } from "@/components/shared/Placeholder";
-import type { Glossary, Planting } from "@/lib/types";
+// Soil water bucket (When to plant, docs/fable-build-prompt.md section 5.6).
+// A card about 280 to 340 px wide that sits beside the best-day calendar: a plain verdict first,
+// then the gauge it comes from (bucket/BucketGauge.tsx, drawn to scale), then the root-zone
+// explanation and where the forecast rain comes from.
+// Every figure is taken from Planting["bucket"] (percentages, depths in mm shown as inches) or
+// from the forecast rain passed in; the sums are in bucket/model.ts. Nothing is estimated here.
+// Server-safe: no hooks, no dates read from the clock.
+
+import type { ReactNode } from "react";
+
+import { BucketGauge } from "@/components/plant/bucket/BucketGauge";
+import {
+  buildBucketModel,
+  depthTenths,
+  formatDepth,
+  formatTenths,
+  type BucketModel,
+  type BucketVerdict,
+} from "@/components/plant/bucket/model";
+import { CARD_CLASS } from "@/components/shared/Card";
+import { formatDay, parseDay } from "@/components/shared/format";
+import { Icon, type IconName } from "@/components/shared/Icon";
+import { SourceCaption } from "@/components/shared/SourceCaption";
+import { EmptyState } from "@/components/shared/States";
+import { WhatDoesThisMean } from "@/components/shared/WhatDoesThisMean";
+import type { Glossary, Planting, Source } from "@/lib/types";
 
 /**
  * Soil water bucket: vertical gauge of root-zone water with the "enough to plant" line, the
@@ -14,8 +38,161 @@ export type SoilBucketProps = {
   forecastMm?: number | null;
   forecastSource?: "live" | "saved";
   glossary: Glossary;
+  /**
+   * Where the soil water level and the bucket size come from. The planting data does not name
+   * its sources yet, so nothing is shown unless the caller has them.
+   */
+  sources?: readonly Source[];
+  /** Heading level of the card title. Default 2. */
+  headingLevel?: 2 | 3 | 4;
+  /** false drops the card frame and padding, for use inside another card. Default true. */
+  framed?: boolean;
+  className?: string;
 };
 
-export function SoilBucket({ crop }: SoilBucketProps) {
-  return <Placeholder name={`Soil water bucket: ${crop}`} />;
+const VERDICTS: Record<BucketVerdict, { title: string; icon: IconName; tint: string; iconClass: string }> = {
+  ready: { title: "Ready to plant", icon: "check", tint: "bg-sage-soft", iconClass: "text-field-green" },
+  wait: { title: "Wait for the rain", icon: "droplet", tint: "bg-sky/15", iconClass: "text-loam-2" },
+  dry: { title: "Too dry for now", icon: "alert", tint: "bg-clay/10", iconClass: "text-clay" },
+};
+
+/** "2026-11-19" -> "Thu, Nov 19"; null when the date is missing or malformed. */
+function dayInWords(iso: unknown): string | null {
+  if (typeof iso !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+  return Number.isNaN(parseDay(iso).getTime()) ? null : formatDay(iso);
+}
+
+/** A figure with its unit inside a sentence: mono, tabular, never split across lines. */
+function Fig({ children }: { children: ReactNode }) {
+  return <span className="figure whitespace-nowrap text-[0.94em]">{children}</span>;
+}
+
+/** The verdict in one or two sentences, using only the bucket numbers and the best day. */
+function VerdictText({ model, crop, day }: { model: BucketModel; crop: string; day: string | null }) {
+  const cropName = typeof crop === "string" ? crop.trim() : "";
+  const enough = cropName ? `enough to plant ${cropName}` : "enough to plant";
+  const now = <Fig>{formatDepth(model.currentMm)}</Fig>;
+  const line = <Fig>{formatDepth(model.plantLineMm)}</Fig>;
+  const rain = model.rainMm !== null && model.rainMm > 0 ? <Fig>{formatDepth(model.rainMm)}</Fig> : null;
+  // Gaps are worked out in tenths of an inch from the figures as printed, so they add up.
+  const nowTenths = depthTenths(model.currentMm);
+  const lineTenths = depthTenths(model.plantLineMm);
+  const rainTenths = depthTenths(model.rainMm ?? 0);
+
+  if (model.verdict === "ready") {
+    return (
+      <>
+        The root zone holds {now} of water. That {nowTenths > lineTenths ? "is more than" : "meets"} the {line} that
+        is {enough}.{rain ? <> The forecast would add {rain}.</> : null}
+      </>
+    );
+  }
+
+  if (model.verdict === "wait") {
+    return (
+      <>
+        The root zone holds {now} of water, <Fig>{formatTenths(lineTenths - nowTenths)}</Fig> short of the {line} that
+        is {enough}. The {rain} of rain in the forecast would be enough to reach it.
+        {day ? (
+          <>
+            {" "}
+            The best day on the calendar is <Fig>{day}</Fig>.
+          </>
+        ) : null}
+      </>
+    );
+  }
+
+  if (rain) {
+    return (
+      <>
+        The root zone holds {now} of water. Even with the {rain} of rain in the forecast, it would be{" "}
+        <Fig>{formatTenths(lineTenths - nowTenths - rainTenths)}</Fig> short of the {line} that is {enough}.
+      </>
+    );
+  }
+  return (
+    <>
+      The root zone holds {now} of water, <Fig>{formatTenths(lineTenths - nowTenths)}</Fig> short of the {line} that
+      is {enough}, and {model.rainMm === null ? "there is no forecast rain figure to add" : "no rain is in the forecast"}.
+    </>
+  );
+}
+
+/** Where the forecast rain comes from, and what the striped part assumes. */
+function forecastNote(model: BucketModel): string {
+  if (model.rainMm === null) {
+    return "No forecast rain figure is available, so only the water in the soil now is drawn.";
+  }
+  const source = model.live ? "Live forecast from Open-Meteo" : "Forecast saved with the field data";
+  if (model.rainMm === 0) return `${source}. It shows no rain, so there is no striped part.`;
+  if (model.overflows) {
+    return `${source}. It is more rain than the root zone has room for, so the striped part stops at the rim.`;
+  }
+  return `${source}. The striped part assumes all of that rain soaks into the root zone.`;
+}
+
+export function SoilBucket({
+  bucket,
+  crop,
+  bestDate,
+  forecastMm,
+  forecastSource,
+  glossary,
+  sources,
+  headingLevel = 2,
+  framed = true,
+  className = "",
+}: SoilBucketProps) {
+  const result = buildBucketModel(bucket, forecastMm, forecastSource);
+  const Heading = `h${headingLevel}` as const;
+  const frame = `w-full min-w-[280px] max-w-[340px] ${framed ? `${CARD_CLASS} p-5` : ""} ${className}`;
+
+  const header = (
+    <header>
+      <Heading className="text-[19px]">Soil water bucket</Heading>
+      <p className="mt-1 text-[14px] leading-snug text-loam-2">
+        How much water your field{"'"}s root zone holds now, and what the forecast rain would add.
+      </p>
+    </header>
+  );
+
+  if (!result.ok) {
+    return (
+      <section aria-label="Soil water bucket" className={frame}>
+        {header}
+        <EmptyState className="mt-4">{result.reason}</EmptyState>
+        <WhatDoesThisMean glossary={glossary} glossaryKey="root-zone" className="mt-4" />
+      </section>
+    );
+  }
+
+  const { model } = result;
+  const verdict = VERDICTS[model.verdict];
+
+  return (
+    <section aria-label="Soil water bucket" className={frame}>
+      {header}
+
+      <div aria-live="polite" className={`mt-4 rounded-lg px-4 py-3.5 ${verdict.tint}`}>
+        <p className="flex items-center gap-2 font-display text-[21px] font-semibold leading-tight tracking-tight text-loam">
+          <Icon name={verdict.icon} size={24} className={verdict.iconClass} />
+          {verdict.title}
+        </p>
+        <p className="mt-1.5 text-[15px] leading-snug text-loam">
+          <VerdictText model={model} crop={crop} day={dayInWords(bestDate)} />
+        </p>
+        <p className="mt-2 text-[13px] leading-snug text-loam-2">
+          Advice only: you know this field, and you make the call.
+        </p>
+      </div>
+
+      <figure aria-label="Root-zone water gauge, drawn to scale" className="m-0 mt-5">
+        <BucketGauge model={model} />
+      </figure>
+
+      <WhatDoesThisMean glossary={glossary} glossaryKey="root-zone" className="mt-4" />
+      <SourceCaption sources={sources ?? []} note={forecastNote(model)} className="mt-3" />
+    </section>
+  );
 }
