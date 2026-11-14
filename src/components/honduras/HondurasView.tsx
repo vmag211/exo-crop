@@ -20,23 +20,8 @@ import type { Finding, FindingId, Glossary, Strategy } from "@/lib/types";
 import { CoarseBanner } from "./CoarseBanner";
 import { StrategyCard } from "./StrategyCard";
 
-/** The three findings shown here, in this order. The other two stay in the data file. */
+/** The three findings shown here, in this order. */
 const SHOWN_FINDINGS: readonly FindingId[] = ["bare-months", "risky-seasons", "water-trend"];
-
-const FINDING_NAME: Record<FindingId, string> = {
-  "bare-months": "bare months",
-  "risky-seasons": "risky seasons",
-  "water-trend": "water trend",
-  erosion: "erosion risk",
-  frost: "frost window",
-};
-
-const COUNT_WORD = ["No", "One", "Two", "Three", "Four", "Five"];
-
-function joinWords(items: string[]): string {
-  if (items.length <= 1) return items.join("");
-  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
-}
 
 function coordinates(lat: number, lon: number): string | null {
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
@@ -62,7 +47,7 @@ function Glance({ field }: { field: LoadedField }) {
     ...(coords ? [{ label: "Location", value: coords }] : []),
     ...(field.rotation?.label ? [{ label: "What you grow now", value: `${field.rotation.label} (assumed)` }] : []),
     ...(acres ? [{ label: "Plot size", value: acres }] : []),
-    { label: "Units", value: "Rain in millimetres (mm), slope in percent; plot size in acres, as given in the data file" },
+    { label: "Units", value: "Rain in millimetres (mm), slope in percent, plot size in acres." },
   ].filter((r) => r.value);
 
   return (
@@ -87,7 +72,6 @@ function Glance({ field }: { field: LoadedField }) {
 export function HondurasView({ field, glossary }: { field: LoadedField; glossary: Glossary }) {
   const findings: Finding[] = Array.isArray(field.findings) ? field.findings.filter((f) => f && typeof f.id === "string") : [];
   const shown = SHOWN_FINDINGS.map((id) => findings.find((f) => f.id === id)).filter((f): f is Finding => !!f);
-  const hidden = findings.filter((f) => !shown.includes(f));
 
   const strategies: Strategy[] = Array.isArray(field.strategies)
     ? field.strategies.filter((s) => s && typeof s.id === "string" && typeof s.name === "string")
@@ -161,15 +145,8 @@ export function HondurasView({ field, glossary }: { field: LoadedField; glossary
             ))}
           </div>
         ) : (
-          <EmptyState>The Honduras data file has no findings for the bare months, risky seasons or water trend.</EmptyState>
+          <EmptyState>We have no findings yet for the bare months, risky seasons or water trend here.</EmptyState>
         )}
-        {hidden.length > 0 ? (
-          <p className="mt-4 text-[16px] text-loam-2">
-            {COUNT_WORD[hidden.length] ?? hidden.length} more {hidden.length === 1 ? "finding" : "findings"},{" "}
-            {joinWords(hidden.map((f) => FINDING_NAME[f.id] ?? f.id))}, {hidden.length === 1 ? "is" : "are"} in the
-            data but not shown here.
-          </p>
-        ) : null}
       </section>
 
       {/* Strategies */}
@@ -202,20 +179,19 @@ export function HondurasView({ field, glossary }: { field: LoadedField; glossary
             </div>
             {ordered.length < 3 ? (
               <EmptyState className="mt-6">
-                The data file lists {ordered.length === 1 ? "one strategy" : `${ordered.length} strategies`}; Exo Crop
-                compares at least three, including what you grow now.
+                We have {ordered.length === 1 ? "one strategy" : `${ordered.length} strategies`} for this plot so far;
+                Exo Crop compares at least three, including what you grow now.
               </EmptyState>
             ) : null}
-            <p className="mt-5 max-w-3xl text-[16px] text-loam-2">
+            <p className="mt-5 max-w-[34em] text-[16px] text-loam-2">
               Scores are rough relative estimates. Water, Soil, Erosion and Climate fit follow the evidence listed under
-              each strategy; the data file lists no source for Income and Pests, and no Honduran price data is used, so
-              check prices and pests with your local extension technician. For water, a higher score means the crop
-              needs less water or fits the plot&rsquo;s water better. Satellites see kilometres, not your fence line:
-              check locally.
+              each strategy. We have no source for Income and Pests, and no Honduran price data is used, so check them
+              with your extension technician. For water, a higher score means the crop needs less water or fits the
+              plot&rsquo;s water better. Satellites see kilometres, not your fence line: check locally.
             </p>
           </>
         ) : (
-          <EmptyState>The Honduras data file has no strategies to compare.</EmptyState>
+          <EmptyState>We have no strategies to compare for this plot yet.</EmptyState>
         )}
       </section>
 
