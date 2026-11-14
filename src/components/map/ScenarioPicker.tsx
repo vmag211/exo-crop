@@ -41,6 +41,29 @@ function keepUnits(text: string): string {
   return text.replace(/ (?=[°%])/g, NBSP);
 }
 
+// A figure with its unit as keepUnits leaves it ("+2 °F", "-10 %"). The capture group makes
+// String.split keep the figures, so they land at the odd indexes. Brackets, commas and words stay out.
+const FIGURE = /([+-]?\d+(?:\.\d+)? (?:°[FC]|%))/;
+
+/** A scenario name with each figure and its unit in the mono face, like the meaning line below. */
+function NameWithFigures({ text }: { text: string }) {
+  return (
+    <>
+      {keepUnits(text)
+        .split(FIGURE)
+        .map((part, i) =>
+          i % 2 === 1 ? (
+            <span key={i} className="figure">
+              {part}
+            </span>
+          ) : (
+            part
+          ),
+        )}
+    </>
+  );
+}
+
 /**
  * One plain line built only from the scenario's two numbers: summer warming (in the unit the
  * scenario names already use), then the percent change in summer rain.
@@ -159,7 +182,7 @@ export function ScenarioPicker({ fieldId, activeKey, className = "" }: ScenarioP
               </span>
               <span className="min-w-0 flex-1">
                 <span id={nameId} className="block text-base font-medium leading-snug text-loam">
-                  {keepUnits(scenario.name)}
+                  <NameWithFigures text={scenario.name} />
                 </span>
                 <span id={meaningId} className="mt-0.5 block text-[14px] leading-snug text-loam-2">
                   <Meaning scenario={scenario} />
