@@ -72,13 +72,19 @@ function statusSentence(status: ForecastStatus): string {
     return "Saved with the field data. No live or saved day-by-day forecast was available, so nothing here was refreshed.";
   }
   const name = status.source ? sourceLine(status.source) : "the forecast service";
-  if (status.kind === "live") return `Live forecast from ${name}${status.fetched ? `, fetched ${status.fetched}` : ""}.`;
-  return `Saved forecast from ${name}${status.fetched ? `, saved ${status.fetched}` : ", with no save time recorded"}. A live forecast was not available.`;
+  const base =
+    status.kind === "live"
+      ? `Live forecast from ${name}${status.fetched ? `, fetched ${status.fetched}` : ""}.`
+      : `Saved forecast from ${name}${status.fetched ? `, saved ${status.fetched}` : ", with no save time recorded"}. A live forecast was not available.`;
+  return status.read.covered === 0
+    ? `${base} It does not cover these planting days, so the tiles show the saved field data only.`
+    : base;
 }
 
-// Secondary button look for next/link. The colour is marked important because the global
-// `a { color }` rule is unlayered and would otherwise win over the text-loam utility.
-const LINK_BUTTON = buttonClass("secondary", "sm", "text-loam!");
+// Secondary button look for next/link. The colour and radius are marked important because the
+// global `a { color }` and `:focus-visible { border-radius }` rules are unlayered and would
+// otherwise win over the text-loam and rounded-control utilities (the corners would snap on focus).
+const LINK_BUTTON = buttonClass("secondary", "sm", "text-loam! rounded-control!");
 
 /** Today as "YYYY-MM-DD" in the grower's time zone. Only ever called after mount. */
 function localToday(): string {
@@ -176,7 +182,7 @@ export function PlantView({ field, glossary }: PlantViewProps) {
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             {plan.crop ? (
-              <Button variant="secondary" size="sm" onClick={() => selectCrop(plan.crop)}>
+              <Button variant="secondary" size="sm" className="rounded-control!" onClick={() => selectCrop(plan.crop)}>
                 <Icon name="calendar" />
                 See the {plan.crop} forecast
               </Button>
@@ -219,9 +225,8 @@ export function PlantView({ field, glossary }: PlantViewProps) {
   const bestPassed = !!today && !!best && best.date < today;
   // Rain summed over the planting days from the forecast, only when it covers every one of them.
   const forecastRainMm = read?.totalMm ?? null;
-  const tileExtras = [read?.showRain ? "each day's rain" : null, read?.showTemps ? "its high and low temperature" : null]
-    .filter(Boolean)
-    .join(", then ");
+  // The key to the rows under each tile's risk: "rain", "high and low" or "rain, then high and low".
+  const tileExtras = [read?.showRain ? "rain" : null, read?.showTemps ? "high and low" : null].filter(Boolean).join(", then ");
   const forecastLabel =
     status.kind === "live" || status.kind === "snapshot"
       ? `${STATUS_WORD[status.kind]}${status.source ? `: ${status.source.dataset}` : ""}`
@@ -273,27 +278,37 @@ export function PlantView({ field, glossary }: PlantViewProps) {
             <h2 id={`${detailId}-title`} className="text-[21px]">
               Sowing risk for {plan.crop}, {shortDay(first)} to {shortDay(last)}
             </h2>
-            <p className="mt-1 text-[15px] text-loam-2">{countsInWords(plan.counts)}. Pick a day to see why.</p>
+            <p className="mt-1 text-[15px] text-loam-2">
+              {countsInWords(plan.counts)}. Pick a day to see why.
+              {weatherState === "ready" && tileExtras ? ` Under each risk: ${tileExtras}.` : ""}
+            </p>
           </div>
 
-          <div className="shrink-0 text-right" aria-live="polite">
-            {status.kind === "loading" ? (
-              <LoadingState label={STATUS_WORD.loading} className="justify-end text-[14px]" />
-            ) : (
-              <>
-                <p className="flex items-center justify-end gap-2 text-[14px] font-medium text-loam">
-                  <span aria-hidden="true" className={`size-2 rounded-full ${STATUS_DOT[status.kind]}`} />
-                  {STATUS_WORD[status.kind]}
-                </p>
-                <p className="mt-0.5 text-[13px] text-muted">
-                  {status.kind === "none"
-                    ? "No live forecast right now"
-                    : `${status.source?.dataset ?? "Forecast"}${
-                        status.fetched ? `, ${status.kind === "live" ? "fetched" : "saved"} ${status.fetched}` : ""
-                      }`}
-                </p>
-              </>
-            )}
+          <div className="flex shrink-0 flex-col items-end gap-2 text-right">
+            {isSample ? (
+              <span className="inline-flex h-7 items-center rounded-full border border-dashed border-line px-3 text-[13px] text-loam-2">
+                Sample data
+              </span>
+            ) : null}
+            <div aria-live="polite">
+              {status.kind === "loading" ? (
+                <LoadingState label={STATUS_WORD.loading} className="justify-end text-[14px]" />
+              ) : (
+                <>
+                  <p className="flex items-center justify-end gap-2 text-[14px] font-medium text-loam">
+                    <span aria-hidden="true" className={`size-2 rounded-full ${STATUS_DOT[status.kind]}`} />
+                    {STATUS_WORD[status.kind]}
+                  </p>
+                  <p className="mt-0.5 text-[13px] text-muted">
+                    {status.kind === "none"
+                      ? "No live forecast right now"
+                      : `${status.source?.dataset ?? "Forecast"}${
+                          status.fetched ? `, ${status.kind === "live" ? "fetched" : "saved"} ${status.fetched}` : ""
+                        }`}
+                  </p>
+                </>
+              )}
+            </div>
           </div>
         </div>
 
@@ -335,28 +350,28 @@ export function PlantView({ field, glossary }: PlantViewProps) {
           weather={read?.byDate[selected.date]}
           weatherState={weatherState}
           forecastLabel={forecastLabel}
+          forecastAnswered={read !== null}
         />
 
         <div className="mt-5 space-y-1.5 border-t border-line pt-4">
-          <p className="max-w-[92ch] text-[14px] leading-snug text-loam-2">
+          <p className="max-w-[92ch] text-[15px] leading-snug text-loam-2">
             Risk is the chance of a damaging dry spell after sowing. The levels come from the planting model saved with
-            your field data and do not change with the live forecast
-            {weatherState === "ready" && tileExtras ? `: the forecast adds ${tileExtras} to the tiles` : ""}.
-            This is advice from a forecast, and you decide when to sow.
+            your field data and do not change with the live forecast. This is advice from a forecast, and you decide when
+            to sow.
           </p>
           {read !== null && read.covered === 0 ? (
-            <p className="text-[14px] leading-snug text-loam-2">
+            <p className="text-[15px] leading-snug text-loam-2">
               The forecast we got does not cover these {n} days, so the tiles show the saved field data only.
             </p>
           ) : null}
           {read !== null && read.covered > 0 && forecastRainMm === null ? (
-            <p className="text-[14px] leading-snug text-loam-2">
+            <p className="text-[15px] leading-snug text-loam-2">
               The forecast has rain for {read.rainDays} of these {n} days, so the soil water gauge keeps the rain total saved
               with your field data.
             </p>
           ) : null}
           {plan.dropped > 0 ? (
-            <p className="text-[14px] leading-snug text-loam-2">
+            <p className="text-[15px] leading-snug text-loam-2">
               {plan.dropped} {plan.dropped === 1 ? "day" : "days"} in the field data could not be read and {plan.dropped === 1 ? "is" : "are"} left out.
             </p>
           ) : null}

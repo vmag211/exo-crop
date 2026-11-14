@@ -62,7 +62,9 @@ function tileLabel(day: PlantingDay, isBest: boolean, weather: DayWeather | unde
   return parts.join(". ");
 }
 
-const FIGURE_ROW = "figure whitespace-nowrap text-[11px] leading-4 min-[1440px]:text-[12px]";
+// 12 px is the floor on a 1280 px screen (a tile is about 60 px wide there, and "0.31 in" in 12 px
+// mono is about 50 px); 13 px only from 1440 px up.
+const FIGURE_ROW = "figure whitespace-nowrap text-[12px] leading-4 min-[1440px]:text-[13px]";
 
 export function DayCalendar({
   days,
@@ -80,7 +82,9 @@ export function DayCalendar({
   const idBase = useId();
   const columns = { gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` };
   const months = monthRuns(days);
-  const weatherOpen = weatherState === "loading" || (weatherState === "ready" && (showRain || showTemps));
+  // The forecast rows open only once a forecast is in. While it loads, and when none comes (the
+  // offline demo), they stay closed, so the layout below the tiles never shifts.
+  const weatherOpen = weatherState === "ready" && (showRain || showTemps);
 
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>, i: number) {
     let next = i;
@@ -137,10 +141,10 @@ export function DayCalendar({
               tabIndex={isSelected ? 0 : -1}
               onClick={() => onSelect(day.date)}
               onKeyDown={(event) => onKeyDown(event, i)}
-              className={`relative flex min-w-0 cursor-pointer flex-col items-center rounded-[10px]! border px-1 pb-1.5 pt-2.5 text-center transition-[background-color,border-color] duration-150 ${frame} ${ground}`}
+              className={`relative flex min-w-0 cursor-pointer flex-col items-center rounded-[10px]! border px-0.5 pb-1.5 pt-2.5 text-center transition-[background-color,border-color] duration-150 ${frame} ${ground}`}
             >
               {isBest ? (
-                <span className="absolute left-1/2 top-0 z-10 flex h-[22px] -translate-x-1/2 -translate-y-1/2 items-center whitespace-nowrap rounded-full bg-field-green px-2 text-[11px] font-medium leading-none text-paper">
+                <span className="absolute left-1/2 top-0 z-10 flex h-[22px] -translate-x-1/2 -translate-y-1/2 items-center whitespace-nowrap rounded-full bg-field-green px-2 text-[12px] font-medium leading-none text-paper">
                   Best day
                 </span>
               ) : null}
@@ -153,32 +157,21 @@ export function DayCalendar({
                 <span className={FIGURE_ROW}>{percentLabel(riskPercent(day.risk))}</span>
               </span>
 
-              {/* Forecast rows: open while loading (so nothing jumps when the forecast lands) and
-                  closed when there is no forecast to show. */}
+              {/* Forecast rows: closed until a forecast is in, then they ease open. */}
               <span
                 className={`grid w-full transition-[grid-template-rows] duration-200 ease-out ${weatherOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
               >
                 <span className="min-h-0 overflow-hidden">
                   <span className="flex flex-col items-center pt-1.5">
-                    {weatherState === "loading" ? (
+                    {showRain ? (
+                      <span className={`${FIGURE_ROW} w-full rounded-[5px] bg-sky/15 py-px text-loam`}>{w?.rain ?? "–"}</span>
+                    ) : null}
+                    {showTemps ? (
                       <>
-                        <span className="h-[18px] w-full animate-pulse rounded-[5px] bg-line/60" />
-                        <span className="my-1 h-2 w-7 animate-pulse rounded-full bg-line/60" />
-                        <span className="my-1 h-2 w-7 animate-pulse rounded-full bg-line/60" />
+                        <span className={`${FIGURE_ROW} text-loam`}>{w?.high ?? "–"}</span>
+                        <span className={`${FIGURE_ROW} text-muted`}>{w?.low ?? "–"}</span>
                       </>
-                    ) : (
-                      <>
-                        {showRain ? (
-                          <span className={`${FIGURE_ROW} w-full rounded-[5px] bg-sky/15 py-px text-loam`}>{w?.rain ?? "–"}</span>
-                        ) : null}
-                        {showTemps ? (
-                          <>
-                            <span className={`${FIGURE_ROW} text-loam`}>{w?.high ?? "–"}</span>
-                            <span className={`${FIGURE_ROW} text-muted`}>{w?.low ?? "–"}</span>
-                          </>
-                        ) : null}
-                      </>
-                    )}
+                    ) : null}
                   </span>
                 </span>
               </span>

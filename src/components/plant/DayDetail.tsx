@@ -7,7 +7,7 @@ import { percentLabel, riskPercent } from "@/components/plant/planting";
 import { formatDay, RISK_WORD } from "@/components/shared/format";
 import { Icon } from "@/components/shared/Icon";
 import { RiskLevel } from "@/components/shared/RiskLevel";
-import { EmptyState, LoadingState } from "@/components/shared/States";
+import { EmptyState } from "@/components/shared/States";
 import { WhatDoesThisMean } from "@/components/shared/WhatDoesThisMean";
 import type { Glossary, PlantingDay } from "@/lib/types";
 
@@ -23,6 +23,7 @@ export function DayDetail({
   weather,
   weatherState,
   forecastLabel,
+  forecastAnswered,
 }: {
   id: string;
   day: PlantingDay;
@@ -34,6 +35,8 @@ export function DayDetail({
   weatherState: WeatherState;
   /** "Live forecast" or "Saved forecast", with the source name. */
   forecastLabel: string | null;
+  /** A forecast came back (live or saved), even if its dates miss the planting days. */
+  forecastAnswered: boolean;
 }) {
   const rows: [string, string | null][] = weather
     ? [
@@ -95,7 +98,8 @@ export function DayDetail({
       <div className="min-w-0">
         <h4 className={SUBHEAD}>Weather forecast for this day</h4>
         {weatherState === "loading" ? (
-          <LoadingState label="Checking for a live forecast" className="mt-2 text-[14px]" />
+          // The header above the calendar already shows the one loading cue; this is plain text.
+          <p className="mt-2 text-[15px] leading-snug text-muted">Checking for a live forecast…</p>
         ) : shown.length > 0 ? (
           <>
             <dl className="mt-2 divide-y divide-line border-y border-line text-[14px]">
@@ -109,10 +113,12 @@ export function DayDetail({
             {forecastLabel ? <p className="mt-2 text-[13px] leading-snug text-muted">{forecastLabel}</p> : null}
           </>
         ) : (
-          <p className="mt-2 text-[14px] leading-snug text-loam-2">
-            {weatherState === "none"
-              ? "No day-by-day forecast is available right now. The risk here is the one saved with your field data."
-              : "The forecast we have does not cover this day."}
+          <p className="mt-2 text-[15px] leading-snug text-loam-2">
+            {weatherState !== "none"
+              ? "The forecast we have does not cover this day."
+              : forecastAnswered
+                ? "The forecast we got does not cover this day. The risk here is the one saved with your field data."
+                : "No day-by-day forecast is available right now. The risk here is the one saved with your field data."}
           </p>
         )}
       </div>

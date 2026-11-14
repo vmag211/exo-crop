@@ -7,15 +7,18 @@ import { CARD_CLASS } from "@/components/shared/Card";
 import { formatDay } from "@/components/shared/format";
 import { Icon } from "@/components/shared/Icon";
 import { EmptyState } from "@/components/shared/States";
+import { WhatDoesThisMean } from "@/components/shared/WhatDoesThisMean";
 import type { Glossary, PlantingDay } from "@/lib/types";
 
 const SUBHEAD = "font-display text-[15px] font-semibold tracking-tight text-loam";
 
-// Plain reading of the score, used when the note names it and the glossary has no entry yet.
-// A Brier skill score compares the model's chances with a baseline's: above 0 is better than the
-// baseline, 1 is a perfect forecast.
-const BRIER_PLAIN =
-  "A Brier skill score compares the model's chances with a simple baseline. Above 0 means the model was closer to what happened than the baseline; 1 would be a perfect forecast.";
+// Plain reading of the score, offered behind "What does this mean?" when the note names it. The
+// data glossary has no entry for it yet; once it does, the real entry wins (it is spread last).
+const BRIER_ENTRY: Glossary[string] = {
+  term: "Brier skill score",
+  plain:
+    "A score for how close the model's chances came to what happened, compared with a simple baseline: above 0 means better than the baseline, 1 would be perfect.",
+};
 
 export function HowSure({
   modelNote,
@@ -34,7 +37,7 @@ export function HowSure({
   glossary: Glossary;
 }) {
   const past = pastSeasonReasons(day);
-  const brier = /brier/i.test(modelNote) ? (glossary["brier-skill-score"]?.plain ?? BRIER_PLAIN) : null;
+  const withBrier: Glossary = { "brier-skill-score": BRIER_ENTRY, ...glossary };
 
   return (
     <details className={`group ${CARD_CLASS}`}>
@@ -52,9 +55,11 @@ export function HowSure({
           {modelNote ? (
             <>
               <blockquote className="mt-2 border-l-2 border-sage ps-3.5 text-loam">{modelNote}</blockquote>
-              {brier ? <p className="mt-2 text-[14px]">{brier}</p> : null}
+              {/brier/i.test(modelNote) ? (
+                <WhatDoesThisMean glossary={withBrier} glossaryKey="brier-skill-score" className="mt-2" />
+              ) : null}
               {isSample ? (
-                <p className="mt-2 text-[14px]">
+                <p className="mt-2">
                   This field file is marked as sample data, so the note is quoted as written and is not a measured result yet.
                 </p>
               ) : null}
