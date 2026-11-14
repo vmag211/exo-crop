@@ -36,7 +36,6 @@ _CREDENTIAL_HELP = {
     "EARTHDATA_PASSWORD": "NASA Earthdata login password (or set EARTHDATA_TOKEN instead).",
     "EARTHDATA_TOKEN": "NASA Earthdata bearer token. Generate at https://urs.earthdata.nasa.gov/profile (Generate Token).",
     "NASS_API_KEY": "USDA NASS QuickStats key. Request at https://quickstats.nass.usda.gov/api",
-    "AMS_API_KEY": "USDA AMS MyMarketNews key. Register at https://mymarketnews.ams.usda.gov/",
     "ANTHROPIC_API_KEY": "Anthropic API key from https://console.anthropic.com/",
 }
 

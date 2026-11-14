@@ -15,7 +15,7 @@
       "tolerance": "low | medium | high (heatTolerance, droughtTolerance, frostTolerance)",
       "nitrogenDemand": "none | low | medium | high (fertilizer N the crop needs)",
       "residue": "low | medium | high | very-high (residue and root biomass returned to the soil, i.e. organic-matter contribution)",
-      "marketScore": "0-100, Exo Crop's own judgement of how easy the crop is to sell near the field (assumption, not a USDA statistic; replaced by AMS price data when the pipeline has it)"
+      "marketScore": "0-100, Exo Crop's own judgement of how easy the crop is to sell near the field (assumption, not a USDA statistic; replaced by USDA NASS QuickStats NC prices (revenue per acre) when the pipeline has them)"
     },
     "caveats": [
       "Charlotte windows are approximate NC Piedmont values for the six-county demo area; check the NC State Extension guides and the county agent for the current year.",

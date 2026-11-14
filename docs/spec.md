@@ -37,7 +37,7 @@ bare months (NDVI); risky seasons, i.e. dry spells and heat waves (IMERG, SMAP, 
 
 **F3 Priorities and limits (P0).** Sliders: save water, build soil (organic matter), reduce erosion, add nitrogen, forage, extra income. Switches: irrigation available, no-till equipment, livestock, nearby markets. Moving a slider re-ranks strategies instantly.
 
-**F4 Compare rotation strategies (P0).** Current rotation plus at least two alternatives, scored on water use, soil building, erosion cover, nitrogen, pest-cycle break, heat and frost fit, and market. Method: a crop facts table (water need, root depth, nitrogen fixing, cover months, heat and frost tolerance, planting window; sourced from USDA NRCS, SARE and NC State Extension guides) matched against the F2 field story, weighted by F3 priorities. Market fit from USDA AMS prices. Each strategy card covers: why, evidence (numbers with sources), benefits, gaps, check locally.
+**F4 Compare rotation strategies (P0).** Current rotation plus at least two alternatives, scored on water use, soil building, erosion cover, nitrogen, pest-cycle break, heat and frost fit, and market. Method: a crop facts table (water need, root depth, nitrogen fixing, cover months, heat and frost tolerance, planting window; sourced from USDA NRCS, SARE and NC State Extension guides) matched against the F2 field story, weighted by F3 priorities. Market fit from USDA NASS QuickStats prices received in NC (5-year marketing-year average x yield = revenue per acre). Each strategy card covers: why, evidence (numbers with sources), benefits, gaps, check locally.
 
 **F5 When to plant the next crop (P0).** Best-day calendar (next 14 days coloured by risk, best day outlined) plus the soil water bucket (current root-zone water vs "enough to plant", with forecast rain; bucket size from SSURGO water-holding capacity). Engine: a small neural network (scikit-learn MLPClassifier; PyTorch has no current Intel-Mac builds) on windowed features from the last 60 days of daily rain, soil moisture, temperature and VPD plus the Open-Meteo 16-day forecast, predicting the chance of a damaging dry spell (10+ days, < 1 mm/day) within 30 days of planting. Trained on CPU on the Mac. Compared against an analog baseline (count of similar past seasons) on held-out years (2021-2025) and a held-out region; Brier skill score and a reliability chart. Predictions precomputed into JSON.
 
@@ -64,7 +64,7 @@ Dropped: text-message delivery (kept as a deck note only).
 | SRTM elevation | NASA | Slope, erosion |
 | Cropland Data Layer | USDA | F1 crop history |
 | SSURGO soils | USDA NRCS | Water-holding capacity, erodibility, drainage |
-| NASS QuickStats yields; AMS Market News prices | USDA | Validation, market fit |
+| NASS QuickStats yields and prices received | USDA | Validation, market fit (revenue per acre) |
 | CoCoRaHS gauges | Volunteer network | Checking IMERG locally |
 | Open-Meteo forecast (16 days, no key) | Open-Meteo | F5 inputs; saved snapshot for the demo |
 | FAO GAEZ crop suitability | FAO | F6 |

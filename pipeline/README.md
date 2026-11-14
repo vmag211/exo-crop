@@ -25,7 +25,6 @@ Never put these in code, `NEXT_PUBLIC_` vars or git. Export them in your shell.
 |---|---|---|
 | `EARTHDATA_USERNAME` + `EARTHDATA_PASSWORD`, or `EARTHDATA_TOKEN` | NASA Earthdata sources (SMAP, IMERG, MODIS, ECOSTRESS, GRACE-FO, SRTM) | https://urs.earthdata.nasa.gov/ |
 | `NASS_API_KEY` | USDA NASS QuickStats yields | https://quickstats.nass.usda.gov/api |
-| `AMS_API_KEY` | USDA AMS MyMarketNews prices | https://mymarketnews.ams.usda.gov/ |
 | `ANTHROPIC_API_KEY` | saved answers for Ask (F7) | https://console.anthropic.com/ |
 
 NASA POWER, Open-Meteo and CDL (CropScape) need no key.
@@ -104,7 +103,7 @@ so re-runs are offline.
  NASA Earthdata ─┐  (SMAP, IMERG, MODIS/HLS, ECOSTRESS, GRACE-FO, SRTM)
  NASA POWER ─────┤
  USDA CDL/SSURGO ┤   sources/<name>.fetch(field)
- USDA NASS/AMS ──┤ ─────────────────────────────► .cache/pipeline/<name>/<field>.json
+ USDA NASS ─────┤ ─────────────────────────────► .cache/pipeline/<name>/<field>.json
  Open-Meteo ─────┤                                   (and .cache/pipeline/http/<key> raw responses)
  FAO GAEZ ───────┘                                              │
                                                                 ▼

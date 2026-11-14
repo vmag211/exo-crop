@@ -9,7 +9,6 @@ EARTHDATA_USERNAME=...
 EARTHDATA_PASSWORD=...
 EARTHDATA_TOKEN=...
 NASS_API_KEY=...
-AMS_API_KEY=...
 ```
 
 Quick check that a key is set without printing it: `grep -c '^NASS_API_KEY=.\+' ~/exo-crop/.env.local` prints `1` when it's filled in.
@@ -44,7 +43,7 @@ Note: without step 4, downloads fail with a login or "401 Unauthorized" error ev
 
 ## 2. USDA NASS QuickStats key
 
-Used for: county crop yields (corn, soybeans, wheat) in the six Charlotte-area counties.
+Used for: county crop yields (corn, soybeans, wheat) in the six Charlotte-area counties, and NC prices received (corn, soybeans, wheat, sorghum, hay), which set the market score.
 
 1. Go to https://quickstats.nass.usda.gov/api.
 2. Click **Request API Key**, enter your email, and submit.
@@ -54,16 +53,8 @@ Used for: county crop yields (corn, soybeans, wheat) in the six Charlotte-area c
    `https://quickstats.nass.usda.gov/api/get_counts/?key=YOUR_KEY&commodity_desc=CORN&state_alpha=NC&year=2024`
    You should get a small JSON with a count.
 
-## 3. USDA AMS My Market News key
 
-Used for: local and regional prices for corn, soybeans, wheat and hay (the "market fit" score). Optional: the app works without it, with the market score marked "no price data".
-
-1. Go to https://mymarketnews.ams.usda.gov and click **Sign up / Log in** (it uses a USDA account).
-2. Once logged in, open your **profile** and find **API Key**. Generate one if none is shown.
-3. Add to `.env.local`: `AMS_API_KEY=your_key`
-4. Test: the API uses the key as the username with an empty password (HTTP basic auth). The pipeline handles this; open the API docs at https://mymarketnews.ams.usda.gov/mymarketnews-api to confirm.
-
-## 4. Anthropic API key (Claude)
+## 3. Anthropic API key (Claude)
 
 Used for: the **Ask Exo Crop** tab (`/api/ask`). Optional for the demo: without it, the app shows saved answers.
 
@@ -74,7 +65,7 @@ Used for: the **Ask Exo Crop** tab (`/api/ask`). Optional for the demo: without 
 5. For the live site, also add it in **Vercel → Project → Settings → Environment Variables** as `ANTHROPIC_API_KEY` (Production, Preview, Development), then redeploy.
 6. Set a monthly spend limit in the console under **Limits**, so a bug can't run up a bill.
 
-## 5. No key needed
+## 4. No key needed
 
 These work as soon as the pipeline runs:
 
@@ -88,7 +79,7 @@ These work as soon as the pipeline runs:
 | CoCoRaHS | local rain gauges | Public data export |
 | FAO GAEZ | crop suitability (Honduras) | May need a one-time manual download |
 
-## 6. After the keys are in
+## 5. After the keys are in
 
 1. Restart Claude Code in the project folder: `cd ~/exo-crop && claude`.
 2. Approve the proposed libraries (listed in `pipeline/requirements.txt`).

@@ -31,7 +31,7 @@ METHOD (rule-based, transparent; every constant is named below so it can be cite
               minus known pest interactions (vetch before soybean, corn residue before wheat, ...).
    climateFit crop heat / drought / frost tolerance against heat days, dry spells and frost dates.
    market     how easy the crops are to sell (crop_facts marketScore, or static["market"] from
-              USDA AMS prices), plus extra harvests per year, minus cover-crop costs.
+              USDA NASS QuickStats NC prices), plus extra harvests per year, minus cover-crop costs.
 5. Scenarios (F8) change the climate inputs only: heat days, dry-spell frequency and water supply
    (see apply_scenario). They are simple sensitivity rules, not a climate model.
 """
@@ -329,7 +329,7 @@ def field_metrics(field: Any, findings: list[dict] | None, static: dict | None =
             m["defaults"].append("frost dates (no temperature record): regional typical dates used")
     m["frostLevel"] = (f or {}).get("level") or ("low" if (m["frostFreeDays"] or 0) >= 300 else "medium")
 
-    # optional market override, e.g. {"market": {"corn": 70, "sorghum": 50}} from USDA AMS prices
+    # optional market override, e.g. {"market": {"corn": 70, "sorghum": 50}} from USDA NASS QuickStats prices
     mk = _get(static or {}, "market") if isinstance(static, dict) else None
     m["market"] = {k: float(v) for k, v in (mk or {}).items() if _num(v) is not None}
     return m
@@ -721,7 +721,7 @@ def _gaps(rot: dict, prof: dict, m: dict) -> list[str]:
         out.append("Coarser estimate: there is no field-level crop map for Honduras.")
     out.append("Scores come from a crop facts table and this field's NASA record, not from trials on this field.")
     if not m["market"]:
-        out.append("Market scores are general judgements; current local prices (USDA AMS) are not included yet.")
+        out.append("Market scores are general judgements here: NC prices from USDA NASS QuickStats were not available for this run.")
     return list(dict.fromkeys(out))[:5]
 
 
@@ -756,7 +756,7 @@ def build_strategies(field: Any, rotation: dict | None = None, findings: list[di
                      static: dict | None = None, scenario: Any = None, sources: dict | None = None) -> list[dict]:
     """Strategy cards (contract section 6) for one field: the current rotation (id "current", isCurrent
     true) plus the catalog alternatives. `scenario` shifts the climate inputs (see apply_scenario).
-    `static` may carry {"market": {cropKey: 0-100}} from USDA AMS prices. Never raises on missing data."""
+    `static` may carry {"market": {cropKey: 0-100}} from USDA NASS QuickStats prices. Never raises on missing data."""
     if static is None:
         static = _sources_static(sources)
     region = _region(field)

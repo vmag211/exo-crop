@@ -47,8 +47,30 @@ CROPS = {
               "area": "WHEAT, WINTER - ACRES HARVESTED", "unit": "bu/acre"},
 }
 
+# Prices received by NC farmers (state level, marketing-year average), paired with a yield series so
+# the market score compares revenue per acre, not price per unit. `to_price_unit` converts one yield
+# unit into the price unit (grain sorghum: 1 bu = 56 lb = 0.56 cwt). Keys match crop_facts.json.
+PRICES = {
+    "corn": {"price": "CORN, GRAIN - PRICE RECEIVED, MEASURED IN $ / BU", "price_unit": "$/bu",
+             "yield": "CORN, GRAIN - YIELD, MEASURED IN BU / ACRE", "yield_unit": "bu/acre", "to_price_unit": 1.0},
+    "soybean": {"price": "SOYBEANS - PRICE RECEIVED, MEASURED IN $ / BU", "price_unit": "$/bu",
+                "yield": "SOYBEANS - YIELD, MEASURED IN BU / ACRE", "yield_unit": "bu/acre", "to_price_unit": 1.0},
+    "wheat": {"price": "WHEAT, WINTER - PRICE RECEIVED, MEASURED IN $ / BU", "price_unit": "$/bu",
+              "yield": "WHEAT, WINTER - YIELD, MEASURED IN BU / ACRE", "yield_unit": "bu/acre", "to_price_unit": 1.0},
+    "sorghum": {"price": "SORGHUM, GRAIN - PRICE RECEIVED, MEASURED IN $ / CWT", "price_unit": "$/cwt",
+                "yield": "SORGHUM, GRAIN - YIELD, MEASURED IN BU / ACRE", "yield_unit": "bu/acre", "to_price_unit": 0.56},
+    "hay": {"price": "HAY, (EXCL ALFALFA) - PRICE RECEIVED, MEASURED IN $ / TON", "price_unit": "$/ton",
+            "yield": "HAY, (EXCL ALFALFA) - YIELD, MEASURED IN TONS / ACRE", "yield_unit": "tons/acre", "to_price_unit": 1.0},
+    "alfalfa": {"price": "HAY, ALFALFA - PRICE RECEIVED, MEASURED IN $ / TON", "price_unit": "$/ton",
+                "yield": "HAY, ALFALFA - YIELD, MEASURED IN TONS / ACRE", "yield_unit": "tons/acre", "to_price_unit": 1.0},
+}
+PRICE_YEARS = 5          # average the last five marketing years
+SCORE_FLOOR, SCORE_SPAN = 20, 75   # market score = 20 + 75 * revenue / best revenue, so the best crop scores 95
+
 SOURCE = source("NASS Quick Stats county estimates", "USDA", "https://quickstats.nass.usda.gov/",
                 resolution="county")
+PRICE_SOURCE = source("NASS Quick Stats prices received (NC, marketing year)", "USDA",
+                      "https://quickstats.nass.usda.gov/", resolution="state")
 NEEDS_CREDENTIALS = ["NASS_API_KEY"]
 REGIONS = ["charlotte"]
 
@@ -66,15 +88,15 @@ def parse_value(v) -> float | None:
         return None
 
 
-def _query(short_desc: str, agg_level: str, year_ge: int, year_le: int) -> list[dict]:
+def _query(short_desc: str, agg_level: str, year_ge: int, year_le: int, period: str = "YEAR") -> list[dict]:
     key = env("NASS_API_KEY")
     params = {
         "key": key, "format": "JSON", "source_desc": "SURVEY", "state_alpha": STATE,
-        "agg_level_desc": agg_level, "short_desc": short_desc, "reference_period_desc": "YEAR",
+        "agg_level_desc": agg_level, "short_desc": short_desc, "reference_period_desc": period,
         "year__GE": year_ge, "year__LE": year_le,
     }
-    slug = short_desc.split(" - ")[0].replace(",", "").replace(" ", "_").lower()
-    stat = "yield" if "YIELD" in short_desc else "acres"
+    slug = short_desc.split(" - ")[0].replace(",", "").replace("(", "").replace(")", "").replace(" ", "_").lower()
+    stat = "price" if "PRICE" in short_desc else "yield" if "YIELD" in short_desc else "acres"
     try:
         # Source: https://quickstats.nass.usda.gov/api/api_GET/ (USDA NASS Quick Stats API)
         data = http_get(API_URL, params=params, timeout=120,
@@ -110,6 +132,56 @@ def _trend(series: list[dict]) -> float | None:
     mx, my = mean(xs), mean(ys)
     den = sum((x - mx) ** 2 for x in xs)
     return round(sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / den, 3) if den else None
+
+
+def _avg_last(series: list[dict], y1: int, n: int = PRICE_YEARS) -> float | None:
+    vals = [p["value"] for p in series if y1 - n < p["year"] <= y1]
+    return round(mean(vals), 2) if vals else None
+
+
+def fetch_prices(y1: int, county_yields: dict[str, float | None] | None = None) -> dict:
+    """Marketing-year prices and revenue per acre for each crop in PRICES, plus a 0-100 market score.
+
+    Revenue per acre = average price (last PRICE_YEARS marketing years) x average yield, using the
+    field's county yield when given (corn, soybean, wheat) and the NC state yield otherwise.
+    Returns {"source", "years", "crops": {key: {...}}, "market": {key: score}, "notes": [...]}.
+    """
+    county_yields = county_yields or {}
+    crops: dict[str, dict] = {}
+    notes: list[str] = []
+    y0 = y1 - PRICE_YEARS - 1
+
+    def rows(short_desc: str, period: str = "YEAR") -> list[dict]:
+        # QuickStats answers "bad request - invalid query" for some series with no recent NC survey
+        # estimates (e.g. grain sorghum yield); treat that like "no data" so the crop falls back.
+        try:
+            return _query(short_desc, "STATE", y0, y1, period=period)
+        except RuntimeError as e:
+            if "invalid query" in str(e).lower():
+                return []
+            raise
+
+    for key, spec in PRICES.items():
+        price = _avg_last(_series(rows(spec["price"], "MARKETING YEAR"), None), y1)
+        state_yield = _avg_last(_series(rows(spec["yield"]), None), y1)
+        yld = county_yields.get(key) or state_yield
+        revenue = round(price * yld * spec["to_price_unit"]) if price and yld else None
+        if revenue is None:
+            notes.append(f"No recent NC price or yield for {key}; its market score falls back to the crop facts table.")
+        crops[key] = {"price": price, "price_unit": spec["price_unit"], "yield": yld,
+                      "yield_unit": spec["yield_unit"],
+                      "yield_basis": "county" if county_yields.get(key) else "state",
+                      "revenue_per_acre": revenue}
+    best = max((c["revenue_per_acre"] for c in crops.values() if c["revenue_per_acre"]), default=None)
+    market = {k: round(SCORE_FLOOR + SCORE_SPAN * c["revenue_per_acre"] / best)
+              for k, c in crops.items() if best and c["revenue_per_acre"]}
+    if "soybean" in market:
+        market.setdefault("soybean-dc", market["soybean"])  # same crop and price; scoring adds the extra-harvest bonus
+    notes.append("Market scores use gross revenue per acre (price x yield), not profit: seed, fertilizer "
+                 "and other costs differ by crop and are not included.")
+    src = dict(PRICE_SOURCE)
+    src["years"] = f"{y1 - PRICE_YEARS + 1}-{y1}"
+    return {"source": src, "years": src["years"], "crops": crops, "market": market, "notes": notes}
 
 
 def county_of(field: Field) -> str:
@@ -151,8 +223,11 @@ def fetch(field: Field, start: str = START_DATE, end: str = END_DATE) -> dict:
     years = sorted({p["year"] for c in crops.values() for p in c["yield"]})
     if years:
         src["years"] = f"{years[0]}-{years[-1]}"
+    # Prices and the market score (picked up by build.py as static["market"] for rotation scoring).
+    prices = fetch_prices(y1, {k: c["mean_last5"] for k, c in crops.items()})
+    notes.extend(prices["notes"])
     result = {"source": src, "field_id": field.id, "county": county, "crops": crops,
-              "region": region, "notes": notes}
+              "region": region, "prices": prices, "market": prices["market"], "notes": notes}
     write_cache("nass", field.id, result)
     return result
 
