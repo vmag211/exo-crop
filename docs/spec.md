@@ -79,6 +79,7 @@ Every metric is an estimate with its formula and inputs shown on screen.
 | GLDAS Noah land surface model | Soil moisture 2000-2014 for training |
 | NASA POWER daily API | Temperature, VPD, reference ET |
 | MODIS MOD13Q1 / VIIRS VNP13A1 NDVI; HLS 30 m for Charlotte fields (optional) | Green-up validation, bare-soil days |
+| Google Maps Platform Weather API (Google Cloud credits): daily forecast up to 10 days, with precipitation probability and amount | Next-10-day rain as an input to plant-or-wait and dry-down alerts. Called server-side (key never in the browser); the demo uses a saved forecast snapshot. |
 | Non-NASA, labelled: USDA NASS county yields, US Drought Monitor (comparison), NOAA/BoM climate indices, WFP/FEWS NET reports | Validation and story |
 
 Every data call carries its source URL in a comment (project rule). Pulls need an Earthdata Login.
