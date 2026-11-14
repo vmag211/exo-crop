@@ -119,11 +119,11 @@ export function AskView({ field }: AskViewProps) {
 
   return (
     <section aria-labelledby="ask-heading">
-      <header className="max-w-[62ch]">
+      <header>
         <h1 id="ask-heading" className="font-display text-[34px] font-semibold leading-tight tracking-tight">
           Ask Exo Crop
         </h1>
-        <p className="mt-2 text-[17px] leading-relaxed text-loam-2">
+        <p className="mt-2 max-w-[30em] text-[17px] leading-relaxed text-loam-2">
           Questions about {field.name}, answered in plain words from the NASA and USDA data Exo Crop holds for it.
         </p>
       </header>
@@ -164,9 +164,8 @@ export function AskView({ field }: AskViewProps) {
                 <p className="font-display text-[22px] font-semibold leading-snug tracking-tight">
                   Ask about {field.name}
                 </p>
-                <p className="max-w-[52ch] text-[16px] leading-relaxed text-loam-2">
-                  Pick a suggested question, or type your own below. Saved questions answer straight away, even without
-                  internet. Typed questions are answered live and need internet.
+                <p className="max-w-[30em] text-[16px] leading-relaxed text-loam-2">
+                  Pick a suggested question, or type your own below.
                 </p>
               </div>
             ) : null}

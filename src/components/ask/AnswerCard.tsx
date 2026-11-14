@@ -116,9 +116,10 @@ export function AnswerCard({ question, answer }: { question: string; answer: Ask
         </p>
         <AnswerTag mode={answer.mode} />
       </header>
-      <div className="max-w-[68ch] space-y-3 px-6 pb-5 pt-3 text-[17px] leading-[1.6] text-loam">
+      <div className="space-y-3 px-6 pb-5 pt-3 text-[17px] leading-[1.6] text-loam">
         {paragraphs.map((text, i) => (
-          <p key={i} className="whitespace-pre-line">
+          // 30em of 17 px text is about 70 characters a line (ch is the digit width, which runs wide).
+          <p key={i} className="max-w-[30em] whitespace-pre-line">
             {text}
           </p>
         ))}
