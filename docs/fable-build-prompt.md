@@ -262,6 +262,36 @@ As each builder finishes, send its work straight to review without waiting for t
 - In parallel: 5 judge agents, one per NASA criterion (Impact, Creativity, Validity, Relevance, Presentation), plus one for Bosch "Invented for Life" and one running `.claude/agents/evaluator.md`. Each scores 1 to 5 with evidence and lists its top 3 interface fixes.
 - Fan out fix agents for confirmed fixes (worktrees, same ownership map), verify, merge, and finish with a final screenshot set at 1440x900 and 1920x1080.
 
-### 8.7 Reporting
+### 8.7 Phase 5: make the design perfect (critique loop, until it passes)
+
+Repeat until two rounds in a row produce no confirmed fixes:
+1. Screenshot every page and key state (empty, loading, error, selected, scenario active) at 1440x900 and 1920x1080, network off.
+2. Fan out design critics in parallel, one per lens, each looking at the screenshots and the code:
+   - **Hierarchy and layout:** one clear focal point per screen, consistent grid and spacing scale, aligned edges and baselines, nothing cramped or floating, generous but purposeful white space.
+   - **Typography:** the type scale is consistent, headings balanced, measures near 65 characters, figures tabular with units, no orphaned words in headlines.
+   - **Colour and contrast:** tokens only, the earthy palette feels calm and warm, risk colours always paired with words, contrast passes everywhere.
+   - **Data visuals:** season bars, crop strip, calendar, bucket and charts are exact, labelled, sourced and drawn to scale; legends match.
+   - **Interaction and motion:** hover, focus, pressed, selected and disabled states on every control; re-rank and descent motion feel smooth; reduced motion respected.
+   - **Words:** plain, specific, grower-facing; no jargon without "What does this mean?"; no "farmers"; buttons say what they do.
+   - **First impression:** would a NASA judge and a Charlotte-area grower both understand the welcome page and the Compare screen within 10 seconds?
+3. Keep only fixes that at least 2 critics confirm; fan out fixers (worktrees, ownership map), re-verify, merge.
+4. Finish with a final screenshot set and a one-paragraph design rationale for the deck.
+
+### 8.8 Design references (study these; borrow patterns, never copy code or assets)
+
+- Ranking by goals, greyed-out poor fits, crop windows as bars: [PSA Cover Crop Species Selector](https://covercrop-selector.org/), [Midwest Cover Crops Council selector](https://midwestcovercrops.org/selector-tool/).
+- Named risk levels with one-line definitions: [US Drought Monitor](https://droughtmonitor.unl.edu/), [Drought.gov North Carolina](https://www.drought.gov/states/north-carolina).
+- Map layers, legends, timeline: [NASA Worldview](https://worldview.earthdata.nasa.gov/); named scenarios: [Climate Explorer](https://crt-climate-explorer.nemac.org/), [Probable Futures](https://probablefutures.org/maps/).
+- Chart framing (sentence title, units, source footer): [Our World in Data](https://ourworldindata.org); satellite captions: [NASA Earth Observatory](https://science.nasa.gov/earth/earth-observatory/).
+- Comparison patterns: [Apple compare](https://www.apple.com/iphone/compare/), [NN/g comparison tables](https://www.nngroup.com/articles/comparison-tables/), [Rewiring America calculator](https://homes.rewiringamerica.org/calculator), [FuelEconomy.gov compare](https://www.fueleconomy.gov/feg/findacar.shtml).
+- Day tiles and sowing windows: [meteoblue sowing windows](https://www.meteoblue.com/en/weather/agriculture/sowing), [Weather Underground 10-day](https://www.wunderground.com/forecast/us/ia/ames).
+- Honest uncertainty: [Predict](https://breast.predict.cam/), [Icon Array](https://www.iconarray.com/), [Google PAIR: explainability and trust](https://pair.withgoogle.com/chapter/explainability-trust/).
+- Cited AI answers: [Perplexity](https://www.perplexity.ai/), [Consensus](https://consensus.app/).
+- Plain language and expandable help: [GOV.UK question pages](https://design-system.service.gov.uk/patterns/question-pages/), [GOV.UK details](https://design-system.service.gov.uk/components/details/).
+- Map craft and print feel: [USGS topoView](https://ngmdb.usgs.gov/topoview/viewer/), [swisstopo map](https://map.geo.admin.ch), [Felt](https://felt.com/), [The Old Farmer's Almanac](https://www.almanac.com).
+- Globe motion (inspiration only, ours is light and earthy): Orbita (globe that moves on scroll with an attached data card) and Earth Jumping ("from orbit to the street" zoom) on [PrettySites](https://prettysites.io/).
+- Avoid the generic white, Inter-font ag-SaaS look (Regrow, Indigo Ag, FBN).
+
+### 8.9 Reporting
 
 At the end of each phase, a few lines to the lead: what works, what still runs on mock data or mock routes, what is blocked and on whom, and agent count and cost so far. Never claim a page works without a build and a browser check behind it.
