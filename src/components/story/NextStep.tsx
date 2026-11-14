@@ -27,7 +27,7 @@ function SequenceBar({ sequence }: { sequence: readonly string[] }) {
 
 /** One sentence on what Compare holds for this field, counted from the field file. */
 function lead(total: number, others: number, hasCurrent: boolean): string {
-  if (total === 0) return "This field's file holds no rotations yet. The compare screen says what is missing.";
+  if (total === 0) return "We have no rotations for this field yet. The compare screen says what is missing.";
   if (hasCurrent && others > 0) {
     const noun = others === 1 ? "rotation" : "rotations";
     return `Compare what you grow now with ${countWord(others)} other ${noun} for this field, ranked by what matters most to you.`;
@@ -51,14 +51,14 @@ export function NextStep({ field }: { field: LoadedField }) {
       <h3 id={HEADING_ID} className="mt-3 text-[22px]">
         See what a different rotation would change
       </h3>
-      <p className="mt-2 text-[15px] text-loam-2">{lead(strategies.length, others.length, current.length > 0)}</p>
+      <p className="mt-2 text-loam-2">{lead(strategies.length, others.length, current.length > 0)}</p>
 
       {ordered.length > 0 ? (
         <ul className="mt-5 divide-y divide-sage/70 border-y border-sage/70">
           {ordered.map((s) => (
             <li key={s.id} className="flex items-start gap-3 py-2.5">
               <SequenceBar sequence={s.sequence} />
-              <div className="min-w-0 flex-1 text-[15px] leading-snug">
+              <div className="min-w-0 flex-1 leading-snug">
                 <p className="font-medium text-loam">{s.name}</p>
                 {s.isCurrent === true ? <p className="mt-0.5 text-[13px] text-loam-2">What you grow now</p> : null}
               </div>

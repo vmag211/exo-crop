@@ -22,7 +22,7 @@ export function StoryHeader({ field, titleId }: { field: LoadedField; titleId: s
       <div className="flex min-h-7 items-center justify-between gap-6">
         <p className="text-[15px] font-medium text-field-green">Field story</p>
         {field._meta?.mock === true ? (
-          <p className="inline-flex min-h-7 items-center gap-1.5 rounded-full border border-line bg-paper py-1 ps-2.5 pe-3 text-[13px] leading-tight text-loam-2">
+          <p className="inline-flex min-h-7 items-center gap-1.5 rounded-full border border-line bg-paper py-1 ps-2.5 pe-3 leading-tight text-loam-2">
             <Icon name="info" size={16} className="text-muted" />
             Sample data: placeholder figures, not yet measured for this field.
           </p>
@@ -38,7 +38,7 @@ export function StoryHeader({ field, titleId }: { field: LoadedField; titleId: s
         <dl className="mt-7 flex border-t border-loam pt-5 [&>div+div]:ml-8 [&>div+div]:border-l [&>div+div]:border-line [&>div+div]:pl-8">
           {county || coordinates ? (
             <div className="shrink-0">
-              <dt className="text-[13px] text-muted">{county ? "County" : "Location"}</dt>
+              <dt className="text-[13px] text-muted">Location</dt>
               {county ? <dd className="mt-1 font-medium">{county}</dd> : null}
               {coordinates ? (
                 <dd className={`figure text-[13px] ${county ? "mt-1 text-muted" : "mt-1.5 text-loam"}`}>{coordinates}</dd>

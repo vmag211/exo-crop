@@ -25,7 +25,7 @@ function MissingFinding({ id }: { id: FindingId }) {
     <Card>
       <h3 className="text-xl">{FINDING_NAME[id]}</h3>
       <EmptyState className="mt-4">
-        {`This field's file has no ${FINDING_NAME[id].toLowerCase()} finding, so we cannot show ${FINDING_SHOWS[id]}.`}
+        {`We do not have enough data on your field yet to show ${FINDING_SHOWS[id]}.`}
       </EmptyState>
     </Card>
   );
@@ -36,7 +36,7 @@ function NoFindings() {
   const listed = `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}`;
   return (
     <Card>
-      <EmptyState>{`This field's file has no findings, so there is nothing to show for ${listed}.`}</EmptyState>
+      <EmptyState>{`We do not have enough data on your field yet to show ${listed}.`}</EmptyState>
     </Card>
   );
 }
@@ -51,7 +51,7 @@ export function FindingsGrid({ field, glossary }: { field: LoadedField; glossary
       <h2 id={HEADING_ID} className="text-[26px]">
         What we found on your field
       </h2>
-      <p className="mt-1.5 text-[15px] text-loam-2">{intro(ready, FINDING_ORDER.length)}</p>
+      <p className="mt-1.5 text-loam-2">{intro(ready, FINDING_ORDER.length)}</p>
 
       {/* Each cell is itself a grid so the card inside stretches to the height of its row. */}
       <div className="mt-5 grid grid-cols-2 gap-6">

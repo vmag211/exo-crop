@@ -17,7 +17,7 @@ export function StoryView({ field, glossary }: StoryViewProps) {
   return (
     <article aria-labelledby={TITLE_ID} className="flex flex-col gap-10 pb-6">
       <StoryHeader field={field} titleId={TITLE_ID} />
-      <CropHistoryCard field={field} />
+      <CropHistoryCard field={field} glossary={glossary} />
       <FindingsGrid field={field} glossary={glossary} />
     </article>
   );

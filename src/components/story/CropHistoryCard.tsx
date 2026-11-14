@@ -9,12 +9,26 @@ import { historyParts } from "@/components/shared/crops";
 import { Icon } from "@/components/shared/Icon";
 import { SourceCaption } from "@/components/shared/SourceCaption";
 import { EmptyState } from "@/components/shared/States";
-import { cropHistorySource, historyOf, rotationInWords, yearSpan } from "@/components/story/story-data";
+import { WhatDoesThisMean } from "@/components/shared/WhatDoesThisMean";
+import { cropHistorySource, historyOf, rotationInWords, type YearSpan, yearSpan } from "@/components/story/story-data";
 import type { LoadedField } from "@/lib/content";
+import type { Glossary } from "@/lib/types";
 
 const HEADING_ID = "story-rotation";
 
-export function CropHistoryCard({ field }: { field: LoadedField }) {
+/**
+ * The line under the heading. With a note from the pipeline the crops may be assumed rather than
+ * observed, so the line does not claim they were grown and points at the note instead.
+ */
+function subtitle(span: YearSpan, hasNote: boolean): string {
+  const years = span.first === span.last ? `${span.first}` : `each year, ${span.first} to ${span.last}`;
+  if (hasNote) return `The crop shown for ${years}. See the note below.`;
+  return span.first === span.last
+    ? `The crop grown on this field in ${span.first}.`
+    : `The crop grown on this field ${years}.`;
+}
+
+export function CropHistoryCard({ field, glossary }: { field: LoadedField; glossary: Glossary }) {
   const history = historyOf(field);
   const span = yearSpan(history);
   const label = typeof field.rotation?.label === "string" ? field.rotation.label.trim() : "";
@@ -25,7 +39,7 @@ export function CropHistoryCard({ field }: { field: LoadedField }) {
 
   const captionNotes = [
     twoCropYears ? "A split block is two crops in the same year." : "",
-    !source && !pipelineNote ? "The field file lists no source for this crop history." : "",
+    !source && !pipelineNote ? "We could not find a source for this crop history." : "",
   ].filter(Boolean);
 
   return (
@@ -40,15 +54,14 @@ export function CropHistoryCard({ field }: { field: LoadedField }) {
         )}
       </h2>
       {span ? (
-        <p className="mt-1.5 text-[15px] text-loam-2">
-          {span.first === span.last
-            ? `The crop grown on this field in ${span.first}.`
-            : `The crop grown on this field each year, ${span.first} to ${span.last}.`}
+        <p className="mt-1.5 text-loam-2">
+          {subtitle(span, Boolean(pipelineNote))}
         </p>
       ) : null}
+      <WhatDoesThisMean glossary={glossary} glossaryKey="rotation" className="mt-3" />
 
       {pipelineNote ? (
-        <p className="mt-4 flex items-start gap-2.5 rounded-control border border-sky/50 bg-sky/10 px-4 py-3 text-[15px] text-loam">
+        <p className="mt-4 flex items-start gap-2.5 rounded-control border border-sky/50 bg-sky/10 px-4 py-3 text-loam">
           <Icon name="info" className="mt-0.5 text-loam-2" />
           <span>{pipelineNote}</span>
         </p>
@@ -65,7 +78,7 @@ export function CropHistoryCard({ field }: { field: LoadedField }) {
         </>
       ) : (
         <EmptyState className="mt-5">
-          {"This field's file has no crop history, so there is no year-by-year strip to draw."}
+          {"We have no crop history for this field yet, so there is no year-by-year strip."}
         </EmptyState>
       )}
     </section>
