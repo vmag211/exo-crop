@@ -1,0 +1,1226 @@
+{
+  "t+0_r+0": {
+    "union-corn": {
+      "corn-soy": {
+        "water": 52,
+        "soil": 38,
+        "erosion": 34,
+        "nitrogen": 46,
+        "pests": 55,
+        "climateFit": 50,
+        "market": 80
+      },
+      "corn-wheat-dcsoy-clover": {
+        "water": 61,
+        "soil": 74,
+        "erosion": 82,
+        "nitrogen": 72,
+        "pests": 76,
+        "climateFit": 67,
+        "market": 70
+      },
+      "corn-soy-rye": {
+        "water": 63,
+        "soil": 64,
+        "erosion": 78,
+        "nitrogen": 48,
+        "pests": 60,
+        "climateFit": 60,
+        "market": 78
+      },
+      "sorghum-soy-clover": {
+        "water": 81,
+        "soil": 58,
+        "erosion": 63,
+        "nitrogen": 64,
+        "pests": 70,
+        "climateFit": 83,
+        "market": 50
+      }
+    },
+    "rowan-soy": {
+      "soy-corn-wheatdc": {
+        "water": 60,
+        "soil": 58,
+        "erosion": 64,
+        "nitrogen": 55,
+        "pests": 72,
+        "climateFit": 62,
+        "market": 76
+      },
+      "soy-corn-wheatdc-rye": {
+        "water": 66,
+        "soil": 68,
+        "erosion": 80,
+        "nitrogen": 54,
+        "pests": 74,
+        "climateFit": 66,
+        "market": 75
+      },
+      "corn-soy-hay": {
+        "water": 70,
+        "soil": 88,
+        "erosion": 90,
+        "nitrogen": 70,
+        "pests": 82,
+        "climateFit": 64,
+        "market": 55
+      }
+    },
+    "iredell-wheat": {
+      "wheatdc-corn": {
+        "water": 58,
+        "soil": 60,
+        "erosion": 66,
+        "nitrogen": 52,
+        "pests": 66,
+        "climateFit": 58,
+        "market": 74
+      },
+      "wheatdc-corn-clover": {
+        "water": 62,
+        "soil": 72,
+        "erosion": 80,
+        "nitrogen": 78,
+        "pests": 70,
+        "climateFit": 62,
+        "market": 72
+      },
+      "silage-triticale-soy": {
+        "water": 60,
+        "soil": 62,
+        "erosion": 76,
+        "nitrogen": 50,
+        "pests": 70,
+        "climateFit": 64,
+        "market": 66
+      },
+      "wheatdc-sorghum-rye": {
+        "water": 78,
+        "soil": 62,
+        "erosion": 74,
+        "nitrogen": 50,
+        "pests": 74,
+        "climateFit": 80,
+        "market": 48
+      }
+    },
+    "choluteca": {
+      "maize-alone": {
+        "water": 40,
+        "soil": 30,
+        "erosion": 28,
+        "nitrogen": 25,
+        "pests": 35,
+        "climateFit": 42,
+        "market": 70
+      },
+      "maize-mucuna": {
+        "water": 58,
+        "soil": 74,
+        "erosion": 72,
+        "nitrogen": 80,
+        "pests": 55,
+        "climateFit": 60,
+        "market": 62
+      },
+      "sorghum": {
+        "water": 80,
+        "soil": 45,
+        "erosion": 45,
+        "nitrogen": 30,
+        "pests": 50,
+        "climateFit": 82,
+        "market": 55
+      }
+    }
+  },
+  "t+0_r-10": {
+    "union-corn": {
+      "corn-soy": {
+        "water": 45,
+        "soil": 36,
+        "erosion": 33,
+        "nitrogen": 46,
+        "pests": 55,
+        "climateFit": 44,
+        "market": 78
+      },
+      "corn-wheat-dcsoy-clover": {
+        "water": 55,
+        "soil": 72,
+        "erosion": 81,
+        "nitrogen": 72,
+        "pests": 76,
+        "climateFit": 62,
+        "market": 69
+      },
+      "corn-soy-rye": {
+        "water": 57,
+        "soil": 62,
+        "erosion": 77,
+        "nitrogen": 48,
+        "pests": 60,
+        "climateFit": 55,
+        "market": 77
+      },
+      "sorghum-soy-clover": {
+        "water": 78,
+        "soil": 56,
+        "erosion": 62,
+        "nitrogen": 64,
+        "pests": 70,
+        "climateFit": 81,
+        "market": 50
+      }
+    },
+    "rowan-soy": {
+      "soy-corn-wheatdc": {
+        "water": 54,
+        "soil": 56,
+        "erosion": 63,
+        "nitrogen": 55,
+        "pests": 72,
+        "climateFit": 57,
+        "market": 75
+      },
+      "soy-corn-wheatdc-rye": {
+        "water": 61,
+        "soil": 66,
+        "erosion": 79,
+        "nitrogen": 54,
+        "pests": 74,
+        "climateFit": 62,
+        "market": 74
+      },
+      "corn-soy-hay": {
+        "water": 65,
+        "soil": 86,
+        "erosion": 89,
+        "nitrogen": 70,
+        "pests": 82,
+        "climateFit": 60,
+        "market": 54
+      }
+    },
+    "iredell-wheat": {
+      "wheatdc-corn": {
+        "water": 52,
+        "soil": 58,
+        "erosion": 65,
+        "nitrogen": 52,
+        "pests": 66,
+        "climateFit": 53,
+        "market": 73
+      },
+      "wheatdc-corn-clover": {
+        "water": 56,
+        "soil": 70,
+        "erosion": 79,
+        "nitrogen": 78,
+        "pests": 70,
+        "climateFit": 57,
+        "market": 71
+      },
+      "silage-triticale-soy": {
+        "water": 54,
+        "soil": 60,
+        "erosion": 75,
+        "nitrogen": 50,
+        "pests": 70,
+        "climateFit": 59,
+        "market": 65
+      },
+      "wheatdc-sorghum-rye": {
+        "water": 75,
+        "soil": 60,
+        "erosion": 73,
+        "nitrogen": 50,
+        "pests": 74,
+        "climateFit": 77,
+        "market": 48
+      }
+    },
+    "choluteca": {
+      "maize-alone": {
+        "water": 32,
+        "soil": 28,
+        "erosion": 27,
+        "nitrogen": 25,
+        "pests": 35,
+        "climateFit": 35,
+        "market": 68
+      },
+      "maize-mucuna": {
+        "water": 52,
+        "soil": 72,
+        "erosion": 71,
+        "nitrogen": 80,
+        "pests": 55,
+        "climateFit": 55,
+        "market": 61
+      },
+      "sorghum": {
+        "water": 78,
+        "soil": 44,
+        "erosion": 44,
+        "nitrogen": 30,
+        "pests": 50,
+        "climateFit": 80,
+        "market": 56
+      }
+    }
+  },
+  "t+0_r-20": {
+    "union-corn": {
+      "corn-soy": {
+        "water": 38,
+        "soil": 35,
+        "erosion": 32,
+        "nitrogen": 46,
+        "pests": 55,
+        "climateFit": 38,
+        "market": 77
+      },
+      "corn-wheat-dcsoy-clover": {
+        "water": 50,
+        "soil": 71,
+        "erosion": 80,
+        "nitrogen": 72,
+        "pests": 76,
+        "climateFit": 57,
+        "market": 68
+      },
+      "corn-soy-rye": {
+        "water": 52,
+        "soil": 61,
+        "erosion": 76,
+        "nitrogen": 48,
+        "pests": 60,
+        "climateFit": 50,
+        "market": 75
+      },
+      "sorghum-soy-clover": {
+        "water": 75,
+        "soil": 55,
+        "erosion": 61,
+        "nitrogen": 64,
+        "pests": 70,
+        "climateFit": 78,
+        "market": 51
+      }
+    },
+    "rowan-soy": {
+      "soy-corn-wheatdc": {
+        "water": 47,
+        "soil": 55,
+        "erosion": 62,
+        "nitrogen": 55,
+        "pests": 72,
+        "climateFit": 51,
+        "market": 74
+      },
+      "soy-corn-wheatdc-rye": {
+        "water": 56,
+        "soil": 65,
+        "erosion": 78,
+        "nitrogen": 54,
+        "pests": 74,
+        "climateFit": 57,
+        "market": 73
+      },
+      "corn-soy-hay": {
+        "water": 60,
+        "soil": 85,
+        "erosion": 88,
+        "nitrogen": 70,
+        "pests": 82,
+        "climateFit": 56,
+        "market": 52
+      }
+    },
+    "iredell-wheat": {
+      "wheatdc-corn": {
+        "water": 45,
+        "soil": 57,
+        "erosion": 64,
+        "nitrogen": 52,
+        "pests": 66,
+        "climateFit": 47,
+        "market": 71
+      },
+      "wheatdc-corn-clover": {
+        "water": 51,
+        "soil": 69,
+        "erosion": 78,
+        "nitrogen": 78,
+        "pests": 70,
+        "climateFit": 52,
+        "market": 70
+      },
+      "silage-triticale-soy": {
+        "water": 49,
+        "soil": 59,
+        "erosion": 74,
+        "nitrogen": 50,
+        "pests": 70,
+        "climateFit": 54,
+        "market": 64
+      },
+      "wheatdc-sorghum-rye": {
+        "water": 72,
+        "soil": 59,
+        "erosion": 72,
+        "nitrogen": 50,
+        "pests": 74,
+        "climateFit": 75,
+        "market": 49
+      }
+    },
+    "choluteca": {
+      "maize-alone": {
+        "water": 25,
+        "soil": 27,
+        "erosion": 26,
+        "nitrogen": 25,
+        "pests": 35,
+        "climateFit": 29,
+        "market": 67
+      },
+      "maize-mucuna": {
+        "water": 47,
+        "soil": 71,
+        "erosion": 70,
+        "nitrogen": 80,
+        "pests": 55,
+        "climateFit": 50,
+        "market": 60
+      },
+      "sorghum": {
+        "water": 75,
+        "soil": 42,
+        "erosion": 43,
+        "nitrogen": 30,
+        "pests": 50,
+        "climateFit": 78,
+        "market": 56
+      }
+    }
+  },
+  "t+1_r+0": {
+    "union-corn": {
+      "corn-soy": {
+        "water": 49,
+        "soil": 38,
+        "erosion": 34,
+        "nitrogen": 46,
+        "pests": 55,
+        "climateFit": 43,
+        "market": 78
+      },
+      "corn-wheat-dcsoy-clover": {
+        "water": 59,
+        "soil": 74,
+        "erosion": 82,
+        "nitrogen": 72,
+        "pests": 76,
+        "climateFit": 62,
+        "market": 69
+      },
+      "corn-soy-rye": {
+        "water": 60,
+        "soil": 64,
+        "erosion": 78,
+        "nitrogen": 48,
+        "pests": 60,
+        "climateFit": 54,
+        "market": 77
+      },
+      "sorghum-soy-clover": {
+        "water": 80,
+        "soil": 58,
+        "erosion": 63,
+        "nitrogen": 64,
+        "pests": 70,
+        "climateFit": 81,
+        "market": 50
+      }
+    },
+    "rowan-soy": {
+      "soy-corn-wheatdc": {
+        "water": 58,
+        "soil": 58,
+        "erosion": 64,
+        "nitrogen": 55,
+        "pests": 72,
+        "climateFit": 56,
+        "market": 75
+      },
+      "soy-corn-wheatdc-rye": {
+        "water": 64,
+        "soil": 68,
+        "erosion": 80,
+        "nitrogen": 54,
+        "pests": 74,
+        "climateFit": 61,
+        "market": 74
+      },
+      "corn-soy-hay": {
+        "water": 67,
+        "soil": 88,
+        "erosion": 90,
+        "nitrogen": 70,
+        "pests": 82,
+        "climateFit": 58,
+        "market": 54
+      }
+    },
+    "iredell-wheat": {
+      "wheatdc-corn": {
+        "water": 55,
+        "soil": 60,
+        "erosion": 66,
+        "nitrogen": 52,
+        "pests": 66,
+        "climateFit": 52,
+        "market": 73
+      },
+      "wheatdc-corn-clover": {
+        "water": 60,
+        "soil": 72,
+        "erosion": 80,
+        "nitrogen": 78,
+        "pests": 70,
+        "climateFit": 56,
+        "market": 71
+      },
+      "silage-triticale-soy": {
+        "water": 58,
+        "soil": 62,
+        "erosion": 76,
+        "nitrogen": 50,
+        "pests": 70,
+        "climateFit": 59,
+        "market": 65
+      },
+      "wheatdc-sorghum-rye": {
+        "water": 77,
+        "soil": 62,
+        "erosion": 74,
+        "nitrogen": 50,
+        "pests": 74,
+        "climateFit": 78,
+        "market": 48
+      }
+    },
+    "choluteca": {
+      "maize-alone": {
+        "water": 37,
+        "soil": 30,
+        "erosion": 28,
+        "nitrogen": 25,
+        "pests": 35,
+        "climateFit": 35,
+        "market": 68
+      },
+      "maize-mucuna": {
+        "water": 56,
+        "soil": 74,
+        "erosion": 72,
+        "nitrogen": 80,
+        "pests": 55,
+        "climateFit": 54,
+        "market": 61
+      },
+      "sorghum": {
+        "water": 79,
+        "soil": 44,
+        "erosion": 45,
+        "nitrogen": 30,
+        "pests": 50,
+        "climateFit": 80,
+        "market": 56
+      }
+    }
+  },
+  "t+1_r-10": {
+    "union-corn": {
+      "corn-soy": {
+        "water": 42,
+        "soil": 36,
+        "erosion": 33,
+        "nitrogen": 46,
+        "pests": 55,
+        "climateFit": 37,
+        "market": 77
+      },
+      "corn-wheat-dcsoy-clover": {
+        "water": 53,
+        "soil": 72,
+        "erosion": 81,
+        "nitrogen": 72,
+        "pests": 76,
+        "climateFit": 57,
+        "market": 68
+      },
+      "corn-soy-rye": {
+        "water": 55,
+        "soil": 62,
+        "erosion": 77,
+        "nitrogen": 48,
+        "pests": 60,
+        "climateFit": 49,
+        "market": 75
+      },
+      "sorghum-soy-clover": {
+        "water": 77,
+        "soil": 56,
+        "erosion": 62,
+        "nitrogen": 64,
+        "pests": 70,
+        "climateFit": 78,
+        "market": 51
+      }
+    },
+    "rowan-soy": {
+      "soy-corn-wheatdc": {
+        "water": 51,
+        "soil": 56,
+        "erosion": 63,
+        "nitrogen": 55,
+        "pests": 72,
+        "climateFit": 51,
+        "market": 74
+      },
+      "soy-corn-wheatdc-rye": {
+        "water": 58,
+        "soil": 66,
+        "erosion": 79,
+        "nitrogen": 54,
+        "pests": 74,
+        "climateFit": 56,
+        "market": 73
+      },
+      "corn-soy-hay": {
+        "water": 63,
+        "soil": 86,
+        "erosion": 89,
+        "nitrogen": 70,
+        "pests": 82,
+        "climateFit": 54,
+        "market": 52
+      }
+    },
+    "iredell-wheat": {
+      "wheatdc-corn": {
+        "water": 49,
+        "soil": 58,
+        "erosion": 65,
+        "nitrogen": 52,
+        "pests": 66,
+        "climateFit": 47,
+        "market": 71
+      },
+      "wheatdc-corn-clover": {
+        "water": 54,
+        "soil": 70,
+        "erosion": 79,
+        "nitrogen": 78,
+        "pests": 70,
+        "climateFit": 52,
+        "market": 70
+      },
+      "silage-triticale-soy": {
+        "water": 52,
+        "soil": 60,
+        "erosion": 75,
+        "nitrogen": 50,
+        "pests": 70,
+        "climateFit": 54,
+        "market": 64
+      },
+      "wheatdc-sorghum-rye": {
+        "water": 74,
+        "soil": 60,
+        "erosion": 73,
+        "nitrogen": 50,
+        "pests": 74,
+        "climateFit": 75,
+        "market": 49
+      }
+    },
+    "choluteca": {
+      "maize-alone": {
+        "water": 29,
+        "soil": 28,
+        "erosion": 27,
+        "nitrogen": 25,
+        "pests": 35,
+        "climateFit": 28,
+        "market": 67
+      },
+      "maize-mucuna": {
+        "water": 50,
+        "soil": 72,
+        "erosion": 71,
+        "nitrogen": 80,
+        "pests": 55,
+        "climateFit": 50,
+        "market": 60
+      },
+      "sorghum": {
+        "water": 77,
+        "soil": 43,
+        "erosion": 44,
+        "nitrogen": 30,
+        "pests": 50,
+        "climateFit": 78,
+        "market": 56
+      }
+    }
+  },
+  "t+1_r-20": {
+    "union-corn": {
+      "corn-soy": {
+        "water": 35,
+        "soil": 34,
+        "erosion": 32,
+        "nitrogen": 46,
+        "pests": 55,
+        "climateFit": 31,
+        "market": 76
+      },
+      "corn-wheat-dcsoy-clover": {
+        "water": 48,
+        "soil": 70,
+        "erosion": 80,
+        "nitrogen": 72,
+        "pests": 76,
+        "climateFit": 52,
+        "market": 67
+      },
+      "corn-soy-rye": {
+        "water": 49,
+        "soil": 60,
+        "erosion": 76,
+        "nitrogen": 48,
+        "pests": 60,
+        "climateFit": 44,
+        "market": 74
+      },
+      "sorghum-soy-clover": {
+        "water": 74,
+        "soil": 54,
+        "erosion": 61,
+        "nitrogen": 64,
+        "pests": 70,
+        "climateFit": 76,
+        "market": 51
+      }
+    },
+    "rowan-soy": {
+      "soy-corn-wheatdc": {
+        "water": 45,
+        "soil": 54,
+        "erosion": 62,
+        "nitrogen": 55,
+        "pests": 72,
+        "climateFit": 46,
+        "market": 72
+      },
+      "soy-corn-wheatdc-rye": {
+        "water": 53,
+        "soil": 64,
+        "erosion": 78,
+        "nitrogen": 54,
+        "pests": 74,
+        "climateFit": 52,
+        "market": 72
+      },
+      "corn-soy-hay": {
+        "water": 58,
+        "soil": 84,
+        "erosion": 88,
+        "nitrogen": 70,
+        "pests": 82,
+        "climateFit": 50,
+        "market": 51
+      }
+    },
+    "iredell-wheat": {
+      "wheatdc-corn": {
+        "water": 43,
+        "soil": 56,
+        "erosion": 64,
+        "nitrogen": 52,
+        "pests": 66,
+        "climateFit": 41,
+        "market": 70
+      },
+      "wheatdc-corn-clover": {
+        "water": 48,
+        "soil": 68,
+        "erosion": 78,
+        "nitrogen": 78,
+        "pests": 70,
+        "climateFit": 47,
+        "market": 68
+      },
+      "silage-triticale-soy": {
+        "water": 47,
+        "soil": 58,
+        "erosion": 74,
+        "nitrogen": 50,
+        "pests": 70,
+        "climateFit": 50,
+        "market": 63
+      },
+      "wheatdc-sorghum-rye": {
+        "water": 71,
+        "soil": 58,
+        "erosion": 72,
+        "nitrogen": 50,
+        "pests": 74,
+        "climateFit": 72,
+        "market": 49
+      }
+    },
+    "choluteca": {
+      "maize-alone": {
+        "water": 22,
+        "soil": 26,
+        "erosion": 26,
+        "nitrogen": 25,
+        "pests": 35,
+        "climateFit": 22,
+        "market": 66
+      },
+      "maize-mucuna": {
+        "water": 44,
+        "soil": 70,
+        "erosion": 70,
+        "nitrogen": 80,
+        "pests": 55,
+        "climateFit": 45,
+        "market": 58
+      },
+      "sorghum": {
+        "water": 74,
+        "soil": 42,
+        "erosion": 43,
+        "nitrogen": 30,
+        "pests": 50,
+        "climateFit": 76,
+        "market": 57
+      }
+    }
+  },
+  "t+2_r+0": {
+    "union-corn": {
+      "corn-soy": {
+        "water": 46,
+        "soil": 37,
+        "erosion": 34,
+        "nitrogen": 46,
+        "pests": 55,
+        "climateFit": 36,
+        "market": 77
+      },
+      "corn-wheat-dcsoy-clover": {
+        "water": 57,
+        "soil": 73,
+        "erosion": 82,
+        "nitrogen": 72,
+        "pests": 76,
+        "climateFit": 57,
+        "market": 68
+      },
+      "corn-soy-rye": {
+        "water": 58,
+        "soil": 63,
+        "erosion": 78,
+        "nitrogen": 48,
+        "pests": 60,
+        "climateFit": 47,
+        "market": 75
+      },
+      "sorghum-soy-clover": {
+        "water": 79,
+        "soil": 57,
+        "erosion": 63,
+        "nitrogen": 64,
+        "pests": 70,
+        "climateFit": 78,
+        "market": 51
+      }
+    },
+    "rowan-soy": {
+      "soy-corn-wheatdc": {
+        "water": 55,
+        "soil": 57,
+        "erosion": 64,
+        "nitrogen": 55,
+        "pests": 72,
+        "climateFit": 51,
+        "market": 74
+      },
+      "soy-corn-wheatdc-rye": {
+        "water": 62,
+        "soil": 67,
+        "erosion": 80,
+        "nitrogen": 54,
+        "pests": 74,
+        "climateFit": 56,
+        "market": 73
+      },
+      "corn-soy-hay": {
+        "water": 65,
+        "soil": 87,
+        "erosion": 90,
+        "nitrogen": 70,
+        "pests": 82,
+        "climateFit": 52,
+        "market": 52
+      }
+    },
+    "iredell-wheat": {
+      "wheatdc-corn": {
+        "water": 53,
+        "soil": 59,
+        "erosion": 66,
+        "nitrogen": 52,
+        "pests": 66,
+        "climateFit": 46,
+        "market": 71
+      },
+      "wheatdc-corn-clover": {
+        "water": 57,
+        "soil": 71,
+        "erosion": 80,
+        "nitrogen": 78,
+        "pests": 70,
+        "climateFit": 51,
+        "market": 70
+      },
+      "silage-triticale-soy": {
+        "water": 56,
+        "soil": 61,
+        "erosion": 76,
+        "nitrogen": 50,
+        "pests": 70,
+        "climateFit": 54,
+        "market": 64
+      },
+      "wheatdc-sorghum-rye": {
+        "water": 76,
+        "soil": 61,
+        "erosion": 74,
+        "nitrogen": 50,
+        "pests": 74,
+        "climateFit": 75,
+        "market": 49
+      }
+    },
+    "choluteca": {
+      "maize-alone": {
+        "water": 34,
+        "soil": 29,
+        "erosion": 28,
+        "nitrogen": 25,
+        "pests": 35,
+        "climateFit": 28,
+        "market": 67
+      },
+      "maize-mucuna": {
+        "water": 53,
+        "soil": 73,
+        "erosion": 72,
+        "nitrogen": 80,
+        "pests": 55,
+        "climateFit": 49,
+        "market": 60
+      },
+      "sorghum": {
+        "water": 78,
+        "soil": 44,
+        "erosion": 45,
+        "nitrogen": 30,
+        "pests": 50,
+        "climateFit": 78,
+        "market": 56
+      }
+    }
+  },
+  "t+2_r-10": {
+    "union-corn": {
+      "corn-soy": {
+        "water": 39,
+        "soil": 36,
+        "erosion": 33,
+        "nitrogen": 46,
+        "pests": 55,
+        "climateFit": 30,
+        "market": 76
+      },
+      "corn-wheat-dcsoy-clover": {
+        "water": 51,
+        "soil": 72,
+        "erosion": 81,
+        "nitrogen": 72,
+        "pests": 76,
+        "climateFit": 52,
+        "market": 67
+      },
+      "corn-soy-rye": {
+        "water": 52,
+        "soil": 62,
+        "erosion": 77,
+        "nitrogen": 48,
+        "pests": 60,
+        "climateFit": 43,
+        "market": 74
+      },
+      "sorghum-soy-clover": {
+        "water": 76,
+        "soil": 56,
+        "erosion": 62,
+        "nitrogen": 64,
+        "pests": 70,
+        "climateFit": 76,
+        "market": 51
+      }
+    },
+    "rowan-soy": {
+      "soy-corn-wheatdc": {
+        "water": 49,
+        "soil": 56,
+        "erosion": 63,
+        "nitrogen": 55,
+        "pests": 72,
+        "climateFit": 45,
+        "market": 72
+      },
+      "soy-corn-wheatdc-rye": {
+        "water": 56,
+        "soil": 66,
+        "erosion": 79,
+        "nitrogen": 54,
+        "pests": 74,
+        "climateFit": 51,
+        "market": 72
+      },
+      "corn-soy-hay": {
+        "water": 60,
+        "soil": 86,
+        "erosion": 89,
+        "nitrogen": 70,
+        "pests": 82,
+        "climateFit": 48,
+        "market": 51
+      }
+    },
+    "iredell-wheat": {
+      "wheatdc-corn": {
+        "water": 47,
+        "soil": 58,
+        "erosion": 65,
+        "nitrogen": 52,
+        "pests": 66,
+        "climateFit": 41,
+        "market": 70
+      },
+      "wheatdc-corn-clover": {
+        "water": 52,
+        "soil": 70,
+        "erosion": 79,
+        "nitrogen": 78,
+        "pests": 70,
+        "climateFit": 46,
+        "market": 68
+      },
+      "silage-triticale-soy": {
+        "water": 50,
+        "soil": 60,
+        "erosion": 75,
+        "nitrogen": 50,
+        "pests": 70,
+        "climateFit": 49,
+        "market": 63
+      },
+      "wheatdc-sorghum-rye": {
+        "water": 73,
+        "soil": 60,
+        "erosion": 73,
+        "nitrogen": 50,
+        "pests": 74,
+        "climateFit": 72,
+        "market": 49
+      }
+    },
+    "choluteca": {
+      "maize-alone": {
+        "water": 26,
+        "soil": 28,
+        "erosion": 27,
+        "nitrogen": 25,
+        "pests": 35,
+        "climateFit": 21,
+        "market": 66
+      },
+      "maize-mucuna": {
+        "water": 48,
+        "soil": 72,
+        "erosion": 71,
+        "nitrogen": 80,
+        "pests": 55,
+        "climateFit": 44,
+        "market": 58
+      },
+      "sorghum": {
+        "water": 76,
+        "soil": 42,
+        "erosion": 44,
+        "nitrogen": 30,
+        "pests": 50,
+        "climateFit": 76,
+        "market": 57
+      }
+    }
+  },
+  "t+2_r-20": {
+    "union-corn": {
+      "corn-soy": {
+        "water": 32,
+        "soil": 34,
+        "erosion": 32,
+        "nitrogen": 46,
+        "pests": 55,
+        "climateFit": 24,
+        "market": 74
+      },
+      "corn-wheat-dcsoy-clover": {
+        "water": 46,
+        "soil": 70,
+        "erosion": 80,
+        "nitrogen": 72,
+        "pests": 76,
+        "climateFit": 48,
+        "market": 66
+      },
+      "corn-soy-rye": {
+        "water": 46,
+        "soil": 60,
+        "erosion": 76,
+        "nitrogen": 48,
+        "pests": 60,
+        "climateFit": 38,
+        "market": 73
+      },
+      "sorghum-soy-clover": {
+        "water": 73,
+        "soil": 54,
+        "erosion": 61,
+        "nitrogen": 64,
+        "pests": 70,
+        "climateFit": 73,
+        "market": 52
+      }
+    },
+    "rowan-soy": {
+      "soy-corn-wheatdc": {
+        "water": 43,
+        "soil": 54,
+        "erosion": 62,
+        "nitrogen": 55,
+        "pests": 72,
+        "climateFit": 40,
+        "market": 71
+      },
+      "soy-corn-wheatdc-rye": {
+        "water": 51,
+        "soil": 64,
+        "erosion": 78,
+        "nitrogen": 54,
+        "pests": 74,
+        "climateFit": 46,
+        "market": 70
+      },
+      "corn-soy-hay": {
+        "water": 55,
+        "soil": 84,
+        "erosion": 88,
+        "nitrogen": 70,
+        "pests": 82,
+        "climateFit": 44,
+        "market": 50
+      }
+    },
+    "iredell-wheat": {
+      "wheatdc-corn": {
+        "water": 40,
+        "soil": 56,
+        "erosion": 64,
+        "nitrogen": 52,
+        "pests": 66,
+        "climateFit": 35,
+        "market": 69
+      },
+      "wheatdc-corn-clover": {
+        "water": 46,
+        "soil": 68,
+        "erosion": 78,
+        "nitrogen": 78,
+        "pests": 70,
+        "climateFit": 41,
+        "market": 67
+      },
+      "silage-triticale-soy": {
+        "water": 45,
+        "soil": 58,
+        "erosion": 74,
+        "nitrogen": 50,
+        "pests": 70,
+        "climateFit": 45,
+        "market": 62
+      },
+      "wheatdc-sorghum-rye": {
+        "water": 70,
+        "soil": 58,
+        "erosion": 72,
+        "nitrogen": 50,
+        "pests": 74,
+        "climateFit": 70,
+        "market": 50
+      }
+    },
+    "choluteca": {
+      "maize-alone": {
+        "water": 19,
+        "soil": 26,
+        "erosion": 26,
+        "nitrogen": 25,
+        "pests": 35,
+        "climateFit": 15,
+        "market": 64
+      },
+      "maize-mucuna": {
+        "water": 42,
+        "soil": 70,
+        "erosion": 70,
+        "nitrogen": 80,
+        "pests": 55,
+        "climateFit": 39,
+        "market": 57
+      },
+      "sorghum": {
+        "water": 73,
+        "soil": 41,
+        "erosion": 43,
+        "nitrogen": 30,
+        "pests": 50,
+        "climateFit": 74,
+        "market": 57
+      }
+    }
+  }
+}

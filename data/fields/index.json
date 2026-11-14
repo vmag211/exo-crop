@@ -1,0 +1,26 @@
+[
+  {
+    "id": "union-corn",
+    "name": "Union County corn field",
+    "county": "Union County, NC",
+    "lat": 34.98,
+    "lon": -80.47,
+    "rotationLabel": "Corn → Soybean"
+  },
+  {
+    "id": "rowan-soy",
+    "name": "Rowan County soybean field",
+    "county": "Rowan County, NC",
+    "lat": 35.65,
+    "lon": -80.72,
+    "rotationLabel": "Soybean → Corn → Wheat / double-crop soybean"
+  },
+  {
+    "id": "iredell-wheat",
+    "name": "Iredell County wheat field",
+    "county": "Iredell County, NC",
+    "lat": 35.95,
+    "lon": -80.77,
+    "rotationLabel": "Wheat / double-crop soybean → Corn"
+  }
+]

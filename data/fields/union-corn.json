@@ -1,0 +1,973 @@
+{
+  "_meta": {
+    "mock": true,
+    "note": "Placeholder data for frontend development; replaced by pipeline output"
+  },
+  "id": "union-corn",
+  "name": "Union County corn field",
+  "county": "Union County, NC",
+  "lat": 34.98,
+  "lon": -80.47,
+  "acres": 62,
+  "cropHistory": [
+    {
+      "year": 2015,
+      "crop": "corn"
+    },
+    {
+      "year": 2016,
+      "crop": "soybean"
+    },
+    {
+      "year": 2017,
+      "crop": "corn"
+    },
+    {
+      "year": 2018,
+      "crop": "soybean"
+    },
+    {
+      "year": 2019,
+      "crop": "corn"
+    },
+    {
+      "year": 2020,
+      "crop": "soybean"
+    },
+    {
+      "year": 2021,
+      "crop": "soybean"
+    },
+    {
+      "year": 2022,
+      "crop": "corn"
+    },
+    {
+      "year": 2023,
+      "crop": "soybean"
+    },
+    {
+      "year": 2024,
+      "crop": "corn"
+    },
+    {
+      "year": 2025,
+      "crop": "soybean"
+    }
+  ],
+  "rotation": {
+    "label": "Corn → Soybean",
+    "sequence": [
+      "corn",
+      "soybean"
+    ]
+  },
+  "findings": [
+    {
+      "id": "bare-months",
+      "headline": "Your field is bare November to April. Bare soil washes away in winter storms.",
+      "level": "high",
+      "confidence": "high",
+      "glossaryKey": "ndvi",
+      "chart": {
+        "kind": "months",
+        "data": {
+          "months": [
+            "Jan",
+            "Feb",
+            "Mar",
+            "Apr",
+            "May",
+            "Jun",
+            "Jul",
+            "Aug",
+            "Sep",
+            "Oct",
+            "Nov",
+            "Dec"
+          ],
+          "cover": [
+            "bare",
+            "bare",
+            "bare",
+            "bare",
+            "partial",
+            "crop",
+            "crop",
+            "crop",
+            "crop",
+            "partial",
+            "bare",
+            "bare"
+          ],
+          "ndvi": [
+            0.18,
+            0.24,
+            0.21,
+            0.23,
+            0.43,
+            0.76,
+            0.78,
+            0.78,
+            0.81,
+            0.4,
+            0.25,
+            0.21
+          ],
+          "bareCount": 6
+        }
+      },
+      "sources": [
+        {
+          "dataset": "MODIS/Terra Vegetation Indices 16-Day 250 m (MOD13Q1)",
+          "provider": "NASA",
+          "years": "2000–2025",
+          "resolution": "250 m",
+          "url": "https://lpdaac.usgs.gov/products/mod13q1v061/"
+        },
+        {
+          "dataset": "Harmonized Landsat Sentinel-2 (HLSL30/HLSS30)",
+          "provider": "NASA",
+          "years": "2015–2025",
+          "resolution": "30 m",
+          "url": "https://lpdaac.usgs.gov/products/hlsl30v002/"
+        },
+        {
+          "dataset": "USDA NASS Cropland Data Layer (CropScape)",
+          "provider": "USDA",
+          "years": "2015–2025",
+          "resolution": "30 m",
+          "url": "https://nassgeodata.gmu.edu/CropScape/"
+        }
+      ]
+    },
+    {
+      "id": "risky-seasons",
+      "headline": "Dry spells in June and July are twice as common since 2010.",
+      "level": "high",
+      "confidence": "medium",
+      "glossaryKey": "dry-spell",
+      "chart": {
+        "kind": "monthlyBars",
+        "data": {
+          "months": [
+            "Jan",
+            "Feb",
+            "Mar",
+            "Apr",
+            "May",
+            "Jun",
+            "Jul",
+            "Aug",
+            "Sep",
+            "Oct",
+            "Nov",
+            "Dec"
+          ],
+          "unit": "% of years",
+          "series": [
+            {
+              "key": "drySpellEarly",
+              "label": "Dry spells 2000–2009",
+              "values": [
+                5,
+                5,
+                10,
+                10,
+                20,
+                20,
+                15,
+                20,
+                20,
+                25,
+                10,
+                5
+              ]
+            },
+            {
+              "key": "drySpellRecent",
+              "label": "Dry spells 2010–2025",
+              "values": [
+                6,
+                6,
+                12,
+                19,
+                31,
+                44,
+                38,
+                25,
+                31,
+                31,
+                12,
+                6
+              ]
+            },
+            {
+              "key": "heatWave",
+              "label": "Heat waves 2010–2025",
+              "values": [
+                0,
+                0,
+                0,
+                0,
+                6,
+                31,
+                50,
+                38,
+                6,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      },
+      "sources": [
+        {
+          "dataset": "GPM IMERG Final Precipitation L3 Daily (GPM_3IMERGDF)",
+          "provider": "NASA",
+          "years": "2000–2025",
+          "resolution": "0.1° (~10 km)",
+          "url": "https://disc.gsfc.nasa.gov/datasets/GPM_3IMERGDF_07/summary"
+        },
+        {
+          "dataset": "SMAP L4 Surface and Root-Zone Soil Moisture (SPL4SMGP)",
+          "provider": "NASA",
+          "years": "2015–2025",
+          "resolution": "9 km",
+          "url": "https://nsidc.org/data/spl4smgp"
+        },
+        {
+          "dataset": "NASA POWER Daily Agroclimatology",
+          "provider": "NASA",
+          "years": "2000–2025",
+          "resolution": "0.5° × 0.625°",
+          "url": "https://power.larc.nasa.gov/"
+        }
+      ]
+    },
+    {
+      "id": "water-trend",
+      "headline": "Summer rain is falling by about 1.3 inches per decade, and topsoil dries out faster.",
+      "level": "medium",
+      "confidence": "medium",
+      "glossaryKey": "water-balance",
+      "chart": {
+        "kind": "line",
+        "data": {
+          "metric": "June–August rainfall",
+          "unit": "in",
+          "points": [
+            {
+              "year": 2000,
+              "value": 14.3
+            },
+            {
+              "year": 2001,
+              "value": 13.4
+            },
+            {
+              "year": 2002,
+              "value": 13.9
+            },
+            {
+              "year": 2003,
+              "value": 14.5
+            },
+            {
+              "year": 2004,
+              "value": 14.6
+            },
+            {
+              "year": 2005,
+              "value": 13.4
+            },
+            {
+              "year": 2006,
+              "value": 14.2
+            },
+            {
+              "year": 2007,
+              "value": 12.6
+            },
+            {
+              "year": 2008,
+              "value": 13.7
+            },
+            {
+              "year": 2009,
+              "value": 12.4
+            },
+            {
+              "year": 2010,
+              "value": 11.6
+            },
+            {
+              "year": 2011,
+              "value": 13.4
+            },
+            {
+              "year": 2012,
+              "value": 12.6
+            },
+            {
+              "year": 2013,
+              "value": 14.0
+            },
+            {
+              "year": 2014,
+              "value": 12.2
+            },
+            {
+              "year": 2015,
+              "value": 12.3
+            },
+            {
+              "year": 2016,
+              "value": 12.6
+            },
+            {
+              "year": 2017,
+              "value": 10.1
+            },
+            {
+              "year": 2018,
+              "value": 11.9
+            },
+            {
+              "year": 2019,
+              "value": 13.0
+            },
+            {
+              "year": 2020,
+              "value": 11.5
+            },
+            {
+              "year": 2021,
+              "value": 10.8
+            },
+            {
+              "year": 2022,
+              "value": 11.9
+            },
+            {
+              "year": 2023,
+              "value": 11.4
+            },
+            {
+              "year": 2024,
+              "value": 10.6
+            },
+            {
+              "year": 2025,
+              "value": 11.8
+            }
+          ],
+          "trend": {
+            "direction": "down",
+            "perDecade": -1.3
+          }
+        }
+      },
+      "sources": [
+        {
+          "dataset": "GPM IMERG Final Precipitation L3 Daily (GPM_3IMERGDF)",
+          "provider": "NASA",
+          "years": "2000–2025",
+          "resolution": "0.1° (~10 km)",
+          "url": "https://disc.gsfc.nasa.gov/datasets/GPM_3IMERGDF_07/summary"
+        },
+        {
+          "dataset": "SMAP L4 Surface and Root-Zone Soil Moisture (SPL4SMGP)",
+          "provider": "NASA",
+          "years": "2015–2025",
+          "resolution": "9 km",
+          "url": "https://nsidc.org/data/spl4smgp"
+        },
+        {
+          "dataset": "GRACE/GRACE-FO JPL Mascon Water Storage (RL06.3)",
+          "provider": "NASA",
+          "years": "2002–2025",
+          "resolution": "~300 km",
+          "url": "https://podaac.jpl.nasa.gov/dataset/TELLUS_GRAC-GRFO_MASCON_CRI_GRID_RL06.3_V4"
+        }
+      ]
+    },
+    {
+      "id": "erosion",
+      "headline": "Erosion risk is high: sloping clay soil sits bare through the stormiest months.",
+      "level": "high",
+      "confidence": "high",
+      "glossaryKey": "cover-crop",
+      "chart": {
+        "kind": "level",
+        "data": {
+          "level": "high",
+          "reasons": [
+            {
+              "label": "Slope",
+              "value": "6% average"
+            },
+            {
+              "label": "Soil",
+              "value": "Badin–Tarrus channery silty clay loam, erodible (K 0.32)"
+            },
+            {
+              "label": "Heavy-rain days",
+              "value": "9 per year over 1 inch"
+            },
+            {
+              "label": "Bare months",
+              "value": "6"
+            }
+          ]
+        }
+      },
+      "sources": [
+        {
+          "dataset": "SRTM Global 1 arc-second Elevation (SRTMGL1)",
+          "provider": "NASA",
+          "years": "2000",
+          "resolution": "30 m",
+          "url": "https://lpdaac.usgs.gov/products/srtmgl1v003/"
+        },
+        {
+          "dataset": "USDA NRCS SSURGO Soil Survey (Soil Data Access)",
+          "provider": "USDA",
+          "resolution": "1:24,000",
+          "url": "https://sdmdataaccess.nrcs.usda.gov/"
+        },
+        {
+          "dataset": "GPM IMERG Final Precipitation L3 Daily (GPM_3IMERGDF)",
+          "provider": "NASA",
+          "years": "2000–2025",
+          "resolution": "0.1° (~10 km)",
+          "url": "https://disc.gsfc.nasa.gov/datasets/GPM_3IMERGDF_07/summary"
+        }
+      ]
+    },
+    {
+      "id": "frost",
+      "headline": "Frost-free from about April 6 to October 29, roughly 206 days.",
+      "level": "low",
+      "confidence": "high",
+      "glossaryKey": "frost-risk",
+      "chart": {
+        "kind": "dateRange",
+        "data": {
+          "lastSpringFrost": {
+            "median": "04-06",
+            "early": "03-20",
+            "late": "04-22"
+          },
+          "firstFallFrost": {
+            "median": "10-29",
+            "early": "10-13",
+            "late": "11-14"
+          },
+          "frostFreeDays": 206,
+          "thresholdF": 32
+        }
+      },
+      "sources": [
+        {
+          "dataset": "NASA POWER Daily Agroclimatology",
+          "provider": "NASA",
+          "years": "2000–2025",
+          "resolution": "0.5° × 0.625°",
+          "url": "https://power.larc.nasa.gov/"
+        }
+      ]
+    }
+  ],
+  "strategies": [
+    {
+      "id": "corn-soy",
+      "name": "Corn → Soybean",
+      "sequence": [
+        "corn",
+        "soybean"
+      ],
+      "isCurrent": true,
+      "summary": "Your current rotation. Good prices, but the field is bare half the year.",
+      "scores": {
+        "water": 52,
+        "soil": 38,
+        "erosion": 34,
+        "nitrogen": 46,
+        "pests": 55,
+        "climateFit": 50,
+        "market": 80
+      },
+      "why": "This is what the Cropland Data Layer shows on your field for 10 of the last 11 years. We score it as the baseline to compare against.",
+      "evidence": [
+        {
+          "text": "Corn or soybean every summer in 10 of 11 years (2015–2025).",
+          "source": {
+            "dataset": "USDA NASS Cropland Data Layer (CropScape)",
+            "provider": "USDA",
+            "years": "2015–2025",
+            "resolution": "30 m",
+            "url": "https://nassgeodata.gmu.edu/CropScape/"
+          }
+        },
+        {
+          "text": "Satellite greenness shows bare soil for 6 months a year, November to April.",
+          "source": {
+            "dataset": "MODIS/Terra Vegetation Indices 16-Day 250 m (MOD13Q1)",
+            "provider": "NASA",
+            "years": "2000–2025",
+            "resolution": "250 m",
+            "url": "https://lpdaac.usgs.gov/products/mod13q1v061/"
+          }
+        },
+        {
+          "text": "Union County corn averaged 128 bu/acre and soybeans 37 bu/acre over 2016–2025.",
+          "source": {
+            "dataset": "USDA NASS Quick Stats county yields",
+            "provider": "USDA",
+            "years": "2010–2025",
+            "resolution": "county",
+            "url": "https://quickstats.nass.usda.gov/"
+          }
+        }
+      ],
+      "benefits": [
+        "Simple to manage with equipment you already have.",
+        "Strong, easy markets for both crops.",
+        "Soybean adds some nitrogen for the next corn crop."
+      ],
+      "gaps": [
+        "We can't see tillage from space, so erosion may be lower if you already no-till.",
+        "Field-level yields are unknown; we use county averages."
+      ],
+      "checkLocally": [
+        "Ask your extension agent whether your soil test shows falling organic matter.",
+        "Check gullies or rills after winter storms on the steepest part of the field."
+      ]
+    },
+    {
+      "id": "corn-wheat-dcsoy-clover",
+      "name": "Corn → Wheat / double-crop soybean + crimson clover",
+      "sequence": [
+        "corn",
+        "wheat",
+        "soybean",
+        "crimson clover"
+      ],
+      "isCurrent": false,
+      "summary": "Keeps the soil covered almost all year and adds free nitrogen for corn.",
+      "scores": {
+        "water": 61,
+        "soil": 74,
+        "erosion": 82,
+        "nitrogen": 72,
+        "pests": 76,
+        "climateFit": 67,
+        "market": 70
+      },
+      "why": "Your field is bare all winter and June dry spells are getting more common. Wheat covers the soil through winter, and crimson clover after soybean adds nitrogen for next year's corn.",
+      "evidence": [
+        {
+          "text": "Bare months drop from 6 to about 1 when wheat and clover fill the winter.",
+          "source": {
+            "dataset": "MODIS/Terra Vegetation Indices 16-Day 250 m (MOD13Q1)",
+            "provider": "NASA",
+            "years": "2000–2025",
+            "resolution": "250 m",
+            "url": "https://lpdaac.usgs.gov/products/mod13q1v061/"
+          }
+        },
+        {
+          "text": "June–July dry spells rose from 18% to 41% of years since 2010; wheat is harvested before the worst of them.",
+          "source": {
+            "dataset": "GPM IMERG Final Precipitation L3 Daily (GPM_3IMERGDF)",
+            "provider": "NASA",
+            "years": "2000–2025",
+            "resolution": "0.1° (~10 km)",
+            "url": "https://disc.gsfc.nasa.gov/datasets/GPM_3IMERGDF_07/summary"
+          }
+        },
+        {
+          "text": "Crimson clover can supply 50–100 lb N/acre to the next corn crop.",
+          "source": {
+            "dataset": "USDA NRCS Cover Crop guidance (Practice Standard 340)",
+            "provider": "USDA",
+            "url": "https://www.nrcs.usda.gov/resources/guides-and-instructions/conservation-practice-standards"
+          }
+        }
+      ],
+      "benefits": [
+        "Three crops in two years: more income per acre.",
+        "Much less winter erosion.",
+        "Lower nitrogen fertilizer bill for corn.",
+        "Breaks the corn–soybean pest cycle."
+      ],
+      "gaps": [
+        "Double-crop soybean yield depends on rain in July; we can't forecast that far ahead.",
+        "We don't know your wheat harvest equipment or grain storage."
+      ],
+      "checkLocally": [
+        "A cover crop can delay corn planting in a wet spring. Ask your extension agent about termination timing.",
+        "Confirm a local elevator buys soft red winter wheat at harvest."
+      ]
+    },
+    {
+      "id": "corn-soy-rye",
+      "name": "Corn → Soybean + cereal rye cover",
+      "sequence": [
+        "corn",
+        "cereal rye",
+        "soybean",
+        "cereal rye"
+      ],
+      "isCurrent": false,
+      "summary": "Your rotation, plus a winter rye cover that holds the soil.",
+      "scores": {
+        "water": 63,
+        "soil": 64,
+        "erosion": 78,
+        "nitrogen": 48,
+        "pests": 60,
+        "climateFit": 60,
+        "market": 78
+      },
+      "why": "The smallest change from what you do now. Rye planted after harvest covers the soil from November to April, when your field is bare today.",
+      "evidence": [
+        {
+          "text": "Rye residue can cut soil water loss in early summer, when topsoil moisture has been falling since 2015.",
+          "source": {
+            "dataset": "SMAP L4 Surface and Root-Zone Soil Moisture (SPL4SMGP)",
+            "provider": "NASA",
+            "years": "2015–2025",
+            "resolution": "9 km",
+            "url": "https://nsidc.org/data/spl4smgp"
+          }
+        },
+        {
+          "text": "9 heavy-rain days a year fall mostly in winter and early spring on bare soil today.",
+          "source": {
+            "dataset": "GPM IMERG Final Precipitation L3 Daily (GPM_3IMERGDF)",
+            "provider": "NASA",
+            "years": "2000–2025",
+            "resolution": "0.1° (~10 km)",
+            "url": "https://disc.gsfc.nasa.gov/datasets/GPM_3IMERGDF_07/summary"
+          }
+        },
+        {
+          "text": "Field slope averages 6% on an erodible silty clay loam.",
+          "source": {
+            "dataset": "USDA NRCS SSURGO Soil Survey (Soil Data Access)",
+            "provider": "USDA",
+            "resolution": "1:24,000",
+            "url": "https://sdmdataaccess.nrcs.usda.gov/"
+          }
+        }
+      ],
+      "benefits": [
+        "Keeps your two cash crops and markets.",
+        "Large drop in winter erosion.",
+        "Rye mulch helps the soybean crop through June dry spells."
+      ],
+      "gaps": [
+        "Rye adds little nitrogen; it can tie some up before corn.",
+        "Seed and planting cost each fall."
+      ],
+      "checkLocally": [
+        "Plant soybean into rye (planting green) only if you have a no-till drill.",
+        "Ask about terminating rye at least two weeks before corn planting."
+      ]
+    },
+    {
+      "id": "sorghum-soy-clover",
+      "name": "Grain sorghum → Soybean + crimson clover",
+      "sequence": [
+        "grain sorghum",
+        "soybean",
+        "crimson clover"
+      ],
+      "isCurrent": false,
+      "summary": "The most drought-tolerant option, if you have a sorghum buyer.",
+      "scores": {
+        "water": 81,
+        "soil": 58,
+        "erosion": 63,
+        "nitrogen": 64,
+        "pests": 70,
+        "climateFit": 83,
+        "market": 50
+      },
+      "why": "Summer heat waves and dry spells are rising on your field. Sorghum needs about a third less water than corn and handles July heat better.",
+      "evidence": [
+        {
+          "text": "July heat-wave days occurred in 50% of years since 2010.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology",
+            "provider": "NASA",
+            "years": "2000–2025",
+            "resolution": "0.5° × 0.625°",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "Root-zone soil moisture in July has been below normal in 6 of the last 10 years.",
+          "source": {
+            "dataset": "SMAP L4 Surface and Root-Zone Soil Moisture (SPL4SMGP)",
+            "provider": "NASA",
+            "years": "2015–2025",
+            "resolution": "9 km",
+            "url": "https://nsidc.org/data/spl4smgp"
+          }
+        },
+        {
+          "text": "Regional sorghum prices run below corn and buyers are few.",
+          "source": {
+            "dataset": "USDA AMS Market News grain prices",
+            "provider": "USDA",
+            "years": "2020–2025",
+            "resolution": "regional",
+            "url": "https://mymarketnews.ams.usda.gov/"
+          }
+        }
+      ],
+      "benefits": [
+        "Best fit for hotter, drier summers.",
+        "Lower water and nitrogen needs than corn."
+      ],
+      "gaps": [
+        "Few local sorghum yield records; confidence in income is low.",
+        "Market access near Union County is uncertain."
+      ],
+      "checkLocally": [
+        "Find a buyer or feed use before planting sorghum.",
+        "Ask about sugarcane aphid pressure in your area."
+      ]
+    }
+  ],
+  "planting": {
+    "crop": "wheat",
+    "days": [
+      {
+        "date": "2026-11-15",
+        "risk": 0.4,
+        "level": "medium",
+        "reasons": [
+          "Topsoil is drier than usual for November.",
+          "Only light rain in the forecast.",
+          "Past seasons like this one had a 1-in-3 chance of a damaging dry spell."
+        ]
+      },
+      {
+        "date": "2026-11-16",
+        "risk": 0.38,
+        "level": "medium",
+        "reasons": [
+          "Only light rain in the forecast.",
+          "Past seasons like this one had a 1-in-3 chance of a damaging dry spell."
+        ]
+      },
+      {
+        "date": "2026-11-17",
+        "risk": 0.28,
+        "level": "low",
+        "reasons": [
+          "No long dry spell in the 16-day forecast.",
+          "Steady rain forecast within 3 days of sowing.",
+          "Soil moisture near normal for mid-November."
+        ]
+      },
+      {
+        "date": "2026-11-18",
+        "risk": 0.25,
+        "level": "low",
+        "reasons": [
+          "Steady rain forecast within 3 days of sowing.",
+          "Soil moisture near normal for mid-November."
+        ]
+      },
+      {
+        "date": "2026-11-19",
+        "risk": 0.19,
+        "level": "low",
+        "reasons": [
+          "Lowest dry-spell risk of the next 14 days for wheat.",
+          "Soil moisture near normal for mid-November.",
+          "No long dry spell in the 16-day forecast."
+        ]
+      },
+      {
+        "date": "2026-11-20",
+        "risk": 0.29,
+        "level": "low",
+        "reasons": [
+          "No long dry spell in the 16-day forecast.",
+          "Steady rain forecast within 3 days of sowing."
+        ]
+      },
+      {
+        "date": "2026-11-21",
+        "risk": 0.35,
+        "level": "medium",
+        "reasons": [
+          "Topsoil is drier than usual for November.",
+          "Only light rain in the forecast.",
+          "Past seasons like this one had a 1-in-3 chance of a damaging dry spell."
+        ]
+      },
+      {
+        "date": "2026-11-22",
+        "risk": 0.43,
+        "level": "medium",
+        "reasons": [
+          "Only light rain in the forecast.",
+          "Past seasons like this one had a 1-in-3 chance of a damaging dry spell."
+        ]
+      },
+      {
+        "date": "2026-11-23",
+        "risk": 0.51,
+        "level": "medium",
+        "reasons": [
+          "Past seasons like this one had a 1-in-3 chance of a damaging dry spell.",
+          "Topsoil is drier than usual for November.",
+          "Only light rain in the forecast."
+        ]
+      },
+      {
+        "date": "2026-11-24",
+        "risk": 0.61,
+        "level": "high",
+        "reasons": [
+          "A 10-day dry stretch is likely right after sowing.",
+          "Root-zone water is below the planting line."
+        ]
+      },
+      {
+        "date": "2026-11-25",
+        "risk": 0.66,
+        "level": "high",
+        "reasons": [
+          "Root-zone water is below the planting line.",
+          "Warm, windy days will dry the seedbed.",
+          "A 10-day dry stretch is likely right after sowing."
+        ]
+      },
+      {
+        "date": "2026-11-26",
+        "risk": 0.54,
+        "level": "medium",
+        "reasons": [
+          "Past seasons like this one had a 1-in-3 chance of a damaging dry spell.",
+          "Topsoil is drier than usual for November."
+        ]
+      },
+      {
+        "date": "2026-11-27",
+        "risk": 0.46,
+        "level": "medium",
+        "reasons": [
+          "Topsoil is drier than usual for November.",
+          "Only light rain in the forecast.",
+          "Past seasons like this one had a 1-in-3 chance of a damaging dry spell."
+        ]
+      },
+      {
+        "date": "2026-11-28",
+        "risk": 0.43,
+        "level": "medium",
+        "reasons": [
+          "Only light rain in the forecast.",
+          "Past seasons like this one had a 1-in-3 chance of a damaging dry spell."
+        ]
+      }
+    ],
+    "bestDate": "2026-11-19",
+    "bucket": {
+      "currentPct": 58,
+      "plantLinePct": 50,
+      "forecastMm": 21,
+      "capacityMm": 152
+    },
+    "modelNote": "Checked against 2021–2025 seasons it never saw in training: it beat a simple past-seasons baseline (Brier skill score 0.18)."
+  },
+  "savedAnswers": [
+    {
+      "question": "Why is clover ranked first?",
+      "answer": "With balanced priorities, the wheat and crimson clover rotation scores best because your field is bare six months a year and sits on an erodible slope. Wheat and clover cover the soil through winter, and clover can add nitrogen for next year's corn. It scores a little lower on market than your current rotation. Your extension agent can check if it fits your equipment.",
+      "sources": [
+        {
+          "dataset": "MODIS/Terra Vegetation Indices 16-Day 250 m (MOD13Q1)",
+          "provider": "NASA",
+          "years": "2000–2025",
+          "resolution": "250 m",
+          "url": "https://lpdaac.usgs.gov/products/mod13q1v061/"
+        },
+        {
+          "dataset": "USDA NRCS SSURGO Soil Survey (Soil Data Access)",
+          "provider": "USDA",
+          "resolution": "1:24,000",
+          "url": "https://sdmdataaccess.nrcs.usda.gov/"
+        },
+        {
+          "dataset": "USDA NRCS Cover Crop guidance (Practice Standard 340)",
+          "provider": "USDA",
+          "url": "https://www.nrcs.usda.gov/resources/guides-and-instructions/conservation-practice-standards"
+        }
+      ]
+    },
+    {
+      "question": "What is NDVI?",
+      "answer": "NDVI is a greenness score from satellites. Healthy, leafy plants reflect a lot of near-infrared light, so they score high (around 0.7–0.9). Bare soil scores low (around 0.2). We use NDVI from NASA's MODIS satellite to see which months your field is covered and which months it is bare.",
+      "sources": [
+        {
+          "dataset": "MODIS/Terra Vegetation Indices 16-Day 250 m (MOD13Q1)",
+          "provider": "NASA",
+          "years": "2000–2025",
+          "resolution": "250 m",
+          "url": "https://lpdaac.usgs.gov/products/mod13q1v061/"
+        }
+      ]
+    },
+    {
+      "question": "What if I can't irrigate?",
+      "answer": "All the options here assume no irrigation. Without it, the rotations that avoid July stress do best: wheat is harvested before summer dry spells, and sorghum handles heat better than corn. Turning off \"Irrigation available\" in the limits panel already reflects this. Dry spells in June and July have become more common since 2010, so the timing matters.",
+      "sources": [
+        {
+          "dataset": "GPM IMERG Final Precipitation L3 Daily (GPM_3IMERGDF)",
+          "provider": "NASA",
+          "years": "2000–2025",
+          "resolution": "0.1° (~10 km)",
+          "url": "https://disc.gsfc.nasa.gov/datasets/GPM_3IMERGDF_07/summary"
+        },
+        {
+          "dataset": "NASA POWER Daily Agroclimatology",
+          "provider": "NASA",
+          "years": "2000–2025",
+          "resolution": "0.5° × 0.625°",
+          "url": "https://power.larc.nasa.gov/"
+        }
+      ]
+    },
+    {
+      "question": "When should I sow wheat?",
+      "answer": "The model's best day in the next two weeks is Thursday, Nov 19. Soil is at 58% of what wheat needs, and about 21 mm of rain is forecast. Later dates carry a higher chance of a dry spell right after sowing. Check soil conditions in the field before you go.",
+      "sources": [
+        {
+          "dataset": "Open-Meteo 16-day forecast (saved snapshot)",
+          "provider": "Open-Meteo",
+          "years": "2026-11-14 snapshot",
+          "resolution": "~11 km",
+          "url": "https://open-meteo.com/en/docs"
+        },
+        {
+          "dataset": "SMAP L4 Surface and Root-Zone Soil Moisture (SPL4SMGP)",
+          "provider": "NASA",
+          "years": "2015–2025",
+          "resolution": "9 km",
+          "url": "https://nsidc.org/data/spl4smgp"
+        }
+      ]
+    }
+  ]
+}

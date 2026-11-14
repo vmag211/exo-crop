@@ -1,0 +1,46 @@
+{
+  "evapotranspiration": {
+    "term": "Evapotranspiration (ET)",
+    "plain": "The water that leaves a field as vapour: some evaporates from the soil, and plants breathe out the rest through their leaves. High ET on a hot day means the crop is using a lot of water."
+  },
+  "ndvi": {
+    "term": "NDVI (greenness)",
+    "plain": "A satellite score for how green and leafy a place is, from about 0 to 1. Bare soil is near 0.2; a healthy crop is 0.7 or more. We use it to see which months your field is bare."
+  },
+  "soil-moisture-anomaly": {
+    "term": "Soil moisture anomaly",
+    "plain": "How much wetter or drier the soil is than normal for that time of year. Zero is normal; a negative number means drier than usual."
+  },
+  "frost-risk": {
+    "term": "Frost risk",
+    "plain": "The chance that the air drops to freezing (32 °F, 0 °C) on a given day. The last spring frost and first fall frost set the safe growing season."
+  },
+  "water-balance": {
+    "term": "Water balance",
+    "plain": "Rain coming in minus water going out through plants, evaporation and runoff. When more leaves than arrives, the soil dries out."
+  },
+  "cover-crop": {
+    "term": "Cover crop",
+    "plain": "A crop grown mainly to protect and feed the soil, not to sell, such as cereal rye or crimson clover planted after harvest. It holds soil in place during winter storms."
+  },
+  "nitrogen-fixing": {
+    "term": "Nitrogen fixing",
+    "plain": "Legumes like soybean, clover and velvet bean host bacteria in their roots that pull nitrogen from the air. That nitrogen feeds the next crop, so you can buy less fertilizer."
+  },
+  "root-zone": {
+    "term": "Root zone",
+    "plain": "The layer of soil where a crop's roots take up water, roughly the top 3 feet (1 m). How much water it can hold depends on the soil type."
+  },
+  "dry-spell": {
+    "term": "Dry spell",
+    "plain": "Here, 10 or more days in a row with less than 1 mm (0.04 inch) of rain a day. A dry spell soon after planting can stop seeds from coming up."
+  },
+  "rotation": {
+    "term": "Crop rotation",
+    "plain": "Growing different crops on the same field in a planned order over the years, such as corn one year and soybean the next. Rotating breaks pest cycles and can build the soil."
+  },
+  "erosion-risk": {
+    "term": "Erosion risk",
+    "plain": "How likely heavy rain is to wash topsoil off a field. It is higher on steep slopes, on easily eroded soils, and when the ground is bare. Crops and cover crops hold the soil in place."
+  }
+}

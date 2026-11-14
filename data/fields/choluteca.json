@@ -1,0 +1,851 @@
+{
+  "_meta": {
+    "mock": true,
+    "note": "Placeholder data for frontend development; replaced by pipeline output",
+    "coarse": true,
+    "cropHistoryNote": "Assumed maize every year: the USDA Cropland Data Layer does not cover Honduras."
+  },
+  "id": "choluteca",
+  "name": "Choluteca maize farm",
+  "county": "Choluteca, Honduras",
+  "lat": 13.3,
+  "lon": -87.19,
+  "acres": 5,
+  "cropHistory": [
+    {
+      "year": 2015,
+      "crop": "maize"
+    },
+    {
+      "year": 2016,
+      "crop": "maize"
+    },
+    {
+      "year": 2017,
+      "crop": "maize"
+    },
+    {
+      "year": 2018,
+      "crop": "maize"
+    },
+    {
+      "year": 2019,
+      "crop": "maize"
+    },
+    {
+      "year": 2020,
+      "crop": "maize"
+    },
+    {
+      "year": 2021,
+      "crop": "maize"
+    },
+    {
+      "year": 2022,
+      "crop": "maize"
+    },
+    {
+      "year": 2023,
+      "crop": "maize"
+    },
+    {
+      "year": 2024,
+      "crop": "maize"
+    },
+    {
+      "year": 2025,
+      "crop": "maize"
+    }
+  ],
+  "rotation": {
+    "label": "Maize every year",
+    "sequence": [
+      "maize"
+    ]
+  },
+  "findings": [
+    {
+      "id": "bare-months",
+      "headline": "The plot is bare from December to April, through the whole dry season.",
+      "level": "high",
+      "confidence": "high",
+      "glossaryKey": "ndvi",
+      "chart": {
+        "kind": "months",
+        "data": {
+          "months": [
+            "Jan",
+            "Feb",
+            "Mar",
+            "Apr",
+            "May",
+            "Jun",
+            "Jul",
+            "Aug",
+            "Sep",
+            "Oct",
+            "Nov",
+            "Dec"
+          ],
+          "cover": [
+            "bare",
+            "bare",
+            "bare",
+            "bare",
+            "partial",
+            "crop",
+            "crop",
+            "partial",
+            "crop",
+            "crop",
+            "partial",
+            "bare"
+          ],
+          "ndvi": [
+            0.24,
+            0.22,
+            0.26,
+            0.19,
+            0.44,
+            0.68,
+            0.72,
+            0.39,
+            0.68,
+            0.69,
+            0.44,
+            0.26
+          ],
+          "bareCount": 5
+        }
+      },
+      "sources": [
+        {
+          "dataset": "MODIS/Terra Vegetation Indices 16-Day 250 m (MOD13Q1)",
+          "provider": "NASA",
+          "years": "2000–2025",
+          "resolution": "250 m",
+          "url": "https://lpdaac.usgs.gov/products/mod13q1v061/"
+        }
+      ]
+    },
+    {
+      "id": "risky-seasons",
+      "headline": "The midsummer drought (canícula) in July and August is getting longer.",
+      "level": "high",
+      "confidence": "medium",
+      "glossaryKey": "dry-spell",
+      "chart": {
+        "kind": "monthlyBars",
+        "data": {
+          "months": [
+            "Jan",
+            "Feb",
+            "Mar",
+            "Apr",
+            "May",
+            "Jun",
+            "Jul",
+            "Aug",
+            "Sep",
+            "Oct",
+            "Nov",
+            "Dec"
+          ],
+          "unit": "% of years",
+          "series": [
+            {
+              "key": "drySpellEarly",
+              "label": "Dry spells 2001–2010",
+              "values": [
+                90,
+                95,
+                95,
+                80,
+                30,
+                15,
+                40,
+                45,
+                15,
+                10,
+                40,
+                85
+              ]
+            },
+            {
+              "key": "drySpellRecent",
+              "label": "Dry spells 2011–2025",
+              "values": [
+                92,
+                96,
+                96,
+                84,
+                40,
+                20,
+                60,
+                64,
+                20,
+                16,
+                48,
+                88
+              ]
+            },
+            {
+              "key": "heatWave",
+              "label": "Heat waves 2011–2025",
+              "values": [
+                8,
+                16,
+                40,
+                60,
+                48,
+                12,
+                20,
+                24,
+                8,
+                4,
+                4,
+                4
+              ]
+            }
+          ]
+        }
+      },
+      "sources": [
+        {
+          "dataset": "GPM IMERG Final Precipitation L3 Daily (GPM_3IMERGDF)",
+          "provider": "NASA",
+          "years": "2000–2025",
+          "resolution": "0.1° (~10 km)",
+          "url": "https://disc.gsfc.nasa.gov/datasets/GPM_3IMERGDF_07/summary"
+        },
+        {
+          "dataset": "NASA POWER Daily Agroclimatology",
+          "provider": "NASA",
+          "years": "2000–2025",
+          "resolution": "0.5° × 0.625°",
+          "url": "https://power.larc.nasa.gov/"
+        }
+      ]
+    },
+    {
+      "id": "water-trend",
+      "headline": "Rainy-season rain has fallen by about 51 mm per decade since 2000.",
+      "level": "medium",
+      "confidence": "medium",
+      "glossaryKey": "water-balance",
+      "chart": {
+        "kind": "line",
+        "data": {
+          "metric": "May–October rainfall",
+          "unit": "mm",
+          "points": [
+            {
+              "year": 2000,
+              "value": 1567.0
+            },
+            {
+              "year": 2001,
+              "value": 1320.0
+            },
+            {
+              "year": 2002,
+              "value": 1458.0
+            },
+            {
+              "year": 2003,
+              "value": 1422.0
+            },
+            {
+              "year": 2004,
+              "value": 1619.0
+            },
+            {
+              "year": 2005,
+              "value": 1648.0
+            },
+            {
+              "year": 2006,
+              "value": 1462.0
+            },
+            {
+              "year": 2007,
+              "value": 1451.0
+            },
+            {
+              "year": 2008,
+              "value": 1434.0
+            },
+            {
+              "year": 2009,
+              "value": 1531.0
+            },
+            {
+              "year": 2010,
+              "value": 1319.0
+            },
+            {
+              "year": 2011,
+              "value": 1443.0
+            },
+            {
+              "year": 2012,
+              "value": 1526.0
+            },
+            {
+              "year": 2013,
+              "value": 1320.0
+            },
+            {
+              "year": 2014,
+              "value": 1223.0
+            },
+            {
+              "year": 2015,
+              "value": 1272.0
+            },
+            {
+              "year": 2016,
+              "value": 1558.0
+            },
+            {
+              "year": 2017,
+              "value": 1417.0
+            },
+            {
+              "year": 2018,
+              "value": 1387.0
+            },
+            {
+              "year": 2019,
+              "value": 1291.0
+            },
+            {
+              "year": 2020,
+              "value": 1250.0
+            },
+            {
+              "year": 2021,
+              "value": 1354.0
+            },
+            {
+              "year": 2022,
+              "value": 1780.0
+            },
+            {
+              "year": 2023,
+              "value": 1319.0
+            },
+            {
+              "year": 2024,
+              "value": 1291.0
+            },
+            {
+              "year": 2025,
+              "value": 1420.0
+            }
+          ],
+          "trend": {
+            "direction": "down",
+            "perDecade": -51.0
+          }
+        }
+      },
+      "sources": [
+        {
+          "dataset": "GPM IMERG Final Precipitation L3 Daily (GPM_3IMERGDF)",
+          "provider": "NASA",
+          "years": "2000–2025",
+          "resolution": "0.1° (~10 km)",
+          "url": "https://disc.gsfc.nasa.gov/datasets/GPM_3IMERGDF_07/summary"
+        },
+        {
+          "dataset": "GRACE/GRACE-FO JPL Mascon Water Storage (RL06.3)",
+          "provider": "NASA",
+          "years": "2002–2025",
+          "resolution": "~300 km",
+          "url": "https://podaac.jpl.nasa.gov/dataset/TELLUS_GRAC-GRFO_MASCON_CRI_GRID_RL06.3_V4"
+        }
+      ]
+    },
+    {
+      "id": "erosion",
+      "headline": "Erosion risk is high: steep hillside soil is bare when the first heavy rains arrive in May.",
+      "level": "high",
+      "confidence": "low",
+      "glossaryKey": "cover-crop",
+      "chart": {
+        "kind": "level",
+        "data": {
+          "level": "high",
+          "reasons": [
+            {
+              "label": "Slope",
+              "value": "14% average"
+            },
+            {
+              "label": "Soil",
+              "value": "Shallow, stony soil (regional estimate)"
+            },
+            {
+              "label": "Heavy-rain days",
+              "value": "12 per year over 50 mm"
+            },
+            {
+              "label": "Bare months",
+              "value": "5"
+            }
+          ]
+        }
+      },
+      "sources": [
+        {
+          "dataset": "SRTM Global 1 arc-second Elevation (SRTMGL1)",
+          "provider": "NASA",
+          "years": "2000",
+          "resolution": "30 m",
+          "url": "https://lpdaac.usgs.gov/products/srtmgl1v003/"
+        },
+        {
+          "dataset": "FAO GAEZ v4 crop suitability",
+          "provider": "FAO",
+          "years": "1981–2010 baseline",
+          "resolution": "~9 km",
+          "url": "https://gaez.fao.org/"
+        },
+        {
+          "dataset": "GPM IMERG Final Precipitation L3 Daily (GPM_3IMERGDF)",
+          "provider": "NASA",
+          "years": "2000–2025",
+          "resolution": "0.1° (~10 km)",
+          "url": "https://disc.gsfc.nasa.gov/datasets/GPM_3IMERGDF_07/summary"
+        }
+      ]
+    },
+    {
+      "id": "frost",
+      "headline": "No frost risk here. Heat is the risk: March and April are the hottest months.",
+      "level": "low",
+      "confidence": "high",
+      "glossaryKey": "frost-risk",
+      "chart": {
+        "kind": "dateRange",
+        "data": {
+          "lastSpringFrost": null,
+          "firstFallFrost": null,
+          "frostFreeDays": 365,
+          "thresholdF": 32,
+          "note": "Frost has not occurred at this site in 25 years of NASA POWER data."
+        }
+      },
+      "sources": [
+        {
+          "dataset": "NASA POWER Daily Agroclimatology",
+          "provider": "NASA",
+          "years": "2000–2025",
+          "resolution": "0.5° × 0.625°",
+          "url": "https://power.larc.nasa.gov/"
+        }
+      ]
+    }
+  ],
+  "strategies": [
+    {
+      "id": "maize-alone",
+      "name": "Maize alone",
+      "sequence": [
+        "maize"
+      ],
+      "isCurrent": true,
+      "summary": "The usual practice. The plot is bare and exposed through the dry season.",
+      "scores": {
+        "water": 40,
+        "soil": 30,
+        "erosion": 28,
+        "nitrogen": 25,
+        "pests": 35,
+        "climateFit": 42,
+        "market": 70
+      },
+      "why": "Maize is the main crop for small farms around Choluteca. There is no field-level crop map here, so we assume maize every year.",
+      "evidence": [
+        {
+          "text": "Satellite greenness shows bare soil about 5 months a year.",
+          "source": {
+            "dataset": "MODIS/Terra Vegetation Indices 16-Day 250 m (MOD13Q1)",
+            "provider": "NASA",
+            "years": "2000–2025",
+            "resolution": "250 m",
+            "url": "https://lpdaac.usgs.gov/products/mod13q1v061/"
+          }
+        },
+        {
+          "text": "The July–August dry spell came in about 62% of years since 2011.",
+          "source": {
+            "dataset": "GPM IMERG Final Precipitation L3 Daily (GPM_3IMERGDF)",
+            "provider": "NASA",
+            "years": "2000–2025",
+            "resolution": "0.1° (~10 km)",
+            "url": "https://disc.gsfc.nasa.gov/datasets/GPM_3IMERGDF_07/summary"
+          }
+        },
+        {
+          "text": "Maize suitability is only moderate under rain-fed conditions.",
+          "source": {
+            "dataset": "FAO GAEZ v4 crop suitability",
+            "provider": "FAO",
+            "years": "1981–2010 baseline",
+            "resolution": "~9 km",
+            "url": "https://gaez.fao.org/"
+          }
+        }
+      ],
+      "benefits": [
+        "Food for the household and a known market.",
+        "No new seed or skills needed."
+      ],
+      "gaps": [
+        "No field-level crop history outside the US.",
+        "Rain data is coarse (about 10 km)."
+      ],
+      "checkLocally": [
+        "Ask local extension staff (for example, DICTA) about drought-tolerant maize varieties."
+      ]
+    },
+    {
+      "id": "maize-mucuna",
+      "name": "Maize + velvet bean (mucuna) cover crop",
+      "sequence": [
+        "maize",
+        "velvet bean"
+      ],
+      "isCurrent": false,
+      "summary": "A cover crop sown into maize that shades the soil and adds nitrogen.",
+      "scores": {
+        "water": 58,
+        "soil": 74,
+        "erosion": 72,
+        "nitrogen": 80,
+        "pests": 55,
+        "climateFit": 60,
+        "market": 62
+      },
+      "why": "The plot is steep and bare when the first May storms come. Velvet bean grows on into the dry season, leaves a thick mulch, and fixes nitrogen for next year's maize.",
+      "evidence": [
+        {
+          "text": "Bare soil drops from about 5 months to 2 with a velvet bean mulch.",
+          "source": {
+            "dataset": "MODIS/Terra Vegetation Indices 16-Day 250 m (MOD13Q1)",
+            "provider": "NASA",
+            "years": "2000–2025",
+            "resolution": "250 m",
+            "url": "https://lpdaac.usgs.gov/products/mod13q1v061/"
+          }
+        },
+        {
+          "text": "12 days a year with more than 50 mm of rain, mostly in May–June and September–October.",
+          "source": {
+            "dataset": "GPM IMERG Final Precipitation L3 Daily (GPM_3IMERGDF)",
+            "provider": "NASA",
+            "years": "2000–2025",
+            "resolution": "0.1° (~10 km)",
+            "url": "https://disc.gsfc.nasa.gov/datasets/GPM_3IMERGDF_07/summary"
+          }
+        },
+        {
+          "text": "Slope averages 14% on this hillside.",
+          "source": {
+            "dataset": "SRTM Global 1 arc-second Elevation (SRTMGL1)",
+            "provider": "NASA",
+            "years": "2000",
+            "resolution": "30 m",
+            "url": "https://lpdaac.usgs.gov/products/srtmgl1v003/"
+          }
+        }
+      ],
+      "benefits": [
+        "Less erosion on steep ground.",
+        "Free nitrogen for maize.",
+        "Mulch keeps soil moist during the canícula."
+      ],
+      "gaps": [
+        "Velvet bean seed is not sold everywhere.",
+        "Its seed is not eaten without careful processing."
+      ],
+      "checkLocally": [
+        "Ask local farmers' groups where to get velvet bean seed.",
+        "Velvet bean can climb and smother maize if sown too early."
+      ]
+    },
+    {
+      "id": "sorghum",
+      "name": "Sorghum (maicillo)",
+      "sequence": [
+        "sorghum"
+      ],
+      "isCurrent": false,
+      "summary": "The most drought-hardy grain for the dry south of Honduras.",
+      "scores": {
+        "water": 80,
+        "soil": 45,
+        "erosion": 45,
+        "nitrogen": 30,
+        "pests": 50,
+        "climateFit": 82,
+        "market": 55
+      },
+      "why": "The canícula is getting longer and rainy-season rain is falling. Sorghum survives dry spells that kill maize.",
+      "evidence": [
+        {
+          "text": "Rainy-season rain has fallen since 2000.",
+          "source": {
+            "dataset": "GPM IMERG Final Precipitation L3 Daily (GPM_3IMERGDF)",
+            "provider": "NASA",
+            "years": "2000–2025",
+            "resolution": "0.1° (~10 km)",
+            "url": "https://disc.gsfc.nasa.gov/datasets/GPM_3IMERGDF_07/summary"
+          }
+        },
+        {
+          "text": "Sorghum is rated more suitable than maize here under rain-fed farming.",
+          "source": {
+            "dataset": "FAO GAEZ v4 crop suitability",
+            "provider": "FAO",
+            "years": "1981–2010 baseline",
+            "resolution": "~9 km",
+            "url": "https://gaez.fao.org/"
+          }
+        },
+        {
+          "text": "March–April heat waves now come in most years.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology",
+            "provider": "NASA",
+            "years": "2000–2025",
+            "resolution": "0.5° × 0.625°",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        }
+      ],
+      "benefits": [
+        "Best fit for drier years.",
+        "Can be eaten or fed to animals."
+      ],
+      "gaps": [
+        "Less valued as food than maize in some households.",
+        "Coarse estimate: no field data."
+      ],
+      "checkLocally": [
+        "Ask about local sorghum varieties and bird damage."
+      ]
+    }
+  ],
+  "planting": {
+    "crop": "sorghum",
+    "days": [
+      {
+        "date": "2026-11-15",
+        "risk": 0.6,
+        "level": "high",
+        "reasons": [
+          "The dry season is starting: little rain until May.",
+          "Soil water will run out before the crop matures.",
+          "Very few past years had rain after mid-November."
+        ]
+      },
+      {
+        "date": "2026-11-16",
+        "risk": 0.67,
+        "level": "high",
+        "reasons": [
+          "Soil water will run out before the crop matures.",
+          "Very few past years had rain after mid-November."
+        ]
+      },
+      {
+        "date": "2026-11-17",
+        "risk": 0.58,
+        "level": "medium",
+        "reasons": [
+          "Soil still holds some water from October.",
+          "The rainy season is ending.",
+          "Some rain forecast, but less each week."
+        ]
+      },
+      {
+        "date": "2026-11-18",
+        "risk": 0.54,
+        "level": "medium",
+        "reasons": [
+          "Lowest dry-spell risk of the next 14 days for sorghum.",
+          "The rainy season is ending.",
+          "Some rain forecast, but less each week."
+        ]
+      },
+      {
+        "date": "2026-11-19",
+        "risk": 0.62,
+        "level": "high",
+        "reasons": [
+          "Soil water will run out before the crop matures.",
+          "Very few past years had rain after mid-November.",
+          "The dry season is starting: little rain until May."
+        ]
+      },
+      {
+        "date": "2026-11-20",
+        "risk": 0.68,
+        "level": "high",
+        "reasons": [
+          "Very few past years had rain after mid-November.",
+          "The dry season is starting: little rain until May."
+        ]
+      },
+      {
+        "date": "2026-11-21",
+        "risk": 0.72,
+        "level": "high",
+        "reasons": [
+          "The dry season is starting: little rain until May.",
+          "Soil water will run out before the crop matures.",
+          "Very few past years had rain after mid-November."
+        ]
+      },
+      {
+        "date": "2026-11-22",
+        "risk": 0.78,
+        "level": "high",
+        "reasons": [
+          "Soil water will run out before the crop matures.",
+          "Very few past years had rain after mid-November."
+        ]
+      },
+      {
+        "date": "2026-11-23",
+        "risk": 0.74,
+        "level": "high",
+        "reasons": [
+          "Very few past years had rain after mid-November.",
+          "The dry season is starting: little rain until May.",
+          "Soil water will run out before the crop matures."
+        ]
+      },
+      {
+        "date": "2026-11-24",
+        "risk": 0.81,
+        "level": "high",
+        "reasons": [
+          "The dry season is starting: little rain until May.",
+          "Soil water will run out before the crop matures."
+        ]
+      },
+      {
+        "date": "2026-11-25",
+        "risk": 0.82,
+        "level": "high",
+        "reasons": [
+          "Soil water will run out before the crop matures.",
+          "Very few past years had rain after mid-November.",
+          "The dry season is starting: little rain until May."
+        ]
+      },
+      {
+        "date": "2026-11-26",
+        "risk": 0.86,
+        "level": "high",
+        "reasons": [
+          "Very few past years had rain after mid-November.",
+          "The dry season is starting: little rain until May."
+        ]
+      },
+      {
+        "date": "2026-11-27",
+        "risk": 0.87,
+        "level": "high",
+        "reasons": [
+          "The dry season is starting: little rain until May.",
+          "Soil water will run out before the crop matures.",
+          "Very few past years had rain after mid-November."
+        ]
+      },
+      {
+        "date": "2026-11-28",
+        "risk": 0.86,
+        "level": "high",
+        "reasons": [
+          "Soil water will run out before the crop matures.",
+          "Very few past years had rain after mid-November."
+        ]
+      }
+    ],
+    "bestDate": "2026-11-18",
+    "bucket": {
+      "currentPct": 46,
+      "plantLinePct": 50,
+      "forecastMm": 9,
+      "capacityMm": 95
+    },
+    "modelNote": "Coarser estimate for Honduras: the model was trained on Charlotte fields and checked on this region as a held-out test. Mid-November is the end of the postrera season, so most days are risky."
+  },
+  "savedAnswers": [
+    {
+      "question": "Why is velvet bean ranked first?",
+      "answer": "With balanced priorities, maize with velvet bean scores best because the plot is steep and bare when May storms arrive. Velvet bean leaves a thick mulch, reduces erosion and adds nitrogen for the next maize crop. This is a coarser estimate: there is no field-level crop map here. Local farmers' groups can say where to find seed.",
+      "sources": [
+        {
+          "dataset": "MODIS/Terra Vegetation Indices 16-Day 250 m (MOD13Q1)",
+          "provider": "NASA",
+          "years": "2000–2025",
+          "resolution": "250 m",
+          "url": "https://lpdaac.usgs.gov/products/mod13q1v061/"
+        },
+        {
+          "dataset": "SRTM Global 1 arc-second Elevation (SRTMGL1)",
+          "provider": "NASA",
+          "years": "2000",
+          "resolution": "30 m",
+          "url": "https://lpdaac.usgs.gov/products/srtmgl1v003/"
+        },
+        {
+          "dataset": "GPM IMERG Final Precipitation L3 Daily (GPM_3IMERGDF)",
+          "provider": "NASA",
+          "years": "2000–2025",
+          "resolution": "0.1° (~10 km)",
+          "url": "https://disc.gsfc.nasa.gov/datasets/GPM_3IMERGDF_07/summary"
+        }
+      ]
+    },
+    {
+      "question": "What is the canícula?",
+      "answer": "The canícula is a dry spell in the middle of the rainy season, usually in July and August. In southern Honduras it can last two to four weeks. NASA rainfall data shows it has come in more years since 2011, which is hard on maize when it is flowering.",
+      "sources": [
+        {
+          "dataset": "GPM IMERG Final Precipitation L3 Daily (GPM_3IMERGDF)",
+          "provider": "NASA",
+          "years": "2000–2025",
+          "resolution": "0.1° (~10 km)",
+          "url": "https://disc.gsfc.nasa.gov/datasets/GPM_3IMERGDF_07/summary"
+        }
+      ]
+    },
+    {
+      "question": "Should I plant sorghum now?",
+      "answer": "Mid-November is late. The dry season is starting and the model rates most of the next two weeks as high risk. Soil holds less water than sorghum needs to finish. This is a coarse estimate, so check with local farmers and extension staff before planting.",
+      "sources": [
+        {
+          "dataset": "Open-Meteo 16-day forecast (saved snapshot)",
+          "provider": "Open-Meteo",
+          "years": "2026-11-14 snapshot",
+          "resolution": "~11 km",
+          "url": "https://open-meteo.com/en/docs"
+        },
+        {
+          "dataset": "SMAP L4 Surface and Root-Zone Soil Moisture (SPL4SMGP)",
+          "provider": "NASA",
+          "years": "2015–2025",
+          "resolution": "9 km",
+          "url": "https://nsidc.org/data/spl4smgp"
+        }
+      ]
+    }
+  ]
+}
