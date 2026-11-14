@@ -22,7 +22,7 @@ export function CoarseBanner({ note, placeholder = false }: { note?: string; pla
         </p>
         {note ? <p className="mt-1 max-w-3xl text-[16px] text-loam-2">{note}</p> : null}
         {placeholder ? (
-          <p className="mt-2 max-w-3xl text-[14px] text-loam-2">
+          <p className="mt-2 max-w-3xl text-[16px] text-loam-2">
             The figures on this page are placeholders: the data file has not yet been replaced by output from the
             data pipeline.
           </p>

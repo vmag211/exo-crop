@@ -44,7 +44,7 @@ export default async function Page() {
             The Honduras data file (data/fields/choluteca.json) is missing or could not be read, so there is nothing
             to show here yet. The Charlotte-area fields still work.
           </EmptyState>
-          <Link href="/" className={buttonClass("primary")}>
+          <Link href="/" className={buttonClass("primary", "md", "text-paper!")}>
             Find your field
           </Link>
         </main>

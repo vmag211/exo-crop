@@ -57,7 +57,7 @@ export function ScoreRows({
                   {rounded}
                   <span className="sr-only"> out of 100</span>
                 </span>
-                <span className="w-9 text-[14px] text-loam-2">{scoreWord(value)}</span>
+                <span className="w-9 text-[14px] text-loam-2">{scoreWord(rounded)}</span>
                 {baseline ? (
                   <span className="figure w-9 text-right text-[13px] text-muted">
                     {delta === null ? (

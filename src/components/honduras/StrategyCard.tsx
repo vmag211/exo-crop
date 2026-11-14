@@ -5,8 +5,10 @@
 import { FivePart } from "@/components/rotation/FivePart";
 import { CARD_CLASS } from "@/components/shared/Card";
 import { Icon } from "@/components/shared/Icon";
-import { SEASON_BARS_NOTE, SeasonBars } from "@/components/shared/SeasonBars";
-import type { Planting, Strategy } from "@/lib/types";
+import { cropKind } from "@/components/shared/crops";
+import { SeasonBars } from "@/components/shared/SeasonBars";
+import { WhatDoesThisMean } from "@/components/shared/WhatDoesThisMean";
+import type { Glossary, Planting, Strategy } from "@/lib/types";
 
 import { PlantingNote } from "./PlantingNote";
 import { ScoreRows } from "./ScoreRows";
@@ -17,17 +19,21 @@ export function StrategyCard({
   strategy,
   current,
   planting,
+  glossary,
 }: {
   strategy: Strategy;
   /** The strategy marked isCurrent, for comparison; undefined when this card is that strategy. */
   current?: Strategy;
   /** Shown only when it is for this strategy's crop. */
   planting?: Planting | null;
+  /** For the "What does this mean?" explanations of cover crop, nitrogen fixing and dry spell. */
+  glossary: Glossary;
 }) {
   const headingId = `strategy-${strategy.id}`;
   const sequence = Array.isArray(strategy.sequence) ? strategy.sequence : [];
   const showPlanting =
     !!planting && sequence.some((crop) => crop.trim().toLowerCase() === planting.crop.trim().toLowerCase());
+  const hasCoverCrop = sequence.some((crop) => cropKind(crop) === "cover");
 
   return (
     <article aria-labelledby={headingId} className={`${CARD_CLASS} grid grid-cols-[minmax(380px,440px)_minmax(0,1fr)]`}>
@@ -45,24 +51,35 @@ export function StrategyCard({
             {strategy.name}
           </h3>
           {strategy.summary ? <p className="mt-2 text-[16px] text-loam-2">{strategy.summary}</p> : null}
+          {hasCoverCrop ? (
+            <div className="mt-3">
+              <WhatDoesThisMean glossary={glossary} glossaryKey="cover-crop" />
+              <WhatDoesThisMean glossary={glossary} glossaryKey="nitrogen-fixing" className="mt-2" />
+            </div>
+          ) : null}
         </header>
 
         <div>
           <p className="mb-2 font-display text-[17px] font-semibold tracking-tight text-loam">Over two years</p>
           <SeasonBars sequence={sequence} region="choluteca" size="md" />
-          <p className="mt-2 text-[13px] text-muted">{SEASON_BARS_NOTE}</p>
+          <p className="mt-2 text-[14px] text-loam-2">
+            The bars show typical windows when each crop is in the ground. The bare-soil count in the findings above is
+            measured from satellite greenness and can differ; trust that count.
+          </p>
         </div>
 
         <div>
           <p className="font-display text-[17px] font-semibold tracking-tight text-loam">How it scores</p>
-          <p className="mb-3.5 mt-0.5 text-[13px] text-muted">
-            Out of 100, higher is better.
-            {current ? ` The thin line marks ${current.name.toLowerCase()}, what you grow now.` : ""}
+          <p className="mb-3.5 mt-0.5 text-[15px] text-loam-2">
+            Out of 100. Higher is always better for every row, so a low Erosion score means more erosion risk.
+            {current
+              ? ` The thin line marks ${current.name.toLowerCase()}, what you grow now; the signed number is the change from it.`
+              : ""}
           </p>
           <ScoreRows scores={strategy.scores} baseline={current?.scores} baselineName={current?.name} />
         </div>
 
-        {showPlanting && planting ? <PlantingNote planting={planting} /> : null}
+        {showPlanting && planting ? <PlantingNote planting={planting} glossary={glossary} /> : null}
       </div>
 
       <div className="min-w-0 p-8">

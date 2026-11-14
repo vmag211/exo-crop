@@ -8,12 +8,12 @@ import Link from "next/link";
 import { FindingCard } from "@/components/story/FindingCard";
 import { buttonClass } from "@/components/shared/Button";
 import { CARD_CLASS } from "@/components/shared/Card";
-import { CropLegend } from "@/components/shared/CropSwatch";
+import { CropSwatch } from "@/components/shared/CropSwatch";
 import { formatAcres } from "@/components/shared/format";
 import { Icon } from "@/components/shared/Icon";
 import { layoutSeasons } from "@/components/shared/seasons";
 import { EmptyState } from "@/components/shared/States";
-import type { CropKind } from "@/components/shared/crops";
+import { CROP_KIND_ORDER, type CropKind } from "@/components/shared/crops";
 import type { LoadedField } from "@/lib/content";
 import type { Finding, FindingId, Glossary, Strategy } from "@/lib/types";
 
@@ -62,7 +62,7 @@ function Glance({ field }: { field: LoadedField }) {
     ...(coords ? [{ label: "Location", value: coords }] : []),
     ...(field.rotation?.label ? [{ label: "What you grow now", value: `${field.rotation.label} (assumed)` }] : []),
     ...(acres ? [{ label: "Plot size", value: acres }] : []),
-    { label: "Units", value: "Metric: rain in millimetres (mm)" },
+    { label: "Units", value: "Rain in millimetres (mm), slope in percent; plot size in acres, as given in the data file" },
   ].filter((r) => r.value);
 
   return (
@@ -119,8 +119,13 @@ export function HondurasView({ field, glossary }: { field: LoadedField; glossary
         Find your field
       </Link>
 
+      {/* The key caveat comes first, so it is on screen before any scrolling. */}
+      <div className="mb-2 mt-4">
+        <CoarseBanner note={field._meta?.cropHistoryNote} placeholder={field._meta?.mock === true} />
+      </div>
+
       {/* Intro */}
-      <section aria-labelledby="honduras-title" className="mt-5 grid grid-cols-[minmax(0,1fr)_380px] items-start gap-14">
+      <section aria-labelledby="honduras-title" className="mt-8 grid grid-cols-[minmax(0,1fr)_380px] items-start gap-14">
         <div>
           <p className="inline-flex h-8 items-center gap-2 rounded-full border border-line bg-paper px-3.5 text-[14px] font-medium text-loam-2">
             <Icon name="pin" size={16} />
@@ -142,10 +147,6 @@ export function HondurasView({ field, glossary }: { field: LoadedField; glossary
         <Glance field={field} />
       </section>
 
-      <div className="mt-10">
-        <CoarseBanner note={field._meta?.cropHistoryNote} placeholder={field._meta?.mock === true} />
-      </div>
-
       {/* Findings */}
       <section aria-labelledby="findings-title" className="mt-16">
         <SectionHeading id="findings-title" title="What the satellites show for your field">
@@ -163,7 +164,7 @@ export function HondurasView({ field, glossary }: { field: LoadedField; glossary
           <EmptyState>The Honduras data file has no findings for the bare months, risky seasons or water trend.</EmptyState>
         )}
         {hidden.length > 0 ? (
-          <p className="mt-4 text-[14px] text-muted">
+          <p className="mt-4 text-[16px] text-loam-2">
             {COUNT_WORD[hidden.length] ?? hidden.length} more {hidden.length === 1 ? "finding" : "findings"},{" "}
             {joinWords(hidden.map((f) => FINDING_NAME[f.id] ?? f.id))}, {hidden.length === 1 ? "is" : "are"} in the
             data but not shown here.
@@ -181,10 +182,22 @@ export function HondurasView({ field, glossary }: { field: LoadedField; glossary
 
         {ordered.length > 0 ? (
           <>
-            <CropLegend kinds={[...kinds]} className="mb-5" />
+            <ul className="mb-5 flex flex-wrap gap-x-4 gap-y-1.5">
+              {CROP_KIND_ORDER.filter((k) => kinds.has(k)).map((k) => (
+                <li key={k}>
+                  <CropSwatch kind={k} label={k === "corn" ? "Maize" : undefined} />
+                </li>
+              ))}
+            </ul>
             <div className="flex flex-col gap-8">
               {ordered.map((s) => (
-                <StrategyCard key={s.id} strategy={s} current={s.isCurrent ? undefined : current} planting={planting} />
+                <StrategyCard
+                  key={s.id}
+                  strategy={s}
+                  current={s.isCurrent ? undefined : current}
+                  planting={planting}
+                  glossary={glossary}
+                />
               ))}
             </div>
             {ordered.length < 3 ? (
@@ -193,10 +206,12 @@ export function HondurasView({ field, glossary }: { field: LoadedField; glossary
                 compares at least three, including what you grow now.
               </EmptyState>
             ) : null}
-            <p className="mt-5 max-w-3xl text-[13px] text-muted">
-              Scores are Exo Crop&rsquo;s estimates from the evidence listed under each strategy. For water, a higher
-              score means the crop needs less water or fits the plot&rsquo;s water better. Income is gross revenue, not
-              profit. Satellites see kilometres, not your fence line: check locally.
+            <p className="mt-5 max-w-3xl text-[16px] text-loam-2">
+              Scores are rough relative estimates. Water, Soil, Erosion and Climate fit follow the evidence listed under
+              each strategy; the data file lists no source for Income and Pests, and no Honduran price data is used, so
+              check prices and pests with your local extension technician. For water, a higher score means the crop
+              needs less water or fits the plot&rsquo;s water better. Satellites see kilometres, not your fence line:
+              check locally.
             </p>
           </>
         ) : (
@@ -219,11 +234,11 @@ export function HondurasView({ field, glossary }: { field: LoadedField; glossary
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-3">
-          <Link href="/" className={buttonClass("primary")}>
+          <Link href="/" className={buttonClass("primary", "md", "text-paper!")}>
             Find your field
             <Icon name="arrowRight" />
           </Link>
-          <Link href="/data" className={buttonClass("secondary")}>
+          <Link href="/data" className={buttonClass("secondary", "md", "text-loam!")}>
             Our data
           </Link>
         </div>
