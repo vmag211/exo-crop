@@ -90,11 +90,16 @@
   }
 }
 
-/* Figures with units: mono, tabular. */
+/*
+  Figures with units: mono, tabular. A mono space (and the no-break space that joins "19 %", "0.00 in",
+  "56 °F") is a full 0.6 em, so the figure and its unit would read as two items. word-spacing applies
+  to U+00A0 as well as U+0020; -0.3 em leaves a gap about the width of a normal text space.
+*/
 .figure {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
+  word-spacing: -0.3em;
 }
 
 /* Desktop-only gate: below 1200 px the app is replaced by a calm note (see layout.tsx). */
