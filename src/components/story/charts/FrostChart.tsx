@@ -67,8 +67,10 @@ export function FrostChart({ data }: { data: unknown }) {
   const from = hasDates ? at(spring.median) : 0;
   const to = hasDates ? at(fall.median) : 1;
 
-  let cumulative = 0;
-  const separators = DAYS_IN_MONTH.slice(0, 11).map((d) => (cumulative += d) / DAYS_IN_YEAR);
+  // Where each month after January starts along the bar.
+  const separators = DAYS_IN_MONTH.slice(1).map(
+    (_, i) => DAYS_IN_MONTH.slice(0, i + 1).reduce((sum, d) => sum + d, 0) / DAYS_IN_YEAR,
+  );
 
   return (
     <div>

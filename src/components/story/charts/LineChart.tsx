@@ -44,7 +44,7 @@ export function LineChart({ data }: { data: unknown }) {
   const values = points.map((p) => p.value);
   const lowest = points.reduce((a, b) => (b.value < a.value ? b : a));
   const highest = points.reduce((a, b) => (b.value > a.value ? b : a));
-  const axis = niceAxis(Math.min(...values), Math.max(...values), 4);
+  const axis = niceAxis(Math.min(...values), Math.max(...values), 5);
   const fmt = (v: number) => formatNumber(v, decimalsOf(v, 2));
   const tick = (v: number) => formatNumber(v, axis.decimals);
 

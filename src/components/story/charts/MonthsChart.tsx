@@ -2,7 +2,7 @@
 // count as a figure, and the satellite greenness (NDVI) for every month as a small line with its
 // values written under it. Server component: no state, nothing is read from the clock.
 
-import { ChartEmpty, ChartSubtitle, FillKey, INK, Legend, LegendItem } from "@/components/story/charts/parts";
+import { ChartEmpty, ChartSubtitle, INK, Legend, LegendItem } from "@/components/story/charts/parts";
 import { parseMonths, type CoverState } from "@/components/story/charts/guards";
 import { pct, plural } from "@/components/story/charts/scale";
 
