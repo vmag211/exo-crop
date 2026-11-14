@@ -35,6 +35,13 @@ function Swatch({ look }: { look: Look }) {
   );
 }
 
+/** Names every month that shares the highest value: "May", "May and Jun", "4 months, including Jun". */
+function peakLabel(peakAt: readonly number[], months: readonly string[]): string {
+  if (peakAt.length === 1) return months[peakAt[0]];
+  if (peakAt.length === 2) return `${months[peakAt[0]]} and ${months[peakAt[1]]}`;
+  return `${peakAt.length} months, including ${months[peakAt[0]]}`;
+}
+
 const PLOT_H = "h-[156px]";
 
 export function MonthlyBarsChart({ data }: { data: unknown }) {
@@ -108,7 +115,7 @@ export function MonthlyBarsChart({ data }: { data: unknown }) {
       <ul className="mt-4 border-t border-line">
         {series.map((s, si) => {
           const peak = Math.max(...s.values);
-          const at = s.values.indexOf(peak);
+          const peakAt = s.values.flatMap((v, i) => (v === peak ? [i] : []));
           return (
             <li key={s.key} className="flex items-center gap-2.5 border-b border-line py-2 text-[14px] leading-snug">
               <Swatch look={looks[si]} />
@@ -116,7 +123,7 @@ export function MonthlyBarsChart({ data }: { data: unknown }) {
               <span className="ml-auto text-right text-[13px] text-muted">
                 {peak > 0 ? (
                   <>
-                    Highest in {months[at]}: <span className="figure text-loam">{withUnit(String(peak), unit)}</span>
+                    Highest in {peakLabel(peakAt, months)}: <span className="figure text-loam">{withUnit(String(peak), unit)}</span>
                   </>
                 ) : (
                   <>

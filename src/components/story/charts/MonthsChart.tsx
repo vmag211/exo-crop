@@ -98,7 +98,7 @@ export function MonthsChart({ data }: { data: unknown }) {
       {ndvi ? (
         <div aria-hidden="true" className="mt-5">
           <p className="text-[12px] leading-none text-muted">Greenness (NDVI), 0 to 1</p>
-          <div className="relative mt-2 h-16">
+          <div className="relative mt-5 h-16">
             {[0, 0.5, 1].map((t) => (
               <span
                 key={t}
@@ -109,7 +109,7 @@ export function MonthsChart({ data }: { data: unknown }) {
             {[0.5, 1].map((t) => (
               <span
                 key={t}
-                className="figure absolute left-0 text-[11px] leading-none text-muted"
+                className="figure absolute left-0 text-[12px] leading-none text-muted"
                 style={{ bottom: `calc(${pct(t)} + 3px)` }}
               >
                 {t}
@@ -137,9 +137,14 @@ export function MonthsChart({ data }: { data: unknown }) {
           </div>
           <div className="mt-2 grid grid-cols-12 text-center">
             {ndvi.map((v, i) => (
-              <span key={i} className="figure text-[11px] leading-none text-muted">
+              <span key={i} className="figure text-[12px] leading-none text-muted">
                 {v.toFixed(2)}
               </span>
+            ))}
+          </div>
+          <div className="mt-1 grid grid-cols-12 text-center text-[12px] leading-none text-muted">
+            {months.map((m, i) => (
+              <span key={`${m}-${i}`}>{m.charAt(0)}</span>
             ))}
           </div>
         </div>

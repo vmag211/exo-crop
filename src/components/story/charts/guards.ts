@@ -189,13 +189,14 @@ export function parseDateRange(data: unknown): Parsed<DateRangeData> {
   if (spring && fall && spring.median.doy >= fall.median.doy) {
     return fail("The last spring frost falls after the first fall frost in this record.");
   }
-  if (!spring && !fall && !note) return fail("No frost dates are on file for this field.");
+  const frostFreeDays = isNum(data.frostFreeDays) && data.frostFreeDays >= 0 ? data.frostFreeDays : null;
+  if (!spring && !fall && !note && frostFreeDays === null) return fail("No frost dates are on file for this field.");
   return {
     ok: true,
     data: {
       lastSpringFrost: spring,
       firstFallFrost: fall,
-      frostFreeDays: isNum(data.frostFreeDays) && data.frostFreeDays >= 0 ? data.frostFreeDays : null,
+      frostFreeDays,
       thresholdF: isNum(data.thresholdF) ? data.thresholdF : null,
       note,
     },
