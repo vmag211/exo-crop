@@ -1,0 +1,98 @@
+// Small geometry helpers for the welcome search: is a point inside the area we cover, which
+// looked-up field sits at the searched spot, and how far away the others are. Pure, no I/O.
+
+import { CORE_COUNTIES } from "@/components/shared/geo/counties";
+import { SIX_COUNTY_BBOX, type LonLat } from "@/components/shared/geo/projection";
+import type { CsbField, GeocodeMatch } from "@/components/shared/routes";
+
+/** Length of one degree of latitude; the same figure the shared projection uses. */
+const KM_PER_DEG_LAT = 110.95;
+const MILES_PER_KM = 0.621371;
+
+export function kmToMiles(km: number): number {
+  return km * MILES_PER_KM;
+}
+
+/** True inside the six-county box the bundled map covers. */
+export function inCoverage(lat: number, lon: number): boolean {
+  const b = SIX_COUNTY_BBOX;
+  return lon >= b.west && lon <= b.east && lat >= b.south && lat <= b.north;
+}
+
+/** "Cabarrus, Iredell, Mecklenburg, Rowan, Stanly and Union", from the bundled outlines. */
+export function coveredCounties(): string {
+  const names = CORE_COUNTIES.map((c) => c.name).sort((a, b) => a.localeCompare(b));
+  if (names.length < 2) return names.join("");
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
+const isPoint = (p: unknown): p is LonLat =>
+  Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]);
+
+/**
+ * The route wrapper casts whatever the backend sends, so check the shape before it reaches the map:
+ * an id and one closed ring of [lon, lat] points are the least a field needs to be drawn.
+ */
+export function isCsbField(value: unknown): value is CsbField {
+  if (!value || typeof value !== "object") return false;
+  const f = value as Partial<CsbField>;
+  const ring: unknown = f.outline?.coordinates?.[0];
+  return (
+    typeof f.csbid === "string" &&
+    f.csbid.length > 0 &&
+    f.outline?.type === "Polygon" &&
+    Array.isArray(ring) &&
+    ring.length >= 3 &&
+    ring.every(isPoint)
+  );
+}
+
+export function isGeocodeMatch(value: unknown): value is GeocodeMatch {
+  if (!value || typeof value !== "object") return false;
+  const m = value as Partial<GeocodeMatch>;
+  return typeof m.label === "string" && m.label.length > 0 && Number.isFinite(m.lat) && Number.isFinite(m.lon);
+}
+
+/** Middle of a field outline (mean of its corners; the closing point is not counted twice). */
+export function fieldCentre(field: CsbField): { lat: number; lon: number } {
+  const ring = field.outline.coordinates[0];
+  const first = ring[0];
+  const last = ring[ring.length - 1];
+  const closed = ring.length > 1 && first[0] === last[0] && first[1] === last[1];
+  const points = closed ? ring.slice(0, -1) : ring;
+  let lon = 0;
+  let lat = 0;
+  for (const p of points) {
+    lon += p[0];
+    lat += p[1];
+  }
+  return { lat: lat / points.length, lon: lon / points.length };
+}
+
+/** Ray casting: is the point inside the field's outer ring? */
+function contains(field: CsbField, lat: number, lon: number): boolean {
+  const ring = field.outline.coordinates[0];
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i];
+    const [xj, yj] = ring[j];
+    if (yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+/** Miles from a point to a field: 0 when the point is inside it, else the distance to its middle. */
+export function milesToField(lat: number, lon: number, field: CsbField): number {
+  if (contains(field, lat, lon)) return 0;
+  const centre = fieldCentre(field);
+  const dLat = (centre.lat - lat) * KM_PER_DEG_LAT;
+  const dLon = (centre.lon - lon) * KM_PER_DEG_LAT * Math.cos((lat * Math.PI) / 180);
+  return kmToMiles(Math.hypot(dLat, dLon));
+}
+
+/** 0 -> "at this spot", 0.04 -> "under 0.1 mi away", 1.26 -> "1.3 mi away". */
+export function milesAway(miles: number): string {
+  if (miles === 0) return "at this spot";
+  if (miles < 0.1) return "under 0.1 mi away";
+  return `${miles.toFixed(1)} mi away`;
+}
