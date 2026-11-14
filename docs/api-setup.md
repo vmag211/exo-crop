@@ -7,6 +7,7 @@ Format, one per line, no quotes or spaces:
 ANTHROPIC_API_KEY=...
 EARTHDATA_USERNAME=...
 EARTHDATA_PASSWORD=...
+EARTHDATA_TOKEN=...
 NASS_API_KEY=...
 AMS_API_KEY=...
 ```
@@ -27,12 +28,17 @@ Used for: SMAP soil moisture, GPM IMERG rainfall, NLDAS/GLDAS, ECOSTRESS, SRTM (
    - **AppEEARS** (SMAP, ECOSTRESS, SRTM point extraction)
    - **NSIDC_DATAPOOL_OPS** or **NSIDC ECS** (SMAP direct download, as a backup)
    - **LP DAAC Data Pool** (backup for SRTM and MODIS)
-5. Add to `.env.local`:
+   - **PO.DAAC** (GRACE-FO water storage)
+5. Generate a token: in your Earthdata profile, open **Generate Token**, create one, and copy it (it lasts about 60 days).
+6. Sign in once with the same login at both of these, so their first-visit authorization is done:
+   - https://appeears.earthdatacloud.nasa.gov (SMAP, ECOSTRESS, SRTM)
+   - https://giovanni.gsfc.nasa.gov (IMERG, NLDAS, GLDAS time series)
+7. Add to `.env.local`:
    ```
    EARTHDATA_USERNAME=your_username
    EARTHDATA_PASSWORD=your_password
+   EARTHDATA_TOKEN=your_token
    ```
-6. Test: open https://appeears.earthdatacloud.nasa.gov and sign in with the same login.
 
 Note: without step 4, downloads fail with a login or "401 Unauthorized" error even when the password is right.
 
