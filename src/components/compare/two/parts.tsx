@@ -72,7 +72,7 @@ function Glyph({ name, className = "" }: { name: keyof typeof GLYPHS; className?
 /** The calm emphasis on the better side of a row: a tick and the difference in words. */
 export function BetterMark({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-full bg-sage-soft pl-1.5 pr-2.5 text-[14px] font-medium leading-none text-loam">
+    <span className="inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-full bg-sage-soft pl-1.5 pr-2.5 text-base font-medium leading-none text-loam">
       <Icon name="check" size={16} className="text-field-green" />
       {children}
     </span>
@@ -81,7 +81,7 @@ export function BetterMark({ children }: { children: ReactNode }) {
 
 export function SameMark() {
   return (
-    <span className="inline-flex h-6 items-center gap-1 text-[14px] leading-none text-muted">
+    <span className="inline-flex h-6 items-center gap-1 text-base leading-none text-muted">
       <Glyph name="equals" />
       Same
     </span>
@@ -101,7 +101,7 @@ function Outcome({ gap, side, children }: { gap: Gap; side: Side; children: Reac
       ) : gap.better === "same" ? (
         <SameMark />
       ) : gap.better === null ? (
-        <span className="text-[14px] leading-none text-muted">Not enough data to compare</span>
+        <span className="text-base leading-none text-muted">Not enough data to compare</span>
       ) : null}
     </div>
   );
@@ -121,7 +121,7 @@ export function RowLabel({ title, sub }: { title: string; sub?: string }) {
 // --- scores ----------------------------------------------------------------------------------
 
 /** Width of the number-and-word block in front of every bar, so the bars share one left edge. */
-const VALUE_BLOCK = "flex w-24 shrink-0 items-baseline gap-2";
+const VALUE_BLOCK = "flex w-28 shrink-0 items-baseline gap-2";
 const NUMBER = "figure w-[38px] text-right text-[20px] leading-none text-loam";
 
 /**
@@ -153,7 +153,7 @@ function ScoreBar({ value, lead }: { value: number; lead: number }) {
 export function ScoreAxis({ side }: { side: Side }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="flex w-24 shrink-0 items-center">
+      <span className="flex w-28 shrink-0 items-center">
         <SideChip side={side} />
       </span>
       <span aria-hidden="true" className="figure relative block h-4 min-w-0 flex-1 text-[12px] leading-4 text-muted">
@@ -176,7 +176,7 @@ export function ScoreCell({ row, side }: { row: ScoreRow; side: Side }) {
       <div className="flex h-6 items-center gap-3">
         <span className={VALUE_BLOCK}>
           <span className={`${NUMBER} ${lead ? "font-semibold" : "font-normal"}`}>{value}</span>
-          <span className="text-[14px] leading-none text-loam-2">{scoreWord(value)}</span>
+          <span className="whitespace-nowrap text-base leading-none text-loam-2">{scoreWord(value)}</span>
         </span>
         <ScoreBar value={value} lead={lead ? row.by : 0} />
       </div>
@@ -211,7 +211,11 @@ export function FitCell({ fit, gap, side }: { fit: number | null; gap: Gap; side
 
 // --- bare soil -------------------------------------------------------------------------------
 
-/** One year as twelve months: the bare share hatched (as in the season bars), the rest covered. */
+/**
+ * A plain proportion: the bare share of the year hatched (as in the season bars), the rest covered.
+ * It does not say which months are bare, so it carries no month dividers and does not read as a
+ * calendar.
+ */
 function BareShareBar({ months }: { months: number }) {
   const share = (Math.min(12, Math.max(0, months)) / 12) * 100;
   return (
@@ -222,9 +226,6 @@ function BareShareBar({ months }: { months: number }) {
           style={{ width: `${share}%` }}
         />
       ) : null}
-      {Array.from({ length: 11 }, (_, i) => (
-        <span key={i} className="absolute inset-y-0 w-px bg-paper/70" style={{ left: `${((i + 1) / 12) * 100}%` }} />
-      ))}
     </span>
   );
 }
@@ -237,9 +238,9 @@ export function BareCell({ info, gap, side }: { info: BareMonths; gap: Gap; side
       <div className="flex h-6 items-center gap-3">
         <span className={VALUE_BLOCK}>
           <span className={`${NUMBER} ${lead ? "font-semibold" : "font-normal"}`}>{formatMonths(info.months)}</span>
-          <span className="text-[14px] leading-none text-loam-2">
+          <span className="whitespace-nowrap text-base leading-none text-loam-2">
             {monthWord(info.months)}
-            <span className="sr-only"> of bare soil in an average year</span>
+            <span className="sr-only"> of bare soil a year, from typical planting windows</span>
           </span>
         </span>
         <BareShareBar months={info.months} />

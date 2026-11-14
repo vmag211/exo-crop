@@ -58,8 +58,10 @@ export type CompareTwoProps = {
 // Table cells. The label column is fixed; the two rotation columns share the rest equally.
 const LINE = "border-t border-line";
 const TH = `${LINE} pl-7 pr-4 text-left align-top font-normal`;
-const TD_A = `${LINE} px-5 align-top`;
-const TD_B = `${LINE} border-l pl-5 pr-7 align-top`;
+// A and B have the same content width (1 px border + 19 px = 20 px left, 28 px right on both), so a
+// bar of the same value is the same length in both columns.
+const TD_A = `${LINE} pl-5 pr-7 align-top`;
+const TD_B = `${LINE} border-l pl-[19px] pr-7 align-top`;
 const TD_BOTH = `${LINE} pl-5 pr-7 align-top`;
 const BAND = "bg-oat/70";
 
@@ -167,6 +169,36 @@ function SeasonRow({ side, name, info, region, yearLabels }: { side: Side; name:
   );
 }
 
+/** Years in one full turn of the rotation when it is longer than the two years the bar shows, else 0. */
+function longCycleYears(info: BareMonths): number {
+  return info.layout.cycleMonths > 24 ? Math.round(info.layout.cycleMonths / 12) : 0;
+}
+
+/**
+ * The note under the season bars. It says where the bare months come from, so they are never read
+ * as a measurement: an average over the whole rotation, counted from typical planting windows. It
+ * points to Field story for what satellites saw, and names the planting calendars for the Piedmont.
+ */
+function bareSoilNote(nameA: string, a: BareMonths, nameB: string, b: BareMonths, region: Region): string {
+  const parts = [
+    SEASON_BARS_NOTE,
+    "The bare months below are an average over the whole rotation, counted from typical planting windows, not measured on your field.",
+  ];
+  const yearsA = longCycleYears(a);
+  const yearsB = longCycleYears(b);
+  if (yearsA > 0 && yearsB > 0) {
+    parts.push(
+      `The bars show the first two years; ${nameA} repeats every ${yearsA} years and ${nameB} every ${yearsB} years, so each average covers all of its years.`,
+    );
+  } else if (yearsA > 0 || yearsB > 0) {
+    const [name, years] = yearsA > 0 ? [nameA, yearsA] : [nameB, yearsB];
+    parts.push(`The bar shows the first two years; ${name} repeats every ${years} years, so its average covers all ${years}.`);
+  }
+  if (region === "piedmont") parts.push("Windows follow NC State Extension Piedmont planting calendars.");
+  parts.push("Field story shows the months satellites saw bare.");
+  return parts.join(" ");
+}
+
 const WORD_ROWS: { kind: WordsKind; title: string; sub?: string; tint: string }[] = [
   { kind: "gain", title: "What you gain", tint: "" },
   { kind: "gap", title: "What we don't know", tint: "" },
@@ -258,6 +290,8 @@ export function CompareTwo({ a, b, fieldId, region = "piedmont", scenario = null
     check: [textList(a.checkLocally), textList(b.checkLocally)],
   };
 
+  const bareNote = bareSoilNote(a.name, bareA, b.name, bareB, region);
+
   const future = scenarioFromParam(scenario);
   const sources = [...evidenceSources(a.evidence), ...evidenceSources(b.evidence)];
 
@@ -326,16 +360,13 @@ export function CompareTwo({ a, b, fieldId, region = "piedmont", scenario = null
                 <SeasonRow side="b" name={b.name} info={bareB} region={region} yearLabels={false} />
               </div>
               <CropLegend kinds={kinds} className="mt-4" />
-              <p className="mt-2 max-w-[76ch] text-[13px] leading-snug text-muted">
-                {SEASON_BARS_NOTE} The bare months below are counted from these typical windows, not measured on
-                your field.
-              </p>
+              <p className="mt-2 max-w-[76ch] text-[13px] leading-snug text-muted">{bareNote}</p>
             </td>
           </tr>
 
           <tr>
             <th scope="row" className={`${TH} py-4`}>
-              <RowLabel title="Bare soil" sub="Months in an average year" />
+              <RowLabel title="Bare soil" sub="From typical planting windows" />
             </th>
             <td className={`${TD_A} py-4`}>
               <BareCell info={bareA} gap={bareGap} side="a" />
@@ -381,9 +412,11 @@ export function CompareTwo({ a, b, fieldId, region = "piedmont", scenario = null
                 <RowLabel title={wordRow.title} sub={wordRow.sub} />
               </th>
               <td className={`${TD_A} ${wordRow.tint} py-5`}>
+                <SideChip side="a" className="mb-2" />
                 <WordsList items={words[wordRow.kind][0]} kind={wordRow.kind} />
               </td>
               <td className={`${TD_B} ${wordRow.tint} py-5`}>
+                <SideChip side="b" className="mb-2" />
                 <WordsList items={words[wordRow.kind][1]} kind={wordRow.kind} />
               </td>
             </tr>
@@ -398,7 +431,7 @@ export function CompareTwo({ a, b, fieldId, region = "piedmont", scenario = null
                 <Link
                   href={rotationHref(fieldId, strategy.id, scenario)}
                   aria-label={`See why: ${strategy.name}`}
-                  className={buttonClass("primary", "md", "pr-[18px]")}
+                  className={buttonClass("primary", "md", "pr-[18px] text-paper! hover:text-paper!")}
                 >
                   See why
                   <Icon name="arrowRight" />
