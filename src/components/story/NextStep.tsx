@@ -48,9 +48,9 @@ export function NextStep({ field }: { field: LoadedField }) {
         <Icon name="compare" />
         Next step
       </p>
-      <h2 id={HEADING_ID} className="mt-3 text-[22px]">
+      <h3 id={HEADING_ID} className="mt-3 text-[22px]">
         See what a different rotation would change
-      </h2>
+      </h3>
       <p className="mt-2 text-[15px] text-loam-2">{lead(strategies.length, others.length, current.length > 0)}</p>
 
       {ordered.length > 0 ? (
