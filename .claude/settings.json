@@ -21,5 +21,9 @@
     "superpowers@claude-plugins-official": false,
     "figma@claude-plugins-official": false,
     "commit-commands@claude-plugins-official": true
-  }
+  },
+  "env": {
+    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
+  },
+  "teammateMode": "auto"
 }

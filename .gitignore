@@ -40,6 +40,10 @@ yarn-error.log*
 # playwright mcp output (snapshots, screenshots)
 .playwright-mcp/
 
+# claude code: parallel worktrees and personal settings
+.claude/worktrees/
+.claude/settings.local.json
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
