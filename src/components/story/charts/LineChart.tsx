@@ -1,0 +1,198 @@
+// Water trend: one value per year as a line with a dot on every year, a faint grid, a labelled
+// y axis (with its unit) and year axis, the latest year emphasised and labelled, and the trend
+// written out in words from data.trend. The dashed line uses the slope stated in the file,
+// anchored on the average of the plotted years, and is left out if it would leave the axis.
+
+import { ChartEmpty, ChartSubtitle, GridLine, INK, LineKey, Legend, LegendItem, YTick } from "@/components/story/charts/parts";
+import { parseLine, type TrendDirection } from "@/components/story/charts/guards";
+import { along, decimalsOf, formatNumber, niceAxis, pct, unitInWords } from "@/components/story/charts/scale";
+
+const PLOT_H = "h-[176px]";
+
+/** "2 inches", "51 millimetres", "1.4 percentage points": the unit a change is written in. */
+function changeUnit(unit: string, amount: number): string {
+  if (unit.startsWith("%")) return "percentage points";
+  if (unit === "in") return amount === 1 ? "inch" : "inches";
+  return unitInWords(unit);
+}
+
+/** A short unit that can sit beside a number on the chart: "11.8 in", "27.2%". Long units stay on the axis. */
+function inlineUnit(unit: string): string {
+  if (unit.startsWith("%")) return "%";
+  return unit.length <= 3 ? ` ${unit}` : "";
+}
+
+function TrendArrow({ direction }: { direction: TrendDirection }) {
+  const d = direction === "up" ? "M12 19V5M6 11l6-6 6 6" : direction === "down" ? "M12 5v14M6 13l6 6 6-6" : "M5 12h14M13 6l6 6-6 6";
+  return (
+    <svg aria-hidden="true" width={18} height={18} viewBox="0 0 24 24" className="mt-0.5 shrink-0 text-loam-2">
+      <path d={d} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+const DIRECTION_WORD: Record<TrendDirection, string> = { up: "Rising", down: "Falling", flat: "Roughly steady" };
+
+export function LineChart({ data }: { data: unknown }) {
+  const parsed = parseLine(data);
+  if (!parsed.ok) return <ChartEmpty reason={parsed.reason} />;
+  const { metric, unit, points, trend } = parsed.data;
+
+  const first = points[0];
+  const last = points[points.length - 1];
+  const span = last.year - first.year;
+  const values = points.map((p) => p.value);
+  const lowest = points.reduce((a, b) => (b.value < a.value ? b : a));
+  const highest = points.reduce((a, b) => (b.value > a.value ? b : a));
+  const axis = niceAxis(Math.min(...values), Math.max(...values), 5);
+  const fmt = (v: number) => formatNumber(v, decimalsOf(v, 2));
+  const tick = (v: number) => formatNumber(v, axis.decimals);
+
+  const x = (year: number) => (year - first.year) / span;
+  const y = (v: number) => along(axis, v);
+
+  const step = span >= 15 ? 5 : span >= 6 ? 2 : 1;
+  const years: number[] = [];
+  for (let yr = Math.ceil(first.year / step) * step; yr <= last.year; yr += step) years.push(yr);
+
+  const path = points.map((p) => `${(x(p.year) * 100).toFixed(3)} ${((1 - y(p.value)) * 100).toFixed(3)}`);
+
+  // The stated slope drawn through the mean of the plotted years.
+  let trendPath: string | null = null;
+  if (trend) {
+    const meanYear = points.reduce((s, p) => s + p.year, 0) / points.length;
+    const meanValue = values.reduce((s, v) => s + v, 0) / values.length;
+    const at = (year: number) => meanValue + (trend.perDecade / 10) * (year - meanYear);
+    const a = at(first.year);
+    const b = at(last.year);
+    if (a >= axis.lo && a <= axis.hi && b >= axis.lo && b <= axis.hi) {
+      trendPath = `M0 ${((1 - y(a)) * 100).toFixed(3)} L100 ${((1 - y(b)) * 100).toFixed(3)}`;
+    }
+  }
+
+  const amount = trend ? Math.abs(trend.perDecade) : 0;
+  const summary =
+    `${metric}, ${unitInWords(unit)}, ${first.year} to ${last.year}. ` +
+    `Lowest ${fmt(lowest.value)} in ${lowest.year}, highest ${fmt(highest.value)} in ${highest.year}, ` +
+    `latest ${fmt(last.value)} in ${last.year}.`;
+
+  return (
+    <div>
+      <ChartSubtitle>
+        {metric}, in {unitInWords(unit)}, {first.year} to {last.year}
+      </ChartSubtitle>
+
+      <div className="mt-3 grid grid-cols-[2.75rem_1fr_4.25rem] gap-x-2">
+        <p aria-hidden="true" className="col-span-3 mb-2 text-[12px] leading-none text-muted">
+          {unitInWords(unit)}
+        </p>
+
+        <div aria-hidden="true" className={`relative ${PLOT_H}`}>
+          {axis.ticks.map((t) => (
+            <YTick key={t} fromBottom={pct(y(t))}>
+              {tick(t)}
+            </YTick>
+          ))}
+        </div>
+
+        <div role="img" aria-label={summary} className={`relative ${PLOT_H}`}>
+          {axis.ticks.map((t) => (
+            <GridLine key={t} fromBottom={pct(y(t))} strong={t === axis.lo && axis.lo === 0} />
+          ))}
+          {years.map((yr) => (
+            <span key={yr} aria-hidden="true" className="absolute inset-y-0 w-px bg-line/60" style={{ left: pct(x(yr)) }} />
+          ))}
+
+          <svg
+            aria-hidden="true"
+            className="absolute inset-0 size-full overflow-visible"
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+          >
+            {trendPath ? (
+              <path
+                d={trendPath}
+                fill="none"
+                stroke={INK.rule}
+                strokeWidth={1.5}
+                strokeDasharray="5 4"
+                vectorEffect="non-scaling-stroke"
+              />
+            ) : null}
+            <path
+              d={`M${path.join(" L")}`}
+              fill="none"
+              stroke={INK.skyDeep}
+              strokeWidth={2}
+              strokeLinejoin="round"
+              strokeLinecap="round"
+              vectorEffect="non-scaling-stroke"
+            />
+          </svg>
+
+          {points.slice(0, -1).map((p) => (
+            <span
+              key={p.year}
+              aria-hidden="true"
+              className="absolute size-[5px] -translate-x-1/2 translate-y-1/2 rounded-full"
+              style={{ left: pct(x(p.year)), bottom: pct(y(p.value)), background: INK.skyDeep }}
+            />
+          ))}
+          <span
+            aria-hidden="true"
+            className="absolute size-3 -translate-x-1/2 translate-y-1/2 rounded-full ring-[3px] ring-paper"
+            style={{ left: "100%", bottom: pct(y(last.value)), background: INK.skyDeep }}
+          />
+        </div>
+
+        <div aria-hidden="true" className={`relative ${PLOT_H}`}>
+          <p
+            className="absolute left-2 -translate-y-1/2 leading-tight"
+            style={{ top: pct(Math.min(0.88, Math.max(0.12, 1 - y(last.value)))) }}
+          >
+            <span className="figure block whitespace-nowrap text-[14px] font-medium text-loam">
+              {fmt(last.value)}
+              {inlineUnit(unit)}
+            </span>
+            <span className="block text-[12px] text-muted">{last.year}</span>
+          </p>
+        </div>
+
+        <span />
+        <div aria-hidden="true" className="relative mt-1.5 h-4">
+          {years.map((yr) => (
+            <span
+              key={yr}
+              className="figure absolute -translate-x-1/2 text-[12px] leading-none text-muted"
+              style={{ left: pct(x(yr)) }}
+            >
+              {yr}
+            </span>
+          ))}
+        </div>
+        <span />
+      </div>
+
+      {trend ? (
+        <p className="mt-4 flex items-start gap-2 text-[15px] leading-snug text-loam">
+          <TrendArrow direction={trend.direction} />
+          <span>
+            <span className="font-medium">{DIRECTION_WORD[trend.direction]}</span>
+            {trend.direction === "flat" ? ": it changes by only about " : ", by about "}
+            <span className="figure">
+              {formatNumber(amount, decimalsOf(amount, 2))} {changeUnit(unit, amount)}
+            </span>{" "}
+            per decade, {first.year} to {last.year}.
+          </span>
+        </p>
+      ) : (
+        <p className="mt-4 text-[14px] text-muted">No trend is stated for this record, so only the yearly values are shown.</p>
+      )}
+
+      <Legend className="mt-2.5">
+        <LegendItem swatch={<LineKey color={INK.skyDeep} point />}>Yearly value</LegendItem>
+        {trendPath ? <LegendItem swatch={<LineKey color={INK.rule} dashed />}>Trend line</LegendItem> : null}
+      </Legend>
+    </div>
+  );
+}
