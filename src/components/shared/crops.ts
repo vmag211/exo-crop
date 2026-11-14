@@ -1,0 +1,92 @@
+// The fixed crop colour map: every strip, season bar, legend and map uses these and nothing else.
+// Colours are the --color-crop-* tokens in src/app/globals.css.
+
+export type CropKind = "corn" | "soybean" | "wheat" | "dcsoy" | "sorghum" | "hay" | "cover" | "bare";
+
+export type CropStyle = {
+  kind: CropKind;
+  /** Legend label for the colour family. */
+  family: string;
+  /** CSS colour (a token variable). */
+  color: string;
+  /** Tailwind / CSS class that paints the fill, including the stripe or hatch. */
+  fillClass: string;
+};
+
+export const CROP_STYLES: Record<CropKind, CropStyle> = {
+  corn: { kind: "corn", family: "Corn", color: "var(--color-crop-corn)", fillClass: "bg-crop-corn" },
+  soybean: { kind: "soybean", family: "Soybean", color: "var(--color-crop-soybean)", fillClass: "bg-crop-soybean" },
+  wheat: { kind: "wheat", family: "Wheat", color: "var(--color-crop-wheat)", fillClass: "bg-crop-wheat" },
+  dcsoy: {
+    kind: "dcsoy",
+    family: "Double-crop soybean",
+    color: "var(--color-crop-dcsoy)",
+    fillClass: "bg-crop-dcsoy",
+  },
+  sorghum: { kind: "sorghum", family: "Sorghum", color: "var(--color-crop-sorghum)", fillClass: "bg-crop-sorghum" },
+  hay: { kind: "hay", family: "Hay or pasture", color: "var(--color-crop-hay)", fillClass: "bg-crop-hay" },
+  cover: { kind: "cover", family: "Cover crop", color: "var(--color-crop-cover)", fillClass: "fill-cover-stripe" },
+  bare: { kind: "bare", family: "Bare soil", color: "var(--color-oat)", fillClass: "fill-bare-hatch" },
+};
+
+/** Legend order. */
+export const CROP_KIND_ORDER: CropKind[] = ["corn", "soybean", "wheat", "dcsoy", "sorghum", "hay", "cover", "bare"];
+
+/** Text on a crop fill is loam, except on these, where only white passes 4.5:1. */
+export const WHITE_TEXT_FILLS: ReadonlySet<CropKind> = new Set<CropKind>(["cover"]);
+
+// USDA Cropland Data Layer class codes -> crop kind.
+// Source: https://www.nass.usda.gov/Research_and_Science/Cropland/metadata/meta.php (CDL legend)
+export const CDL_CODE_TO_KIND: Record<number, CropKind> = {
+  1: "corn",
+  5: "soybean",
+  24: "wheat",
+  26: "dcsoy", // double crop winter wheat / soybeans
+  4: "sorghum",
+  36: "hay", // alfalfa
+  37: "hay", // other hay / non-alfalfa
+  176: "hay", // grassland / pasture
+};
+
+const NAME_RULES: [RegExp, CropKind][] = [
+  [/bare|fallow/i, "bare"],
+  [/double[- ]crop|dc[- ]?soy/i, "dcsoy"],
+  [/rye|clover|vetch|triticale|velvet bean|mucuna|cover|oats?\b|radish/i, "cover"],
+  [/corn|maize/i, "corn"],
+  [/soy/i, "soybean"],
+  [/wheat/i, "wheat"],
+  [/sorghum|milo|maicillo/i, "sorghum"],
+  [/hay|pasture|grass|alfalfa/i, "hay"],
+];
+
+/** Crop kind for a crop name as written in data/ (lowercase names such as "cereal rye"). */
+export function cropKind(name: string): CropKind | null {
+  for (const [re, kind] of NAME_RULES) if (re.test(name)) return kind;
+  return null;
+}
+
+/** "cereal rye" -> "Cereal rye". */
+export function cropLabel(name: string): string {
+  const trimmed = name.trim();
+  return trimmed ? trimmed[0].toUpperCase() + trimmed.slice(1) : trimmed;
+}
+
+/**
+ * A cropHistory entry may hold two crops in one year ("wheat/soybean" = wheat, then double-crop
+ * soybean). Returns the parts in order with their kinds; the soybean after wheat is double-crop.
+ */
+export function historyParts(crop: string): { name: string; kind: CropKind | null }[] {
+  const names = crop.split("/").map((s) => s.trim()).filter(Boolean);
+  return names.map((name, i) => {
+    const kind = cropKind(name);
+    const afterWheat = i > 0 && cropKind(names[i - 1]) === "wheat";
+    return { name, kind: kind === "soybean" && afterWheat ? "dcsoy" : kind };
+  });
+}
+
+/** ["corn", "wheat", "soybean"] -> "corn, then wheat, then soybean". */
+export function sequenceInWords(sequence: readonly string[]): string {
+  if (sequence.length === 0) return "";
+  if (sequence.length === 1) return `${sequence[0]} every year`;
+  return sequence.join(", then ");
+}
