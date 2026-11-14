@@ -231,10 +231,67 @@ The pipeline and routes exist; finish these:
 - **30-second video** (global judging): 0 to 5 s globe descent onto a field; 5 to 20 s change priorities and watch rotations re-rank; 20 to 27 s the planting calendar and soil bucket; 27 to 30 s "Exo Crop. From orbit to the furrow."
 - Screenshots at 1440x900 for the deck; a screen recording at 1920x1080 for the video.
 
-## 9. How to work
+## 9. How to work: run it as a large agent swarm
 
-1. Read section 1 files. Write a short plan listing pages, components, routes and the dependencies you will ask for; wait for approval on dependencies only, then build.
-2. Build in this order: tokens and layout shell; Welcome (5.1) with mock search; Field workspace + Story (5.3); Compare (5.4) and Rotation sheet (5.5); Plant (5.6); Ask (5.7); backend routes (section 6, items 1 and 2); Map (5.8); Data (5.9) and the globe; Descent (5.2); Honduras (5.10); pipeline run and freeze (section 6, items 3 and 4).
-3. After each page: `pnpm lint && pnpm typecheck && pnpm build`, view it in a browser at 1440x900 with the network off for the demo path, fix, commit.
-4. Before the end: run the `evaluator` agent (`.claude/agents/evaluator.md`) for a judge's-eye review, fix its blockers, then produce the deck and video assets.
-5. Report at each milestone in a few lines: what works, what is mock vs real data, what is blocked and on whom.
+**I am explicitly asking you to use multi-agent orchestration for this build: use a workflow and fan out a large swarm of agents (about 15 to 25 per phase, more if the work splits cleanly).** The deadline is tight and the pages are independent, so parallel agents are the point. You are the lead: you plan, split, merge, and hold the quality bar. Agents build; you integrate.
+
+### 9.1 Phase 0: lead only (you, before any fan-out)
+
+1. Read the section 1 files.
+2. Write the **shared foundation yourself**, so every agent builds on the same base:
+   - design tokens (section 3) in the global stylesheet and Tailwind theme;
+   - the app shell: root layout, header, field workspace layout with the left rail, the desktop-only width gate, fonts via `next/font`;
+   - shared components every page needs: Button, Card, SourceCaption, WhatDoesThisMean (glossary toggle), RiskLevel (word + colour), CropSwatch / crop colour map, SeasonBars (the 24-month bars), LoadingState, EmptyState, ErrorState;
+   - route stubs for every page in section 4 that render "Coming soon" from mock data.
+3. Ask the lead to approve the dependency list (map renderer, globe) in one message. Do not wait for it to start Phase 1; agents that need a dependency build their non-dependent parts first.
+4. Commit the foundation, then write the **ownership map** below into the workflow script so each agent knows exactly which files it owns.
+
+### 9.2 Ownership map (one owner per file; nobody edits another agent's files)
+
+| Agent group | Owns |
+|---|---|
+| Welcome (5.1) | `src/app/page.tsx`, `src/components/welcome/**` |
+| Descent + globe (5.2, 5.9 globe) | `src/components/globe/**`, `public/earth/**` |
+| Field story (5.3) | `src/app/field/[id]/story/**` or the story view component, `src/components/story/**` |
+| Compare (5.4) | `src/components/compare/**` |
+| Rotation sheet (5.5) | `src/app/field/[id]/rotation/**`, `src/components/rotation/**` |
+| Plant (5.6) | `src/components/plant/**` |
+| Ask (5.7) | `src/components/ask/**` (the `/api/ask` route is already built: do not rewrite it) |
+| Map + scenarios (5.8) | `src/components/map/**`, `public/geo/**` |
+| Our data (5.9 page) | `src/app/data/**`, `src/components/data-page/**` |
+| Honduras (5.10) | `src/app/honduras/**` |
+| Field + geocode APIs (6.1, 6.2) | `src/app/api/field/**`, `src/app/api/fields/**`, `src/app/api/geocode/**`, `src/lib/geo/**` |
+| Pipeline fixes (6.3: GAEZ bug, GRACE fallback, caching) | `pipeline/**` |
+| Freeze + data QA (6.4) | `data/**`, `scripts/**` |
+| Deck + video assets (section 8) | `deliverables/**` |
+
+Lead-only files (agents propose changes in their report, the lead applies them): `package.json`, `pnpm-lock.yaml`, `src/app/layout.tsx`, global CSS / Tailwind theme, `src/lib/types.ts`, `src/lib/ranking.ts`, `.claude/**`, `next.config.*`, `tsconfig.json`.
+
+### 9.3 Phase 1: build (the big fan-out)
+
+- One agent per row of the ownership map. Split the large pages further: Compare into 3 agents (cards + ranking wiring, season bars polish, compare-two view), Field story into 2 (strip + summary, five finding cards), Map into 2 (layers + legends, scenarios + Compare hand-off), Plant into 2 (calendar, bucket + verdict). That is about 18 to 22 agents.
+- Run each builder with `isolation: 'worktree'` so parallel edits never collide; each works on its own branch from the foundation commit.
+- Each builder: builds against mock JSON first, follows sections 2, 3 and its page spec exactly, writes no secrets, adds no dependency without listing it, and returns a structured report: files changed, what works, screenshots taken, open issues, proposed changes to lead-only files.
+- Machine limits (2019 Intel MacBook Pro, 16 GB): builders may run `pnpm lint` and `pnpm typecheck` in their worktree, but **never `pnpm build` or a dev server**. Only the lead and the verifiers in Phase 2 run those, one at a time, and at most two dev servers at once.
+
+### 9.4 Phase 2: verify each page (adversarial, in a pipeline)
+
+As each builder finishes, pipeline its work straight into verification without waiting for the others:
+- 3 independent reviewers per page, each with a different lens: **spec + challenge requirements** (does it meet its "Done when" and the five-part explanation rules?), **design + accessibility** (tokens only, contrast, words with colours, focus states, desktop layout at 1280 and 1920), **truth + offline** (every number has a unit and source, nothing invented, works with the network off).
+- A finding counts only if at least 2 of 3 reviewers confirm it. Confirmed findings go back to the same builder for one fix round.
+
+### 9.5 Phase 3: integrate (lead)
+
+1. Merge worktree branches into `main` one at a time, in the build order: Welcome, Story, Compare, Rotation, Plant, Ask, APIs, Map, Data, Descent, Honduras, pipeline, data.
+2. After each merge: `pnpm lint && pnpm typecheck && pnpm build`. Fix conflicts in favour of the spec. Apply proposed lead-only changes.
+3. Run the full demo path in a browser at 1440x900 with the network off; screenshot each page.
+
+### 9.6 Phase 4: judge's review and polish (second fan-out)
+
+- Run 5 judge agents in parallel, one per NASA criterion (Impact, Creativity, Validity, Relevance, Presentation), plus one for Bosch "Invented for Life" and one using `.claude/agents/evaluator.md`. Each scores 1 to 5 with evidence and lists the top 3 fixes.
+- Fan out fix agents for confirmed fixes (worktree isolation, same ownership map), verify, merge.
+- Then fan out the deliverables: deck slides, video shot list and captions, screenshots, README.
+
+### 9.7 Reporting
+
+Report to the lead at the end of each phase in a few lines: what works, what is mock vs real data, what is blocked and on whom, and agent count and cost so far. Never claim a page works without a build and a browser check behind it.
