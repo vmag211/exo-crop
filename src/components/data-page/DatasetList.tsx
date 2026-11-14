@@ -48,10 +48,12 @@ function CoverageTrack({ span, axis }: { span: YearSpan; axis: YearAxis }) {
   if (end < axis.min || start > axis.max) return null;
   const left = ((start - axis.min) / years) * 100;
   const width = ((end - start + 1) / years) * 100;
+  // A record that starts before the scale does is cut off at the left edge: a square end says so.
+  const cutOff = span.start < axis.min;
   return (
     <span aria-hidden="true" className="relative mt-1.5 block h-1.5 w-full overflow-hidden rounded-full bg-line">
       <span
-        className="absolute inset-y-0 min-w-1 rounded-full bg-field-green"
+        className={`absolute inset-y-0 min-w-1 bg-field-green ${cutOff ? "rounded-r-full" : "rounded-full"}`}
         style={{ left: `${left}%`, width: `${width}%` }}
       />
     </span>
@@ -155,6 +157,7 @@ export function DatasetList({
   /** Accessible name of the list, e.g. "NASA datasets". */
   label: string;
 }) {
+  const cutOff = axis ? items.filter((d) => d.span && d.span.start < axis.min).map((d) => d.short) : [];
   return (
     <div>
       <div aria-hidden="true" className={`${ROW_GRID} items-end border-b border-line pb-2 text-[13px] text-muted`}>
@@ -174,6 +177,13 @@ export function DatasetList({
           <DatasetRow key={item.key} item={item} axis={axis} />
         ))}
       </ul>
+      {cutOff.length > 0 && axis ? (
+        <p className="mt-3 text-[13px] leading-snug text-muted">
+          The bars begin at <span className="figure">{axis.min}</span>. {cutOff.join(" and ")} start
+          {cutOff.length === 1 ? "s" : ""} earlier, so the bar is cut off at the left edge; the full years are printed
+          beside it.
+        </p>
+      ) : null}
     </div>
   );
 }

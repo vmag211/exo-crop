@@ -306,7 +306,7 @@ export const CATALOG: CatalogEntry[] = [
     short: "NASS QuickStats",
     kind: "yields and prices",
     match: /Quick ?Stats/i,
-    // pipeline/sources/nass.py: county yields; prices received by NC farmers.
+    // pipeline/sources/nass.py: county yields; prices received by NC growers.
     measures: "County crop yields and the prices North Carolina growers were paid, from USDA surveys.",
     // docs/spec.md F4 and section 4: validation; 5-year marketing-year average price x yield.
     use: "Checks our results against real county yields and sets the income score: the 5-year average price times yield. That is gross revenue, not profit.",

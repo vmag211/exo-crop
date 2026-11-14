@@ -267,7 +267,8 @@ export function buildRegistry(fields: readonly LoadedField[]): Registry {
       variants: ranked.slice(1),
       places: placesOf(cited, entry.where),
       uncited: cited.length === 0 && entry.scope === "field",
-      span: parseYears(source.years),
+      // Site-side items (a picture, an address search) have a date, not a record to draw on the timeline.
+      span: entry.scope === "site" ? null : parseYears(source.years),
       ground: parseGround(source.resolution),
     });
   }

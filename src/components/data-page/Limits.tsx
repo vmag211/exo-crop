@@ -3,8 +3,6 @@
 
 import type { ReactNode } from "react";
 
-import { Icon } from "@/components/shared/Icon";
-
 export type Readings = {
   /** Resolution strings as listed for each dataset, e.g. "9 km, 3-hourly (daily mean)". */
   smap?: string;
@@ -67,12 +65,12 @@ function limits(reading: Readings): Limit[] {
       ),
     },
     {
-      lead: "Your crop history is a satellite guess.",
+      lead: "Your crop history is a satellite estimate.",
       body: "Each year's crop comes from the USDA Cropland Data Layer, which labels crops by how they look from space. A year can be mislabelled, and what you actually grew may differ. If it does, the rotation we name for you will too.",
     },
     {
       lead: "Some instruments only glance.",
-      body: "ECOSTRESS passes are days to weeks apart and often cloudy, so it points to hot spots but never gives a daily record. GRACE-FO describes a region, not a field, and it has no readings for about a year between mid-2017 and mid-2018, when one pair of satellites ended and the next began.",
+      body: "ECOSTRESS passes are days to weeks apart and many are cloudy, so it points to hot spots but never gives a daily record. GRACE-FO describes a region, not a field, and it has no readings from July 2017 to May 2018, when the first pair of satellites ended and the next pair began.",
     },
     {
       lead: "The planting model leaves things out.",
@@ -105,8 +103,8 @@ export function Limits({ reading }: { reading: Readings }) {
   return (
     <ul className="divide-y divide-line border-y border-line">
       {items.map((item) => (
-        <li key={item.lead} className="grid grid-cols-[24px_minmax(0,1fr)] gap-x-3 py-5">
-          <Icon name="alert" size={20} className="mt-[3px] text-clay" />
+        <li key={item.lead} className="grid grid-cols-[20px_minmax(0,1fr)] gap-x-3 py-5">
+          <span aria-hidden="true" className="mt-[0.62rem] size-2 rounded-full bg-clay" />
           <div className="min-w-0">
             <h3 className="text-[19px] leading-snug">{item.lead}</h3>
             <p className="mt-1.5 max-w-[66ch] text-[15px] leading-[1.55] text-loam-2">{item.body}</p>
