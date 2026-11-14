@@ -48,7 +48,7 @@ const TABS: { id: SearchTab; label: string; icon: IconName }[] = [
 const INPUT_CLASS =
   "mt-1.5 h-12 w-full rounded-control border border-line bg-paper px-4 text-base text-loam " +
   "placeholder:text-muted transition-[border-color,box-shadow] duration-150 hover:border-sage " +
-  "focus-visible:border-field-green aria-[invalid=true]:border-clay";
+  "focus-visible:border-field-green focus-visible:rounded-control! aria-[invalid=true]:border-clay";
 
 export type SearchCardProps = {
   className?: string;

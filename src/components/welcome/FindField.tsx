@@ -331,11 +331,13 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
   const sample = Boolean((currentMatches && geocoded?.mock) || (nearbyDone && nearbyMock));
   const showNotAnalysed = notAnalysed !== null && notAnalysed === selectionKey;
   const radiusMiles = kmToMiles(SEARCH_RADIUS_KM).toFixed(1);
+  // The sample geocoder words its labels "Near ...": drop that so "Fields near ..." does not repeat it.
+  const place = focus ? focus.label.replace(/^near\s+/i, "") : null;
 
   return (
     <section
       aria-labelledby="welcome-heading"
-      className="grid h-[clamp(560px,calc(100vh-112px),720px)] grid-cols-[45fr_55fr] gap-10"
+      className="grid h-[clamp(560px,calc(100vh_-_112px),720px)] grid-cols-[45fr_55fr] gap-10"
     >
       {/* Left: who we are, what we do, and the search. */}
       <div className="flex min-h-0 min-w-0 flex-col">
@@ -375,7 +377,7 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
           onSubmitId={() => void submitFieldId()}
           sample={sample}
           notice={notice}
-          nearbyLabel={focus ? focus.label : null}
+          nearbyLabel={place}
           nearby={listed}
           nearbyMore={Math.max(0, rows.length - listed.length)}
           nearbyDone={nearbyDone}
@@ -435,7 +437,7 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
                 <p className="font-medium text-loam">No field chosen yet</p>
                 <p className="text-[14px] text-muted">
                   {focus && nearby.length > 0
-                    ? `Choose a field on the map, within ${radiusMiles} mi of ${focus.label}.`
+                    ? `Choose a field on the map, within ${radiusMiles} mi of ${place}.`
                     : "Search for an address, then choose a field on the map."}
                 </p>
               </>
