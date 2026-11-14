@@ -1,0 +1,366 @@
+// Map layers (data/maps/<layer>.json): checking the file, the 5-step colour scale and the number
+// formatting shared by the map, the legend and the field chart. Pure: no React, no clock.
+//
+// Nothing here invents a value. The scale runs from the lowest to the highest value actually in
+// the file (all years), so one colour means the same thing in every year.
+
+import type { LoadedMapLayer } from "@/lib/content";
+import type { MapLayerId, Source } from "@/lib/types";
+
+/** Names on the layer switcher (docs/fable-build-prompt.md section 5.8). */
+export const LAYER_LABEL: Record<MapLayerId, string> = {
+  "water-stress": "Water stress",
+  erosion: "Erosion risk",
+  frost: "Frost-prone",
+  "bare-months": "Bare months",
+};
+
+/** The same names inside a sentence. */
+export const LAYER_IN_WORDS: Record<MapLayerId, string> = {
+  "water-stress": "water stress",
+  erosion: "erosion risk",
+  frost: "frost-prone",
+  "bare-months": "bare months",
+};
+
+export const STEP_COUNT = 5;
+
+const mix = (a: string, pct: number, b: string) => `color-mix(in oklab, var(--color-${a}) ${pct}%, var(--color-${b}))`;
+
+/**
+ * One sequential ramp per layer, light to dark, mixed from the design tokens only. Each ramp
+ * falls steadily in lightness (about 0.93 to 0.45 in OKLab), so the steps read without relying on
+ * hue: wheat to clay for water stress, oat to clay for erosion, oat to sky for frost, and an ink
+ * ramp (oat to loam) for bare months.
+ */
+export const LAYER_RAMP: Record<MapLayerId, readonly string[]> = {
+  "water-stress": [mix("wheat", 22, "oat"), mix("wheat", 66, "oat"), mix("clay", 18, "wheat"), mix("clay", 60, "wheat"), mix("loam", 10, "clay")],
+  erosion: [mix("clay", 9, "oat"), mix("clay", 30, "oat"), mix("clay", 56, "oat"), mix("clay", 86, "oat"), mix("loam", 40, "clay")],
+  frost: [mix("sky", 14, "oat"), mix("sky", 42, "oat"), mix("sky", 74, "oat"), mix("loam", 14, "sky"), mix("loam", 48, "sky")],
+  "bare-months": [mix("loam-2", 7, "oat"), mix("loam-2", 24, "oat"), mix("loam-2", 44, "oat"), mix("loam-2", 68, "oat"), mix("loam-2", 94, "oat")],
+};
+
+export type Cell = {
+  /** Position in `ParsedLayer.cells`. */
+  index: number;
+  lat: number;
+  lon: number;
+  /** 0 is the northernmost row, 0 the westernmost column. */
+  row: number;
+  col: number;
+  /** One per year; null where the file has no number. */
+  values: (number | null)[];
+};
+
+export type Step = {
+  /** Lowest value in the step (inclusive). */
+  lo: number;
+  /** Highest value: the next step starts here, or (whole numbers) just after it. */
+  hi: number;
+  /** The step's extent on a continuous axis (whole-number steps reach half a unit each way). */
+  bandLo: number;
+  bandHi: number;
+  /** "0.40 to 0.52", or "5–6" for whole numbers. */
+  label: string;
+  color: string;
+};
+
+export type ParsedLayer = {
+  id: MapLayerId;
+  title: string;
+  /** Null when the file has no unit. */
+  unit: string | null;
+  years: number[];
+  cells: Cell[];
+  rows: number;
+  cols: number;
+  /** Cell size in degrees. */
+  stepLat: number;
+  stepLon: number;
+  /** Cell size in kilometres, averaged over both directions and rounded. */
+  cellKm: number;
+  /** Lowest and highest value in the file, all years. */
+  min: number;
+  max: number;
+  decimals: number;
+  steps: Step[];
+  /** Break points between steps for a continuous layer; null when the steps are whole numbers. */
+  edges: number[] | null;
+  changesOverTime: boolean;
+  /** `_meta.mock` in the file: the values are samples, not measurements. */
+  mock: boolean;
+  legendLow: string | null;
+  legendHigh: string | null;
+  /** `sources` from the file, when the pipeline starts writing them. */
+  sources: Source[] | null;
+  /** Grid entries left out because they had no usable position. */
+  skipped: number;
+};
+
+export type ParseResult = { ok: true; layer: ParsedLayer } | { ok: false; reason: string };
+
+// One degree of latitude, in kilometres (the usual round figure; enough for "about 10 km").
+const KM_PER_DEG = 111;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+const PROVIDERS: readonly string[] = ["NASA", "USDA", "Open-Meteo", "FAO", "CoCoRaHS"];
+
+function isSource(value: unknown): value is Source {
+  return (
+    isRecord(value) &&
+    typeof value.dataset === "string" &&
+    typeof value.url === "string" &&
+    typeof value.provider === "string" &&
+    PROVIDERS.includes(value.provider) &&
+    (value.years === undefined || typeof value.years === "string") &&
+    (value.resolution === undefined || typeof value.resolution === "string")
+  );
+}
+
+function round(value: number, decimals: number): number {
+  const f = 10 ** decimals;
+  return Math.round(value * f) / f;
+}
+
+/** Sorted, de-duplicated coordinates (to 4 decimals, so 34.95 and 34.9500001 are one row). */
+function uniqueSorted(values: number[]): number[] {
+  return [...new Set(values.map((v) => round(v, 4)))].sort((a, b) => a - b);
+}
+
+function smallestGap(sorted: number[]): number | null {
+  let gap: number | null = null;
+  for (let i = 1; i < sorted.length; i++) {
+    const d = round(sorted[i] - sorted[i - 1], 4);
+    if (d > 0 && (gap === null || d < gap)) gap = d;
+  }
+  return gap;
+}
+
+/** How many decimals the file uses (0, 1 or 2). */
+function decimalsOf(values: number[]): number {
+  for (let d = 0; d < 2; d++) {
+    const f = 10 ** d;
+    if (values.every((v) => Math.abs(v * f - Math.round(v * f)) < 1e-6)) return d;
+  }
+  return 2;
+}
+
+function buildSteps(min: number, max: number, decimals: number, ramp: readonly string[]): { steps: Step[]; edges: number[] | null } {
+  const colorAt = (i: number, count: number) => ramp[count === 1 ? Math.floor(ramp.length / 2) : Math.round((i * (ramp.length - 1)) / (count - 1))];
+  const fmt = (v: number) => v.toFixed(decimals);
+
+  if (min === max) {
+    return { steps: [{ lo: min, hi: max, bandLo: min - 0.5, bandHi: max + 0.5, label: fmt(min), color: colorAt(0, 1) }], edges: null };
+  }
+
+  if (decimals === 0) {
+    // Whole numbers (months): each step is a run of whole values, as even as possible.
+    const span = max - min + 1;
+    const count = Math.min(STEP_COUNT, span);
+    const sizes = Array.from({ length: count }, () => Math.floor(span / count));
+    // Spare values go to the two ends first, then inwards.
+    for (let i = 0, spare = span % count; spare > 0; i++, spare--) {
+      sizes[i % 2 === 0 ? i / 2 : count - 1 - (i - 1) / 2] += 1;
+    }
+    const steps: Step[] = [];
+    let lo = min;
+    for (let i = 0; i < count; i++) {
+      const hi = lo + sizes[i] - 1;
+      steps.push({ lo, hi, bandLo: lo - 0.5, bandHi: hi + 0.5, label: lo === hi ? fmt(lo) : `${fmt(lo)}–${fmt(hi)}`, color: colorAt(i, count) });
+      lo = hi + 1;
+    }
+    return { steps, edges: null };
+  }
+
+  // Continuous: five equal steps between the lowest and highest value, with the break points
+  // rounded to the file's own precision so the legend shows exactly where each step starts.
+  const edges: number[] = [];
+  for (let i = 0; i <= STEP_COUNT; i++) {
+    const edge = i === STEP_COUNT ? max : round(min + ((max - min) * i) / STEP_COUNT, decimals);
+    if (edges.length === 0 || edge > edges[edges.length - 1]) edges.push(edge);
+  }
+  const count = edges.length - 1;
+  const steps: Step[] = [];
+  for (let i = 0; i < count; i++) {
+    steps.push({ lo: edges[i], hi: edges[i + 1], bandLo: edges[i], bandHi: edges[i + 1], label: `${fmt(edges[i])} to ${fmt(edges[i + 1])}`, color: colorAt(i, count) });
+  }
+  return { steps, edges };
+}
+
+/** Check a layer file and prepare it for drawing. Says plainly why when it cannot be drawn. */
+export function parseLayer(id: MapLayerId, raw: LoadedMapLayer): ParseResult {
+  const file: unknown = raw;
+  if (!isRecord(file)) return { ok: false, reason: "the layer file is not in the expected shape" };
+
+  const years = Array.isArray(file.years) ? file.years.filter(isFiniteNumber) : [];
+  if (years.length === 0) return { ok: false, reason: "the layer file lists no years" };
+  if (!Array.isArray(file.grid) || file.grid.length === 0) return { ok: false, reason: "the layer file has no grid cells" };
+
+  const placed: { lat: number; lon: number; values: (number | null)[] }[] = [];
+  let skipped = 0;
+  for (const entry of file.grid as unknown[]) {
+    if (!isRecord(entry) || !isFiniteNumber(entry.lat) || !isFiniteNumber(entry.lon) || !Array.isArray(entry.values)) {
+      skipped += 1;
+      continue;
+    }
+    const list = entry.values as unknown[];
+    // values[i] matches years[i]; anything missing or not a number is "no data" for that year.
+    placed.push({ lat: entry.lat, lon: entry.lon, values: years.map((_, i) => (isFiniteNumber(list[i]) ? list[i] : null)) });
+  }
+
+  const all: number[] = [];
+  for (const cell of placed) for (const v of cell.values) if (v !== null) all.push(v);
+  if (placed.length === 0 || all.length === 0) return { ok: false, reason: "none of its grid cells has a number we can read" };
+
+  const lats = uniqueSorted(placed.map((c) => c.lat));
+  const lons = uniqueSorted(placed.map((c) => c.lon));
+  const gapLat = smallestGap(lats);
+  const gapLon = smallestGap(lons);
+  const stepLat = gapLat ?? gapLon ?? 0.1;
+  const stepLon = gapLon ?? gapLat ?? 0.1;
+  const midLat = (lats[0] + lats[lats.length - 1]) / 2;
+  const cellKm = Math.round(((stepLat + stepLon * Math.cos((midLat * Math.PI) / 180)) / 2) * KM_PER_DEG);
+
+  const northFirst = [...lats].reverse();
+  const cells: Cell[] = placed
+    .map((c) => ({ ...c, row: northFirst.indexOf(round(c.lat, 4)), col: lons.indexOf(round(c.lon, 4)) }))
+    .sort((a, b) => a.row - b.row || a.col - b.col)
+    .map((c, index) => ({ ...c, index }));
+
+  let min = all[0];
+  let max = all[0];
+  for (const v of all) {
+    if (v < min) min = v;
+    if (v > max) max = v;
+  }
+  const decimals = decimalsOf(all);
+  const { steps, edges } = buildSteps(min, max, decimals, LAYER_RAMP[id]);
+
+  const legend = isRecord(file.legend) ? file.legend : {};
+  const meta = isRecord(file._meta) ? file._meta : {};
+  const sources = Array.isArray(file.sources) ? (file.sources as unknown[]).filter(isSource) : [];
+
+  return {
+    ok: true,
+    layer: {
+      id,
+      title: typeof file.title === "string" && file.title.trim() ? file.title.trim() : LAYER_LABEL[id],
+      unit: typeof file.unit === "string" && file.unit.trim() ? file.unit.trim() : null,
+      years,
+      cells,
+      rows: lats.length,
+      cols: lons.length,
+      stepLat,
+      stepLon,
+      cellKm,
+      min,
+      max,
+      decimals,
+      steps,
+      edges,
+      changesOverTime: years.length > 1 && cells.some((c) => c.values.some((v) => v !== c.values[0])),
+      mock: meta.mock === true,
+      legendLow: typeof legend.low === "string" && legend.low.trim() ? legend.low.trim() : null,
+      legendHigh: typeof legend.high === "string" && legend.high.trim() ? legend.high.trim() : null,
+      sources: sources.length > 0 ? sources : null,
+      skipped,
+    },
+  };
+}
+
+/** Which legend step a value falls in (each step includes its lowest value). */
+export function stepIndexOf(layer: ParsedLayer, value: number): number {
+  for (let i = layer.steps.length - 1; i > 0; i--) {
+    if (value >= layer.steps[i].lo) return i;
+  }
+  return 0;
+}
+
+export function formatValue(layer: ParsedLayer, value: number): string {
+  return value.toFixed(layer.decimals);
+}
+
+/** The unit as it reads after a value: "1 month", "4 months". Units we do not know are left alone. */
+export function unitAfter(value: number, unit: string | null): string {
+  if (!unit) return "";
+  return value === 1 ? unit.replace(/^(month|day|week|year)s\b/, "$1") : unit;
+}
+
+/** "4 months", "0.72 index 0–1"; just the number when the file has no unit. */
+export function valueWithUnit(layer: ParsedLayer, value: number): string {
+  const unit = unitAfter(value, layer.unit);
+  return unit ? `${formatValue(layer, value)} ${unit}` : formatValue(layer, value);
+}
+
+/** "35.25° N, 80.65° W" */
+export function formatLatLon(lat: number, lon: number): string {
+  return `${Math.abs(lat).toFixed(2)}° ${lat >= 0 ? "N" : "S"}, ${Math.abs(lon).toFixed(2)}° ${lon >= 0 ? "E" : "W"}`;
+}
+
+/** "2015–2025", or "2015" for a single year. */
+export function yearSpan(years: readonly number[]): string {
+  if (years.length === 0) return "";
+  let first = years[0];
+  let last = years[0];
+  for (const y of years) {
+    if (y < first) first = y;
+    if (y > last) last = y;
+  }
+  return first === last ? String(first) : `${first}–${last}`;
+}
+
+/** "0.1° cells (about 10 km)" */
+export function cellSizeInWords(layer: ParsedLayer): string {
+  const deg = layer.stepLat === layer.stepLon ? `${layer.stepLat}°` : `${layer.stepLat}° by ${layer.stepLon}°`;
+  return `${deg} cells (about ${layer.cellKm} km)`;
+}
+
+export type YearStats = {
+  /** Lowest and highest value in that year. */
+  min: number;
+  max: number;
+  /** Cells in each legend step. */
+  counts: number[];
+  /** Cells with a number that year. */
+  valid: number;
+};
+
+export function yearStats(layer: ParsedLayer, yearIndex: number): YearStats | null {
+  const counts = layer.steps.map(() => 0);
+  let min = Infinity;
+  let max = -Infinity;
+  let valid = 0;
+  for (const cell of layer.cells) {
+    const v = cell.values[yearIndex];
+    if (v === null || v === undefined) continue;
+    valid += 1;
+    if (v < min) min = v;
+    if (v > max) max = v;
+    counts[stepIndexOf(layer, v)] += 1;
+  }
+  return valid === 0 ? null : { min, max, counts, valid };
+}
+
+/** The grid cell that contains a point, or null when the point lies outside the grid. */
+export function cellAt(layer: ParsedLayer, lat: number, lon: number): Cell | null {
+  let best: Cell | null = null;
+  let bestDistance = Infinity;
+  for (const cell of layer.cells) {
+    const dLat = Math.abs(cell.lat - lat);
+    const dLon = Math.abs(cell.lon - lon);
+    if (dLat > layer.stepLat / 2 + 1e-9 || dLon > layer.stepLon / 2 + 1e-9) continue;
+    const distance = dLat * dLat + dLon * dLon;
+    if (distance < bestDistance) {
+      best = cell;
+      bestDistance = distance;
+    }
+  }
+  return best;
+}
