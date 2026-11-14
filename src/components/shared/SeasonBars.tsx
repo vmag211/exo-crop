@@ -57,7 +57,10 @@ const SIZES = {
 const LEFT_PAD = 6;
 const YEAR_ROW = 18;
 const YEAR_ROW_GAP = 4;
+/** Tick heights: a year start is the tallest, a month start next, a mid-month tick the shortest. Each is dark enough (about 3:1 or better on white) to read half-month edges at 320 px. */
 const TICK_AREA = 9;
+const MONTH_TICK = 7;
+const HALF_TICK = 5;
 
 /** A token at some opacity, as a CSS colour (no literals: tokens only). */
 const mix = (token: string, pct: number) => `color-mix(in srgb, var(--color-${token}) ${pct}%, transparent)`;
@@ -69,8 +72,11 @@ export function describeSeasons(layout: SeasonLayout): string {
   const cut = layout.continues.length > 0;
   return layout.segments
     .map((s) => {
-      const startedEarlier = s.kind !== "bare" && s.fullStart !== undefined && s.fullStart < -EPS;
-      const carriesOn = cut && s.kind !== "bare" && s.fullEnd !== undefined && s.fullEnd > layout.months + EPS;
+      // A stand that fills every month has no dates to give.
+      if (s.yearRound) return `${s.label}, all year`;
+      // Crops and bare spells both: the bar's edge may cut either one short.
+      const startedEarlier = s.fullStart !== undefined && s.fullStart < -EPS;
+      const carriesOn = cut && s.fullEnd !== undefined && s.fullEnd > layout.months + EPS;
       const extra = [startedEarlier ? "started earlier" : "", carriesOn ? "carries on after the bar" : ""]
         .filter(Boolean)
         .join(", ");
@@ -99,7 +105,8 @@ export function describeContinuation(layout: SeasonLayout): string | null {
 
   type Clause = { year: number | null; text: string };
   const clauses: Clause[] = continues.map((s, i) => {
-    const carry = i === 0 && (s.kind === "bare" || (s.fullStart ?? s.start) < months - EPS);
+    // The first stretch after the bar carries on from the bar's last one when it began inside the bar.
+    const carry = i === 0 && (s.fullStart ?? s.start) < months - EPS;
     const label = lower(s.label);
     const ys = yearOf(s.start);
     const ye = yearOf(s.end, "end");
@@ -166,8 +173,9 @@ const chipColors = (kind: SeasonSegment["kind"]) =>
     ? { background: "var(--color-oat)", color: "var(--color-loam-2)" }
     : { background: mix("paper", 94), color: "var(--color-loam)" };
 
-/** "Corn: mid Apr to mid Sep (5 months)". Uses the crop's real dates when the bar edge cuts it. */
+/** "Corn: mid Apr to mid Sep (5 months)". Uses the real dates when the bar edge cuts the crop or the bare spell. */
 function segmentTitle(s: SeasonSegment): string {
+  if (s.yearRound) return `${s.label}: all year (perennial stand)`;
   const a = s.fullStart ?? s.start;
   const b = s.fullEnd ?? s.end;
   return `${s.label}: ${monthPhrase(a)} to ${monthPhrase(b, "end")} (${formatDuration(b - a)})`;
@@ -328,8 +336,8 @@ export function SeasonBars({
                 className="absolute top-0 block w-px"
                 style={{
                   ...(m === bar ? { right: 0 } : { left: pct(m) }),
-                  height: major ? TICK_AREA : 5,
-                  background: major ? mix("loam", 65) : mix("loam", 38),
+                  height: major ? TICK_AREA : MONTH_TICK,
+                  background: major ? mix("loam", 65) : mix("loam", 60),
                 }}
               />
             );
@@ -338,7 +346,7 @@ export function SeasonBars({
             <i
               key={`h${m}`}
               className="absolute top-0 block w-px"
-              style={{ left: pct(m + 0.5), height: 3, background: mix("loam", 22) }}
+              style={{ left: pct(m + 0.5), height: HALF_TICK, background: mix("loam", 50) }}
             />
           ))}
           {Array.from({ length: bar }, (_, m) => (
@@ -368,8 +376,9 @@ export function SeasonBars({
         ))}
       </div>
 
+      {/* The caption is aria-hidden: the bar's aria-label already carries all of it, so a screen reader reads it once. */}
       {showNote || continuation || unknownNote ? (
-        <figcaption className="mt-2 space-y-1 text-[13px] leading-snug text-muted">
+        <figcaption aria-hidden="true" className="mt-2 space-y-1 text-[13px] leading-snug text-muted">
           {showNote ? <p>{SEASON_BARS_NOTE}</p> : null}
           {continuation ? <p>{continuation}</p> : null}
           {unknownNote ? <p>{unknownNote}</p> : null}

@@ -11,7 +11,9 @@
 // How a sequence becomes a bar:
 //   1. Each entry of the sequence is placed after the one before it, in its own planting window
 //      (soybean straight after wheat is double-crop soybean; a run of "hay" entries is one
-//      perennial stand that is seeded in autumn and held until the next crop goes in).
+//      perennial stand that is seeded in autumn and held until the next crop goes in). A cover
+//      crop is ended early when keeping it to its usual date would make the crop after it wait a
+//      whole extra year (rye before autumn-sown wheat is cut short, not given a year of its own).
 //   2. The rotation is a loop, so the turn is closed when the first crop can be planted again.
 //      That length (a whole number of years) is `cycleMonths`.
 //   3. The loop is unrolled across the bar. Year 1 is the calendar year in which the first listed
@@ -66,12 +68,16 @@ export type SeasonSegment = {
   start: number;
   end: number;
   /**
-   * Crops only: where the crop really starts and ends, when the bar's edge cuts it short.
+   * Where the crop (or the bare spell) really starts and ends, when the bar's edge cuts it short.
+   * For bare soil these are the end of the crop before it and the start of the crop after it.
    * Months from the start of the bar, so `fullStart` can be below 0 (winter wheat sown the
-   * autumn before) and `fullEnd` can be past the end of the bar.
+   * autumn before) and `fullEnd` can be past the end of the bar. Left out for a year-round stand
+   * and for an all-bare bar with no crop on either side.
    */
   fullStart?: number;
   fullEnd?: number;
+  /** A perennial stand that fills every month (hay in every year of the rotation): it has no start or end dates. */
+  yearRound?: boolean;
 };
 
 export type SeasonLayout = {
@@ -140,6 +146,25 @@ function parseItems(sequence: readonly string[], region: Region): { items: Item[
   return { items: merged, unknown };
 }
 
+/** The planting window of an item (a perennial stand is seeded in the hay window and held). */
+function windowOf(item: Item, region: Region): Window | null {
+  return item.kind === "hay" ? { ...HAY_SEEDING, length: 0 } : windowFor(item.name, item.kind, region);
+}
+
+/**
+ * Where a cover crop that starts at `start` has to end so that the crop after it can still go in
+ * on time: its first planting window still open at or after `start`. Null when the cover can run
+ * to its usual end. Only a crop that needs the ground (not another cover crop) holds the cover back.
+ */
+function coverEndFor(start: number, usualEnd: number, next: Window | null): number | null {
+  if (!next) return null;
+  let year = Math.floor(start / 12);
+  while (year * 12 + next.plantBy < start) year++;
+  if (usualEnd <= year * 12 + next.plantBy + EPS) return null;
+  // The crop after it would have to wait a whole extra year: end the cover as its window opens.
+  return Math.max(start + 0.5, year * 12 + next.plantFrom);
+}
+
 /** Place the items one after the other, starting with item `offset`. Absolute (unwrapped) months. */
 function place(items: readonly Item[], offset: number, region: Region): Placed[] {
   const n = items.length;
@@ -148,14 +173,19 @@ function place(items: readonly Item[], offset: number, region: Region): Placed[]
   for (let i = 0; i < n; i++) {
     const item = items[(offset + i) % n];
     const perennial = item.kind === "hay";
-    const w = perennial ? { ...HAY_SEEDING, length: 0 } : windowFor(item.name, item.kind, region);
+    const w = windowOf(item, region);
     if (!w) continue;
     // First planting window that is still open at or after the cursor.
     let year = Math.floor(cursor / 12);
     while (year * 12 + w.plantBy < cursor) year++;
     const start = Math.max(cursor, year * 12 + w.plantFrom);
     // Hay: seeded in autumn, then `years` full calendar years of cuttings.
-    const end = perennial ? (Math.floor(start / 12) + 1 + item.years) * 12 : year * 12 + w.plantFrom + w.length;
+    let end = perennial ? (Math.floor(start / 12) + 1 + item.years) * 12 : year * 12 + w.plantFrom + w.length;
+    if (item.kind === "cover" && n > 1) {
+      const next = items[(offset + i + 1) % n];
+      const clipped = coverEndFor(start, end, next.kind === "cover" ? null : windowOf(next, region));
+      if (clipped !== null) end = clipped;
+    }
     placed.push({ idx: item.idx, name: item.name, kind: item.kind, start, end, perennial });
     cursor = end;
   }
@@ -169,14 +199,32 @@ function cycleOf(placed: readonly Placed[]): number {
   return Math.max(12, Math.ceil((last.end - first.start - 1e-9) / 12) * 12);
 }
 
-type Span = Placed;
+/** A crop's stretch of the calendar. `yearRound` marks the stand that fills every month (its +/-1000 ends are not dates). */
+type Span = Placed & { yearRound?: boolean };
 
 /** Cover [from, to) with the spans (sorted by start), filling the gaps with bare soil. */
 function tile(spans: readonly Span[], from: number, to: number): SeasonSegment[] {
   const out: SeasonSegment[] = [];
   let t = from;
-  const bare = (start: number, end: number) =>
-    out.push({ name: "bare soil", label: "Bare soil", kind: "bare", start, end });
+  // A bare spell that the bar's edge cuts really runs from the end of the crop before it to the
+  // start of the crop after it. The spans reach well past both edges, so both are found.
+  const bare = (start: number, end: number) => {
+    let before: number | undefined;
+    let after: number | undefined;
+    for (const s of spans) {
+      if (s.end <= start + EPS && (before === undefined || s.end > before)) before = s.end;
+      if (s.start >= end - EPS && (after === undefined || s.start < after)) after = s.start;
+    }
+    out.push({
+      name: "bare soil",
+      label: "Bare soil",
+      kind: "bare",
+      start,
+      end,
+      ...(before !== undefined ? { fullStart: before } : {}),
+      ...(after !== undefined ? { fullEnd: after } : {}),
+    });
+  };
   for (const s of spans) {
     const start = Math.max(s.start, t);
     const end = Math.min(s.end, to);
@@ -188,8 +236,7 @@ function tile(spans: readonly Span[], from: number, to: number): SeasonSegment[]
       kind: s.kind,
       start,
       end,
-      fullStart: s.start,
-      fullEnd: s.end,
+      ...(s.yearRound ? { yearRound: true } : { fullStart: s.start, fullEnd: s.end }),
     });
     t = end;
   }
@@ -224,7 +271,7 @@ export function layoutSeasons(sequence: readonly string[], region: Region = "pie
   if (items.every((it) => it.kind === "hay")) {
     // Hay or pasture every year: one stand that never leaves.
     cycle = 12;
-    spans = [{ idx: items[0].idx, name: items[0].name, kind: "hay", start: -1000, end: 1000, perennial: true }];
+    spans = [{ idx: items[0].idx, name: items[0].name, kind: "hay", start: -1000, end: 1000, perennial: true, yearRound: true }];
     restartsWith = cropLabel(items[0].name);
   } else {
     // Try each starting crop; keep the one that makes the shortest full turn (real rotations are loops).
