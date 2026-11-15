@@ -39,14 +39,21 @@ export function CropHistoryStrip({
             >
               {row.parts.map((p, i) => {
                 const style = p.kind ? CROP_STYLES[p.kind] : null;
+                // Loam text on the double-crop soybean and sorghum fills is only about 3.7:1, so the label
+                // sits on a paper chip (about 16:1) on every fill except cover, which keeps its white text.
+                const chip = p.kind !== null && !WHITE_TEXT_FILLS.has(p.kind);
+                // A split block is narrow: trim its padding so the whole word still has room.
+                const split = row.parts.length > 1;
                 return (
                   <div
                     key={i}
-                    className={`flex min-w-0 flex-1 items-end px-1.5 pb-1 text-[11px] font-medium leading-tight ${
-                      style ? style.fillClass : "bg-paper"
-                    } ${p.kind && WHITE_TEXT_FILLS.has(p.kind) ? "text-paper" : "text-loam"}`}
+                    className={`flex min-w-0 flex-1 items-end pb-1 text-[12px] font-medium leading-tight ${
+                      split ? "px-1" : "px-1.5"
+                    } ${style ? style.fillClass : "bg-paper"} ${p.kind && WHITE_TEXT_FILLS.has(p.kind) ? "text-paper" : "text-loam"}`}
                   >
-                    <span className="truncate">{row.parts.length === 1 ? cropLabel(p.name) : shortLabel(p.name)}</span>
+                    <span className={chip ? `truncate rounded-[4px] bg-paper py-px text-loam ${split ? "px-[3px]" : "px-1"}` : "truncate"}>
+                      {split ? shortLabel(p.name) : cropLabel(p.name)}
+                    </span>
                   </div>
                 );
               })}
