@@ -1,0 +1,66 @@
+"use client";
+
+// The slim cream bar that slides down once the hero (#top) has scrolled out of view: the wordmark,
+// the same section links as the hero's nav, and the "Find your field" button. While the hero is on
+// screen the bar is off screen above the page, and it is also aria-hidden and inert, so a keyboard
+// or a screen reader never lands on a control nobody can see.
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+
+import { Wordmark } from "@/components/shared/Wordmark";
+
+const LINK =
+  "rounded-sm text-[15px] font-medium text-loam-2 no-underline transition-colors duration-150 hover:text-teal";
+
+/** The hero's bottom 40 px sit under the cream page that overlaps it: count the hero as gone from there. */
+const HERO_OVERLAP_PX = 40;
+
+export function StickyBar() {
+  const [shown, setShown] = useState(false);
+
+  useEffect(() => {
+    const hero = document.getElementById("top");
+    if (!hero || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => setShown(!entry.isIntersecting), {
+      rootMargin: `-${HERO_OVERLAP_PX}px 0px 0px 0px`,
+      threshold: 0,
+    });
+    observer.observe(hero);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div
+      aria-hidden={!shown}
+      inert={!shown}
+      className={`fixed inset-x-0 top-0 z-50 h-16 border-b border-line bg-cream/90 backdrop-blur transition-transform duration-200 ease-out motion-reduce:transition-none ${
+        shown ? "translate-y-0" : "-translate-y-full"
+      }`}
+    >
+      <div className="mx-auto flex h-full w-full max-w-[1440px] items-center justify-between px-10">
+        <Link href="/" aria-label="Exo Crop, home" className="rounded-sm no-underline">
+          <Wordmark />
+        </Link>
+
+        <nav aria-label="Sections" className="flex items-center gap-9">
+          <a href="#how" className={LINK}>
+            How it works
+          </a>
+          <a href="#honduras" className={LINK}>
+            Honduras case
+          </a>
+          <Link href="/data" className={LINK}>
+            Our data
+          </Link>
+          <a
+            href="#find"
+            className="inline-flex h-10 items-center rounded-control bg-teal px-4 text-[15px] font-medium text-paper no-underline transition-colors duration-150 hover:bg-loam"
+          >
+            Find your field
+          </a>
+        </nav>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,190 @@
+// The landing hero: a dark teal section with white type on the left and the interactive Earth on the
+// right. The page below it is cream. Server component: it renders the client Globe and nothing else
+// that moves. Every figure in the quiet fact row is counted from the frozen field files by the page
+// and passed in; a fact whose count is 0 is left out rather than shown as "0".
+
+import Link from "next/link";
+import type { CSSProperties } from "react";
+
+import { Globe, type GlobeMarker } from "@/components/globe/Globe";
+import { Icon } from "@/components/shared/Icon";
+
+/** Both Americas, so the Carolinas and Choluteca start in view. The globe drifts west from here. */
+const HERO_FOCUS = { lat: 22, lon: -58 };
+
+/** A visible ring on the dark teal: white, offset so it clears the control. */
+const RING = "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-paper";
+
+const GLOW =
+  "radial-gradient(closest-side, color-mix(in srgb, var(--color-teal) 45%, transparent) 0%, " +
+  "color-mix(in srgb, var(--color-teal) 22%, transparent) 48%, " +
+  "color-mix(in srgb, var(--color-teal) 6%, transparent) 78%, transparent 100%)";
+
+/** A very faint dot field over the whole section, fading out toward the left (behind the type). */
+const DOT_FIELD: CSSProperties = {
+  backgroundImage: "radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--color-paper) 11%, transparent) 1px, transparent 1.5px)",
+  backgroundSize: "28px 28px",
+  maskImage: "radial-gradient(ellipse 62% 78% at 74% 50%, #000 0%, transparent 100%)",
+  WebkitMaskImage: "radial-gradient(ellipse 62% 78% at 74% 50%, #000 0%, transparent 100%)",
+};
+
+const RING_FADE: CSSProperties = {
+  maskImage: "radial-gradient(closest-side, #000 58%, transparent 100%)",
+  WebkitMaskImage: "radial-gradient(closest-side, #000 58%, transparent 100%)",
+};
+
+/**
+ * Two thin orbits and a satellite around the globe. Drawn on a 1000 unit square that is 168% of the
+ * globe's frame and centred on it, so it follows the globe at every size. Decorative only.
+ */
+function Orbits() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 1000 1000"
+      fill="none"
+      style={RING_FADE}
+      className="pointer-events-none absolute left-1/2 top-1/2 w-[168%] -translate-x-1/2 -translate-y-1/2"
+    >
+      <g transform="rotate(-18 500 500)" stroke="var(--color-paper)" strokeOpacity="0.15" strokeWidth="1">
+        <ellipse cx="500" cy="500" rx="470" ry="190" vectorEffect="non-scaling-stroke" />
+        <ellipse cx="500" cy="500" rx="470" ry="300" strokeDasharray="2 7" vectorEffect="non-scaling-stroke" />
+        <circle cx="802" cy="354" r="5" fill="var(--color-wheat)" stroke="none" />
+        <circle cx="802" cy="354" r="13" stroke="var(--color-wheat)" strokeOpacity="0.35" vectorEffect="non-scaling-stroke" />
+      </g>
+    </svg>
+  );
+}
+
+/** The quiet row under the buttons: only counts that came from the data. */
+function Facts({ fields, datasets }: { fields: number; datasets: number }) {
+  const facts: { value: number; unit: string }[] = [];
+  if (fields > 0) facts.push({ value: fields, unit: fields === 1 ? "field ready to open" : "fields ready to open" });
+  if (datasets > 0) facts.push({ value: datasets, unit: datasets === 1 ? "NASA dataset" : "NASA datasets" });
+  if (facts.length === 0) return null;
+  return (
+    <ul className="mt-10 flex items-center gap-5 text-[14px] text-paper/70">
+      {facts.map((fact, i) => (
+        <li key={fact.unit} className="flex items-center gap-5">
+          {i > 0 ? <span aria-hidden="true" className="h-4 w-px bg-paper/25" /> : null}
+          <span>
+            <span className="figure text-[15px] font-medium text-paper">{fact.value}</span> {fact.unit}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function Hero({
+  markers,
+  exampleHref,
+  nasaDatasets,
+}: {
+  markers: GlobeMarker[];
+  /** Where "Fly to an example field" goes, or null when no example is loaded (the button is left out). */
+  exampleHref: string | null;
+  /** Unique NASA datasets cited across the loaded field files. */
+  nasaDatasets: number;
+}) {
+  return (
+    <section
+      id="top"
+      aria-labelledby="hero-heading"
+      className="relative isolate min-h-[max(100svh,760px)] overflow-hidden bg-teal-deep text-paper"
+    >
+      {/* Background: a dot field, drawn with CSS only. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10" style={DOT_FIELD} />
+
+      <div className="relative mx-auto grid min-h-[max(100svh,760px)] w-full max-w-[1440px] grid-cols-12 items-center gap-x-6 px-10 pb-12 pt-20">
+        {/* Left: the promise. */}
+        <div className="relative z-10 col-span-5 flex flex-col">
+          <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-teal-soft">
+            25 years of NASA satellite data, read for one field
+          </p>
+          <h1
+            id="hero-heading"
+            className="mt-6 max-w-[12ch] font-display text-[72px] font-semibold leading-[1.02] tracking-[-0.035em] text-paper"
+          >
+            Choose a better rotation for your field.
+          </h1>
+          <p className="mt-7 max-w-[30em] text-[20px] leading-[1.5] text-paper/80">
+            Exo Crop compares your rotation with better ones, explains each with evidence, and finds the best days to
+            plant.
+          </p>
+          <p className="mt-8 font-display text-[22px] font-semibold leading-snug tracking-[-0.015em] text-paper">
+            Same field. Same rotation. <span className="text-wheat">Different climate.</span>
+          </p>
+
+          <div className="mt-9 flex flex-wrap items-center gap-3">
+            <a
+              href="#find"
+              className={`inline-flex h-12 items-center justify-center gap-2 rounded-control bg-paper px-6 font-medium text-teal-deep no-underline transition-colors duration-150 hover:bg-teal-soft ${RING}`}
+            >
+              Find your field
+              <Icon name="arrowRight" />
+            </a>
+            {exampleHref ? (
+              <Link
+                href={exampleHref}
+                className={`inline-flex h-12 items-center justify-center rounded-control border border-paper/30 px-6 font-medium text-paper no-underline transition-colors duration-150 hover:bg-paper/10 ${RING}`}
+              >
+                Fly to an example field
+              </Link>
+            ) : null}
+          </div>
+
+          <Facts fields={markers.length} datasets={nasaDatasets} />
+        </div>
+
+        {/* Right: the Earth, on a soft teal glow, a little past the content edge. */}
+        <div className="col-span-7 flex min-w-0 justify-end">
+          <div className="relative -mr-6 w-[min(78svh,760px,calc(100%_+_24px))]">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[185%] -translate-x-1/2 -translate-y-1/2 rounded-full"
+              style={{ background: GLOW }}
+            />
+            <Orbits />
+            <Globe
+              className="relative"
+              markers={markers}
+              focus={HERO_FOCUS}
+              tone="dark"
+              autoTurn="until-touched"
+              pickSpots
+              caption={false}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom: a scroll cue in the middle, and what the globe does at the right. */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-14 z-10">
+        <div className="mx-auto grid w-full max-w-[1440px] grid-cols-[1fr_auto_1fr] items-end px-10">
+          <span aria-hidden="true" />
+          <a
+            href="#how"
+            className={`pointer-events-auto flex flex-col items-center gap-1 rounded-sm text-[14px] text-paper/70 no-underline transition-colors duration-150 hover:text-paper ${RING}`}
+          >
+            See how it works
+            <span className="exo-bob">
+              <Icon name="chevronDown" />
+            </span>
+          </a>
+          <p className="justify-self-end pr-14 text-right text-[12px] leading-[1.45] text-paper/60 [text-wrap:balance]">
+            Drag to turn the Earth. Click a dot to open a field, or any land to analyse that spot. Image: NASA Blue
+            Marble.
+          </p>
+        </div>
+      </div>
+
+      {/* The chevron bobs a few pixels; the global reduced-motion rule (and motion-reduce here) keeps it still. */}
+      <style>{`
+        @keyframes exo-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(5px); } }
+        .exo-bob { display: inline-flex; animation: exo-bob 2.6s ease-in-out infinite; }
+        @media (prefers-reduced-motion: reduce) { .exo-bob { animation: none; } }
+      `}</style>
+    </section>
+  );
+}
