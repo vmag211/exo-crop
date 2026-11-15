@@ -1,5 +1,5 @@
 // POST /api/ask: "Ask Exo Crop" (F7).
-// Body: { fieldId: string, question: string (1-500 chars), context?: string | object }
+// Body: { fieldId: string (a frozen slug or a live id such as "p-34980-n80470"), question: string (1-500 chars), context?: string | object }
 // 200:  { mode: "saved" | "live", answer, sources, label: "AI-written from NASA data", matchedQuestion? }
 // 400 bad input · 404 unknown field · 502 live answer failed and no saved answer fits · 503 no key and no saved answer fits
 //
@@ -11,7 +11,7 @@
 import type { NextRequest } from "next/server";
 
 import { ANSWER_LABEL, SYSTEM_PROMPT, buildUserMessage, collectSources } from "@/lib/ai/prompt";
-import { getField } from "@/lib/data";
+import { loadField } from "@/lib/content";
 import type { Field, SavedAnswer, Source } from "@/lib/types";
 
 // Anthropic Messages API, called with fetch (no SDK): https://docs.anthropic.com/en/api/messages
@@ -64,7 +64,8 @@ export async function POST(request: NextRequest) {
 
   let field: Field | null;
   try {
-    field = await getField(fieldId);
+    // A frozen id reads data/fields/<id>.json; a live id ("p-34980-n80470") is analysed on demand and cached.
+    field = await loadField(fieldId);
   } catch {
     return error(500, "field_data_invalid", `The data file for field "${fieldId}" could not be read.`);
   }
