@@ -6,8 +6,10 @@
 // change. The sliders are native range inputs, so the arrow keys, Home and End, and a screen reader's
 // "3 out of 5, balanced" all work without extra code.
 //
-// Kept compact so the first card stays close to the top of a 1280 x 720 screen and the grower can watch
-// the cards re-rank as they slide: three sliders a row, then limits and climate side by side.
+// Folded away by default (a native <details>) so the first ranked rotation sits under the page title on a
+// 1280 x 720 screen. The one-row summary says what is set (sliders off balance, farm switches, climate), so
+// a closed panel still tells the truth; open, it is three sliders a row, then limits and climate side by
+// side, and the grower can watch the cards re-rank as they slide.
 
 import { useId, useOptimistic, useTransition, type CSSProperties } from "react";
 
@@ -51,6 +53,30 @@ const keepUnits = (text: string) => text.replace(/ (?=[°%])/g, NBSP);
 const CLIMATE_HINT =
   "Same rotations, different climate: pick a future and watch the ranking. These are what-ifs, not forecasts.";
 
+/** Short names for the farm switches, for the one-row summary of a closed panel. */
+const LIMIT_SHORT: Record<LimitKey, string> = {
+  irrigation: "Irrigation",
+  noTill: "No-till",
+  livestock: "Livestock",
+  specialtyMarket: "Specialty crops",
+};
+
+/**
+ * What is set, in a few words: "Balanced on all six" or the sliders that are off 3 by name and value,
+ * then the farm switches that are on, then the climate. Built from the current choices only.
+ */
+function prioritySummary(choices: Choices, climateName: string | null): string {
+  const moved = CHIPS.filter((chip) => choices.weights[chip.key] !== BALANCED_WEIGHT);
+  const sliders =
+    moved.length === 0
+      ? "Balanced on all six"
+      : moved.map((chip) => `${chip.label} ${choices.weights[chip.key]}`).join(", ");
+  const farm = LIMITS.filter((limit) => choices.limits[limit.key]).map((limit) => LIMIT_SHORT[limit.key]);
+  return [sliders, farm.length > 0 ? farm.join(", ") : "No farm options", climateName]
+    .filter((part): part is string => !!part)
+    .join(" · ");
+}
+
 // The range input, drawn by hand so it is the same in every browser. The track is the line colour
 // with teal up to the thumb (--fill is set inline: the thumb's centre, which runs from 10 px in to
 // 10 px short of the end); the thumb is white with a 2 px teal ring. Whole class names, so Tailwind
@@ -73,7 +99,7 @@ const CHIP =
   "inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 text-small font-medium " +
   "transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97]";
 const CHIP_ON = "border-transparent bg-teal text-paper";
-const CHIP_OFF = "border-line bg-paper text-loam-2 hover:border-sage hover:bg-teal-soft";
+const CHIP_OFF = "border-muted/60 bg-paper text-loam-2 hover:border-teal hover:bg-teal-soft";
 const CHIP_DISABLED = "cursor-not-allowed border-line bg-paper text-muted opacity-60 active:scale-100";
 
 /** A check when on, a hollow ring when off: never colour alone, and the chip never changes width. */
@@ -147,122 +173,134 @@ export function PriorityPanel({
     });
   };
 
+  const climateName = onScenario ? (SCENARIOS.find((c) => c.key === shownKey)?.name ?? null) : null;
+
   return (
-    <section aria-labelledby="priorities-title" className="rounded-card border border-line bg-paper px-6 pb-5 pt-5 shadow-card">
-      <div className="flex items-start justify-between gap-6">
-        <div>
-          <p className="eyebrow">Your priorities</p>
-          <h2 id="priorities-title" className="mt-1 text-h4 text-loam">
-            What matters most to you?
+    <section aria-labelledby="priorities-title" className="rounded-card border border-line bg-paper shadow-card">
+      {/* Closed by default: the sliders and chips are one click away, and the summary says what is set. */}
+      <details className="group">
+        <summary className="flex cursor-pointer list-none items-center gap-x-5 gap-y-1 rounded-card px-6 py-3.5 transition-colors duration-150 hover:bg-cream/60 group-open:rounded-b-none motion-reduce:transition-none [&::-webkit-details-marker]:hidden">
+          <h2 id="priorities-title" className="shrink-0 text-h4 text-loam">
+            Your priorities
           </h2>
-        </div>
-        <div className="flex items-center gap-5">
-          <p className="max-w-[24em] text-right text-caption text-muted">
-            Slide each from 0 to {MAX_WEIGHT}. With all six at {BALANCED_WEIGHT}, they count the same.
-          </p>
-          <button
-            type="button"
-            onClick={onReset}
-            disabled={!canReset}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-1 text-small font-medium text-teal underline decoration-sage underline-offset-4 transition-colors duration-150 hover:text-loam disabled:cursor-default disabled:text-muted disabled:no-underline"
-          >
-            <Icon name="reset" size={16} />
-            Reset
-          </button>
-        </div>
-      </div>
-
-      <div role="group" aria-label="Your priorities" className="mt-4 grid grid-cols-3 gap-x-9 gap-y-3.5">
-        {CHIPS.map((chip) => (
-          <PrioritySlider
-            key={chip.key}
-            chip={chip}
-            value={choices.weights[chip.key]}
-            onChange={(weight) => onWeight(chip.key, weight)}
-          />
-        ))}
-      </div>
-
-      {/* One always-present polite line: what just changed, or (before any change) how the sliders work. */}
-      <p aria-live="polite" className="mt-3 min-h-6 text-small text-loam-2">
-        {summary ? (
-          <span className="inline-flex items-start gap-2">
-            <Icon name="compare" size={20} className="mt-px shrink-0 text-teal" />
-            <RotationName name={summary} />
+          <span className="min-w-0 flex-1 text-small text-loam-2">{keepUnits(prioritySummary(choices, climateName))}</span>
+          <span className="inline-flex shrink-0 items-center gap-1.5 text-small font-medium text-teal">
+            <span className="group-open:hidden">Adjust</span>
+            <span className="hidden group-open:inline">Close</span>
+            <Icon name="chevronDown" size={16} className="transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
           </span>
-        ) : (
-          <span className="text-muted">Move a slider and the rotations below re-rank. Pests and climate fit always count a little, so the basics never drop out.</span>
-        )}
-      </p>
+        </summary>
 
-      <div className={`mt-3 grid gap-x-10 gap-y-4 border-t border-line pt-4 ${onScenario ? "grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]" : ""}`}>
-        <div role="group" aria-labelledby={limitsLabelId} className="min-w-0">
-          <p id={limitsLabelId} className="eyebrow">
-            Your farm
+        <div className="border-t border-line px-6 pb-5 pt-4">
+          <div className="flex items-start justify-between gap-6">
+            <p className="max-w-[40em] text-small text-loam-2">
+              What matters most to you? Slide each from 0 to {MAX_WEIGHT}. With all six at {BALANCED_WEIGHT}, they count
+              the same.
+            </p>
+            <button
+              type="button"
+              onClick={onReset}
+              disabled={!canReset}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-1 text-small font-medium text-teal underline decoration-sage underline-offset-4 transition-colors duration-150 hover:text-loam disabled:cursor-default disabled:text-muted disabled:no-underline"
+            >
+              <Icon name="reset" size={16} />
+              Reset
+            </button>
+          </div>
+
+          <div role="group" aria-label="Your priorities" className="mt-4 grid grid-cols-3 gap-x-9 gap-y-3.5">
+            {CHIPS.map((chip) => (
+              <PrioritySlider
+                key={chip.key}
+                chip={chip}
+                value={choices.weights[chip.key]}
+                onChange={(weight) => onWeight(chip.key, weight)}
+              />
+            ))}
+          </div>
+
+          {/* One always-present polite line: what just changed, or (before any change) how the sliders work. */}
+          <p aria-live="polite" className="mt-3 min-h-6 text-small text-loam-2">
+            {summary ? (
+              <span className="inline-flex items-start gap-2">
+                <Icon name="compare" size={20} className="mt-px shrink-0 text-teal" />
+                <RotationName name={summary} />
+              </span>
+            ) : (
+              <span className="text-muted">Move a slider and the rotations below re-rank. Pests and climate fit always count a little, so the basics never drop out.</span>
+            )}
           </p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {LIMITS.map((limit) => {
-              const on = choices.limits[limit.key];
-              return (
-                <button
-                  key={limit.key}
-                  type="button"
-                  role="switch"
-                  aria-checked={on}
-                  onClick={() => onLimit(limit.key)}
-                  className={`${CHIP} ${on ? CHIP_ON : CHIP_OFF}`}
+
+          <div className={`mt-3 grid gap-x-10 gap-y-4 border-t border-line pt-4 ${onScenario ? "grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]" : ""}`}>
+            <div role="group" aria-labelledby={limitsLabelId} className="min-w-0">
+              <p id={limitsLabelId} className="eyebrow">
+                Your farm
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {LIMITS.map((limit) => {
+                  const on = choices.limits[limit.key];
+                  return (
+                    <button
+                      key={limit.key}
+                      type="button"
+                      role="switch"
+                      aria-checked={on}
+                      onClick={() => onLimit(limit.key)}
+                      className={`${CHIP} ${on ? CHIP_ON : CHIP_OFF}`}
+                    >
+                      <Mark on={on} />
+                      {limit.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Climate: the five named what-ifs as one radio group, so the arrow keys move between them. */}
+            {onScenario ? (
+              <div className="min-w-0">
+                <p id={climateLabelId} className="eyebrow">
+                  Climate
+                </p>
+                <div
+                  role="radiogroup"
+                  aria-labelledby={climateLabelId}
+                  aria-describedby={climateHintId}
+                  aria-disabled={!whatIfsAvailable || undefined}
+                  className="mt-2 flex flex-wrap gap-2"
                 >
-                  <Mark on={on} />
-                  {limit.label}
-                </button>
-              );
-            })}
+                  {SCENARIOS.map((scenario) => {
+                    const on = scenario.key === shownKey;
+                    return (
+                      <label
+                        key={scenario.key}
+                        className={`${CHIP} has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-teal ${
+                          whatIfsAvailable ? `cursor-pointer ${on ? CHIP_ON : CHIP_OFF}` : CHIP_DISABLED
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name={`${uid}-climate`}
+                          value={scenario.key}
+                          checked={on}
+                          disabled={!whatIfsAvailable}
+                          onChange={() => chooseClimate(scenario.key)}
+                          className="sr-only"
+                        />
+                        <Mark on={on} />
+                        {keepUnits(scenario.name)}
+                      </label>
+                    );
+                  })}
+                </div>
+                <p id={climateHintId} className="mt-2 text-caption text-muted">
+                  {whatIfsAvailable ? CLIMATE_HINT : NO_WHAT_IFS_NOTE}
+                </p>
+              </div>
+            ) : null}
           </div>
         </div>
-
-        {/* Climate: the five named what-ifs as one radio group, so the arrow keys move between them. */}
-        {onScenario ? (
-          <div className="min-w-0">
-            <p id={climateLabelId} className="eyebrow">
-              Climate
-            </p>
-            <div
-              role="radiogroup"
-              aria-labelledby={climateLabelId}
-              aria-describedby={climateHintId}
-              aria-disabled={!whatIfsAvailable || undefined}
-              className="mt-2 flex flex-wrap gap-2"
-            >
-              {SCENARIOS.map((scenario) => {
-                const on = scenario.key === shownKey;
-                return (
-                  <label
-                    key={scenario.key}
-                    className={`${CHIP} has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-teal ${
-                      whatIfsAvailable ? `cursor-pointer ${on ? CHIP_ON : CHIP_OFF}` : CHIP_DISABLED
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name={`${uid}-climate`}
-                      value={scenario.key}
-                      checked={on}
-                      disabled={!whatIfsAvailable}
-                      onChange={() => chooseClimate(scenario.key)}
-                      className="sr-only"
-                    />
-                    <Mark on={on} />
-                    {keepUnits(scenario.name)}
-                  </label>
-                );
-              })}
-            </div>
-            <p id={climateHintId} className="mt-2 text-caption text-muted">
-              {whatIfsAvailable ? CLIMATE_HINT : NO_WHAT_IFS_NOTE}
-            </p>
-          </div>
-        ) : null}
-      </div>
+      </details>
     </section>
   );
 }

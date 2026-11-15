@@ -81,11 +81,17 @@ function isStrategy(v: unknown): v is Strategy {
   );
 }
 
-/** Months the satellite saw bare, from the field story's "months" finding; null when it is not on file. */
+/**
+ * Months the satellite saw bare, from the field story's "months" finding; null when it is not on file.
+ * The count only counts as measured when the finding carries real monthly greenness (NDVI): without it
+ * the count is modelled from the usual crop calendar, so it must not be called a satellite measurement.
+ */
 function satelliteBareMonths(field: LoadedField): number | null {
   const finding = Array.isArray(field.findings) ? field.findings.find((f) => f?.chart?.kind === "months") : undefined;
   const data = finding?.chart?.data;
   if (!data || typeof data !== "object") return null;
+  const ndvi = (data as Record<string, unknown>).ndvi;
+  if (!Array.isArray(ndvi) || ndvi.length === 0) return null;
   const n = (data as Record<string, unknown>).bareCount;
   return typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 12 ? n : null;
 }
@@ -402,7 +408,7 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
       <div className="flex flex-col gap-4">
         <header className="px-1">
           <p className="eyebrow">Compare rotations</p>
-          <h1 className="mt-1 text-h2 text-loam">Rotations for your field</h1>
+          <h1 className="mt-1 text-h1 text-loam">Rotations for your field</h1>
         </header>
         <NotEnoughData field={field} part="strategies">
           <p>
@@ -445,11 +451,12 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
       <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 px-1">
         <div className="min-w-0 flex-1">
           <p className="eyebrow">Compare rotations</p>
-          <h1 className="mt-1 text-h2 text-loam">
-            {onlyOne ? "Your rotation: " : "Best fit for your field: "}
+          <h1 className="mt-1 text-h1 text-loam">Rotations for your field</h1>
+          <p className="mt-3 text-h4 font-medium text-loam">
+            {onlyOne ? "Your rotation: " : "Best fit: "}
             <RotationName name={best.name} />
-          </h1>
-          <p aria-live="polite" className="mt-2 text-[16px] leading-normal text-loam-2">
+          </p>
+          <p aria-live="polite" className="mt-2 text-[20px] leading-normal text-loam-2">
             {onlyOne ? (
               <>
                 <span className="figure font-medium text-loam">{best.fit}</span> out of 100 for your priorities.
@@ -551,7 +558,7 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
           <div className="flex min-w-0 flex-col gap-1.5">
             <p className="max-w-[34em] text-small text-loam-2">
               Scores are Exo Crop estimates that rank your options, not yield forecasts. Fit is one 0 to 100 score:
-              the seven scores on each card, weighted by your sliders above.
+              the seven scores on each card, weighted by your priorities above.
               {onlyOne ? null : ` A gap under ${CLOSE_CALL_POINTS} points is a close call, by our rule of thumb.`}
             </p>
             {legendKinds.includes("dcsoy") ? (

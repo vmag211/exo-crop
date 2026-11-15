@@ -64,7 +64,7 @@ export function Composer({
               onSubmit();
             }
           }}
-          className="max-h-40 min-h-[4.5rem] w-full resize-none rounded-control border border-line bg-cream/60 px-4 py-3 text-body leading-6 text-loam [field-sizing:content] placeholder:text-muted hover:border-sage focus-visible:bg-paper"
+          className="max-h-40 min-h-[4.5rem] w-full resize-none rounded-control border border-muted/70 bg-cream/60 px-4 py-3 text-body leading-6 text-loam [field-sizing:content] placeholder:text-muted hover:border-loam-2 focus-visible:bg-paper"
         />
         <Button type="submit" aria-disabled={busy || empty || undefined} className="shrink-0">
           {busy ? "Answering" : "Ask"}

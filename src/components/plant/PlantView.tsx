@@ -305,23 +305,17 @@ export function PlantView({ field, glossary }: PlantViewProps) {
             <p className="mt-4 max-w-[52ch] text-lede text-loam-2">
               Sowing {cropName} that day carries a <span className="figure font-medium text-loam">{percentLabel(riskPercent(best.risk))}</span>{" "}
               chance of a damaging dry spell{plan.bestIsLowest ? `, the lowest of these ${n} days` : ""}.
+              {plan.counts.low === 0 ? (
+                <span className="mt-2 block text-small">
+                  None of these {n} days is rated low risk, so even the best day carries real risk. It may be worth waiting, or
+                  talking it over with your extension agent.
+                </span>
+              ) : null}
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-2.5">
               <RiskLevel level={best.level} />
               <FieldTag info={info} />
             </div>
-            <SourceCaption sources={powerOk ? [cited.power] : []} note="Risk from past seasons’ rain." className="mt-3 max-w-[56ch]" />
-            {plan.counts.low === 0 ? (
-              <p className="mt-3 max-w-[56ch] text-small text-loam-2">
-                None of these {n} days is rated low risk, so even the best day carries real risk. It may be worth waiting, or
-                talking it over with your extension agent.
-              </p>
-            ) : null}
-            {dryEntry ? (
-              <p className="mt-3 max-w-[56ch] text-caption text-muted">
-                <span className="font-medium text-loam-2">{dryEntry.term}:</span> {dryEntry.plain}
-              </p>
-            ) : null}
           </div>
         ) : (
           <div>
@@ -446,6 +440,11 @@ export function PlantView({ field, glossary }: PlantViewProps) {
                   </p>
                 ) : null}
               </div>
+              {dryEntry ? (
+                <p className="max-w-[46em] text-caption text-muted">
+                  <span className="font-medium text-loam-2">{dryEntry.term}:</span> {dryEntry.plain}
+                </p>
+              ) : null}
               <SourceCaption sources={riskSources} note={riskNote} />
             </div>
           </section>
