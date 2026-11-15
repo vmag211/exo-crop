@@ -7,10 +7,13 @@ import type { Glossary } from "@/lib/types";
 export function WhatDoesThisMean({
   glossary,
   glossaryKey,
+  label = "What does this mean?",
   className = "",
 }: {
   glossary: Glossary;
   glossaryKey: string | undefined;
+  /** The toggle's words. Name the term when the card explains one ("What is a cover crop?"). */
+  label?: string;
   className?: string;
 }) {
   const entry = glossaryKey ? glossary[glossaryKey] : undefined;
@@ -19,7 +22,7 @@ export function WhatDoesThisMean({
     <details className={`group text-base ${className}`}>
       <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-md font-medium text-field-green hover:underline [&::-webkit-details-marker]:hidden">
         <Icon name="info" size={16} />
-        What does this mean?
+        {label}
         <Icon name="chevronDown" size={16} className="transition-transform duration-150 group-open:rotate-180" />
       </summary>
       <p className="mt-2 rounded-lg bg-sage-soft px-3.5 py-3 text-loam">
