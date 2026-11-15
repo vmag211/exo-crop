@@ -96,7 +96,7 @@ export function MonthsChart({ data }: { data: unknown }) {
       </Legend>
 
       {ndvi ? (
-        <div aria-hidden="true" className="mt-5">
+        <div aria-hidden="true" className="@container mt-5">
           <p className="text-[12px] leading-none text-muted">Greenness (NDVI), 0 to 1</p>
           <div className="relative mt-5 h-16">
             {[0, 0.5, 1].map((t) => (
@@ -135,10 +135,13 @@ export function MonthsChart({ data }: { data: unknown }) {
               />
             ))}
           </div>
+          {/* Written without the leading zero (".24"), as a 0 to 1 scale needs none. Each month gets
+              under 30 px in a three-up card, so there every second value is hidden (still in the
+              screen-reader list above, in full). */}
           <div className="mt-2 grid grid-cols-12 text-center">
             {ndvi.map((v, i) => (
-              <span key={i} className="figure text-[12px] leading-none text-muted">
-                {v.toFixed(2)}
+              <span key={i} className="figure text-[12px] leading-none text-muted @max-[26rem]:even:invisible">
+                {v.toFixed(2).replace(/^(-?)0\./, "$1.")}
               </span>
             ))}
           </div>
