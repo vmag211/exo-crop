@@ -53,7 +53,14 @@ function ServiceRow({ dataset, live }: Row) {
   );
 }
 
-export function LiveServices({ datasets }: { datasets: readonly ResolvedDataset[] }) {
+export function LiveServices({
+  datasets,
+  fieldCount,
+}: {
+  datasets: readonly ResolvedDataset[];
+  /** How many frozen example fields the app ships with, for the offline note. */
+  fieldCount?: number;
+}) {
   const rows: Row[] = LIVE_SERVICE_KEYS.flatMap((key) => {
     const dataset = datasets.find((d) => d.key === key);
     return dataset?.live ? [{ dataset, live: dataset.live }] : [];
@@ -109,10 +116,10 @@ export function LiveServices({ datasets }: { datasets: readonly ResolvedDataset[
         Outside the United States the app has no crop history and no soil survey, because the USDA Cropland Data Layer
         and the SSURGO soil survey cover only the United States and the live field outlines reach little beyond
         Minnesota. For a place there, those parts say &ldquo;Not enough data&rdquo; instead of guessing; rain,
-        temperature, greenness, slope and the forecast still come from the worldwide services above. The sample fields
-        (three near Charlotte, NC, and Choluteca, Honduras) are frozen files, so the demo runs offline. A place you
-        search for is read live, which needs an internet connection, and if a service is down or has nothing for that
-        place, that part says &ldquo;Not enough data&rdquo; too.
+        temperature, greenness, slope and the forecast still come from the worldwide services above. The{" "}
+        {fieldCount ? `${fieldCount} example fields` : "example fields"} in the US and Central America are frozen
+        files, so the demo runs offline. A place you search for is read live, which needs an internet connection, and
+        if a service is down or has nothing for that place, that part says &ldquo;Not enough data&rdquo; too.
       </p>
     </div>
   );
