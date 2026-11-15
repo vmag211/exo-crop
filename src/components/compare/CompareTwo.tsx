@@ -450,7 +450,7 @@ export function CompareTwo({ a, b, fieldId, region = "piedmont", scenario = null
                 <Link
                   href={rotationHref(fieldId, strategy.id, scenario)}
                   aria-label={`See why: ${strategy.name}`}
-                  className={buttonClass("primary", "md", "pr-[18px] text-paper! hover:text-paper!")}
+                  className={buttonClass("primary", "md", "pr-[18px]")}
                 >
                   See why
                   <Icon name="arrowRight" />

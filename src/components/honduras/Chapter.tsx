@@ -6,6 +6,7 @@
 import { describeMonths, type MonthMark } from "@/components/honduras/findingMonths";
 import { CARD_CLASS } from "@/components/shared/Card";
 import { Chip } from "@/components/shared/Chip";
+import { fieldInfo, type UnitSystem } from "@/components/shared/fieldMeta";
 import { NotEnoughData } from "@/components/shared/NotEnoughData";
 import { RiskLevel } from "@/components/shared/RiskLevel";
 import { SourceCaption } from "@/components/shared/SourceCaption";
@@ -32,7 +33,7 @@ const CONFIDENCE_WORD = { high: "High", medium: "Medium", low: "Low" } as const;
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-function FindingChart({ finding }: { finding: Finding }) {
+function FindingChart({ finding, units }: { finding: Finding; units: UnitSystem }) {
   const { kind, data } = finding.chart;
   switch (kind) {
     case "months":
@@ -44,7 +45,7 @@ function FindingChart({ finding }: { finding: Finding }) {
     case "level":
       return <LevelChart data={data} />;
     case "dateRange":
-      return <FrostChart data={data} />;
+      return <FrostChart data={data} units={units} />;
     default:
       return <ChartEmpty reason="This finding comes with a kind of chart the site cannot draw yet." />;
   }
@@ -125,7 +126,7 @@ export function Chapter({
       <div className="min-w-0">
         {finding ? (
           <div className={`${CARD_CLASS} p-6`}>
-            <FindingChart finding={finding} />
+            <FindingChart finding={finding} units={fieldInfo(field).units} />
             <SourceCaption sources={Array.isArray(finding.sources) ? finding.sources : []} className="mt-5 border-t border-line pt-3" />
           </div>
         ) : (

@@ -239,7 +239,7 @@ export function FitCell({ fit, gap, side }: { fit: number | null; gap: Gap; side
 function BareShareBar({ months }: { months: number }) {
   const share = (Math.min(12, Math.max(0, months)) / 12) * 100;
   return (
-    <span aria-hidden="true" className="relative block h-3 min-w-0 flex-1 overflow-hidden rounded-[3px] bg-sage ring-1 ring-inset ring-loam/15">
+    <span aria-hidden="true" className="relative block h-3 min-w-0 flex-1 overflow-hidden rounded-[3px] bg-teal-soft ring-1 ring-inset ring-loam/15">
       {share > 0 ? (
         <span
           className="fill-bare-hatch absolute inset-y-0 left-0 border-r border-loam/40 transition-[width] duration-200 ease-out"

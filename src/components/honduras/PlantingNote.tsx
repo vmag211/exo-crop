@@ -74,7 +74,8 @@ function windowWords(first: string, last: string): string {
 function DayStrip({ days, bestDate }: { days: PlantingDay[]; bestDate: string }) {
   return (
     <div>
-      <ol aria-label="Each day in the window and its risk" className="m-0 flex list-none gap-1 p-0">
+      {/* Two rows of seven: a day tile is wide enough to spell its risk word ("Medium") at 12 px. */}
+      <ol aria-label="Each day in the window and its risk" className="m-0 grid list-none grid-cols-7 gap-x-1.5 gap-y-3 p-0">
         {days.map((day) => {
           const isBest = day.date === bestDate;
           return (
@@ -82,20 +83,20 @@ function DayStrip({ days, bestDate }: { days: PlantingDay[]; bestDate: string })
               key={day.date}
               title={`${formatDay(day.date)}: ${RISK_WORD[day.level]} risk, ${Math.round(day.risk * 100)}%${isBest ? " (best day)" : ""}`}
               aria-label={`${formatDay(day.date)}: ${RISK_WORD[day.level]} risk, ${Math.round(day.risk * 100)} percent${isBest ? ", the best day" : ""}`}
-              className="min-w-0 flex-1 text-center"
+              className="min-w-0 text-center"
             >
               <span aria-hidden="true" className="figure block text-caption text-muted">
                 {Number(day.date.slice(8, 10))}
               </span>
               <span
                 aria-hidden="true"
-                className={`mt-1 flex h-11 items-center justify-center rounded-md px-0.5 text-[10.5px] font-medium leading-none tracking-tight ${RISK_FILL[day.level]} ${
+                className={`mt-1 flex h-11 items-center justify-center rounded-md px-1 text-[12px] font-medium leading-none tracking-tight ${RISK_FILL[day.level]} ${
                   isBest ? "outline outline-2 outline-offset-2 outline-loam" : ""
                 }`}
               >
                 {RISK_WORD[day.level]}
               </span>
-              <span aria-hidden="true" className="mt-1.5 block h-3 text-[11px] font-medium leading-none text-loam">
+              <span aria-hidden="true" className="mt-1.5 block h-4 text-caption font-medium leading-none text-loam">
                 {isBest ? "Best" : ""}
               </span>
             </li>

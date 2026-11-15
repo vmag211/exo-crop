@@ -133,10 +133,6 @@ export function fieldInfo(field: LoadedField): FieldInfo {
   const adminAndCountry = [admin, country].filter(Boolean).join(", ");
   const place = county ?? (adminAndCountry || (formatCoordinates(field.lat, field.lon) ?? text(field.name) ?? "This field"));
 
-  const unavailable = Array.isArray(meta.sourcesUnavailable)
-    ? (meta.sourcesUnavailable as unknown[]).filter((s): s is string => typeof s === "string" && s.trim() !== "")
-    : [];
-
   const inSixCounties =
     Number.isFinite(field.lat) &&
     Number.isFinite(field.lon) &&
@@ -145,12 +141,23 @@ export function fieldInfo(field: LoadedField): FieldInfo {
     field.lat >= SIX_COUNTY_BBOX.south &&
     field.lat <= SIX_COUNTY_BBOX.north;
 
+  // A live field with no region key that lies outside the six North Carolina counties is not in the
+  // Piedmont: the "piedmont" region is only the season-window default, so never name it as the place.
+  const regionLabel =
+    metaRegion === null && live && region === "piedmont" && !inSixCounties
+      ? adminAndCountry || "Region not identified"
+      : regionLabelOf(region);
+
+  const unavailable = Array.isArray(meta.sourcesUnavailable)
+    ? (meta.sourcesUnavailable as unknown[]).filter((s): s is string => typeof s === "string" && s.trim() !== "")
+    : [];
+
   return {
     live,
     sample,
     coarse,
     region,
-    regionLabel: regionLabelOf(region),
+    regionLabel,
     country,
     admin,
     place,
