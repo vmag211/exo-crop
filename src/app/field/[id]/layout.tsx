@@ -25,6 +25,13 @@ import { loadFieldOnce } from "../_lib/loadFieldOnce";
 /** The frozen Honduras sample case (data/fields/choluteca.json). */
 const HONDURAS_FIELD_ID = "choluteca";
 
+/**
+ * The rail picture's date: north of 30 degrees the default February day is snow (a blank white
+ * square), so show a clear August day instead; elsewhere the default stays. Same rule as the
+ * map view's starting date (src/components/map/LocalMap.tsx).
+ */
+const tileDate = (lat: number) => (lat > 30 ? "2025-08-15" : undefined);
+
 export default function FieldLayout({ children, params }: LayoutProps<"/field/[id]">) {
   return (
     <>
@@ -93,6 +100,7 @@ async function Rail({ params }: Pick<LayoutProps<"/field/[id]">, "params">) {
             halfWidthKm={5}
             size={150}
             layer="truecolor"
+            date={tileDate(field.lat)}
             caption
           />
         )}
