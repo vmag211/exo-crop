@@ -73,7 +73,7 @@ const CHIP =
   "inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 text-small font-medium " +
   "transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97]";
 const CHIP_ON = "border-transparent bg-teal text-paper";
-const CHIP_OFF = "border-line bg-paper text-loam-2 hover:border-sage hover:bg-teal-soft";
+const CHIP_OFF = "border-muted/60 bg-paper text-loam-2 hover:border-teal hover:bg-teal-soft";
 const CHIP_DISABLED = "cursor-not-allowed border-line bg-paper text-muted opacity-60 active:scale-100";
 
 /** A check when on, a hollow ring when off: never colour alone, and the chip never changes width. */
