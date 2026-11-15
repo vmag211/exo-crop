@@ -54,7 +54,7 @@ async function Rail({ params }: Pick<LayoutProps<"/field/[id]">, "params">) {
       </Suspense>
       {field._meta?.mock ? (
         <p className="mt-auto rounded-control border border-dashed border-line px-3 py-2.5 text-[13px] leading-snug text-muted">
-          Sample data: the numbers for this field are placeholders until the data pipeline has run.
+          Sample values: the numbers for this field are placeholders until the real satellite figures are added.
         </p>
       ) : null}
     </>
