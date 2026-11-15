@@ -457,7 +457,7 @@ function assemble(
   const label = assumed ? ASSUMED[region].label : current.label.trim() || rotationName(years, region);
   const text = {
     summary: source
-      ? `What your field grows now (${source.dataset}).`
+      ? "What your field grows now, as the USDA crop map records it each year."
       : "What your field is assumed to grow now: no crop record was available for this point.",
     hypothesis: "The baseline every alternative is compared with.",
   };

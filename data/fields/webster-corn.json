@@ -439,7 +439,7 @@
         "soybean"
       ],
       "isCurrent": true,
-      "summary": "What your field grows now (USDA NASS Cropland Data Layer (CropScape)).",
+      "summary": "What your field grows now, as the USDA crop map records it each year.",
       "scores": {
         "water": 67,
         "soil": 38,

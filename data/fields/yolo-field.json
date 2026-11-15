@@ -455,7 +455,7 @@
         "wheat"
       ],
       "isCurrent": true,
-      "summary": "What your field grows now (USDA NASS Cropland Data Layer (CropScape)).",
+      "summary": "What your field grows now, as the USDA crop map records it each year.",
       "scores": {
         "water": 80,
         "soil": 45,
