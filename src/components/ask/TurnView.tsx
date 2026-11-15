@@ -30,9 +30,9 @@ function TypingIndicator() {
       className="inline-flex items-center gap-3 rounded-card border border-line bg-paper px-4 py-3 shadow-card"
     >
       <span aria-hidden="true" className="flex items-center gap-1.5">
-        <span className="size-2 animate-pulse rounded-full bg-field-green" />
-        <span className="size-2 animate-pulse rounded-full bg-field-green [animation-delay:200ms]" />
-        <span className="size-2 animate-pulse rounded-full bg-field-green [animation-delay:400ms]" />
+        <span className="size-2 animate-pulse rounded-full bg-teal" />
+        <span className="size-2 animate-pulse rounded-full bg-teal [animation-delay:200ms]" />
+        <span className="size-2 animate-pulse rounded-full bg-teal [animation-delay:400ms]" />
       </span>
       <span className="text-[15px] text-loam-2">Writing an answer from your field&rsquo;s data</span>
     </div>
@@ -55,7 +55,7 @@ export function TurnView({
   return (
     <li ref={ref} className="scroll-mb-64 scroll-mt-24 space-y-3">
       <div className="flex justify-end">
-        <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-card rounded-br-md border border-sage bg-sage-soft px-4 py-2.5 text-[16px] leading-relaxed text-loam">
+        <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-card rounded-br-md border border-sage bg-teal-soft px-4 py-2.5 text-[16px] leading-relaxed text-loam">
           <span className="sr-only">You asked: </span>
           {turn.question}
         </p>

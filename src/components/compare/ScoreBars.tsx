@@ -52,12 +52,12 @@ export function ScoreBars({ scores, today, focus = [], faded = false, scenarioAc
         const n = Math.round(Math.min(100, Math.max(0, raw)));
         const was = today && valid(today[row.key]) ? Math.round(today[row.key]) : null;
         const delta = was === null ? 0 : n - was;
-        const fill = scoreWord(n) === "Low" ? "bg-clay" : on ? "bg-field-green" : "bg-field-green/60";
+        const fill = scoreWord(n) === "Low" ? "bg-clay" : on ? "bg-teal" : "bg-teal/60";
         return (
           <div key={row.key} className="contents">
             <dt className={`flex items-center gap-1.5 ${on ? "font-medium text-loam" : "text-loam-2"}`}>
               {row.label}
-              {on ? <span aria-hidden="true" className="size-1.5 rounded-full bg-field-green" /> : null}
+              {on ? <span aria-hidden="true" className="size-1.5 rounded-full bg-teal" /> : null}
               {on ? <span className="sr-only">(your priority)</span> : null}
             </dt>
             <dd className="m-0">
@@ -84,7 +84,7 @@ export function ScoreBars({ scores, today, focus = [], faded = false, scenarioAc
             </dd>
             <dd className="m-0 text-[13px] text-muted">{scoreWord(n)}</dd>
             {withChange ? (
-              <dd className={`figure m-0 text-right text-[13px] ${delta < 0 ? "text-clay" : "text-field-green"}`}>
+              <dd className={`figure m-0 text-right text-[13px] ${delta < 0 ? "text-clay" : "text-teal"}`}>
                 {delta !== 0 ? (
                   <>
                     <span aria-hidden="true">{delta > 0 ? `+${delta}` : `−${Math.abs(delta)}`}</span>

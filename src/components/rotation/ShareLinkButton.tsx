@@ -52,11 +52,11 @@ export function ShareLinkButton({ label = "Share with your extension agent" }: {
       <button
         type="button"
         onClick={share}
-        className={buttonClass("secondary", "md", copied ? "border-field-green! bg-sage-soft!" : "")}
+        className={buttonClass("secondary", "md", copied ? "border-teal! bg-teal-soft!" : "")}
       >
         <span className="relative size-5 shrink-0">
           <Icon name="link" className={`absolute inset-0 ${SWAP} ${copied ? HIDDEN : SHOWN}`} />
-          <Icon name="check" className={`absolute inset-0 text-field-green ${SWAP} ${copied ? SHOWN : HIDDEN}`} />
+          <Icon name="check" className={`absolute inset-0 text-teal ${SWAP} ${copied ? SHOWN : HIDDEN}`} />
         </span>
         <span className="grid">
           <span className={`col-start-1 row-start-1 ${SWAP} ${copied ? "opacity-0 blur-[4px]" : "opacity-100 blur-[0px]"}`}>
@@ -64,7 +64,7 @@ export function ShareLinkButton({ label = "Share with your extension agent" }: {
           </span>
           <span
             aria-hidden="true"
-            className={`col-start-1 row-start-1 text-center text-field-green ${SWAP} ${copied ? "opacity-100 blur-[0px]" : "opacity-0 blur-[4px]"}`}
+            className={`col-start-1 row-start-1 text-center text-teal ${SWAP} ${copied ? "opacity-100 blur-[0px]" : "opacity-0 blur-[4px]"}`}
           >
             Link copied
           </span>
@@ -76,7 +76,7 @@ export function ShareLinkButton({ label = "Share with your extension agent" }: {
       </span>
 
       {state === "manual" ? (
-        <div className="w-full rounded-control border border-line bg-oat p-4">
+        <div className="w-full rounded-control border border-line bg-cream p-4">
           <label htmlFor={inputId} className="text-[15px] font-medium text-loam">
             Copy this link by hand
           </label>

@@ -118,7 +118,7 @@ function WindowDiagram({ sources }: { sources: Source[] }) {
               />
             ))}
             <span
-              className="absolute inset-y-0 rounded-r-md border border-dashed border-loam-2 bg-oat"
+              className="absolute inset-y-0 rounded-r-md border border-dashed border-loam-2 bg-cream"
               style={{ left: `${pct(0)}%`, right: 0 }}
             />
             <span
@@ -235,7 +235,7 @@ function YearSplit({
       to: testTo,
       label: "Held back",
       who: "Both are scored here.",
-      cell: "bg-field-green",
+      cell: "bg-teal",
     },
   ].filter((g) => g.to >= g.from);
 
@@ -402,7 +402,7 @@ export function PlantingMethod({
               <Fig>{MODEL.reliabilityBands}</Fig> bands of risk.
             </dd>
           </dl>
-          <div className="rounded-card border border-line bg-sage-soft px-5 py-4 text-loam">
+          <div className="rounded-card border border-line bg-teal-soft px-5 py-4 text-loam">
             <p className="max-w-[66ch]">
               We do not quote a test score on this page. The score from the latest run is written beside each
               field&apos;s planting advice, under &ldquo;How sure are we?&rdquo;.
@@ -416,7 +416,7 @@ export function PlantingMethod({
                   <li key={f.id}>
                     <Link
                       href={fieldHref(f.id, { view: "plant" })}
-                      className="inline-flex items-center gap-1.5 rounded-sm font-medium text-field-green underline decoration-field-green/40 underline-offset-[3px] hover:decoration-field-green"
+                      className="inline-flex items-center gap-1.5 rounded-sm font-medium text-teal underline decoration-teal/40 underline-offset-[3px] hover:decoration-teal"
                     >
                       When to plant: {f.name}
                       <Icon name="arrowRight" size={16} />

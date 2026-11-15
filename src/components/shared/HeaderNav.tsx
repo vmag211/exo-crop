@@ -34,7 +34,7 @@ export function HeaderNavList({ changeField, pathname }: { changeField: boolean;
             key={item.href}
             href={item.href}
             aria-current={current ? "page" : undefined}
-            className={`${LINK} ${current ? "bg-sage-soft text-field-green" : "text-loam hover:bg-sage-soft"}`}
+            className={`${LINK} ${current ? "bg-teal-soft text-teal" : "text-loam hover:bg-teal-soft"}`}
           >
             <Icon name={item.icon} />
             {item.label}

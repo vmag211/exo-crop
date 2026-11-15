@@ -96,7 +96,7 @@ export function HowSure({
           <p className="mt-2">{forecastSentence}</p>
         </div>
 
-        <p className="col-span-3 rounded-control bg-sage-soft px-3.5 py-3 text-loam">
+        <p className="col-span-3 rounded-control bg-teal-soft px-3.5 py-3 text-loam">
           This is a forecast, not a promise. Satellites see kilometres, not your fence line: check the seedbed yourself,
           talk it over with your extension agent, and decide what is right for your field.
         </p>

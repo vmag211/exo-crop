@@ -14,7 +14,7 @@ const GRID = "grid grid-cols-[148px_minmax(0,1fr)] gap-x-4";
 type Mark = "finer" | "similar" | "coarser" | "plain";
 
 const DOT: Record<Mark, string> = {
-  finer: "bg-field-green",
+  finer: "bg-teal",
   similar: "bg-wheat ring-1 ring-loam-2",
   coarser: "bg-paper ring-2 ring-inset ring-clay",
   plain: "bg-loam-2",

@@ -1,9 +1,9 @@
 // Shared look for the globe and the descent: a pale sky-to-cream background and a soft halo.
 
-/** Pale sky at the top, through paper, down to oat. Tokens only. */
+/** Pale sky at the top, through paper, down to cream. Tokens only. */
 export const SKY_BACKGROUND =
   "linear-gradient(180deg, color-mix(in srgb, var(--color-sky) 24%, var(--color-paper)) 0%, " +
-  "color-mix(in srgb, var(--color-sky) 8%, var(--color-paper)) 48%, var(--color-oat) 100%)";
+  "color-mix(in srgb, var(--color-sky) 8%, var(--color-paper)) 48%, var(--color-cream) 100%)";
 
 /**
  * The atmosphere glow just outside the disk. Drawn on an element whose half-width is the disk

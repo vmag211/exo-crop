@@ -20,7 +20,7 @@ export function StoryHeader({ field, titleId }: { field: LoadedField; titleId: s
   return (
     <header>
       <div className="flex min-h-7 items-center justify-between gap-6">
-        <p className="text-[15px] font-medium text-field-green">Field story</p>
+        <p className="text-[15px] font-medium text-teal">Field story</p>
         {field._meta?.mock === true ? (
           <p className="inline-flex min-h-7 items-center gap-1.5 rounded-full border border-line bg-paper py-1 ps-2.5 pe-3 leading-tight text-loam-2">
             <Icon name="info" size={16} className="text-muted" />

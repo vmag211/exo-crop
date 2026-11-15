@@ -20,7 +20,7 @@ export function SkipLink() {
     <a
       href="#main"
       onClick={skip}
-      className="sr-only no-underline focus-visible:not-sr-only focus-visible:fixed focus-visible:left-4 focus-visible:top-3 focus-visible:z-[110] focus-visible:rounded-control focus-visible:bg-field-green focus-visible:px-4 focus-visible:py-2 focus-visible:text-paper"
+      className="sr-only no-underline focus-visible:not-sr-only focus-visible:fixed focus-visible:left-4 focus-visible:top-3 focus-visible:z-[110] focus-visible:rounded-control focus-visible:bg-teal focus-visible:px-4 focus-visible:py-2 focus-visible:text-paper"
     >
       Skip to main content
     </a>

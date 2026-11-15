@@ -57,7 +57,7 @@ export function AtAGlance({ field }: { field: LoadedField }) {
             <li key={finding.id} className="grid min-w-0">
               <a
                 href={`#finding-${finding.id}`}
-                className={`${CARD_CLASS} flex flex-col gap-2 p-4 text-loam no-underline transition-colors duration-150 hover:border-sage hover:bg-sage-soft/40`}
+                className={`${CARD_CLASS} flex flex-col gap-2 p-4 text-loam no-underline transition-colors duration-150 hover:border-sage hover:bg-teal-soft/40`}
               >
                 <span className="flex items-center justify-between gap-3">
                   <span className="flex min-w-0 items-center gap-2.5 text-[14px] font-medium text-loam-2">

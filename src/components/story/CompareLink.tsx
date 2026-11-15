@@ -11,7 +11,7 @@ import { buttonClass } from "@/components/shared/Button";
 import { Icon } from "@/components/shared/Icon";
 import { fieldHref } from "@/components/shared/nav";
 
-// The two `!` classes: globals.css styles `a` (field-green text) and `:focus-visible` (6 px radius)
+// The two `!` classes: globals.css styles `a` (teal text) and `:focus-visible` (6 px radius)
 // in unlayered rules, and unlayered rules beat Tailwind's utility layer. Without them this link
 // would be green text on a green button, and its corners would jump on keyboard focus.
 const CLASS = buttonClass("primary", "md", "pe-4 text-paper! rounded-control!");

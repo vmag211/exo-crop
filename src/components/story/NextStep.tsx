@@ -43,8 +43,8 @@ export function NextStep({ field }: { field: LoadedField }) {
   const ordered = [...current, ...others];
 
   return (
-    <section aria-labelledby={HEADING_ID} className="flex min-w-0 flex-col rounded-card border border-sage/70 bg-sage-soft p-6">
-      <p className="flex items-center gap-2 text-[15px] font-medium text-field-green">
+    <section aria-labelledby={HEADING_ID} className="flex min-w-0 flex-col rounded-card border border-sage/70 bg-teal-soft p-6">
+      <p className="flex items-center gap-2 text-[15px] font-medium text-teal">
         <Icon name="compare" />
         Next step
       </p>

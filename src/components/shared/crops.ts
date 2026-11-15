@@ -26,7 +26,7 @@ export const CROP_STYLES: Record<CropKind, CropStyle> = {
   sorghum: { kind: "sorghum", family: "Sorghum", color: "var(--color-crop-sorghum)", fillClass: "bg-crop-sorghum" },
   hay: { kind: "hay", family: "Hay or pasture", color: "var(--color-crop-hay)", fillClass: "bg-crop-hay" },
   cover: { kind: "cover", family: "Cover crop", color: "var(--color-crop-cover)", fillClass: "fill-cover-stripe" },
-  bare: { kind: "bare", family: "Bare soil", color: "var(--color-oat)", fillClass: "fill-bare-hatch" },
+  bare: { kind: "bare", family: "Bare soil", color: "var(--color-cream)", fillClass: "fill-bare-hatch" },
 };
 
 /** Legend order. */

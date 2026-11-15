@@ -62,7 +62,7 @@ const TABS: { id: SearchTab; label: string; icon: IconName }[] = [
 const INPUT_CLASS =
   "mt-1.5 h-12 w-full rounded-control border border-line bg-paper px-4 text-base text-loam " +
   "placeholder:text-muted transition-[border-color,box-shadow] duration-150 hover:border-sage " +
-  "focus-visible:border-field-green focus-visible:rounded-control! aria-[invalid=true]:border-clay";
+  "focus-visible:border-teal focus-visible:rounded-control! aria-[invalid=true]:border-clay";
 
 export type SearchCardProps = {
   className?: string;
@@ -218,11 +218,11 @@ export function SearchCard(props: SearchCardProps) {
               onKeyDown={onTabKeyDown}
               className={`relative -mb-px inline-flex h-12 items-center gap-2 border-b-2 px-3 text-base font-medium transition-colors duration-150 ${
                 active
-                  ? "border-field-green text-loam"
+                  ? "border-teal text-loam"
                   : "border-transparent text-muted hover:text-loam"
               }`}
             >
-              <Icon name={t.icon} className={active ? "text-field-green" : ""} />
+              <Icon name={t.icon} className={active ? "text-teal" : ""} />
               {t.label}
             </button>
           );
@@ -329,7 +329,7 @@ export function SearchCard(props: SearchCardProps) {
               </div>
             ) : null}
             {!busy && sample ? (
-              <p className="mt-4 flex items-start gap-2 rounded-control bg-sage-soft px-3 py-2 text-base leading-snug text-loam">
+              <p className="mt-4 flex items-start gap-2 rounded-control bg-teal-soft px-3 py-2 text-base leading-snug text-loam">
                 <Icon name="info" size={16} className="mt-[3px] shrink-0" />
                 {SAMPLE_TEXT}
               </p>
@@ -352,13 +352,13 @@ export function SearchCard(props: SearchCardProps) {
               <ul className="mt-2 space-y-1.5">
                 {matches.map((m, i) => (
                   <li key={`${m.lat},${m.lon},${m.label}`}>
-                    <label className="flex cursor-pointer items-center gap-3 rounded-control border border-line px-3 py-1.5 text-base transition-colors duration-150 hover:border-sage has-[:checked]:border-field-green has-[:checked]:bg-sage-soft">
+                    <label className="flex cursor-pointer items-center gap-3 rounded-control border border-line px-3 py-1.5 text-base transition-colors duration-150 hover:border-sage has-[:checked]:border-teal has-[:checked]:bg-teal-soft">
                       <input
                         type="radio"
                         name="address-match"
                         checked={i === matchIdx}
                         onChange={() => onMatchIdx(i)}
-                        className="size-4 shrink-0 accent-field-green"
+                        className="size-4 shrink-0 accent-teal"
                       />
                       <span className="min-w-0 leading-snug">{m.label}</span>
                     </label>
@@ -369,7 +369,7 @@ export function SearchCard(props: SearchCardProps) {
           ) : null}
           {tab === "address" && matches && matches.length === 1 ? (
             <p className="mt-4 flex items-start gap-2 text-base text-loam-2">
-              <Icon name="check" className="mt-0.5 text-field-green" />
+              <Icon name="check" className="mt-0.5 text-teal" />
               <span>
                 <span className="font-medium text-loam">Matched: </span>
                 {matches[0].label}
@@ -385,13 +385,13 @@ export function SearchCard(props: SearchCardProps) {
                   <ul className="mt-2 space-y-1.5">
                     {nearby.map((row) => (
                       <li key={row.csbid}>
-                        <label className="flex cursor-pointer items-center gap-3 rounded-control border border-line px-3 py-2 text-base transition-colors duration-150 hover:border-sage has-[:checked]:border-field-green has-[:checked]:bg-sage-soft">
+                        <label className="flex cursor-pointer items-center gap-3 rounded-control border border-line px-3 py-2 text-base transition-colors duration-150 hover:border-sage has-[:checked]:border-teal has-[:checked]:bg-teal-soft">
                           <input
                             type="radio"
                             name="nearby-field"
                             checked={row.csbid === selectedCsbid}
                             onChange={() => onPickNearby(row.csbid)}
-                            className="size-4 shrink-0 accent-field-green"
+                            className="size-4 shrink-0 accent-teal"
                           />
                           <span className="min-w-0 flex-1 leading-snug">
                             <span className="font-medium">
@@ -434,7 +434,7 @@ export function SearchCard(props: SearchCardProps) {
                     <li key={example.id}>
                       <Link
                         href={fieldHref(example.id, { fromWelcome: true })}
-                        className="group grid min-h-12 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 rounded-control border border-line px-3.5 py-1 text-loam no-underline transition-colors duration-150 hover:border-sage hover:bg-sage-soft"
+                        className="group grid min-h-12 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 rounded-control border border-line px-3.5 py-1 text-loam no-underline transition-colors duration-150 hover:border-sage hover:bg-teal-soft"
                       >
                         <span className="col-start-1 row-start-1 truncate text-base font-medium leading-5">
                           {example.county}
@@ -444,7 +444,7 @@ export function SearchCard(props: SearchCardProps) {
                         </span>
                         <span className="col-start-2 row-start-1 flex items-center gap-3 justify-self-end">
                           {acres ? <span className="figure text-[14px] text-loam-2">{acres}</span> : null}
-                          <span className="inline-flex items-center gap-1.5 text-base font-medium leading-5 text-field-green">
+                          <span className="inline-flex items-center gap-1.5 text-base font-medium leading-5 text-teal">
                             Open
                             <span className="sr-only"> the {example.county} example field</span>
                             <Icon name="arrowRight" className="transition-transform duration-200 group-hover:translate-x-0.5" />

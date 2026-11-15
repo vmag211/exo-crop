@@ -87,7 +87,7 @@ export function ExampleFields({ examples }: { examples: readonly ExampleField[] 
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
                 <h3 className="font-display text-[22px] font-semibold tracking-tight">{summary.county}</h3>
                 {isSample ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-control bg-sage-soft px-2 py-0.5 text-[14px] font-medium text-loam">
+                  <span className="inline-flex items-center gap-1.5 rounded-control bg-teal-soft px-2 py-0.5 text-[14px] font-medium text-loam">
                     <Icon name="info" size={16} />
                     Sample values
                   </span>
@@ -119,7 +119,7 @@ export function ExampleFields({ examples }: { examples: readonly ExampleField[] 
                     </>
                   ) : null}
                 </p>
-                <span className="inline-flex items-center gap-1.5 text-base font-medium text-field-green">
+                <span className="inline-flex items-center gap-1.5 text-base font-medium text-teal">
                   Open
                   <span className="sr-only"> the {summary.county} example field</span>
                   <Icon name="arrowRight" className="transition-transform duration-200 group-hover:translate-x-0.5" />

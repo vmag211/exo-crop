@@ -92,7 +92,7 @@ function SourceCell({ source }: { source: Source }) {
             href={source.url}
             target="_blank"
             rel="noreferrer"
-            className="text-loam-2! underline decoration-sage decoration-1 underline-offset-[3px] transition-colors duration-150 hover:text-field-green! hover:decoration-field-green"
+            className="text-loam-2! underline decoration-sage decoration-1 underline-offset-[3px] transition-colors duration-150 hover:text-teal! hover:decoration-teal"
           >
             {name}
             <Icon name="external" size={16} className="ml-1 inline-block -translate-y-px" />
@@ -158,13 +158,13 @@ function Terms({ glossary, keys }: { glossary: Glossary; keys: string[] }) {
   if (entries.length === 0) return null;
   return (
     <details className="group mt-4 text-[15px]">
-      <summary className="inline-flex cursor-pointer list-none flex-wrap items-center gap-x-1.5 rounded-md font-medium text-field-green hover:underline [&::-webkit-details-marker]:hidden">
+      <summary className="inline-flex cursor-pointer list-none flex-wrap items-center gap-x-1.5 rounded-md font-medium text-teal hover:underline [&::-webkit-details-marker]:hidden">
         <Icon name="info" size={16} />
         What does this mean?
         <Icon name="chevronDown" size={16} className="transition-transform duration-150 group-open:rotate-180" />
         <span className="font-normal text-muted">{entries.map((e) => e.term).join(" \u00b7 ")}</span>
       </summary>
-      <dl className="m-0 mt-2 flex flex-col gap-3 rounded-lg bg-sage-soft px-4 py-3.5 text-loam">
+      <dl className="m-0 mt-2 flex flex-col gap-3 rounded-lg bg-teal-soft px-4 py-3.5 text-loam">
         {entries.map((e) => (
           <div key={e.term}>
             <dt className="font-medium">{e.term}</dt>
@@ -256,7 +256,7 @@ export function FivePart({ strategy, headingLevel = 2, expertLabel = "your exten
       </Part>
 
       <Part n={3} id={`${id}-gain`} title="What you gain" level={headingLevel}>
-        <Bullets items={benefits} icon="check" iconClass="text-field-green" />
+        <Bullets items={benefits} icon="check" iconClass="text-teal" />
       </Part>
 
       <Part n={4} id={`${id}-unknown`} title="What we don't know" level={headingLevel}>

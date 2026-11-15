@@ -73,7 +73,7 @@ export function PriorityPanel({
           type="button"
           onClick={onReset}
           disabled={!canReset}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-1 text-[15px] font-medium text-field-green underline decoration-sage underline-offset-4 transition-colors duration-150 hover:text-loam disabled:cursor-default disabled:text-muted disabled:no-underline"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-1 text-[15px] font-medium text-teal underline decoration-sage underline-offset-4 transition-colors duration-150 hover:text-loam disabled:cursor-default disabled:text-muted disabled:no-underline"
         >
           <Icon name="reset" size={16} />
           Reset
@@ -91,14 +91,14 @@ export function PriorityPanel({
               onClick={() => onChip(chip.key)}
               className={`inline-flex h-10 items-center gap-2 rounded-full border px-3.5 text-[15px] font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] ${
                 on
-                  ? "border-field-green bg-sage-soft text-loam shadow-[inset_0_0_0_1px_var(--color-field-green)]"
-                  : "border-line bg-paper text-loam-2 hover:border-sage hover:bg-oat"
+                  ? "border-teal bg-teal-soft text-loam shadow-[inset_0_0_0_1px_var(--color-teal)]"
+                  : "border-line bg-paper text-loam-2 hover:border-sage hover:bg-cream"
               }`}
             >
               <span
                 aria-hidden="true"
                 className={`flex size-4 items-center justify-center rounded-full border transition-colors duration-150 ${
-                  on ? "border-field-green bg-field-green text-paper" : "border-line bg-paper text-transparent"
+                  on ? "border-teal bg-teal text-paper" : "border-line bg-paper text-transparent"
                 }`}
               >
                 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
@@ -115,7 +115,7 @@ export function PriorityPanel({
       <p aria-live="polite" className="mt-2 text-[15px] leading-normal text-loam-2">
         {summary ? (
           <span className="inline-flex items-start gap-2">
-            <Icon name="compare" size={20} className="mt-px shrink-0 text-field-green" />
+            <Icon name="compare" size={20} className="mt-px shrink-0 text-teal" />
             <RotationName name={summary} />
           </span>
         ) : (
@@ -149,7 +149,7 @@ export function PriorityPanel({
               <span
                 aria-hidden="true"
                 className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors duration-200 ${
-                  on ? "border-field-green bg-field-green" : "border-muted/50 bg-line/70 group-hover:bg-line"
+                  on ? "border-teal bg-teal" : "border-muted/50 bg-line/70 group-hover:bg-line"
                 }`}
               >
                 <span
@@ -186,10 +186,10 @@ export function PriorityPanel({
               return (
                 <label
                   key={scenario.key}
-                  className={`inline-flex h-9 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full border px-3 text-[14px] font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-field-green ${
+                  className={`inline-flex h-9 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full border px-3 text-[14px] font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-teal ${
                     on
-                      ? "border-field-green bg-sage-soft text-loam shadow-[inset_0_0_0_1px_var(--color-field-green)]"
-                      : "border-line bg-paper text-loam-2 hover:border-sage hover:bg-oat"
+                      ? "border-teal bg-teal-soft text-loam shadow-[inset_0_0_0_1px_var(--color-teal)]"
+                      : "border-line bg-paper text-loam-2 hover:border-sage hover:bg-cream"
                   }`}
                 >
                   <input
@@ -204,7 +204,7 @@ export function PriorityPanel({
                   <span
                     aria-hidden="true"
                     className={`flex size-4 shrink-0 items-center justify-center rounded-full border transition-colors duration-150 ${
-                      on ? "border-field-green bg-field-green text-paper" : "border-line bg-paper text-transparent"
+                      on ? "border-teal bg-teal text-paper" : "border-line bg-paper text-transparent"
                     }`}
                   >
                     <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">

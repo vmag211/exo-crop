@@ -70,8 +70,8 @@ function ScoresView({ fieldId, strategyId, scores, scenarioScores, incomeNote, s
       </p>
 
       {active ? (
-        <p className="mt-4 flex items-start gap-2.5 rounded-control bg-sage-soft px-4 py-3 text-[15px] leading-snug text-loam">
-          <Icon name="info" className="mt-0.5 text-field-green" />
+        <p className="mt-4 flex items-start gap-2.5 rounded-control bg-teal-soft px-4 py-3 text-[15px] leading-snug text-loam">
+          <Icon name="info" className="mt-0.5 text-teal" />
           <span>
             {future ? (
               <>
@@ -80,7 +80,7 @@ function ScoresView({ fieldId, strategyId, scores, scenarioScores, incomeNote, s
             ) : (
               <>We have no scores for this what-if on this rotation, so these are today&rsquo;s. </>
             )}
-            <Link href={rotationHref(fieldId, strategyId)} className="font-medium text-field-green underline">
+            <Link href={rotationHref(fieldId, strategyId)} className="font-medium text-teal underline">
               Back to today
             </Link>
           </span>
@@ -109,11 +109,11 @@ function ScoresView({ fieldId, strategyId, scores, scenarioScores, incomeNote, s
                   <span className="text-[15px] text-muted">Not enough data</span>
                 )}
               </div>
-              <div aria-hidden="true" className="relative mt-1.5 h-2.5 overflow-hidden rounded-full border border-line bg-oat">
+              <div aria-hidden="true" className="relative mt-1.5 h-2.5 overflow-hidden rounded-full border border-line bg-cream">
                 {/* Under 40 ("Low") is clay, so a weak score does not look as good as a strong one; the word stays beside it. */}
                 <span
                   className={`absolute inset-y-0 left-0 rounded-full transition-[width] duration-200 ease-out ${
-                    ok && scoreWord(score) === "Low" ? "bg-clay" : "bg-field-green"
+                    ok && scoreWord(score) === "Low" ? "bg-clay" : "bg-teal"
                   }`}
                   style={{ width: `${pct}%` }}
                 />

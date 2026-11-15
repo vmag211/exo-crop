@@ -39,7 +39,7 @@ export function GlobePanel({
           ) : null}
           <Link
             href="/honduras"
-            className="inline-flex items-center gap-1 rounded-sm font-medium text-field-green underline decoration-field-green/40 underline-offset-[3px] hover:decoration-field-green"
+            className="inline-flex items-center gap-1 rounded-sm font-medium text-teal underline decoration-teal/40 underline-offset-[3px] hover:decoration-teal"
           >
             Where it goes next: Honduras
             <Icon name="arrowRight" size={16} />

@@ -1,21 +1,23 @@
 @import "tailwindcss";
 
 /*
-  Exo Crop design tokens (docs/fable-build-prompt.md section 3).
+  Exo Crop design tokens. The Design section of .claude/CLAUDE.md replaces the palette in docs/fable-build-prompt.md section 3.
   The default Tailwind palette is removed on purpose: only these colours exist.
 */
 @theme static {
   --color-*: initial;
 
-  --color-oat: #f6f3ea;
+  /* Cream page, white cards, deep teal ink, one dark teal accent. Dark sections use teal-deep with white text. */
+  --color-cream: #f4eee2;
   --color-paper: #ffffff;
-  --color-loam: #1f2a1f;
-  --color-loam-2: #3a473a;
-  --color-muted: #5c6b5a;
-  --color-line: #dcd8cb;
-  --color-field-green: #2f6b3a;
-  --color-sage: #a9bfa0;
-  --color-sage-soft: #e4ecdd;
+  --color-loam: #12262a;
+  --color-loam-2: #34494d;
+  --color-muted: #5b6b6c;
+  --color-line: #ddd5c5;
+  --color-teal: #0e5459;
+  --color-teal-deep: #0a2f33;
+  --color-teal-soft: #dcebe8;
+  --color-sage: #a4c2b9;
   --color-wheat: #d9b75e;
   --color-clay: #a0603a;
   --color-sky: #6e9cc0;
@@ -29,21 +31,21 @@
   --color-crop-hay: #8db07a;
   --color-crop-cover: #3f7d4e;
 
-  --font-display: var(--font-red-hat-display), ui-sans-serif, system-ui, sans-serif;
-  --font-sans: var(--font-red-hat-text), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-red-hat-mono), ui-monospace, monospace;
+  --font-display: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
   --radius-card: 14px;
   --radius-control: 12px;
 
-  --shadow-card: 0 1px 0 rgb(31 42 31 / 0.03), 0 18px 40px -24px rgb(31 42 31 / 0.22);
-  --shadow-lift: 0 1px 0 rgb(31 42 31 / 0.04), 0 24px 48px -22px rgb(31 42 31 / 0.3);
+  --shadow-card: 0 1px 0 rgb(18 38 42 / 0.03), 0 18px 40px -24px rgb(18 38 42 / 0.22);
+  --shadow-lift: 0 1px 0 rgb(18 38 42 / 0.04), 0 24px 48px -22px rgb(18 38 42 / 0.3);
 }
 
 /* Element defaults live in the base layer so Tailwind utilities always win over them. */
 @layer base {
   html {
-    background: var(--color-oat);
+    background: var(--color-cream);
     color: var(--color-loam);
   }
 
@@ -60,8 +62,8 @@
   h4 {
     font-family: var(--font-display);
     font-weight: 600;
-    letter-spacing: -0.02em;
-    line-height: 1.15;
+    letter-spacing: -0.025em;
+    line-height: 1.12;
     text-wrap: balance;
   }
 
@@ -70,13 +72,13 @@
   }
 
   a {
-    color: var(--color-field-green);
+    color: var(--color-teal);
     text-underline-offset: 3px;
   }
 
   /* Visible focus on everything interactive. */
   :focus-visible {
-    outline: 2px solid var(--color-field-green);
+    outline: 2px solid var(--color-teal);
     outline-offset: 2px;
   }
 
@@ -120,9 +122,9 @@
   }
 }
 
-/* Bare soil: oat with a diagonal hatch in line. Cover crops: crop-cover with a fine stripe. */
+/* Bare soil: cream with a diagonal hatch in line. Cover crops: crop-cover with a fine stripe. */
 .fill-bare-hatch {
-  background-color: var(--color-oat);
+  background-color: var(--color-cream);
   background-image: repeating-linear-gradient(
     135deg,
     transparent 0 4px,

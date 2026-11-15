@@ -43,7 +43,7 @@ export function Tag({ tone, children }: { tone: "current" | "best"; children: Re
   return (
     <span
       className={`inline-flex h-6 items-center rounded-full px-2.5 text-[13px] font-medium leading-none ${
-        tone === "best" ? "bg-field-green text-paper" : "bg-sage-soft text-loam ring-1 ring-inset ring-sage"
+        tone === "best" ? "bg-teal text-paper" : "bg-teal-soft text-loam ring-1 ring-inset ring-sage"
       }`}
     >
       {children}
@@ -81,8 +81,8 @@ function Glyph({ name, className = "" }: { name: keyof typeof GLYPHS; className?
 /** The calm emphasis on the better side of a row: a tick and the difference in words. */
 export function BetterMark({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-full bg-sage-soft pl-1.5 pr-2.5 text-base font-medium leading-none text-loam">
-      <Icon name="check" size={16} className="text-field-green" />
+    <span className="inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-full bg-teal-soft pl-1.5 pr-2.5 text-base font-medium leading-none text-loam">
+      <Icon name="check" size={16} className="text-teal" />
       {children}
     </span>
   );
@@ -142,17 +142,17 @@ function ScoreBar({ value, lead }: { value: number; lead: number }) {
   // A Low score is clay, not green (the number and the word "Low" stay beside it).
   const low = scoreWord(value) === "Low";
   return (
-    <span aria-hidden="true" className="relative block h-3 min-w-0 flex-1 overflow-hidden rounded-[3px] bg-oat ring-1 ring-inset ring-line">
+    <span aria-hidden="true" className="relative block h-3 min-w-0 flex-1 overflow-hidden rounded-[3px] bg-cream ring-1 ring-inset ring-line">
       {[25, 50, 75].map((tick) => (
         <span key={tick} className="absolute inset-y-0 w-px bg-line" style={{ left: `${tick}%` }} />
       ))}
       <span
-        className={`absolute inset-y-0 left-0 transition-[width] duration-200 ease-out ${low ? "bg-clay/55" : "bg-field-green/55"}`}
+        className={`absolute inset-y-0 left-0 transition-[width] duration-200 ease-out ${low ? "bg-clay/55" : "bg-teal/55"}`}
         style={{ width: `${shared}%` }}
       />
       {lead > 0 ? (
         <span
-          className={`absolute inset-y-0 border-l border-paper transition-[left,width] duration-200 ease-out ${low ? "bg-clay" : "bg-field-green"}`}
+          className={`absolute inset-y-0 border-l border-paper transition-[left,width] duration-200 ease-out ${low ? "bg-clay" : "bg-teal"}`}
           style={{ left: `${shared}%`, width: `${lead}%` }}
         />
       ) : null}
@@ -277,7 +277,7 @@ export function BareCell({ info, gap, side }: { info: BareMonths; gap: Gap; side
 export type WordsKind = "gain" | "gap" | "check";
 
 const WORDS: Record<WordsKind, { glyph: keyof typeof GLYPHS; tone: string; empty: string }> = {
-  gain: { glyph: "plus", tone: "text-field-green", empty: "No benefits are listed for this rotation in the data." },
+  gain: { glyph: "plus", tone: "text-teal", empty: "No benefits are listed for this rotation in the data." },
   gap: { glyph: "question", tone: "text-muted", empty: "No open questions are listed for this rotation in the data." },
   check: { glyph: "pin", tone: "text-clay", empty: "Nothing to check locally is listed for this rotation in the data." },
 };

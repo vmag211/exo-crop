@@ -61,7 +61,7 @@ const STATUS_WORD = {
 } as const;
 
 const STATUS_DOT = {
-  live: "bg-field-green",
+  live: "bg-teal",
   snapshot: "bg-wheat",
   none: "border border-muted bg-paper",
 } as const;
@@ -243,7 +243,7 @@ export function PlantView({ field, glossary }: PlantViewProps) {
         {best ? (
           <>
             <h1 className="text-[40px]">
-              Best day to sow {plan.crop}: <span className="whitespace-nowrap text-field-green">{formatDay(best.date)}</span>
+              Best day to sow {plan.crop}: <span className="whitespace-nowrap text-teal">{formatDay(best.date)}</span>
             </h1>
             <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[17px] text-loam-2">
               <span>

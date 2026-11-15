@@ -50,7 +50,7 @@ function Back({ fieldId, scenario }: { fieldId: string; scenario: string | null 
   return (
     <Link
       href={fieldHref(fieldId, { view: "compare", scenario })}
-      className="inline-flex h-10 items-center gap-1.5 rounded-control pr-3 text-[15px] font-medium text-field-green no-underline transition-colors duration-150 hover:text-loam!"
+      className="inline-flex h-10 items-center gap-1.5 rounded-control pr-3 text-[15px] font-medium text-teal no-underline transition-colors duration-150 hover:text-loam!"
     >
       <Icon name="arrowLeft" />
       Back to compare

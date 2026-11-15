@@ -12,8 +12,8 @@ export function FieldLocator({ lat, lon, label, size = 176 }: { lat: number; lon
   return (
     <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} role="img" aria-label={label} className="block">
       <CountyBase projection={projection} labels={false} />
-      <circle cx={x} cy={y} r={9} fill="var(--color-field-green)" fillOpacity={0.18} />
-      <circle cx={x} cy={y} r={4} fill="var(--color-field-green)" stroke="var(--color-paper)" strokeWidth={1.5} />
+      <circle cx={x} cy={y} r={9} fill="var(--color-teal)" fillOpacity={0.18} />
+      <circle cx={x} cy={y} r={4} fill="var(--color-teal)" stroke="var(--color-paper)" strokeWidth={1.5} />
     </svg>
   );
 }

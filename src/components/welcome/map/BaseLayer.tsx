@@ -50,7 +50,7 @@ export const BaseLayer = memo(function BaseLayer({
           <feComposite in="tint" in2="alpha" operator="in" />
         </filter>
         <pattern id={washId} width={TILE} height={TILE} patternUnits="userSpaceOnUse">
-          <rect width={TILE} height={TILE} fill="var(--color-sage-soft)" />
+          <rect width={TILE} height={TILE} fill="var(--color-teal-soft)" />
           <rect width={TILE} height={TILE} filter={`url(#${grainId})`} opacity={0.55} />
         </pattern>
         <clipPath id={clipId}>

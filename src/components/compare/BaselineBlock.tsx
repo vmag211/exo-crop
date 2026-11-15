@@ -1,7 +1,7 @@
 // "Compared with what you grow now": the product's core contrast, printed on every alternative card
 // under the season bars. Bare months first, then the three largest score gains and the largest
 // loss, so a rotation's trade-off is visible without opening the side-by-side. Gains are
-// field-green and losses clay, always with a sign and the words (Low, Best), never colour alone.
+// teal and losses clay, always with a sign and the words (Low, Best), never colour alone.
 
 import type { ReactNode } from "react";
 
@@ -11,7 +11,7 @@ import type { StrategyScores } from "@/lib/types";
 
 type Tone = "good" | "bad" | "flat";
 
-const TONE: Record<Tone, string> = { good: "text-field-green", bad: "text-clay", flat: "text-muted" };
+const TONE: Record<Tone, string> = { good: "text-teal", bad: "text-clay", flat: "text-muted" };
 
 function Row({
   label,

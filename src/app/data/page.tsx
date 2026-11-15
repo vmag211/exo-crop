@@ -142,7 +142,7 @@ export default async function DataPage() {
                   <li key={jump.href}>
                     <a
                       href={jump.href}
-                      className="inline-flex h-9 items-center rounded-control border border-line bg-paper px-3.5 text-[14px] font-medium text-loam-2 no-underline transition-colors duration-150 hover:border-sage hover:bg-sage-soft"
+                      className="inline-flex h-9 items-center rounded-control border border-line bg-paper px-3.5 text-[14px] font-medium text-loam-2 no-underline transition-colors duration-150 hover:border-sage hover:bg-teal-soft"
                     >
                       {jump.label}
                     </a>

@@ -44,7 +44,7 @@ export function PlantingNote({ planting, glossary }: { planting: Planting; gloss
   const last = days[days.length - 1].date;
 
   return (
-    <div className="rounded-control border border-line bg-oat px-4 py-4">
+    <div className="rounded-control border border-line bg-cream px-4 py-4">
       <p className="flex items-start gap-2 font-display text-[17px] font-semibold leading-snug tracking-tight text-loam">
         <Icon name="calendar" className="mt-0.5 shrink-0" />
         <span>

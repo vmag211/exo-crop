@@ -275,7 +275,7 @@ export function LayerMap({ layer, yearIndex, field, others, fieldCell, titleId, 
       <svg viewBox={`0 0 ${MAP_W} ${MAP_H}`} role="group" aria-labelledby={titleId} className="block h-auto w-full select-none">
         <defs>
           <pattern id={hatchId} width={6} height={6} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <rect width={6} height={6} fill="var(--color-oat)" />
+            <rect width={6} height={6} fill="var(--color-cream)" />
             <line x1={0} y1={0} x2={0} y2={6} stroke="var(--color-line)" strokeWidth={2.5} />
           </pattern>
         </defs>
@@ -377,7 +377,7 @@ export function LayerMap({ layer, yearIndex, field, others, fieldCell, titleId, 
           {activeBox ? (
             <g fill="none">
               <rect x={activeBox.x} y={activeBox.y} width={activeBox.w} height={activeBox.h} rx={2} stroke="var(--color-paper)" strokeWidth={5} />
-              <rect x={activeBox.x} y={activeBox.y} width={activeBox.w} height={activeBox.h} rx={2} stroke="var(--color-field-green)" strokeWidth={2.5} />
+              <rect x={activeBox.x} y={activeBox.y} width={activeBox.w} height={activeBox.h} rx={2} stroke="var(--color-teal)" strokeWidth={2.5} />
             </g>
           ) : null}
 
@@ -406,7 +406,7 @@ export function LayerMap({ layer, yearIndex, field, others, fieldCell, titleId, 
             m.current ? (
               <g key={m.id} pointerEvents="none">
                 <circle cx={m.x} cy={m.y} r={DOT_RADIUS} fill="var(--color-paper)" />
-                <circle cx={m.x} cy={m.y} r={5.5} fill="var(--color-field-green)" />
+                <circle cx={m.x} cy={m.y} r={5.5} fill="var(--color-teal)" />
               </g>
             ) : (
               <g
@@ -420,7 +420,7 @@ export function LayerMap({ layer, yearIndex, field, others, fieldCell, titleId, 
               >
                 <circle cx={m.x} cy={m.y} r={13} fill="transparent" />
                 <circle cx={m.x} cy={m.y} r={hotMarker === m.id ? DOT_RADIUS + 1.5 : 7.5} fill="var(--color-paper)" style={{ transition: "r 150ms ease-out" }} />
-                <circle cx={m.x} cy={m.y} r={4.5} fill="var(--color-paper)" stroke="var(--color-field-green)" strokeWidth={2.25} />
+                <circle cx={m.x} cy={m.y} r={4.5} fill="var(--color-paper)" stroke="var(--color-teal)" strokeWidth={2.25} />
               </g>
             ),
           )}
@@ -449,8 +449,8 @@ export function LayerMap({ layer, yearIndex, field, others, fieldCell, titleId, 
             <Link
               key={m.id}
               href={m.href}
-              className={`${frame} font-medium text-field-green no-underline transition-[background-color] duration-150 hover:bg-sage-soft hover:underline ${
-                hotMarker === m.id ? "bg-sage-soft underline" : ""
+              className={`${frame} font-medium text-teal no-underline transition-[background-color] duration-150 hover:bg-teal-soft hover:underline ${
+                hotMarker === m.id ? "bg-teal-soft underline" : ""
               }`}
               style={position}
               onMouseEnter={() => setHotMarker(m.id)}
@@ -512,7 +512,7 @@ function CellCard({ layer, cell, box, yearIndex, isFieldCell }: { layer: ParsedL
         </p>
       )}
       <p className="figure mt-0.5 text-[12px] text-muted">{formatLatLon(cell.lat, cell.lon)}</p>
-      {isFieldCell ? <p className="mt-1 text-[13px] font-medium text-field-green">Your field is in this cell.</p> : null}
+      {isFieldCell ? <p className="mt-1 text-[13px] font-medium text-teal">Your field is in this cell.</p> : null}
       <p className="mt-2 border-t border-line pt-2 text-[12px] leading-snug text-muted">
         About {layer.cellKm} km cells: satellites see kilometres, not your fence line.
       </p>

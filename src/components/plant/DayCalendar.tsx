@@ -124,11 +124,11 @@ export function DayCalendar({
           const isPast = today !== null && day.date < today;
           const w = weather[day.date];
           const frame = isBest
-            ? "border-field-green shadow-[inset_0_0_0_1.5px_var(--color-field-green)]"
+            ? "border-teal shadow-[inset_0_0_0_1.5px_var(--color-teal)]"
             : isSelected
               ? "border-loam"
               : `${isPast ? "border-dashed" : ""} border-line hover:border-sage`;
-          const ground = isSelected ? "bg-sage-soft" : isPast ? "bg-oat" : "bg-paper hover:bg-oat/70";
+          const ground = isSelected ? "bg-teal-soft" : isPast ? "bg-cream" : "bg-paper hover:bg-cream/70";
           return (
             <button
               key={day.date}
@@ -144,7 +144,7 @@ export function DayCalendar({
               className={`relative flex min-w-0 cursor-pointer flex-col items-center rounded-[10px]! border px-0.5 pb-1.5 pt-2.5 text-center transition-[background-color,border-color] duration-150 ${frame} ${ground}`}
             >
               {isBest ? (
-                <span className="absolute left-1/2 top-0 z-10 flex h-[22px] -translate-x-1/2 -translate-y-1/2 items-center whitespace-nowrap rounded-full bg-field-green px-2 text-[12px] font-medium leading-none text-paper">
+                <span className="absolute left-1/2 top-0 z-10 flex h-[22px] -translate-x-1/2 -translate-y-1/2 items-center whitespace-nowrap rounded-full bg-teal px-2 text-[12px] font-medium leading-none text-paper">
                   Best day
                 </span>
               ) : null}

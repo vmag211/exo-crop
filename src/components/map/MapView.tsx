@@ -131,7 +131,7 @@ export function MapView({ field, fields, layers, glossary }: MapViewProps) {
         <div className="min-w-0">
           <div aria-live="polite">
             {showScenario ? (
-              <div className="mb-4 rounded-control border border-sage bg-sage-soft px-5 py-4">
+              <div className="mb-4 rounded-control border border-sage bg-teal-soft px-5 py-4">
                 <p className="font-display text-[18px] font-semibold leading-snug tracking-tight">
                   {scenario.showing}
                   {scenario.detail ? `: ${scenario.detail}` : ""}
@@ -230,7 +230,7 @@ function LayerPanel({
           <p className="mt-1 text-[14px] leading-snug text-loam-2">{layer.title}</p>
         </div>
         {layer.mock ? (
-          <span className="mt-0.5 inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-oat px-3 py-1 text-[13px] font-medium leading-none text-loam-2">
+          <span className="mt-0.5 inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-cream px-3 py-1 text-[13px] font-medium leading-none text-loam-2">
             <Icon name="info" size={16} />
             Sample data
           </span>

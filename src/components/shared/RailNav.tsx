@@ -41,7 +41,7 @@ export function RailNavList({ fieldId, active, scenario }: { fieldId: string; ac
                 href={fieldHref(fieldId, { view: v, scenario })}
                 aria-current={isActive ? "page" : undefined}
                 className={`flex h-12 items-center gap-3 rounded-control px-3 text-[15px] font-medium no-underline transition-colors duration-150 ${
-                  isActive ? "bg-sage-soft text-field-green" : "text-loam hover:bg-sage-soft/60"
+                  isActive ? "bg-teal-soft text-teal" : "text-loam hover:bg-teal-soft/60"
                 }`}
               >
                 <Icon name={VIEW_ICON[v]} />

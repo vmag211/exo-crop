@@ -116,11 +116,11 @@ export function MonthsChart({ data }: { data: unknown }) {
               </span>
             ))}
             <svg className="absolute inset-0 size-full overflow-visible" viewBox="0 0 12 1" preserveAspectRatio="none">
-              <path d={areaPath} fill="color-mix(in srgb, var(--color-field-green) 11%, transparent)" />
+              <path d={areaPath} fill="color-mix(in srgb, var(--color-teal) 11%, transparent)" />
               <path
                 d={linePath}
                 fill="none"
-                stroke="var(--color-field-green)"
+                stroke="var(--color-teal)"
                 strokeWidth={2}
                 strokeLinejoin="round"
                 strokeLinecap="round"
@@ -130,7 +130,7 @@ export function MonthsChart({ data }: { data: unknown }) {
             {ndvi.map((v, i) => (
               <span
                 key={i}
-                className="absolute size-2 -translate-x-1/2 translate-y-1/2 rounded-full bg-field-green ring-2 ring-paper"
+                className="absolute size-2 -translate-x-1/2 translate-y-1/2 rounded-full bg-teal ring-2 ring-paper"
                 style={{ left: pct((i + 0.5) / 12), bottom: pct(v) }}
               />
             ))}

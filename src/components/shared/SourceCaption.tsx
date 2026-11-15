@@ -24,7 +24,7 @@ export function SourceCaption({
           {list.map((s, i) => (
             <span key={s.url || s.dataset}>
               {i > 0 ? "; " : ""}
-              <a href={s.url} target="_blank" rel="noreferrer" className="text-muted underline decoration-line hover:text-field-green">
+              <a href={s.url} target="_blank" rel="noreferrer" className="text-muted underline decoration-line hover:text-teal">
                 {sourceLine(s)}
               </a>
             </span>

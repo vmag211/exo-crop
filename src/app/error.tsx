@@ -18,7 +18,7 @@ export default function AppError({ error, reset }: { error: Error & { digest?: s
         <Button onClick={reset}>Try again</Button>
         {/* A plain link on purpose: a full reload clears whatever state caused the error. */}
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-        <a href="/" className="inline-flex h-12 items-center rounded-control border border-line bg-paper px-5 font-medium text-loam no-underline hover:bg-sage-soft">
+        <a href="/" className="inline-flex h-12 items-center rounded-control border border-line bg-paper px-5 font-medium text-loam no-underline hover:bg-teal-soft">
           Find your field
         </a>
       </div>

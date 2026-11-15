@@ -24,7 +24,7 @@ const ARROWS: Record<string, Direction | undefined> = {
 // Colours are tokens only; tints are token mixes.
 const FILL = "color-mix(in srgb, var(--color-paper) 58%, transparent)";
 const FILL_HOVER = "color-mix(in srgb, var(--color-sage) 38%, transparent)";
-const FILL_SELECTED = "color-mix(in srgb, var(--color-field-green) 16%, transparent)";
+const FILL_SELECTED = "color-mix(in srgb, var(--color-teal) 16%, transparent)";
 
 // The outlines themselves. Memoised: hovering changes only the highlight layer, so the (possibly
 // hundreds of) paths are not compared again on every pointer move.
@@ -154,7 +154,7 @@ export function OutlineLayer({
           <path d={hovered.d} fillRule="evenodd" style={{ fill: FILL_HOVER, stroke: "var(--color-loam)", strokeWidth: 2 }} />
         ) : null}
         {selected ? (
-          <path d={selected.d} fillRule="evenodd" style={{ fill: FILL_SELECTED, stroke: "var(--color-field-green)", strokeWidth: 3.5 }} />
+          <path d={selected.d} fillRule="evenodd" style={{ fill: FILL_SELECTED, stroke: "var(--color-teal)", strokeWidth: 3.5 }} />
         ) : null}
         {focused ? (
           <>
@@ -215,7 +215,7 @@ export function OutlineCard({
         style={{ width: CARD_W }}
       >
         {selected ? (
-          <p className="mb-1 flex items-center gap-1.5 text-[13px] font-medium text-field-green">
+          <p className="mb-1 flex items-center gap-1.5 text-[13px] font-medium text-teal">
             <Icon name="check" size={16} />
             Selected field
           </p>
@@ -264,7 +264,7 @@ export function SelectedLabel({ shape, frame }: { shape: Shape; frame: Size }) {
   return (
     <div aria-hidden="true" className="pointer-events-none absolute left-0 top-0" style={{ transform: `translate(${x}px, ${y}px)` }}>
       <span
-        className={`absolute left-0 inline-flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-field-green px-3 py-1 text-[13px] font-medium leading-snug text-paper shadow-card ${
+        className={`absolute left-0 inline-flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-teal px-3 py-1 text-[13px] font-medium leading-snug text-paper shadow-card ${
           above ? "bottom-0" : "top-0"
         }`}
       >

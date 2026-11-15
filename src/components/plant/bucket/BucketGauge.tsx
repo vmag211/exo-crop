@@ -187,7 +187,7 @@ export function BucketGauge({ model }: { model: BucketModel }) {
         className="absolute left-0 top-0 overflow-visible"
       >
         {/* Empty vessel */}
-        <path d={fillPath(RIM) ?? undefined} fill="var(--color-oat)" />
+        <path d={fillPath(RIM) ?? undefined} fill="var(--color-cream)" />
 
         {/* Forecast rain: striped, on top of the water, capped at the rim */}
         {rainFill ? <path d={rainFill} style={{ fill: RAIN_GROUND }} /> : null}

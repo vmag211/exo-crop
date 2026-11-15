@@ -30,8 +30,8 @@ function Suggestion({
   hint?: React.ReactNode;
 }) {
   const tone = asked
-    ? "border-sage bg-sage-soft"
-    : "border-line bg-paper hover:border-sage hover:bg-sage-soft " +
+    ? "border-sage bg-teal-soft"
+    : "border-line bg-paper hover:border-sage hover:bg-teal-soft " +
       "aria-disabled:hover:border-line aria-disabled:hover:bg-paper";
   return (
     <li>
@@ -49,14 +49,14 @@ function Suggestion({
         </span>
         {asked ? (
           <>
-            <Icon name="check" size={16} className="mt-0.5 text-field-green" />
+            <Icon name="check" size={16} className="mt-0.5 text-teal" />
             <span className="sr-only">Already in the conversation</span>
           </>
         ) : (
           <Icon
             name="arrowRight"
             size={16}
-            className="mt-0.5 text-field-green opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 group-aria-disabled:group-hover:opacity-0"
+            className="mt-0.5 text-teal opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 group-aria-disabled:group-hover:opacity-0"
           />
         )}
       </button>
@@ -90,7 +90,7 @@ export function Suggestions({
           Saved for your field
         </h3>
         <p className="mt-1 flex items-start gap-1.5 text-[14px] leading-snug text-muted">
-          <OrbitMark size={16} className="mt-px text-field-green" />
+          <OrbitMark size={16} className="mt-px text-teal" />
           <span>{ANSWER_LABEL}. Works without internet.</span>
         </p>
         {saved.length > 0 ? (

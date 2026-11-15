@@ -50,7 +50,7 @@ export function FindingTopicIcon({ id }: { id: FindingId }) {
   const topic = TOPICS[id];
   if (!topic) return null;
   return (
-    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-sage-soft text-field-green">
+    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-teal-soft text-teal">
       {topic.icon === "snowflake" ? <SnowflakeIcon /> : <Icon name={topic.icon} />}
     </span>
   );

@@ -58,7 +58,7 @@ export function DayDetail({
         <h3 className="text-[22px]">{formatDay(day.date)}</h3>
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           {isBest ? (
-            <span className="inline-flex h-7 items-center gap-1 rounded-full border border-field-green bg-paper ps-2 pe-3 text-[13px] font-medium text-field-green">
+            <span className="inline-flex h-7 items-center gap-1 rounded-full border border-teal bg-paper ps-2 pe-3 text-[13px] font-medium text-teal">
               <Icon name="check" size={16} />
               Best day
             </span>

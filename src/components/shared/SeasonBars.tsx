@@ -6,7 +6,7 @@
 // - Every x position is a percentage of the same track width (segments, year lines, ticks), so a
 //   segment edge, its tick and the year line always land on the same pixel. Half-month edges sit on
 //   the short mid-month ticks.
-// - Labels are chips (paper on a crop fill, oat on bare soil) so they pass 4.5:1 on every fill:
+// - Labels are chips (paper on a crop fill, cream on bare soil) so they pass 4.5:1 on every fill:
 //   loam on the double-crop soybean and sorghum fills is only about 3.7:1 and white about 4:1, and
 //   the cover-crop stripes would cut through white text. Each segment offers its label from long to
 //   short; CSS container-query units pick the longest one that fits, or none. A label never sits
@@ -192,7 +192,7 @@ function labelBand(s: SeasonSegment): { from: number; to: number } {
 
 const chipColors = (kind: SeasonSegment["kind"]) =>
   kind === "bare"
-    ? { background: "var(--color-oat)", color: "var(--color-loam-2)" }
+    ? { background: "var(--color-cream)", color: "var(--color-loam-2)" }
     : { background: mix("paper", 94), color: "var(--color-loam)" };
 
 /** "Corn: mid Apr to mid Sep (5 months)". Uses the real dates when the bar edge cuts the crop or the bare spell. */

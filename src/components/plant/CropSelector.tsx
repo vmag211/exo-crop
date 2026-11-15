@@ -30,9 +30,9 @@ export function CropSelector({
           const isSelected = sameCrop(crop, selected);
           const hasForecast = sameCrop(crop, forecastCrop);
           const tone = isSelected
-            ? "border-field-green bg-sage-soft font-medium text-loam"
+            ? "border-teal bg-teal-soft font-medium text-loam"
             : hasForecast
-              ? "border-line bg-paper text-loam hover:border-sage hover:bg-sage-soft/60"
+              ? "border-line bg-paper text-loam hover:border-sage hover:bg-teal-soft/60"
               : "border-dashed border-line bg-transparent text-loam-2 hover:border-sage hover:bg-paper";
           return (
             <li key={crop}>
@@ -44,10 +44,10 @@ export function CropSelector({
               >
                 <span
                   aria-hidden="true"
-                  className={`size-3.5 rounded-[4px] border border-line ${kind ? CROP_STYLES[kind].fillClass : "bg-oat"}`}
+                  className={`size-3.5 rounded-[4px] border border-line ${kind ? CROP_STYLES[kind].fillClass : "bg-cream"}`}
                 />
                 {cropLabel(crop)}
-                {isSelected ? <Icon name="check" size={16} className="text-field-green" /> : null}
+                {isSelected ? <Icon name="check" size={16} className="text-teal" /> : null}
                 <span className="sr-only">{hasForecast ? ", planting forecast ready" : ", no planting forecast yet"}</span>
               </button>
             </li>

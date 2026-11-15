@@ -18,7 +18,7 @@ const dayText = (d: MonthDay) => `${MONTH_SHORT[d.month]} ${d.day}`;
 /** Position of a calendar day along the bar, 0 to 1 (centre of that day). */
 const at = (d: MonthDay) => (d.doy + 0.5) / DAYS_IN_YEAR;
 
-const WINDOW_FILL = "var(--color-field-green)";
+const WINDOW_FILL = "var(--color-teal)";
 
 function Whisker({ date }: { date: FrostDate }) {
   const early = at(date.early);
@@ -110,7 +110,7 @@ export function FrostChart({ data }: { data: unknown }) {
             ))}
           </div>
 
-          <div className="relative mt-1.5 h-9 overflow-hidden rounded-[6px] border border-line bg-oat">
+          <div className="relative mt-1.5 h-9 overflow-hidden rounded-[6px] border border-line bg-cream">
             <span className="absolute inset-y-0 left-0" style={{ width: pct(from), background: INK.skyWash }} />
             <span className="absolute inset-y-0 right-0" style={{ width: pct(1 - to), background: INK.skyWash }} />
             <span className="absolute inset-y-0" style={{ left: pct(from), width: pct(to - from), background: WINDOW_FILL }} />
@@ -164,7 +164,7 @@ export function FrostChart({ data }: { data: unknown }) {
             </Legend>
           ) : null}
           {note ? (
-            <p className="mt-4 rounded-lg bg-sage-soft px-3.5 py-3 text-[15px] leading-snug text-loam">{note}</p>
+            <p className="mt-4 rounded-lg bg-teal-soft px-3.5 py-3 text-[15px] leading-snug text-loam">{note}</p>
           ) : null}
         </>
       )}

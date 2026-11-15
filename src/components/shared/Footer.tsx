@@ -14,10 +14,10 @@ export function Footer({ children }: { children?: React.ReactNode }) {
           </p>
         </div>
         <nav aria-label="More" className="flex items-center gap-5">
-          <Link href="/data" className="text-muted hover:text-field-green">
+          <Link href="/data" className="text-muted hover:text-teal">
             Our data
           </Link>
-          <Link href="/honduras" className="text-muted hover:text-field-green">
+          <Link href="/honduras" className="text-muted hover:text-teal">
             Where it goes next: Honduras
           </Link>
           <span className="text-loam-2">From orbit to the furrow.</span>

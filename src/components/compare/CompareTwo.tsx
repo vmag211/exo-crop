@@ -64,7 +64,7 @@ const TH = `${LINE} pl-7 pr-4 text-left align-top font-normal`;
 const TD_A = `${LINE} pl-5 pr-7 align-top`;
 const TD_B = `${LINE} border-l pl-[19px] pr-7 align-top`;
 const TD_BOTH = `${LINE} pl-5 pr-7 align-top`;
-const BAND = "bg-oat/70";
+const BAND = "bg-cream/70";
 
 const ENTER =
   "transition-[opacity,translate] duration-200 ease-out starting:opacity-0 motion-safe:starting:translate-y-2";
@@ -305,8 +305,8 @@ export function CompareTwo({ a, b, fieldId, region = "piedmont", scenario = null
           </h2>
           <SummaryLine summary={summary} a={a} b={b} />
           {!isBaseline(future) && future.showing && future.detail ? (
-            <p className="mt-3 inline-flex min-h-7 items-center gap-2 rounded-full bg-sage-soft py-1 pl-2.5 pr-3.5 text-[14px] leading-snug text-loam">
-              <Icon name="layers" size={16} className="text-field-green" />
+            <p className="mt-3 inline-flex min-h-7 items-center gap-2 rounded-full bg-teal-soft py-1 pl-2.5 pr-3.5 text-[14px] leading-snug text-loam">
+              <Icon name="layers" size={16} className="text-teal" />
               {future.showing}: {future.detail}.
             </p>
           ) : null}

@@ -86,7 +86,7 @@ export function RotationCard({
       aria-labelledby={titleId}
       className={`relative list-none rounded-card border transition-[background-color,border-color,box-shadow] duration-200 ${
         picked
-          ? "border-field-green bg-paper shadow-lift"
+          ? "border-teal bg-paper shadow-lift"
           : faded
             ? "border-dashed border-line bg-paper/70 shadow-none"
             : s.isBestFit
@@ -95,7 +95,7 @@ export function RotationCard({
       }`}
     >
       {s.isBestFit && !faded ? (
-        <span aria-hidden="true" className="absolute inset-y-6 left-0 w-[3px] rounded-r-full bg-field-green" />
+        <span aria-hidden="true" className="absolute inset-y-6 left-0 w-[3px] rounded-r-full bg-teal" />
       ) : null}
 
       <div className="grid grid-cols-[minmax(0,208px)_minmax(0,1fr)_minmax(0,272px)] gap-x-6 px-7 pb-5 pt-6">
@@ -107,12 +107,12 @@ export function RotationCard({
               {s.rank}
             </span>
             {s.isBestFit ? (
-              <span className="inline-flex h-6 items-center rounded-full bg-field-green px-2.5 text-[13px] font-medium text-paper">
+              <span className="inline-flex h-6 items-center rounded-full bg-teal px-2.5 text-[13px] font-medium text-paper">
                 Best fit for you
               </span>
             ) : null}
             {s.isCurrent ? (
-              <span className="inline-flex h-6 items-center gap-1 rounded-full bg-sage-soft px-2.5 text-[13px] font-medium text-loam">
+              <span className="inline-flex h-6 items-center gap-1 rounded-full bg-teal-soft px-2.5 text-[13px] font-medium text-loam">
                 <Icon name="field" size={16} />
                 What you grow now
               </span>
@@ -196,8 +196,8 @@ export function RotationCard({
       {reason || penalties.length > 0 || bonuses.length > 0 ? (
         <div className="flex flex-wrap gap-2 px-7 pb-4">
           {reason ? (
-            <p className="inline-flex items-start gap-2 rounded-lg bg-sage-soft px-3 py-1.5 text-[14px] text-loam">
-              <Icon name="compare" size={16} className="mt-0.5 shrink-0 text-field-green" />
+            <p className="inline-flex items-start gap-2 rounded-lg bg-teal-soft px-3 py-1.5 text-[14px] text-loam">
+              <Icon name="compare" size={16} className="mt-0.5 shrink-0 text-teal" />
               <RotationName name={reason} />
             </p>
           ) : null}
@@ -212,10 +212,10 @@ export function RotationCard({
           ))}
           {bonuses.map((p) => (
             <p key={p.reason} className="inline-flex items-start gap-2 rounded-lg border border-line px-3 py-1.5 text-[14px] text-loam">
-              <Icon name="check" size={16} className="mt-0.5 shrink-0 text-field-green" />
+              <Icon name="check" size={16} className="mt-0.5 shrink-0 text-teal" />
               <span>
                 {p.reason}
-                <span className="figure ml-1.5 text-field-green">+{p.points} points</span>
+                <span className="figure ml-1.5 text-teal">+{p.points} points</span>
               </span>
             </p>
           ))}
@@ -232,7 +232,7 @@ export function RotationCard({
             disabled={pickDisabled}
             onChange={onPick}
             aria-label={`Add to compare: ${s.name}${pickDisabled ? " (two already picked)" : ""}`}
-            className="size-[18px] cursor-pointer accent-field-green disabled:cursor-not-allowed"
+            className="size-[18px] cursor-pointer accent-teal disabled:cursor-not-allowed"
           />
           Add to compare
           {pickDisabled ? <span className="text-[13px]">(two already picked)</span> : null}

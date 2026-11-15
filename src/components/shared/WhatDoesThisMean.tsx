@@ -20,12 +20,12 @@ export function WhatDoesThisMean({
   if (!entry) return null;
   return (
     <details className={`group text-base ${className}`}>
-      <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-md font-medium text-field-green hover:underline [&::-webkit-details-marker]:hidden">
+      <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-md font-medium text-teal hover:underline [&::-webkit-details-marker]:hidden">
         <Icon name="info" size={16} />
         {label}
         <Icon name="chevronDown" size={16} className="transition-transform duration-150 group-open:rotate-180" />
       </summary>
-      <p className="mt-2 rounded-lg bg-sage-soft px-3.5 py-3 text-loam">
+      <p className="mt-2 rounded-lg bg-teal-soft px-3.5 py-3 text-loam">
         <span className="font-medium">{entry.term}: </span>
         {entry.plain}
       </p>

@@ -57,7 +57,7 @@ export type SoilBucketProps = {
 };
 
 const VERDICTS: Record<BucketVerdict, { title: string; icon: IconName; tint: string; iconClass: string }> = {
-  ready: { title: "Ready to plant", icon: "check", tint: "bg-sage-soft", iconClass: "text-field-green" },
+  ready: { title: "Ready to plant", icon: "check", tint: "bg-teal-soft", iconClass: "text-teal" },
   wait: { title: "Wait for the rain", icon: "droplet", tint: "bg-sky/15", iconClass: "text-loam-2" },
   dry: { title: "Too dry for now", icon: "alert", tint: "bg-clay/10", iconClass: "text-clay" },
 };

@@ -406,7 +406,7 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
         <p className="mt-3 flex items-center gap-3 font-display text-[17px] font-semibold leading-tight tracking-tight text-loam">
           <span aria-hidden="true" className="h-5 w-1 shrink-0 rounded-full bg-wheat" />
           <span>
-            Same field. Same rotation. <span className="text-field-green">Different climate.</span>
+            Same field. Same rotation. <span className="text-teal">Different climate.</span>
           </span>
         </p>
 
@@ -475,7 +475,7 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
             {showNotAnalysed ? (
               <>
                 <p className="flex items-center gap-2 font-medium text-loam">
-                  <Icon name="info" className="text-field-green" />
+                  <Icon name="info" className="text-teal" />
                   Exo Crop has not analysed that field yet
                 </p>
                 <p className="mt-0.5 text-base leading-snug text-muted">

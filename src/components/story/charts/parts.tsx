@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/shared/States";
 
 /**
  * Chart colours, all mixed from the tokens in src/app/globals.css (no literals).
- * Sky is water and rain, clay is heat and erosion, sage and field-green are cover.
+ * Sky is water and rain, clay is heat and erosion, sage and teal are cover.
  * The two sky steps and clay were checked for colour-blind separation as light / dark / warm.
  */
 export const INK = {

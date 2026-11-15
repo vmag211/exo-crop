@@ -94,7 +94,7 @@ export function DemoMarkers({
             data-map-control
             aria-label={p.aria}
             onClick={() => onSelectDemo(p.id)}
-            className={`group absolute top-0 flex -translate-y-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-paper text-[14px] font-medium leading-none text-loam shadow-card transition-[background-color,border-color,color] duration-150 hover:border-field-green hover:bg-field-green hover:text-paper focus-visible:rounded-full! ${
+            className={`group absolute top-0 flex -translate-y-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-paper text-[14px] font-medium leading-none text-loam shadow-card transition-[background-color,border-color,color] duration-150 hover:border-teal hover:bg-teal hover:text-paper focus-visible:rounded-full! ${
               p.side === "right" ? "left-0 -translate-x-[15px] flex-row pl-2.5 pr-3.5" : "right-0 translate-x-[15px] flex-row-reverse pl-3.5 pr-2.5"
             }`}
             style={{ height: PILL_H }}

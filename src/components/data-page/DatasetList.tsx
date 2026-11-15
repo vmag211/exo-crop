@@ -31,7 +31,7 @@ export function ExternalLink({
       href={href}
       target="_blank"
       rel="noreferrer"
-      className={`rounded-sm underline decoration-line decoration-1 underline-offset-[3px] transition-colors duration-150 hover:text-field-green hover:decoration-field-green ${className}`}
+      className={`rounded-sm underline decoration-line decoration-1 underline-offset-[3px] transition-colors duration-150 hover:text-teal hover:decoration-teal ${className}`}
     >
       {children}
       <Icon name="external" size={16} className="ml-1 inline-block align-[-3px]" />
@@ -53,7 +53,7 @@ function CoverageTrack({ span, axis }: { span: YearSpan; axis: YearAxis }) {
   return (
     <span aria-hidden="true" className="relative mt-1.5 block h-1.5 w-full overflow-hidden rounded-full bg-line">
       <span
-        className={`absolute inset-y-0 min-w-1 bg-field-green ${cutOff ? "rounded-r-full" : "rounded-full"}`}
+        className={`absolute inset-y-0 min-w-1 bg-teal ${cutOff ? "rounded-r-full" : "rounded-full"}`}
         style={{ left: `${left}%`, width: `${width}%` }}
       />
     </span>

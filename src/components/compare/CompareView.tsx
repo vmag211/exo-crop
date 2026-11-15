@@ -127,7 +127,7 @@ function scoreMeanings(region: Region): { label: string; text: string }[] {
 function FitExplainer({ region }: { region: Region }) {
   return (
     <details className="group min-w-0 text-base open:basis-full">
-      <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-md font-medium text-field-green hover:underline [&::-webkit-details-marker]:hidden">
+      <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-md font-medium text-teal hover:underline [&::-webkit-details-marker]:hidden">
         <Icon name="info" size={16} />
         How is fit worked out?
         <Icon name="chevronDown" size={16} className="transition-transform duration-150 group-open:rotate-180" />
@@ -457,9 +457,9 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
       {scenarioActive ? (
         <div
           role="status"
-          className="flex items-center gap-4 rounded-card border border-sage bg-sage-soft px-5 py-3.5 text-loam"
+          className="flex items-center gap-4 rounded-card border border-sage bg-teal-soft px-5 py-3.5 text-loam"
         >
-          <Icon name="layers" size={20} className="shrink-0 text-field-green" />
+          <Icon name="layers" size={20} className="shrink-0 text-teal" />
           <p className="max-w-[44em] flex-1 text-[16px]">
             <span className="font-medium">
               What-if, not a forecast. {scenarioDef.showing}: {scenarioDef.detail}.
@@ -476,7 +476,7 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
           </p>
           <Link
             href={fieldHref(field.id, { view: "compare" })}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-md font-medium text-field-green underline decoration-sage underline-offset-4 hover:text-loam"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-md font-medium text-teal underline decoration-sage underline-offset-4 hover:text-loam"
           >
             <Icon name="arrowLeft" size={16} />
             Back to today

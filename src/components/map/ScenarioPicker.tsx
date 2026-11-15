@@ -8,7 +8,7 @@
 // selected: the picker only shows a new choice at once while the URL catches up, then follows
 // `activeKey` again.
 //
-// It draws no card surface of its own, so it sits equally well on the oat page or inside a Card.
+// It draws no card surface of its own, so it sits equally well on the cream page or inside a Card.
 // Built for a 300 to 340 px wide side panel; nothing breaks down to about 250 px.
 
 import Link from "next/link";
@@ -108,9 +108,9 @@ const ROW =
   "relative flex cursor-pointer items-start gap-3 border-t border-line px-3.5 py-3 first:border-t-0 " +
   "first:rounded-t-[calc(var(--radius-control)-1px)] last:rounded-b-[calc(var(--radius-control)-1px)] " +
   "transition-[background-color,box-shadow] duration-150 " +
-  "has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-field-green";
-const ROW_SELECTED = "bg-sage-soft shadow-[inset_3px_0_0_var(--color-field-green)]";
-const ROW_IDLE = "hover:bg-sage-soft/50";
+  "has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-teal";
+const ROW_SELECTED = "bg-teal-soft shadow-[inset_3px_0_0_var(--color-teal)]";
+const ROW_IDLE = "hover:bg-teal-soft/50";
 
 export function ScenarioPicker({ fieldId, activeKey, className = "" }: ScenarioPickerProps) {
   const router = useRouter();
@@ -171,11 +171,11 @@ export function ScenarioPicker({ fieldId, activeKey, className = "" }: ScenarioP
               <span
                 aria-hidden="true"
                 className={`mt-px grid size-5 shrink-0 place-items-center rounded-full border-[1.5px] bg-paper transition-[border-color] duration-150 ${
-                  selected ? "border-field-green" : "border-muted"
+                  selected ? "border-teal" : "border-muted"
                 }`}
               >
                 <span
-                  className={`rounded-full border-[5px] border-field-green transition-[scale,opacity] duration-150 ease-out motion-reduce:transition-none ${
+                  className={`rounded-full border-[5px] border-teal transition-[scale,opacity] duration-150 ease-out motion-reduce:transition-none ${
                     selected ? "scale-100 opacity-100" : "scale-50 opacity-0"
                   }`}
                 />

@@ -375,7 +375,7 @@ export function Globe({ className = "", markers = [], focus = NORTH_CAROLINA }: 
               className="absolute left-0 top-0 transition-opacity duration-150 motion-reduce:transition-none"
               style={{ visibility: "hidden", opacity: 0 }}
             >
-              <span className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-paper bg-field-green shadow-card" />
+              <span className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-paper bg-teal shadow-card" />
               <span className="absolute left-2.5 top-0 -translate-y-1/2 whitespace-nowrap rounded-control border border-line bg-paper/90 px-2 py-0.5 text-[13px] font-medium leading-5 text-loam shadow-card">
                 {mk.label}
               </span>

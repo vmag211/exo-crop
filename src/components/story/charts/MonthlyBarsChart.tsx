@@ -95,7 +95,7 @@ export function MonthlyBarsChart({ data }: { data: unknown }) {
             {months.map((m, i) => (
               <li
                 key={`${m}-${i}`}
-                className="group/mark relative flex h-full items-end justify-center gap-px px-[3px] transition-colors duration-150 hover:bg-sage-soft/70"
+                className="group/mark relative flex h-full items-end justify-center gap-px px-[3px] transition-colors duration-150 hover:bg-teal-soft/70"
               >
                 {series.map((s, si) => (
                   <span

@@ -29,8 +29,8 @@ export function LayerSwitcher({
         return (
           <label
             key={id}
-            className={`flex cursor-pointer flex-col gap-2 rounded-control border px-3 py-2.5 transition-[background-color,border-color] duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-field-green ${
-              selected ? "border-field-green bg-sage-soft" : "border-line bg-paper hover:border-sage hover:bg-sage-soft/50"
+            className={`flex cursor-pointer flex-col gap-2 rounded-control border px-3 py-2.5 transition-[background-color,border-color] duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-teal ${
+              selected ? "border-teal bg-teal-soft" : "border-line bg-paper hover:border-sage hover:bg-teal-soft/50"
             }`}
           >
             <span className="flex items-center gap-2">
@@ -39,11 +39,11 @@ export function LayerSwitcher({
               <span
                 aria-hidden="true"
                 className={`grid size-[18px] shrink-0 place-items-center rounded-full border-[1.5px] bg-paper transition-[border-color] duration-150 ${
-                  selected ? "border-field-green" : "border-muted"
+                  selected ? "border-teal" : "border-muted"
                 }`}
               >
                 <span
-                  className={`rounded-full border-[4.5px] border-field-green transition-[scale,opacity] duration-150 ease-out motion-reduce:transition-none ${
+                  className={`rounded-full border-[4.5px] border-teal transition-[scale,opacity] duration-150 ease-out motion-reduce:transition-none ${
                     selected ? "scale-100 opacity-100" : "scale-50 opacity-0"
                   }`}
                 />

@@ -5,24 +5,18 @@ import { SkipLink } from "@/components/shared/SkipLink";
 
 import "./globals.css";
 
-// Red Hat variable fonts (SIL Open Font License), bundled in the repo so the demo works offline.
-// Source: https://github.com/google/fonts/tree/main/ofl (redhatdisplay, redhattext, redhatmono)
-const display = localFont({
-  src: "./fonts/RedHatDisplay.ttf",
-  variable: "--font-red-hat-display",
-  weight: "300 900",
-  display: "swap",
-});
-const text = localFont({
-  src: "./fonts/RedHatText.ttf",
-  variable: "--font-red-hat-text",
-  weight: "300 700",
+// Geist and Geist Mono variable fonts (SIL Open Font License), bundled so the demo works offline.
+// Source: https://github.com/google/fonts/tree/main/ofl (geist, geistmono)
+const sans = localFont({
+  src: "./fonts/Geist.ttf",
+  variable: "--font-geist",
+  weight: "100 900",
   display: "swap",
 });
 const mono = localFont({
-  src: "./fonts/RedHatMono.ttf",
-  variable: "--font-red-hat-mono",
-  weight: "300 700",
+  src: "./fonts/GeistMono.ttf",
+  variable: "--font-geist-mono",
+  weight: "100 900",
   display: "swap",
 });
 
@@ -34,8 +28,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${display.variable} ${text.variable} ${mono.variable} h-full antialiased`}>
-      <body className="min-h-full bg-oat text-loam">
+    <html lang="en" className={`${sans.variable} ${mono.variable} h-full antialiased`}>
+      <body className="min-h-full bg-cream text-loam">
         <div className="desktop-app flex min-h-screen flex-col">
           <SkipLink />
           {children}

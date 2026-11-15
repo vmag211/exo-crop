@@ -379,7 +379,7 @@ function DescentOverlay({ field, onEnd }: DescentProps & { onEnd: () => void }) 
         <div
           ref={mapRef}
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-oat"
+          className="pointer-events-none absolute inset-0 bg-cream"
           style={{ opacity: 0, transformOrigin: `${(map.cx / MAP_W) * 100}% ${(map.cy / MAP_H) * 100}%` }}
         >
           <svg
@@ -392,7 +392,7 @@ function DescentOverlay({ field, onEnd }: DescentProps & { onEnd: () => void }) 
               cx={map.cx}
               cy={map.cy}
               r={2}
-              fill="var(--color-field-green)"
+              fill="var(--color-teal)"
               stroke="var(--color-paper)"
               strokeWidth={1.5}
               vectorEffect="non-scaling-stroke"
@@ -477,17 +477,17 @@ function Lens() {
         y={inset}
         width={n - 2 * inset}
         height={n - 2 * inset}
-        fill="color-mix(in srgb, var(--color-field-green) 7%, transparent)"
-        stroke="color-mix(in srgb, var(--color-field-green) 35%, transparent)"
+        fill="color-mix(in srgb, var(--color-teal) 7%, transparent)"
+        stroke="color-mix(in srgb, var(--color-teal) 35%, transparent)"
         strokeWidth={1}
         strokeDasharray="3 5"
       />
-      <g fill="none" stroke="var(--color-field-green)" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
+      <g fill="none" stroke="var(--color-teal)" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
         {corners.map((d) => (
           <path key={d} d={d} />
         ))}
       </g>
-      <g stroke="var(--color-field-green)" strokeWidth={1.6} strokeLinecap="round">
+      <g stroke="var(--color-teal)" strokeWidth={1.6} strokeLinecap="round">
         <path d={`M${c} ${c - gap - tick}V${c - gap}M${c} ${c + gap}V${c + gap + tick}`} />
         <path d={`M${c - gap - tick} ${c}H${c - gap}M${c + gap} ${c}H${c + gap + tick}`} />
       </g>

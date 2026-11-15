@@ -78,9 +78,9 @@ export function ScoreRows({
                 ) : null}
               </span>
             </div>
-            <div aria-hidden="true" className="relative mt-1.5 h-2 rounded-full bg-sage-soft">
+            <div aria-hidden="true" className="relative mt-1.5 h-2 rounded-full bg-teal-soft">
               <div
-                className={`h-full rounded-full ${scoreWord(rounded) === "Low" ? "bg-clay" : "bg-field-green"}`}
+                className={`h-full rounded-full ${scoreWord(rounded) === "Low" ? "bg-clay" : "bg-teal"}`}
                 style={{ width: `${clamp(value)}%` }}
               />
               {baseline && valid(base) ? (

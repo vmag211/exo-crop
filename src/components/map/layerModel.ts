@@ -29,7 +29,7 @@ export const STEP_COUNT = 5;
 // --color-sky) when it finds the whole name as text in a scanned file, and a name built by string
 // interpolation is never found. Keep these literal.
 const TOKEN = {
-  oat: "var(--color-oat)",
+  cream: "var(--color-cream)",
   sky: "var(--color-sky)",
   wheat: "var(--color-wheat)",
   clay: "var(--color-clay)",
@@ -42,14 +42,14 @@ const mix = (a: keyof typeof TOKEN, pct: number, b: keyof typeof TOKEN) => `colo
 /**
  * One sequential ramp per layer, light to dark, mixed from the design tokens only. Each ramp
  * falls steadily in lightness (about 0.93 to 0.45 in OKLab), so the steps read without relying on
- * hue: wheat to clay for water stress, oat to clay for erosion, oat to sky for frost, and an ink
- * ramp (oat to loam) for bare months.
+ * hue: wheat to clay for water stress, cream to clay for erosion, cream to sky for frost, and an ink
+ * ramp (cream to loam) for bare months.
  */
 export const LAYER_RAMP: Record<MapLayerId, readonly string[]> = {
-  "water-stress": [mix("wheat", 22, "oat"), mix("wheat", 66, "oat"), mix("clay", 18, "wheat"), mix("clay", 60, "wheat"), mix("loam", 10, "clay")],
-  erosion: [mix("clay", 9, "oat"), mix("clay", 30, "oat"), mix("clay", 56, "oat"), mix("clay", 86, "oat"), mix("loam", 40, "clay")],
-  frost: [mix("sky", 14, "oat"), mix("sky", 42, "oat"), mix("sky", 74, "oat"), mix("loam", 14, "sky"), mix("loam", 48, "sky")],
-  "bare-months": [mix("loam-2", 7, "oat"), mix("loam-2", 24, "oat"), mix("loam-2", 44, "oat"), mix("loam-2", 68, "oat"), mix("loam-2", 94, "oat")],
+  "water-stress": [mix("wheat", 22, "cream"), mix("wheat", 66, "cream"), mix("clay", 18, "wheat"), mix("clay", 60, "wheat"), mix("loam", 10, "clay")],
+  erosion: [mix("clay", 9, "cream"), mix("clay", 30, "cream"), mix("clay", 56, "cream"), mix("clay", 86, "cream"), mix("loam", 40, "clay")],
+  frost: [mix("sky", 14, "cream"), mix("sky", 42, "cream"), mix("sky", 74, "cream"), mix("loam", 14, "sky"), mix("loam", 48, "sky")],
+  "bare-months": [mix("loam-2", 7, "cream"), mix("loam-2", 24, "cream"), mix("loam-2", 44, "cream"), mix("loam-2", 68, "cream"), mix("loam-2", 94, "cream")],
 };
 
 export type Cell = {

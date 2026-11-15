@@ -9,7 +9,7 @@ import { Wordmark } from "@/components/shared/Wordmark";
 
 export function Header({ changeField = true }: { changeField?: boolean }) {
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-oat/90 backdrop-blur">
+    <header className="sticky top-0 z-30 border-b border-line bg-cream/90 backdrop-blur">
       <div className="mx-auto flex h-16 w-full max-w-[1600px] items-center justify-between px-8">
         <Link href="/" className="rounded-md no-underline" aria-label="Exo Crop: find your field">
           <Wordmark />

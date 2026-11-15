@@ -19,7 +19,7 @@ function centroid(rings: readonly (readonly number[])[][]): [number, number] {
 export function CountyBase({
   projection,
   labels = true,
-  fill = "var(--color-sage-soft)",
+  fill = "var(--color-teal-soft)",
 }: {
   projection: Projection;
   labels?: boolean;

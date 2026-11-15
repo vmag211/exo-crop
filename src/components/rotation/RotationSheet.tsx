@@ -73,8 +73,8 @@ export function RotationSheet({ field, strategy, glossary, scenarios }: Rotation
         <header>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             {strategy.isCurrent ? (
-              <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-sage-soft pl-2.5 pr-3 text-[13px] font-medium text-loam">
-                <Icon name="leaf" size={16} className="text-field-green" />
+              <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-teal-soft pl-2.5 pr-3 text-[13px] font-medium text-loam">
+                <Icon name="leaf" size={16} className="text-teal" />
                 What you grow now
               </span>
             ) : (

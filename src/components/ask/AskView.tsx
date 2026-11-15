@@ -158,7 +158,7 @@ export function AskView({ field }: AskViewProps) {
           <div className="mt-4 flex-1">
             {turns.length === 0 ? (
               <div className="flex flex-col items-start gap-3 rounded-card border border-dashed border-line bg-paper/60 px-8 py-9">
-                <span className="flex size-11 items-center justify-center rounded-full bg-sage-soft text-field-green">
+                <span className="flex size-11 items-center justify-center rounded-full bg-teal-soft text-teal">
                   <OrbitMark size={24} />
                 </span>
                 <p className="font-display text-[22px] font-semibold leading-snug tracking-tight">
@@ -176,8 +176,8 @@ export function AskView({ field }: AskViewProps) {
             </ol>
           </div>
 
-          <div className="sticky bottom-0 mt-6 bg-oat pb-4 pt-1">
-            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-6 h-6 bg-linear-to-t from-oat to-oat/0" />
+          <div className="sticky bottom-0 mt-6 bg-cream pb-4 pt-1">
+            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-6 h-6 bg-linear-to-t from-cream to-cream/0" />
             <Composer
               value={draft}
               onChange={setDraft}

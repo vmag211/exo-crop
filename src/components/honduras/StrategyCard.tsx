@@ -41,7 +41,7 @@ export function StrategyCard({
         <header>
           <span
             className={`inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium ${
-              strategy.isCurrent ? "bg-sage-soft text-loam" : "border border-line bg-oat text-loam-2"
+              strategy.isCurrent ? "bg-teal-soft text-loam" : "border border-line bg-cream text-loam-2"
             }`}
           >
             {strategy.isCurrent ? <Icon name="leaf" size={16} /> : null}

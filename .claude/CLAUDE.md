@@ -79,4 +79,9 @@ Agent teams are on (experimental, set in `.claude/settings.json`). Terminal.app 
 
 ## Design
 
-Direction: **TBD** (the owner will fill this in). Until then, build no UI, pages or components: `src/app/page.tsx` stays the create-next-app default. Once a direction is set, avoid the default shadcn/Tailwind look.
+Direction (set 2026-11-14, replaces the palette and type in `docs/fable-build-prompt.md` section 3; everything else there still applies):
+
+- **Palette:** cream page (`cream` #F4EEE2), white cards (`paper`), deep teal ink for text (`loam` #12262A, `loam-2`, `muted`), one dark teal accent (`teal` #0E5459) for primary actions, links and selected states, `teal-soft` for selected backgrounds. Dark sections (the landing hero) use `teal-deep` #0A2F33 with white text. Risk stays low / medium / high = teal / wheat / clay, always with a word. Crop colours unchanged. Tokens only, defined in `src/app/globals.css`.
+- **Type:** Geist for headings and body (crisp, tight tracking on headings), Geist Mono for figures with units. Bundled in `src/app/fonts/`.
+- **Landing page:** looks like a landing page. A dark teal hero with white text and the interactive Earth, then on scroll the cream sections with text and graphs.
+- Avoid the default shadcn/Tailwind look.

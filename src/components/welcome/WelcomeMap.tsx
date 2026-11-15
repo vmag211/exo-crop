@@ -46,7 +46,7 @@ const ZOOM_RADIUS_KM = 2;
 const TIGER_URL = "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/1";
 const CSB_URL = "https://www.nass.usda.gov/Research_and_Science/Crop-Sequence-Boundaries/index.php";
 
-const CAPTION_LINK = "text-muted! underline decoration-line underline-offset-[3px] hover:text-field-green!";
+const CAPTION_LINK = "text-muted! underline decoration-line underline-offset-[3px] hover:text-teal!";
 
 export function WelcomeMap({
   demoFields,
@@ -175,7 +175,7 @@ export function WelcomeMap({
     >
       <div
         ref={frameRef}
-        className="relative min-h-[440px] flex-1 overflow-hidden bg-oat"
+        className="relative min-h-[440px] flex-1 overflow-hidden bg-cream"
         onClick={onFrameClick}
         onKeyDown={onFrameKeyDown}
       >

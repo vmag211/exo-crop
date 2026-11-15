@@ -16,7 +16,7 @@ const TAG_BASE = "inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-
 export function AnswerTag({ mode }: { mode: AskAnswer["mode"] }) {
   if (mode === "live") {
     return (
-      <span className={`${TAG_BASE} border border-sage bg-paper text-field-green`}>
+      <span className={`${TAG_BASE} border border-sage bg-paper text-teal`}>
         <SignalIcon size={16} />
         Live answer
       </span>
@@ -24,7 +24,7 @@ export function AnswerTag({ mode }: { mode: AskAnswer["mode"] }) {
   }
   if (mode === "saved") {
     return (
-      <span className={`${TAG_BASE} bg-sage-soft text-loam-2`}>
+      <span className={`${TAG_BASE} bg-teal-soft text-loam-2`}>
         <SavedIcon size={16} />
         Saved answer
       </span>
@@ -53,7 +53,7 @@ function SourceChips({ sources }: { sources: readonly Source[] }) {
           const { name, detail } = sourceParts(source);
           const body = (
             <>
-              <span className="figure mt-px flex size-5 shrink-0 items-center justify-center rounded-full bg-field-green text-[12px] font-medium text-paper">
+              <span className="figure mt-px flex size-5 shrink-0 items-center justify-center rounded-full bg-teal text-[12px] font-medium text-paper">
                 {i + 1}
               </span>
               <span className="min-w-0">
@@ -70,7 +70,7 @@ function SourceChips({ sources }: { sources: readonly Source[] }) {
                   href={source.url}
                   target="_blank"
                   rel="noreferrer"
-                  className={`${chip} pr-2.5 text-loam-2 no-underline transition-[background-color,border-color] duration-150 hover:border-sage hover:bg-sage-soft`}
+                  className={`${chip} pr-2.5 text-loam-2 no-underline transition-[background-color,border-color] duration-150 hover:border-sage hover:bg-teal-soft`}
                 >
                   {body}
                   <Icon name="external" size={16} className="mt-0.5 text-muted" />
@@ -91,8 +91,8 @@ function SourceChips({ sources }: { sources: readonly Source[] }) {
 function MatchedNote({ asked, matched }: { asked: string; matched: string }) {
   const same = normaliseQuestion(asked) === normaliseQuestion(matched);
   return (
-    <p className="mx-6 mb-5 flex items-start gap-2 rounded-lg bg-sage-soft px-3.5 py-2.5 text-[14px] leading-snug text-loam">
-      <SavedIcon size={16} className="mt-0.5 text-field-green" />
+    <p className="mx-6 mb-5 flex items-start gap-2 rounded-lg bg-teal-soft px-3.5 py-2.5 text-[14px] leading-snug text-loam">
+      <SavedIcon size={16} className="mt-0.5 text-teal" />
       <span>
         {same ? "Matched the saved question " : "Closest saved question: "}
         <span className="font-medium">“{matched}”</span>
@@ -110,7 +110,7 @@ export function AnswerCard({ question, answer }: { question: string; answer: Ask
   return (
     <article className={`${CARD_CLASS} overflow-hidden`}>
       <header className="flex items-center justify-between gap-4 px-6 pt-5">
-        <p className="inline-flex items-center gap-2 text-[14px] font-medium text-field-green">
+        <p className="inline-flex items-center gap-2 text-[14px] font-medium text-teal">
           <OrbitMark size={20} />
           {answer.label || ANSWER_LABEL}
         </p>
@@ -125,7 +125,7 @@ export function AnswerCard({ question, answer }: { question: string; answer: Ask
         ))}
       </div>
       {answer.matchedQuestion ? <MatchedNote asked={question} matched={answer.matchedQuestion} /> : null}
-      <footer className="border-t border-line bg-oat/50 px-6 py-4">
+      <footer className="border-t border-line bg-cream/50 px-6 py-4">
         <SourceChips sources={answer.sources} />
       </footer>
     </article>
