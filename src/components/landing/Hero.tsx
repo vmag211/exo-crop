@@ -59,7 +59,7 @@ function Orbits() {
 /** The quiet row under the buttons: only counts that came from the data. */
 function Facts({ fields, datasets }: { fields: number; datasets: number }) {
   const facts: { value: number; unit: string }[] = [];
-  if (fields > 0) facts.push({ value: fields, unit: fields === 1 ? "field ready to open" : "fields ready to open" });
+  if (fields > 0) facts.push({ value: fields, unit: fields === 1 ? "example field" : "example fields" });
   if (datasets > 0) facts.push({ value: datasets, unit: datasets === 1 ? "NASA dataset" : "NASA datasets" });
   if (facts.length === 0) return null;
   return (
@@ -72,6 +72,11 @@ function Facts({ fields, datasets }: { fields: number; datasets: number }) {
           </span>
         </li>
       ))}
+      {/* Any point on land can be a field, so the examples are not the limit. Plain text: no number to cite. */}
+      <li className="flex items-center gap-5">
+        <span aria-hidden="true" className="h-4 w-px bg-paper/25" />
+        <span className="text-paper/70">and any spot on land</span>
+      </li>
     </ul>
   );
 }

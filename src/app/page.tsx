@@ -1,6 +1,6 @@
 // The landing page: a dark teal hero with the Earth, then (once you scroll) a cream page of
-// sections: how it works, the evidence for one field, find your field, the example fields, the
-// Honduras sample case, the NASA datasets and a closing call to action.
+// sections: how it works, the evidence for one field, the Honduras sample case, find your field, the
+// example fields, the NASA datasets and a closing call to action.
 // Server component: it reads the frozen JSON in data/ (offline, no live calls) and hands plain data
 // to the sections. The only client pieces are the Earth, the sticky bar and the search.
 
@@ -97,6 +97,7 @@ export default async function WelcomePage() {
         <div className="relative z-10 -mt-10 rounded-t-[40px] bg-cream">
           <HowItWorks />
           <EvidenceSection field={showcase} />
+          <HondurasCase field={choluteca} />
           <FindField demoFields={demoFields} />
 
           <section id="examples" aria-labelledby="examples-heading" className="scroll-mt-20 pb-24">
@@ -132,7 +133,6 @@ export default async function WelcomePage() {
             </div>
           </section>
 
-          <HondurasCase field={choluteca} />
           <DatasetsSection fields={everyLoaded} />
           <ClosingCta exampleHref={exampleHref} />
         </div>

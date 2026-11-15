@@ -19,6 +19,7 @@ import { Icon } from "@/components/shared/Icon";
 import { RiskLevel } from "@/components/shared/RiskLevel";
 import { RotationName } from "@/components/shared/RotationName";
 import { SEASON_BARS_NOTE, SeasonBars } from "@/components/shared/SeasonBars";
+import { fieldHref } from "@/components/shared/nav";
 import { layoutSeasons } from "@/components/shared/seasons";
 import { EARTH_CREDIT, EARTH_SRC } from "@/components/globe/earth";
 import type { LoadedField } from "@/lib/content";
@@ -36,13 +37,15 @@ const TEXTURE = { lonMin: -180, lonSpan: 360, latMax: 90, latSpan: 180 } as cons
 const FRAME_HEIGHT = 0.75;
 
 /**
- * The crop: 12 degrees of longitude (93 W to 81 W) across a 4:3 frame. A 4:3 frame at the texture's
- * own proportions then shows 9 degrees of latitude (12 x 0.75), centred on 13 N: 17.5 N to 8.5 N.
- * That keeps the picture undistorted (a 12 x 12 degree crop in a 4:3 frame would be stretched).
+ * The crop: 30 degrees of longitude (102 W to 72 W) across a 4:3 frame. A 4:3 frame at the texture's
+ * own proportions then shows 22.5 degrees of latitude (30 x 0.75), centred on 13 N: 24.25 N to
+ * 1.75 N, shown as 24.3 N to 1.8 N. That keeps the picture undistorted (a 30 x 30 degree crop in a
+ * 4:3 frame would be stretched). The texture holds 15 px per degree, so this crop is about 450 source
+ * px across and is drawn at roughly 1x: a tighter crop would be an upscale and look soft.
  */
 const CROP = (() => {
-  const lonMin = -93;
-  const lonMax = -81;
+  const lonMin = -102;
+  const lonMax = -72;
   const lonSpan = lonMax - lonMin;
   const latSpan = lonSpan * FRAME_HEIGHT;
   const latCentre = 13;
@@ -52,7 +55,7 @@ const CROP = (() => {
 
 /**
  * CSS for the cropped background, in percent. The image is scaled to `imageW` frame-widths wide (the
- * texture's 360 degrees over the crop's 12). The crop's top-left corner sits at `offset` frame-widths
+ * texture's 360 degrees over the crop's longitude span). The crop's top-left corner sits at `offset` frame-widths
  * from the image's top-left, and `background-position: p%` shifts the image by p% of (image - frame),
  * so p = offset / (image - frame), per axis.
  */
@@ -78,7 +81,10 @@ function framePosition(lat: number, lon: number): { x: number; y: number } | nul
   return { x, y };
 }
 
-/** Rough middle of Honduras, only to put the country's name on the map (not data about the field). */
+/**
+ * Rough middle of Honduras, only to put the country's name on the map (not data about the field). The
+ * tag sits just above this point so that, in the wide frame, it clears the Choluteca label below it.
+ */
 const HONDURAS_LABEL_AT = { lat: 14.9, lon: -86.6 } as const;
 
 function degrees(value: number, positive: string, negative: string): string {
@@ -97,7 +103,7 @@ function Locator({ lat, lon, place }: { lat: number; lon: number; place: string 
     <figure className="m-0">
       <div
         role="img"
-        aria-label={`NASA Blue Marble satellite image of Central America, ${Math.abs(CROP.lonMin)}° W to ${Math.abs(CROP.lonMax)}° W${dot ? `, with ${place} marked at ${coords}` : ""}.`}
+        aria-label={`NASA Blue Marble satellite image of Central America and its neighbours, ${Math.abs(CROP.lonMin)}° W to ${Math.abs(CROP.lonMax)}° W${dot ? `, with ${place} marked at ${coords}` : ""}.`}
         className="relative aspect-[4/3] w-full overflow-hidden rounded-card bg-teal ring-1 ring-inset ring-paper/15"
         style={{ backgroundImage: `url(${EARTH_SRC})`, backgroundRepeat: "no-repeat", ...bg }}
       >
@@ -110,7 +116,7 @@ function Locator({ lat, lon, place }: { lat: number; lon: number; place: string 
         {country ? (
           <span
             aria-hidden="true"
-            className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded bg-teal-deep/60 px-2 py-0.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-paper"
+            className="absolute -translate-x-1/2 -translate-y-full whitespace-nowrap rounded bg-teal-deep/60 px-2 py-0.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-paper"
             style={{ left: `${country.x.toFixed(2)}%`, top: `${country.y.toFixed(2)}%` }}
           >
             Honduras
@@ -150,7 +156,7 @@ function Locator({ lat, lon, place }: { lat: number; lon: number; place: string 
       </div>
       <figcaption className="mt-3 text-[13px] leading-snug text-paper/60">
         {EARTH_CREDIT}. The frame covers {Math.abs(CROP.lonMin)}° W to {Math.abs(CROP.lonMax)}° W and{" "}
-        {CROP.latMin.toFixed(1)}° N to {CROP.latMax.toFixed(1)}° N.
+        {CROP.latMax.toFixed(1)}° N to {CROP.latMin.toFixed(1)}° N.
       </figcaption>
     </figure>
   );
@@ -403,6 +409,14 @@ export function HondurasCase({ field }: { field: LoadedField | null }) {
             See the Honduras case
             <Icon name="arrowRight" />
           </Link>
+          {field ? (
+            <Link
+              href={fieldHref("choluteca", { fromWelcome: true })}
+              className={`inline-flex h-12 items-center gap-2 rounded-control border border-paper/40 px-5 font-medium text-paper no-underline hover:bg-paper/10 ${FOCUS_ON_DARK}`}
+            >
+              Open the Choluteca field
+            </Link>
+          ) : null}
           <a
             href="#top"
             className={`text-[16px] text-paper/80 underline hover:text-paper ${FOCUS_ON_DARK}`}

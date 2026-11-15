@@ -405,14 +405,36 @@ function ClimateFigure({ field, mock }: { field: LoadedField; mock: boolean }) {
 
 // ---------------------------------------------------------------------------------------------
 
+/**
+ * The years the figures below actually cover: the crop history years plus the years of the water
+ * trend's chart points. Nothing is assumed, so the eyebrow never claims more than the file holds.
+ */
+function evidenceYears(field: LoadedField): { first: number; last: number } | null {
+  const years: number[] = historyOf(field).map((h) => h.year);
+  const water = findingsOf(field).find((f) => f.id === "water-trend");
+  const data: unknown = water?.chart?.data;
+  if (isRecord(data) && Array.isArray(data.points)) {
+    for (const p of data.points as unknown[]) {
+      if (!isRecord(p)) continue;
+      const year = typeof p.year === "number" ? p.year : p.x;
+      if (typeof year === "number" && Number.isInteger(year)) years.push(year);
+    }
+  }
+  if (years.length === 0) return null;
+  return { first: Math.min(...years), last: Math.max(...years) };
+}
+
 export function EvidenceSection({ field }: { field: LoadedField | null }) {
   if (!field) return null;
   const mock = field._meta?.mock === true;
+  const covered = evidenceYears(field);
+  const eyebrow =
+    covered && covered.first !== covered.last ? `One field, ${covered.first}–${covered.last}` : "One field, year by year";
 
   return (
     <section id="evidence" aria-labelledby="evidence-heading" className="scroll-mt-20 py-24">
       <div className="mx-auto w-full max-w-[1280px] px-10">
-        <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-teal">One field, 25 years</p>
+        <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-teal">{eyebrow}</p>
         <h2
           id="evidence-heading"
           className="mt-3 max-w-[22ch] font-display text-[40px] font-semibold leading-[1.06] tracking-[-0.03em] text-loam"

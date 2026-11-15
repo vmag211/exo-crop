@@ -4,13 +4,14 @@
  * The small white card the globe opens for a marker or for a spot on land: what it is, where it is,
  * and one button. The globe moves it every frame (placeGlobeCard) so it stays pinned above and to
  * the right of its point with a thin teal leader; it flips left or below near the frame's edges.
- * Marker card: label, detail, coordinates and the open button. Spot card: coordinates and, on
+ * Marker card: label, detail, coordinates and the open button (a featured marker that has both a page
+ * and a field offers both: the page first, then "Open this field"). Spot card: coordinates and, on
  * land, "Analyse this spot" (any point on Earth can be a field); on water or ice it says so and
  * offers nothing to open.
  */
 
 import { useRouter } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, useTransition, type KeyboardEvent, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useTransition, type KeyboardEvent, type RefObject } from "react";
 
 import type { Surface } from "@/components/globe/earth";
 import { formatLatLon } from "@/components/globe/geo3d";
@@ -107,6 +108,8 @@ export function GlobeCard({
 }) {
   const router = useRouter();
   const [pending, startOpening] = useTransition();
+  // Which button was pressed, so only that one says "Opening…" while both are held.
+  const [opening, setOpening] = useState<"primary" | "field" | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const primaryRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -137,13 +140,17 @@ export function GlobeCard({
   let note: string | null = null;
   let detail: string | null = null;
   let action: { label: string; href: string } | null = null;
+  // A featured marker (a page of its own) that is also a field offers the field itself as a second button.
+  let fieldAction: { href: string } | null = null;
   if (target.kind === "marker") {
     const mk = target.marker;
     title = mk.label;
     detail = mk.detail ?? null;
     coords = formatLatLon(mk.lat, mk.lon);
-    if (mk.href) action = { label: mk.hrefLabel ?? "Open", href: mk.href };
-    else if (mk.id) action = { label: "Open this field", href: fieldHref(mk.id, { fromWelcome: true }) };
+    if (mk.href) {
+      action = { label: mk.hrefLabel ?? "Open", href: mk.href };
+      if (mk.id) fieldAction = { href: fieldHref(mk.id, { fromWelcome: true }) };
+    } else if (mk.id) action = { label: "Open this field", href: fieldHref(mk.id, { fromWelcome: true }) };
   } else {
     title = "This spot";
     coords = formatLatLon(target.lat, target.lon);
@@ -160,6 +167,7 @@ export function GlobeCard({
   }
 
   const go = action;
+  const goField = fieldAction;
 
   return (
     <div ref={anchorRef} inert className="pointer-events-none absolute left-0 top-0 z-20" style={{ opacity: 0 }}>
@@ -212,9 +220,26 @@ export function GlobeCard({
             className={buttonClass("primary", "sm", "mt-3 w-full")}
             disabled={pending}
             aria-busy={pending}
-            onClick={() => startOpening(() => router.push(go.href))}
+            onClick={() => {
+              setOpening("primary");
+              startOpening(() => router.push(go.href));
+            }}
           >
-            {pending ? "Opening…" : go.label}
+            {pending && opening === "primary" ? "Opening…" : go.label}
+          </button>
+        ) : null}
+        {goField ? (
+          <button
+            type="button"
+            className={buttonClass("secondary", "sm", "mt-2 w-full")}
+            disabled={pending}
+            aria-busy={pending && opening === "field"}
+            onClick={() => {
+              setOpening("field");
+              startOpening(() => router.push(goField.href));
+            }}
+          >
+            {pending && opening === "field" ? "Opening…" : "Open this field"}
           </button>
         ) : null}
       </div>
