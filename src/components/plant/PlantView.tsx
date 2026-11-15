@@ -72,13 +72,10 @@ function statusSentence(status: ForecastStatus): string {
     return "Saved with the field data. No live or saved day-by-day forecast was available, so nothing here was refreshed.";
   }
   const name = status.source ? sourceLine(status.source) : "the forecast service";
-  const base =
-    status.kind === "live"
-      ? `Live forecast from ${name}${status.fetched ? `, fetched ${status.fetched}` : ""}.`
-      : `Saved forecast from ${name}${status.fetched ? `, saved ${status.fetched}` : ", with no save time recorded"}. A live forecast was not available.`;
-  return status.read.covered === 0
-    ? `${base} It does not cover these planting days, so the tiles show the saved field data only.`
-    : base;
+  // When the forecast misses the planting days, the note under the calendar says so (once).
+  return status.kind === "live"
+    ? `Live forecast from ${name}${status.fetched ? `, fetched ${status.fetched}` : ""}.`
+    : `Saved forecast from ${name}${status.fetched ? `, saved ${status.fetched}` : ", with no save time recorded"}. A live forecast was not available.`;
 }
 
 // Secondary button look for next/link. The colour and radius are marked important because the
@@ -376,33 +373,29 @@ export function PlantView({ field, glossary }: PlantViewProps) {
         />
 
         <div className="mt-5 space-y-1.5 border-t border-line pt-4">
-          <p className="max-w-[92ch] text-[15px] leading-snug text-loam-2">
-            Risk is the chance of a damaging dry spell after sowing. The levels come from the planting model saved with
-            your field data and do not change with the live forecast. This is advice from a forecast, and you decide when
-            to sow.
-          </p>
-          {read !== null && read.covered === 0 ? (
-            <p className="text-[15px] leading-snug text-loam-2">
-              The forecast we got does not cover these {n} days, so the tiles show the saved field data only.
+          {/* One short measure (about 70 characters) for the notes; the source line below runs on. */}
+          <div className="max-w-[32em] space-y-1.5 text-[15px] leading-snug text-loam-2">
+            <p>
+              Risk is the chance of a damaging dry spell after planting, worked out from past seasons’ rain records. It does
+              not change with the live forecast, which only fills in each day’s weather. You decide when to sow.
             </p>
-          ) : null}
-          {read !== null && read.covered > 0 && forecastRainMm === null ? (
-            <p className="text-[15px] leading-snug text-loam-2">
-              The forecast has rain for {read.rainDays} of these {n} days, so the soil water gauge keeps the rain total saved
-              with your field data.
-            </p>
-          ) : null}
-          {plan.dropped > 0 ? (
-            <p className="text-[15px] leading-snug text-loam-2">
-              {plan.dropped} {plan.dropped === 1 ? "day" : "days"} in the field data could not be read and {plan.dropped === 1 ? "is" : "are"} left out.
-            </p>
-          ) : null}
-          <SourceCaption
-            sources={sources}
-            note={`Risk levels: Exo Crop planting model, saved with the data for ${field.name}.${
-              isSample ? " Sample data for now: placeholder numbers until the pipeline writes the real ones." : ""
-            }`}
-          />
+            {read !== null && read.covered === 0 ? (
+              <p>The forecast we got does not cover these {n} days, so the tiles show the saved field data only.</p>
+            ) : null}
+            {read !== null && read.covered > 0 && forecastRainMm === null ? (
+              <p>
+                The forecast has rain for {read.rainDays} of these {n} days, so the soil water gauge keeps the rain total
+                saved with your field data.
+              </p>
+            ) : null}
+            {plan.dropped > 0 ? (
+              <p>
+                {plan.dropped} {plan.dropped === 1 ? "day" : "days"} in the field data could not be read and{" "}
+                {plan.dropped === 1 ? "is" : "are"} left out.
+              </p>
+            ) : null}
+          </div>
+          <SourceCaption sources={sources} note={`Risk levels: Exo Crop planting model, saved with the data for ${field.name}.`} />
         </div>
       </section>
 

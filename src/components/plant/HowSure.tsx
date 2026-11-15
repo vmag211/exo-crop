@@ -94,10 +94,6 @@ export function HowSure({
         <div className="min-w-0">
           <h3 className={SUBHEAD}>Where the forecast comes from</h3>
           <p className="mt-2">{forecastSentence}</p>
-          <p className="mt-2">
-            The risk levels come from the planting model saved with your field data. They do not change with the live
-            forecast.
-          </p>
         </div>
 
         <p className="col-span-3 rounded-control bg-sage-soft px-3.5 py-3 text-loam">

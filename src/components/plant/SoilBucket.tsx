@@ -212,7 +212,7 @@ export function SoilBucket({
   const hasSources = (sources ?? []).length > 0;
   const captionNote = hasSources
     ? forecastNote(model, forecastWindow)
-    : `The field data does not say where the soil water level and bucket size come from. ${forecastNote(model, forecastWindow)}`;
+    : `We don’t have a source for these soil water numbers. ${forecastNote(model, forecastWindow)}`;
 
   const verdictBox = (
     <div aria-live="polite" className={`mt-4 rounded-lg px-4 py-3.5 ${verdict.tint}`}>
@@ -222,9 +222,6 @@ export function SoilBucket({
       </p>
       <p className="mt-1.5 text-[16px] leading-normal text-loam">
         <VerdictText model={model} crop={crop} day={dayInWords(bestDate)} range={forecastWindow} />
-      </p>
-      <p className="mt-2 text-[14px] leading-snug text-loam-2">
-        Advice only: you know this field, and you make the call.
       </p>
     </div>
   );
