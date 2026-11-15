@@ -309,6 +309,12 @@ function RiskStrip({
       </div>
       <p aria-hidden="true" className="mt-1 text-caption text-muted">
         {label}: darker means more years
+        {max > 0 ? (
+          <>
+            ; the most in {MONTH_LONG[peak]}, <span className="figure text-loam-2">{max} {unit}</span>
+          </>
+        ) : null}
+        .
       </p>
     </div>
   );

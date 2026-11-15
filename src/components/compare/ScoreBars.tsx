@@ -30,8 +30,8 @@ export type ScoreBarsProps = {
 const valid = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
 
 // label | track | number | word [| change]. Whole class names, so Tailwind can see them.
-const COLUMNS_TODAY = "grid-cols-[84px_minmax(0,1fr)_26px_36px]";
-const COLUMNS_SCENARIO = "grid-cols-[84px_minmax(0,1fr)_26px_36px_32px]";
+const COLUMNS_TODAY = "grid-cols-[92px_minmax(0,1fr)_26px_36px]";
+const COLUMNS_SCENARIO = "grid-cols-[92px_minmax(0,1fr)_26px_36px_32px]";
 
 export function ScoreBars({ scores, today, focus = [], faded = false, scenarioActive }: ScoreBarsProps) {
   const withChange = scenarioActive ?? !!today;

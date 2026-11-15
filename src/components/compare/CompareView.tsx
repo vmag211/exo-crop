@@ -49,6 +49,7 @@ import { NotEnoughData } from "@/components/shared/NotEnoughData";
 import { drySpellRisk } from "@/components/shared/riskStrip";
 import { hasWhatIfs, isBaseline, scenarioFromParam } from "@/components/shared/scenarios";
 import { layoutSeasons, type Region } from "@/components/shared/seasons";
+import { SEASON_BARS_NOTE, seasonWindowsNote } from "@/components/shared/SeasonBars";
 import { SourceCaption } from "@/components/shared/SourceCaption";
 import { WhatDoesThisMean } from "@/components/shared/WhatDoesThisMean";
 import type { FieldScenarios, LoadedField } from "@/lib/content";
@@ -229,7 +230,7 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
   // Only scenario rows with a full set of scores count; anything else falls back to today.
   const scenarioScores = useMemo(() => {
     if (!scenarioKey) return null;
-    const slice = scenarios[scenarioKey];
+    const slice = scenarios?.[scenarioKey];
     if (!slice || typeof slice !== "object") return null;
     const out: Record<string, StrategyScores> = {};
     for (const [id, sc] of Object.entries(slice)) if (isScores(sc)) out[id] = sc;
@@ -561,6 +562,10 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
           </div>
           <div className="flex min-w-0 flex-col gap-2">
             <CropLegend kinds={legendKinds} className="min-w-0" />
+            {/* The season bars on every card are typical windows: say whose calendar they follow. */}
+            <p className="max-w-[34em] text-caption text-muted">
+              {SEASON_BARS_NOTE} {seasonWindowsNote(region)}
+            </p>
             <div className="flex flex-wrap items-start gap-x-5 gap-y-2">
               <WhatDoesThisMean
                 glossary={glossary}

@@ -258,7 +258,7 @@ export function FivePart({ strategy, headingLevel = 2, expertLabel = "your exten
         id={`${id}-why`}
         title="Why we suggest it"
         level={headingLevel}
-        caption="Exo Crop's reading of the evidence below, not a measurement on your field."
+        caption={why ? "Exo Crop's reading of the evidence below, not a measurement on your field." : null}
       >
         {why ? (
           <p className="max-w-[34em] text-[17px] leading-[1.6] text-loam">{why}</p>
