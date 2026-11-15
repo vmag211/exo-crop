@@ -71,13 +71,13 @@ export function buildBucketModel(
   if (!isPercent(currentPct)) {
     return {
       ok: false,
-      reason: "The soil water level for this field is missing or is not between 0 and 100 %.",
+      reason: "The soil water level for this field is missing or is not between 0 and 100%.",
     };
   }
   if (!isPercent(plantLinePct)) {
     return {
       ok: false,
-      reason: "The enough-to-plant level for this crop is missing or is not between 0 and 100 %.",
+      reason: "The enough-to-plant level for this crop is missing or is not between 0 and 100%.",
     };
   }
 
@@ -113,10 +113,13 @@ export function buildBucketModel(
 
 const NBSP = " ";
 
-/** 58 -> "58 %", 13.8 -> "14 %". A share too small to round to 1 says so instead of "0 %". */
+/**
+ * 58 -> "58%", 13.8 -> "14%". A share too small to round to 1 says so instead of "0%".
+ * No space before the sign: these labels are set in the mono face, where a space is a full letter wide.
+ */
 export function formatPct(pct: number): string {
-  if (pct > 0 && pct < 0.5) return `under 1${NBSP}%`;
-  return `${Math.round(pct)}${NBSP}%`;
+  if (pct > 0 && pct < 0.5) return `under${NBSP}1%`;
+  return `${Math.round(pct)}%`;
 }
 
 /**
