@@ -23,9 +23,12 @@ export const en = {
   "hero.assumed": "{label} (assumed)",
   "hero.chip": "Sample case · {place}",
   "hero.sample": "Sample values",
-  "hero.title": "The dry corridor, read from orbit",
+  "hero.title": "When the rains move, the harvest fails",
   "hero.lede":
-    "The same method as the Charlotte-area fields, with coarser data, for maize growers in {pin}: what NASA satellites see over one plot, and three ways to farm it.",
+    "In southern Honduras the rains no longer keep the old calendar, and a missed rain can mean a lost harvest. Exo Crop reads NASA data for one maize plot in {pin} and shows when to plant and what to grow.",
+  "hero.stat.value": "72%",
+  "hero.stat.label": "of the maize harvest was lost in Honduras\'s Dry Corridor in the 2018 drought, and 75% of the beans.",
+  "hero.stat.source": "Crop monitoring survey of 74 municipalities by Honduras\'s agriculture ministry (SAG), WFP and partners, August 2018, reported by UNICEF.",
   "hero.open": "Open the {pin} field",
   "hero.data": "How the data works",
   "hero.alt": "NASA satellite picture of the land around {pin}, Honduras, in true color",
@@ -48,10 +51,10 @@ export const en = {
   "banner.title": "We assume maize every year",
   "banner.sample.lead": "Sample values:",
   "banner.sample.body": "placeholders until the final NASA data run.",
-  "closing.eyebrow": "Beyond Choluteca",
-  "closing.title": "Same method, any field",
+  "closing.eyebrow": "Our mission",
+  "closing.title": "Plant with the sky, not the calendar",
   "closing.body":
-    "Nothing here is specific to this plot. Exo Crop reads NASA satellite data for any point it has data for, and says plainly where it has none.",
+    "In the Dry Corridor a failed harvest becomes a hungry year. Exo Crop puts NASA satellite and climate data in a grower\'s hands, one field at a time, so the next dry spell costs less. Nothing here is specific to Choluteca: the same method works for any field we have data for.",
   "closing.find": "Find your field",
   "closing.data": "Our data",
 
@@ -87,9 +90,9 @@ export const en = {
 
   // ---- three ways to farm this plot
   "strategies.eyebrow": "What you could grow",
-  "strategies.title": "Three ways to farm this plot",
+  "strategies.title": "Ways to farm this plot",
   "strategies.lede":
-    "What you grow now, and two options, scored the same way. Scores are rough, relative estimates, not forecasts: they show which way each option leans, not what you will harvest.",
+    "What you grow now and four options, scored the same way. Each option shows what changes at a glance; open it for the full picture. Scores are rough, relative estimates, not forecasts: they show which way each option leans, not what you will harvest.",
   "strategies.colorKey": "Color key for the season bars",
   "strategies.maize": "Maize",
   "strategies.few.one":
@@ -112,6 +115,12 @@ export const en = {
   "card.unknown": "What we do not know",
   "card.check": "Check locally",
   "card.see": "See why, with evidence",
+  "card.simple.better": "Better than what you grow now",
+  "card.simple.worse": "Worse than what you grow now",
+  "card.simple.same": "Scores the same as what you grow now.",
+  "card.more": "Show timeline, scores and details",
+  "card.less": "Hide the details",
+  "card.moreLists": "What you gain, what we do not know, what to check",
   "score.water": "Water",
   "score.soil": "Soil",
   "score.erosion": "Erosion",
@@ -185,9 +194,12 @@ export const es: Record<keyof typeof en, string> = {
   "hero.assumed": "{label} (supuesto)",
   "hero.chip": "Caso de ejemplo · {place}",
   "hero.sample": "Valores de ejemplo",
-  "hero.title": "El Corredor Seco, visto desde la órbita",
+  "hero.title": "Cuando la lluvia se mueve, la cosecha se pierde",
   "hero.lede":
-    "El mismo método que en los campos de la zona de Charlotte, con datos más gruesos, para productores de maíz en {pin}: lo que ven los satélites de la NASA sobre una parcela y tres maneras de cultivarla.",
+    "En el sur de Honduras las lluvias ya no siguen el calendario de siempre, y una lluvia que falta puede costar la cosecha. Exo Crop lee datos de la NASA para una parcela de maíz en {pin} y muestra cuándo sembrar y qué cultivar.",
+  "hero.stat.value": "72 %",
+  "hero.stat.label": "de la cosecha de maíz se perdió en el Corredor Seco de Honduras en la sequía de 2018, y el 75 % del frijol.",
+  "hero.stat.source": "Encuesta de monitoreo de cultivos en 74 municipios de la SAG, el PMA y socios, agosto de 2018, citada por UNICEF.",
   "hero.open": "Abrir la parcela de {pin}",
   "hero.data": "Cómo funcionan los datos",
   "hero.alt": "Imagen satelital de la NASA del terreno alrededor de {pin}, Honduras, en color real",
@@ -210,10 +222,10 @@ export const es: Record<keyof typeof en, string> = {
   "banner.title": "Suponemos maíz todos los años",
   "banner.sample.lead": "Valores de ejemplo:",
   "banner.sample.body": "marcadores de posición hasta la corrida final de datos de la NASA.",
-  "closing.eyebrow": "Más allá de Choluteca",
-  "closing.title": "El mismo método, cualquier campo",
+  "closing.eyebrow": "Nuestra misión",
+  "closing.title": "Sembrar con el cielo, no con el calendario",
   "closing.body":
-    "Nada de esto es exclusivo de esta parcela. Exo Crop lee datos satelitales de la NASA para cualquier punto del que tenga datos, y dice claramente dónde no los tiene.",
+    "En el Corredor Seco, una cosecha perdida se convierte en un año de hambre. Exo Crop pone los datos satelitales y climáticos de la NASA en manos de quien siembra, campo por campo, para que la próxima sequía cueste menos. Nada de esto es exclusivo de Choluteca: el mismo método sirve para cualquier campo del que tengamos datos.",
   "closing.find": "Encuentre su campo",
   "closing.data": "Nuestros datos",
 
@@ -249,9 +261,9 @@ export const es: Record<keyof typeof en, string> = {
 
   // ---- three ways to farm this plot
   "strategies.eyebrow": "Lo que podría cultivar",
-  "strategies.title": "Tres maneras de cultivar esta parcela",
+  "strategies.title": "Maneras de cultivar esta parcela",
   "strategies.lede":
-    "Lo que cultiva ahora y dos opciones, puntuadas de la misma manera. Los puntajes son estimaciones aproximadas y relativas, no pronósticos: muestran hacia dónde se inclina cada opción, no lo que cosechará.",
+    "Lo que cultiva ahora y cuatro opciones, puntuadas de la misma manera. Cada opción muestra de un vistazo qué cambia; ábrala para ver todo. Los puntajes son estimaciones aproximadas y relativas, no pronósticos: muestran hacia dónde se inclina cada opción, no lo que cosechará.",
   "strategies.colorKey": "Clave de colores de las barras de temporada",
   "strategies.maize": "Maíz",
   "strategies.few.one":
@@ -275,6 +287,12 @@ export const es: Record<keyof typeof en, string> = {
   "card.unknown": "Lo que no sabemos",
   "card.check": "Verifique en el terreno",
   "card.see": "Ver por qué, con la evidencia",
+  "card.simple.better": "Mejor que lo que cultiva ahora",
+  "card.simple.worse": "Peor que lo que cultiva ahora",
+  "card.simple.same": "Puntúa igual que lo que cultiva ahora.",
+  "card.more": "Ver calendario, puntajes y detalles",
+  "card.less": "Ocultar los detalles",
+  "card.moreLists": "Lo que gana, lo que no sabemos y qué verificar",
   "score.water": "Agua",
   "score.soil": "Suelo",
   "score.erosion": "Erosión",

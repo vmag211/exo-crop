@@ -1,5 +1,6 @@
 // A compact raw WebGL1 Earth renderer shared by the globe and the descent.
-// One sphere mesh (128 x 64 segments), one equirectangular texture, one draw call per frame,
+// One sphere mesh (128 x 64 segments), one equirectangular texture, one draw call per frame, a
+// pixel ratio that steps down by itself when frames run slow,
 // simple sunlight plus a sky-coloured fresnel rim. No per-frame allocations. Two tones share one
 // program: "light" (pale, sunlit, as on /data and in the descent) and "dark" (for deep teal
 // sections: a dim night side, a soft light from the upper left and a thin atmosphere rim).
@@ -36,6 +37,12 @@ export type EarthRenderer = {
 };
 
 const SEGMENTS = 128;
+// Adaptive resolution (see govern() in createEarthRenderer).
+const SLOW_FRAME_MS = 22; // a smoothed frame gap above this (under ~45 fps) counts as slow
+const IDLE_GAP_MS = 120; // longer gaps are pauses, not frames
+const GOVERN_SAMPLES = 24; // frames to watch before each step down
+const DPR_STEPS = [1.5, 1.25, 1];
+const MIN_DPR = 1;
 const RINGS = 64;
 const DEG = Math.PI / 180;
 
@@ -296,9 +303,43 @@ export function createEarthRenderer(
     throw err;
   }
 
+  // Adaptive resolution. Fill rate is the cost here (one draw call, ~0.2 ms of script), so when the
+  // frames between draws run slow, the pixel ratio steps down (2 -> 1.5 -> 1.25 -> 1) and never
+  // climbs back, so it cannot oscillate. Gaps over IDLE_GAP_MS are pauses (an idle globe), not slow
+  // frames, and are ignored.
+  let cssW = 0;
+  let cssH = 0;
+  let dprCap = 2;
+  let lastDraw = 0;
+  let slowMs = SLOW_FRAME_MS;
+  let samples = 0;
+  function applySize(): void {
+    if (cssW === 0 || cssH === 0) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, dprCap);
+    const w = Math.max(1, Math.round(cssW * dpr));
+    const h = Math.max(1, Math.round(cssH * dpr));
+    if (canvas.width !== w) canvas.width = w;
+    if (canvas.height !== h) canvas.height = h;
+  }
+  function govern(now: number): void {
+    const gap = lastDraw ? now - lastDraw : 0;
+    lastDraw = now;
+    if (gap <= 0 || gap > IDLE_GAP_MS) return;
+    slowMs += (gap - slowMs) * 0.1;
+    if (++samples < GOVERN_SAMPLES) return;
+    const effective = Math.min(window.devicePixelRatio || 1, dprCap);
+    if (slowMs > SLOW_FRAME_MS && effective > MIN_DPR) {
+      dprCap = DPR_STEPS.find((d) => d < effective - 0.01) ?? MIN_DPR;
+      applySize();
+      samples = 0;
+      slowMs = SLOW_FRAME_MS;
+    }
+  }
+
   return {
     draw(view) {
       if (lost || disposed || gl.isContextLost()) return false;
+      govern(performance.now());
       const w = gl.drawingBufferWidth;
       const h = gl.drawingBufferHeight;
       if (w === 0 || h === 0) return true;
@@ -315,11 +356,11 @@ export function createEarthRenderer(
       return true;
     },
     resize(cssWidth, cssHeight, maxDpr = 2) {
-      const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
-      const w = Math.max(1, Math.round(cssWidth * dpr));
-      const h = Math.max(1, Math.round(cssHeight * dpr));
-      if (canvas.width !== w) canvas.width = w;
-      if (canvas.height !== h) canvas.height = h;
+      cssW = cssWidth;
+      cssH = cssHeight;
+      // A caller's cap only lowers the ratio; a cap the governor already lowered stays lowered.
+      dprCap = Math.min(dprCap, maxDpr);
+      applySize();
     },
     dispose() {
       if (disposed) return;

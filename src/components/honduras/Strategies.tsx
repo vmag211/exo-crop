@@ -46,7 +46,7 @@ export async function Strategies({ field, glossary }: { field: LoadedField; glos
             ))}
           </ul>
 
-          <div className="mt-5 grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
+          <div className="mt-5 grid grid-cols-1 items-start gap-4 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
             {ordered.map((s) => (
               <StrategyCard
                 key={s.id}

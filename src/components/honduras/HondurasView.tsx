@@ -1,5 +1,6 @@
-// The body of /honduras, the app's sample case: a deep-teal hero, the coarse-data band, a year in
-// the dry corridor (five findings in calendar order), three ways to farm the plot, the best day to
+// The body of /honduras, the app's sample case: a deep-teal hero, the coarse-data band, the ways to
+// farm the plot (moved up so the options come right after the problem), a year in the dry corridor (five
+// findings in calendar order), the best day to
 // plant, and a closing band. Rendered entirely from data/fields/choluteca.json (a LoadedField) and
 // the glossary, offline: every number on this page comes from that file, and a missing or oddly
 // shaped piece shows "Not enough data" with the reason instead of crashing. Server component.
@@ -25,8 +26,8 @@ export async function HondurasView({ field, glossary }: { field: LoadedField; gl
     <main id="main" className="flex-1">
       <HondurasHero field={field} sample={info.sample} />
       <CoarseBanner note={coarseNote} sample={info.sample} />
-      <YearStory field={field} glossary={glossary} />
       <Strategies field={field} glossary={glossary} />
+      <YearStory field={field} glossary={glossary} />
       <PlantingNote field={field} glossary={glossary} />
       <ClosingBand />
     </main>

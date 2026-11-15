@@ -1,5 +1,5 @@
 // The top of /honduras: a full-bleed deep-teal section with white text. Eyebrow, the headline, one
-// sentence on what the page shows, two buttons, a framed picture on the right (a saved NASA
+// sentence on what the page shows, the 2018 crop-loss figure with its source, two buttons, a framed picture on the right (a saved NASA
 // true-colour image when public/showcase/choluteca-truecolor.jpg exists, else the inline locator)
 // and a facts row of mono figures read from the field file.
 // Async server component: it checks for the picture once, behind "use cache". No network.
@@ -57,6 +57,16 @@ export async function HondurasHero({ field, sample }: { field: LoadedField; samp
               {t("honduras.hero.title")}
             </h1>
             <p className="mt-6 max-w-[34em] text-lede text-on-dark-muted">{t("honduras.hero.lede", { pin })}</p>
+            {/* Why this matters: the 2018 Dry Corridor crop survey. A published figure, not one of ours. */}
+            <figure className="m-0 mt-8 max-w-[34em] border-l-2 border-wheat pl-5">
+              <p className="m-0 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <span className="figure text-[clamp(2.5rem,2rem+2vw,3.5rem)] font-medium leading-none tracking-[-0.03em] text-paper">
+                  {t("honduras.hero.stat.value")}
+                </span>
+                <span className="min-w-0 flex-1 basis-[16rem] text-[15px] leading-snug text-paper/90">{t("honduras.hero.stat.label")}</span>
+              </p>
+              <figcaption className="mt-2 text-caption text-on-dark-muted">{t("honduras.hero.stat.source")}</figcaption>
+            </figure>
             <div className="mt-9 flex flex-wrap items-center gap-3">
               <Link href={fieldHref(field.id)} className={buttonClass("inverse", "lg")}>
                 {t("honduras.hero.open", { pin })}
