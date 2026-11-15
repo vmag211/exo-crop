@@ -72,7 +72,8 @@ export function placeDemoMarkers(
     }
 
     // A label beside an outline is never squeezed: it sits next to the shape it names.
-    const compact = !outline && labelled.some((taken) => rectsTouch(taken, rect, 4));
+    // On a narrow map a label may fit on neither side (it would be cut off at the left edge): a bare dot then.
+    const compact = !outline && (rect.x < 8 || labelled.some((taken) => rectsTouch(taken, rect, 4)));
     if (compact) rect = { x: px - DOT_SIZE / 2, y: py - DOT_SIZE / 2, w: DOT_SIZE, h: DOT_SIZE };
     else labelled.push(rect);
 
@@ -123,7 +124,7 @@ export function DemoMarkers({
                 aria-pressed={selected}
                 title={p.name}
                 onClick={() => onSelectDemo(p.id)}
-                className={`group absolute left-0 top-0 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border shadow-card transition-[background-color,border-color] duration-150 focus-visible:rounded-full! ${
+                className={`group absolute left-0 top-0 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border shadow-card pointer-coarse:before:absolute pointer-coarse:before:-inset-2.5 pointer-coarse:before:rounded-full pointer-coarse:before:content-[''] transition-[background-color,border-color] duration-150 focus-visible:rounded-full! ${
                   selected ? PILL_CHOSEN : "border-line bg-paper hover:border-teal hover:bg-teal"
                 }`}
                 style={{ width: DOT_SIZE, height: DOT_SIZE }}

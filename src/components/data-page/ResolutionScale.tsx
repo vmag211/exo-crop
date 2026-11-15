@@ -118,7 +118,7 @@ export function ResolutionScale({
         </figcaption>
 
         {/* On a phone the scale keeps its width and scrolls sideways in its own box. */}
-        <div className="relative -mx-1 overflow-x-auto px-1">
+        <div className="relative -mx-1 overflow-x-auto px-1 scroll-fade-x">
         <div className="relative mt-5 min-w-[40rem]">
           {/* Field-width label, sitting above the band it names. */}
           {band ? (

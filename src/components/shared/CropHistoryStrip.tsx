@@ -29,7 +29,7 @@ export function CropHistoryStrip({
   return (
     <div className={className}>
       {/* On a phone the years keep a readable width and the strip scrolls sideways in its own box. */}
-      <div className="relative -mx-1 overflow-x-auto px-1 pb-1">
+      <div className="relative -mx-1 overflow-x-auto px-1 pb-1 scroll-fade-x">
       <ol className="flex gap-1" aria-label="Crop grown each year" style={{ minWidth: `${rows.length * 3.5}rem` }}>
         {rows.map((row) => (
           <li key={row.year} className="min-w-0 flex-1">

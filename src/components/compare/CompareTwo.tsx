@@ -330,7 +330,7 @@ export function CompareTwo({ a, b, fieldId, region = "piedmont", scenario = null
       </header>
 
       {/* The table keeps its columns on a phone and scrolls sideways inside the card. */}
-      <div className="relative overflow-x-auto">
+      <div className="relative overflow-x-auto scroll-fade-x">
       <table className="w-full min-w-[40rem] table-fixed border-separate border-spacing-0 text-left">
         <caption className="sr-only">
           <RotationName name={a.name} /> compared with <RotationName name={b.name} />, row by row. The better side of

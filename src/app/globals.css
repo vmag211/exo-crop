@@ -239,6 +239,51 @@
 }
 
 /*
+  A box that scrolls sideways on a phone (crop strip, compare table, timelines) fades at the edge
+  that has more to show, so it reads as "swipe for more". Driven by the box's own scroll position
+  (scroll-driven animation); where that is not supported, or the box does not overflow, no fade.
+*/
+@property --fade-l {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-r {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes scroll-fade-x {
+  0% {
+    --fade-l: 0px;
+    --fade-r: 28px;
+  }
+  6% {
+    --fade-l: 28px;
+  }
+  94% {
+    --fade-r: 28px;
+  }
+  100% {
+    --fade-l: 28px;
+    --fade-r: 0px;
+  }
+}
+@utility scroll-fade-x {
+  @supports (animation-timeline: scroll()) {
+    mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      #000 var(--fade-l),
+      #000 calc(100% - var(--fade-r)),
+      transparent 100%
+    );
+    animation: scroll-fade-x linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
+
+/*
   Figures with units: mono, tabular. A mono space (and the no-break space that joins "19 %", "0.00 in",
   "56 °F") is a full 0.6 em, so the figure and its unit would read as two items. word-spacing applies
   to U+00A0 as well as U+0020; -0.3 em leaves a gap about the width of a normal text space.

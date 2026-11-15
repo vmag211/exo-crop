@@ -95,7 +95,7 @@ function WindowDiagram({ sources }: { sources: Source[] }) {
           <p className="mt-1 text-small text-muted">Days before and after a sowing day, drawn to scale.</p>
         </figcaption>
 
-        <div className="relative -mx-1 overflow-x-auto px-1">
+        <div className="relative -mx-1 overflow-x-auto px-1 scroll-fade-x">
         <div
           role="img"
           aria-label={`A timeline of ${total} days. The ${MODEL.historyDays} days before the sowing day are split into four windows the model reads: ${MODEL.windows

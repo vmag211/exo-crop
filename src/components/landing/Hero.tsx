@@ -117,10 +117,10 @@ export function Hero({
       {/* Background: a dot field, drawn with CSS only. */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10" style={DOT_FIELD} />
 
-      <div className="relative mx-auto grid w-full max-w-[1440px] grid-cols-1 items-center gap-x-6 gap-y-10 px-4 pb-36 pt-20 sm:px-6 md:px-10 lg:min-h-[max(100svh,560px)] lg:grid-cols-12 lg:pb-12 short:pt-[4.5rem] lg:short:pb-20">
+      <div className="relative mx-auto grid w-full max-w-[1440px] grid-cols-1 items-center gap-x-6 gap-y-10 px-4 pb-36 pt-20 sm:px-6 md:px-10 lg:min-h-[max(100svh,560px)] lg:grid-cols-12 lg:pb-12 short:pt-[4.5rem] max-lg:short:pt-[4.25rem] lg:short:pb-20">
         {/* Left: the promise. */}
         <div className="relative z-10 flex flex-col lg:col-span-6 xl:col-span-5">
-          <p className="text-[14px] font-medium text-teal-soft">
+          <p className="text-[14px] font-medium text-teal-soft max-lg:short:hidden">
             25 years of NASA satellite data, read for one field
           </p>
           {/*
@@ -132,21 +132,21 @@ export function Hero({
           */}
           <h1
             id="hero-heading"
-            className="mt-4 whitespace-nowrap font-display text-[clamp(2.5rem,0.6rem+5.4vw,4.5rem)] font-semibold leading-[1.02] tracking-[-0.035em] text-paper sm:mt-6 short:mt-4 short:text-[clamp(2rem,10vh,4.5rem)]"
+            className="mt-4 whitespace-nowrap font-display text-[clamp(2.5rem,0.6rem+5.4vw,4.5rem)] font-semibold leading-[1.02] tracking-[-0.035em] text-paper sm:mt-6 short:mt-4 short:text-[clamp(2rem,10vh,4.5rem)] max-lg:short:mt-0 max-lg:short:text-[clamp(1.75rem,9vh,2.5rem)]"
           >
             Choose a better <br />
             rotation for <br />
             your field.
           </h1>
-          <p className="mt-5 max-w-[30em] text-[18px] leading-[1.5] text-paper/80 sm:mt-7 sm:text-[20px] short:mt-4">
+          <p className="mt-5 max-w-[30em] text-[18px] leading-[1.5] text-paper/80 sm:mt-7 sm:text-[20px] short:mt-4 max-lg:short:mt-3 max-lg:short:text-[17px]">
             Exo Crop compares your rotation with better ones, explains each with evidence, and finds the best days to
             plant.
           </p>
-          <p className="mt-6 font-display text-[20px] font-semibold leading-snug tracking-[-0.015em] text-paper sm:mt-8 sm:text-[22px] short:mt-4">
+          <p className="mt-6 font-display text-[20px] font-semibold leading-snug tracking-[-0.015em] text-paper sm:mt-8 sm:text-[22px] short:mt-4 max-lg:short:mt-2 max-lg:short:text-[18px]">
             Same field. Same rotation. <span className="text-wheat">Different climate.</span>
           </p>
 
-          <div className="mt-7 flex flex-wrap items-center gap-3 sm:mt-9 short:mt-5">
+          <div className="mt-7 flex flex-wrap items-center gap-3 sm:mt-9 short:mt-5 max-lg:short:mt-4">
             <a href="#find" className={buttonClass("inverse", "lg")}>
               Find your field
               <Icon name="arrowRight" />
