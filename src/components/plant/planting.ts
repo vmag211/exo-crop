@@ -2,7 +2,10 @@
 // The block is typed, but the pipeline may still write something unexpected, so every value is
 // checked before it is drawn. Nothing here makes a number up: it only filters and counts.
 
+import { cropName as sharedCropName } from "@/components/shared/crops";
 import { parseDay } from "@/components/shared/format";
+import { intlTag, type Locale } from "@/lib/i18n/locales";
+import { translateDynamic, type TFunction } from "@/lib/i18n/translate";
 import type { Planting, PlantingDay, RiskLevel, SavedAnswer } from "@/lib/types";
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -94,8 +97,16 @@ export function riskPercent(risk: number): number {
 export const NBSP = String.fromCharCode(160);
 
 /** "2026-11-15" -> "Nov 15" (for ranges, where the weekday would only add commas). */
-export function shortDay(iso: string): string {
-  return parseDay(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+export function shortDay(iso: string, locale: Locale = "en"): string {
+  return parseDay(iso).toLocaleDateString(intlTag(locale), { month: "short", day: "numeric" });
+}
+
+/** A crop code from the data ("corn") as a lower-case name for a sentence, in the reader's language. */
+export function cropName(locale: Locale, crop: string): string {
+  const code = crop.trim().toLowerCase();
+  if (!code) return crop;
+  const shared = sharedCropName(crop, locale);
+  return shared !== crop.trim() ? shared : translateDynamic(locale, `plant.crop.${code}`, crop.trim());
 }
 
 /**
@@ -121,7 +132,9 @@ export function supportedCrops(plan: Pick<PlantingRead, "crop">): string[] {
 
 // "In 6 of 24 past years around this date, a 10-day dry spell followed", "Past seasons like this
 // one had a 1-in-3 chance ...": the reason strings that count past seasons, as the data wrote them.
-const PAST_SEASONS = /\bpast\s+(\w+\s+)?(years?|seasons?|starts)\b|\b\d+\s+(of|in)\s+\d+\b|\b\d+-in-\d+\b/i;
+// Spanish reasons (from the data layer) are matched too: "6 de 24 años", "temporadas pasadas".
+const PAST_SEASONS =
+  /\bpast\s+(\w+\s+)?(years?|seasons?|starts)\b|\b\d+\s+(of|in|de)\s+\d+\b|\b\d+-in-\d+\b|(años|temporadas|siembras)\s+(\p{L}+\s+)?pasad[oa]s/iu;
 
 /** The reasons of one day that speak about past seasons. Quoted as written, never rephrased. */
 export function pastSeasonReasons(day: PlantingDay): string[] {
@@ -148,12 +161,14 @@ export function plantingAnswer(answers: readonly SavedAnswer[] | undefined, crop
 }
 
 /** "4 days at low risk, 8 at medium and 2 at high" (levels with no days are left out). */
-export function countsInWords(counts: Record<RiskLevel, number>): string {
+export function countsInWords(counts: Record<RiskLevel, number>, t: TFunction): string {
   const parts = (["low", "medium", "high"] as const)
     .filter((level) => counts[level] > 0)
-    .map((level, i) =>
-      i === 0 ? `${counts[level]} ${counts[level] === 1 ? "day" : "days"} at ${level} risk` : `${counts[level]} at ${level}`,
-    );
+    .map((level, i) => {
+      const vars = { count: counts[level], level: t(`plant.riskLower.${level}`) };
+      if (i > 0) return t("plant.counts.rest", vars);
+      return t(counts[level] === 1 ? "plant.counts.first.one" : "plant.counts.first.other", vars);
+    });
   if (parts.length <= 1) return parts.join("");
-  return `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+  return `${parts.slice(0, -1).join(", ")}${t("plant.counts.and")}${parts[parts.length - 1]}`;
 }

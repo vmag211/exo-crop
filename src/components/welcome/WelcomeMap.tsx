@@ -16,6 +16,7 @@ import { DemoMarkers, FocusMarker, placeDemoMarkers } from "@/components/welcome
 import { OutlineCard, OutlineLayer, SelectedLabel } from "@/components/welcome/map/Outlines";
 import { buildOutlines, describeField, sampleInfo, shapesFor } from "@/components/welcome/map/nearby";
 import { projectionFor, scaleBar, type Rect, type Size } from "@/components/welcome/map/view";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 /**
  * The welcome-page map (right column): the six counties from bundled outlines, no online tiles.
@@ -69,6 +70,8 @@ export function WelcomeMap({
   onSelect,
   onSelectDemo,
 }: WelcomeMapProps) {
+  const t = useT();
+  const locale = useLocale();
   // ids must be plain: they go inside url(#...) references.
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const [frameRef, size] = useFrameSize<HTMLDivElement>(FALLBACK_SIZE);
@@ -105,8 +108,8 @@ export function WelcomeMap({
   const showOutlines = zoomed && !moving;
   // Sample outlines never carry a size of their own: it comes from the matching example field, or is left out.
   const shapes = useMemo(
-    () => (showOutlines ? shapesFor(outlines, projection, nearbyMock ? demoFields : null) : []),
-    [showOutlines, outlines, projection, nearbyMock, demoFields],
+    () => (showOutlines ? shapesFor(outlines, projection, nearbyMock ? demoFields : null, t, locale) : []),
+    [showOutlines, outlines, projection, nearbyMock, demoFields, t, locale],
   );
 
   const [hoverId, setHoverId] = useState<string | null>(null);
@@ -143,7 +146,7 @@ export function WelcomeMap({
     }
     return rects;
   }, [outlines, shapes]);
-  const placements = placeDemoMarkers(projection, size, demoFields, exampleOutlines);
+  const placements = placeDemoMarkers(projection, size, demoFields, exampleOutlines, t, locale);
   const reserved = useMemo<Rect[]>(
     () => [
       { x: 0, y: 0, w: 360, h: 112 },
@@ -186,7 +189,7 @@ export function WelcomeMap({
 
   return (
     <section
-      aria-label={beyondCounties && focus ? `Map around ${focus.label}` : "Map of the six counties around Charlotte"}
+      aria-label={beyondCounties && focus ? t("welcome.map.around", { place: focus.label }) : t("welcome.map.sixCountiesLabel")}
       className="flex h-full min-h-[500px] flex-col overflow-hidden rounded-card border border-line bg-paper shadow-card"
     >
       <div
@@ -218,20 +221,20 @@ export function WelcomeMap({
               <div className="pointer-events-auto" data-map-control>
                 <Button variant="secondary" size="sm" onClick={stepBack}>
                   <Icon name="arrowLeft" size={16} />
-                  Back to six counties
+                  {t("welcome.map.back")}
                 </Button>
               </div>
-              {beyondCounties ? <MapTag icon="map">No county map bundled for this area</MapTag> : null}
-              {nearbyMock ? <MapTag icon="layers">Sample outlines</MapTag> : null}
+              {beyondCounties ? <MapTag icon="map">{t("welcome.map.noCountyMap")}</MapTag> : null}
+              {nearbyMock ? <MapTag icon="layers">{t("welcome.map.sampleOutlines")}</MapTag> : null}
               {showOutlines && focusId !== null ? (
                 // The same words are already read out through the outlines' description.
                 <div aria-hidden="true">
-                  <MapTag>Arrow keys move between fields. Enter selects.</MapTag>
+                  <MapTag>{t("welcome.map.keysTag")}</MapTag>
                 </div>
               ) : null}
             </>
           ) : (
-            <MapTag icon="map">Six counties around Charlotte, NC</MapTag>
+            <MapTag icon="map">{t("welcome.map.sixCounties")}</MapTag>
           )}
         </div>
 
@@ -258,7 +261,7 @@ export function WelcomeMap({
         {cardShape && cardOutline ? (
           <OutlineCard
             shape={cardShape}
-            info={describeField(cardOutline.field, nearbyMock ? sampleInfo(cardOutline.field, demoFields) : undefined)}
+            info={describeField(cardOutline.field, nearbyMock ? sampleInfo(cardOutline.field, demoFields) : undefined, t, locale)}
             selected={cardShape.id === selectedCsbid}
             exampleName={exampleName}
             frame={size}
@@ -270,30 +273,39 @@ export function WelcomeMap({
         {loading ? (
           <MapNote>
             <div className="rounded-control border border-line bg-paper px-4 py-3 shadow-lift">
-              <LoadingState label="Finding field outlines" />
+              <LoadingState label={t("welcome.map.loading")} />
             </div>
           </MapNote>
         ) : noOutlines ? (
           <MapNote>
-            <EmptyState title={nearbyFailed ? "Field outlines did not load" : "No field outlines found here"} className="bg-paper! shadow-lift">
+            <EmptyState title={nearbyFailed ? t("welcome.find.lookupFailed.title") : t("welcome.map.noneFound")} className="bg-paper! shadow-lift">
               {nearbyMock
-                ? "Field search is not connected, so this is a sample view."
-                : "Exo Crop can still read NASA data for this spot: use the button below the map."}
+                ? t("welcome.map.sampleView")
+                : t("welcome.map.stillRead")}
             </EmptyState>
           </MapNote>
         ) : null}
 
         <p id={hintId} className="sr-only">
-          Use the arrow keys to move between field outlines, and Enter to select one. Escape clears your choice.
+          {t("welcome.map.keysHint")}
         </p>
         <p role="status" className="sr-only">
           {zoomed && focus && !loading
-            ? `Zoomed to about 4 kilometres around ${focus.label}. ${
+            ? `${t("welcome.map.zoomed", { place: focus.label })} ${
                 outlines.length === 0
                   ? nearbyFailed
-                    ? "Field outlines did not load."
-                    : "No field outlines found here."
-                  : `${outlines.length} ${nearbyMock ? "sample " : ""}field outline${outlines.length === 1 ? "" : "s"} found. Press Tab to reach ${outlines.length === 1 ? "it" : "them"}.`
+                    ? `${t("welcome.find.lookupFailed.title")}.`
+                    : `${t("welcome.map.noneFound")}.`
+                  : t(
+                      nearbyMock
+                        ? outlines.length === 1
+                          ? "welcome.map.foundSample.one"
+                          : "welcome.map.foundSample.other"
+                        : outlines.length === 1
+                          ? "welcome.map.found.one"
+                          : "welcome.map.found.other",
+                      { count: outlines.length },
+                    )
               }`
             : ""}
         </p>
@@ -301,10 +313,10 @@ export function WelcomeMap({
 
       <p className="border-t border-line px-5 py-3 text-[13px] leading-snug text-muted">
         {beyondCounties ? (
-          "No county map is bundled for this area: the grid squares are 1 km across. "
+          `${t("welcome.map.gridNote")} `
         ) : (
           <>
-            County boundaries:{" "}
+            {t("welcome.map.countyBoundaries")}{" "}
             <a href={TIGER_URL} target="_blank" rel="noreferrer" className={CAPTION_LINK}>
               US Census Bureau TIGER
             </a>
@@ -312,17 +324,17 @@ export function WelcomeMap({
           </>
         )}
         {zoomed && nearbyMock ? (
-          "Field outlines shown here are sample shapes, not USDA data."
+          t("welcome.map.sampleShapes")
         ) : (
           <>
-            Field outlines:{" "}
+            {t("welcome.map.fieldOutlines")}{" "}
             <a href={CSB_URL} target="_blank" rel="noreferrer" className={CAPTION_LINK}>
               USDA NASS Crop Sequence Boundaries
             </a>
             .
           </>
         )}
-        {beyondCounties ? null : " The soft shading is decoration, not terrain."}
+        {beyondCounties ? null : ` ${t("welcome.map.shading")}`}
       </p>
     </section>
   );

@@ -11,6 +11,9 @@
 // each one); where the documentation gives no precision, none is written. The page lists these services
 // and never calls them.
 
+import type { Locale } from "@/lib/i18n/locales";
+import { makeT } from "@/lib/i18n/translate";
+
 export type DatasetGroup = "nasa" | "usda" | "other";
 
 /** Like the contract's Source, with a free provider so Census sources can be listed too. */
@@ -86,6 +89,8 @@ export const LIVE_SERVICE_KEYS: string[] = [
 
 export const GROUP_ORDER: DatasetGroup[] = ["nasa", "usda", "other"];
 
+// The English `kind`, `measures`, `use` and `live.note` below are the fallback; registry.ts looks each one up
+// as dataPage.cat.<key>.<field> (messages/dataPage.ts, English and Spanish). Keep the two in step when editing.
 export const CATALOG: CatalogEntry[] = [
   // ------------------------------------------------------------------ NASA
   {
@@ -624,26 +629,32 @@ export const CATALOG: CatalogEntry[] = [
   },
 ];
 
-export const GROUP_COPY: Record<DatasetGroup, { id: string; eyebrow: string; title: string; jump: string; lede: string }> = {
-  nasa: {
-    id: "nasa",
-    eyebrow: "NASA",
-    title: "NASA satellites and models",
-    jump: "NASA",
-    lede: "Resolution is the size of one reading on the ground. Years are the span each record covers.",
-  },
-  usda: {
-    id: "usda",
-    eyebrow: "USDA",
-    title: "USDA records",
-    jump: "USDA",
-    lede: "What grew on your field, what the soil is like, and what crops yield and sell for nearby.",
-  },
-  other: {
-    id: "more",
-    eyebrow: "More sources",
-    title: "Forecast, search, ground checks and maps",
-    jump: "Forecast and maps",
-    lede: "The look ahead, the place search, the terrain, the checks on the ground and the lines the maps are drawn with.",
-  },
-};
+export type GroupCopy = { id: string; eyebrow: string; title: string; jump: string; lede: string };
+
+/** The heading copy of each dataset group on /data, in the given language. */
+export function groupCopy(locale: Locale = "en"): Record<DatasetGroup, GroupCopy> {
+  const t = makeT(locale);
+  return {
+    nasa: {
+      id: "nasa",
+      eyebrow: "NASA",
+      title: t("dataPage.group.nasa.title"),
+      jump: "NASA",
+      lede: t("dataPage.group.nasa.lede"),
+    },
+    usda: {
+      id: "usda",
+      eyebrow: "USDA",
+      title: t("dataPage.group.usda.title"),
+      jump: "USDA",
+      lede: t("dataPage.group.usda.lede"),
+    },
+    other: {
+      id: "more",
+      eyebrow: t("dataPage.group.other.eyebrow"),
+      title: t("dataPage.group.other.title"),
+      jump: t("dataPage.group.other.jump"),
+      lede: t("dataPage.group.other.lede"),
+    },
+  };
+}

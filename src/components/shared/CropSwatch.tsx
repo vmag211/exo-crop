@@ -1,15 +1,20 @@
 // A crop colour chip with its name, and the legend built from it. The colours are the fixed
 // crop-* tokens (bare soil is the hatch, a cover crop the fine stripe), so a swatch always matches
 // the season bars and the crop strip it explains.
+// A client component only to read the language; its props are plain data, so Server Components render it as before.
 
-import { CROP_KIND_ORDER, CROP_STYLES, type CropKind } from "@/components/shared/crops";
+"use client";
+
+import { CROP_KIND_ORDER, CROP_STYLES, cropFamily, type CropKind } from "@/components/shared/crops";
+import { useLocale } from "@/lib/i18n/client";
 
 export function CropSwatch({ kind, label, className = "" }: { kind: CropKind; label?: string; className?: string }) {
+  const locale = useLocale();
   const style = CROP_STYLES[kind];
   return (
     <span className={`inline-flex items-center gap-2 text-caption text-loam-2 ${className}`}>
       <span aria-hidden="true" className={`size-3.5 shrink-0 rounded-[4px] border border-loam/20 ${style.fillClass}`} />
-      {label ?? style.family}
+      {label ?? cropFamily(kind, locale)}
     </span>
   );
 }

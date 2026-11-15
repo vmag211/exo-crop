@@ -42,6 +42,7 @@ import { buttonClass } from "@/components/shared/Button";
 import { formatAcres } from "@/components/shared/format";
 import { CountyBase } from "@/components/shared/geo/CountyBase";
 import { SIX_COUNTY_BBOX, bboxAround, makeProjection } from "@/components/shared/geo/projection";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 export type DescentProps = {
   field: { id: string; name: string; county: string; acres?: number; lat: number; lon: number };
@@ -184,8 +185,8 @@ function imageryFrameKm(acres: number | undefined): number {
 }
 
 /** "13.300° N, 87.190° W": the second line for a live field whose county the server did not name. */
-function formatCoords(lat: number, lon: number): string {
-  return `${Math.abs(lat).toFixed(3)}° ${lat >= 0 ? "N" : "S"}, ${Math.abs(lon).toFixed(3)}° ${lon >= 0 ? "E" : "W"}`;
+function formatCoords(lat: number, lon: number, westLetter = "W"): string {
+  return `${Math.abs(lat).toFixed(3)}° ${lat >= 0 ? "N" : "S"}, ${Math.abs(lon).toFixed(3)}° ${lon >= 0 ? "E" : westLetter}`;
 }
 
 /** A plate is usable once most of its tiles have settled and the tile under the field point holds imagery. */
@@ -204,6 +205,8 @@ function wantsImagery(): boolean {
 }
 
 function DescentOverlay({ field, onEnd }: DescentProps & { onEnd: () => void }) {
+  const tr = useT();
+  const locale = useLocale();
   const [phase, setPhase] = useState<"wait" | "fly" | "still">("wait");
   const [caption, setCaption] = useState<0 | 1>(0);
   const [plan, setPlan] = useState<Plan>("imagery");
@@ -239,7 +242,7 @@ function DescentOverlay({ field, onEnd }: DescentProps & { onEnd: () => void }) 
   }, []);
 
   const withMap = inSixCounties(field.lat, field.lon);
-  const acres = formatAcres(field.acres);
+  const acres = formatAcres(field.acres, locale);
   const imageryAltEnd = useMemo(() => imageryFrameKm(field.acres) / KM_PER_ALT, [field.acres]);
 
   // Fallback (b): the flat county map, framed on the field: about six field-widths across (from its
@@ -527,7 +530,7 @@ function DescentOverlay({ field, onEnd }: DescentProps & { onEnd: () => void }) 
 
   // Live fields: the server names the county when it can; otherwise show where the point is.
   const county = typeof field.county === "string" ? field.county.trim() : "";
-  const place = county || formatCoords(field.lat, field.lon);
+  const place = county || formatCoords(field.lat, field.lon, tr("globe.west"));
   const nameLine = (
     <>
       <span className="block font-display text-3xl font-semibold tracking-tight text-loam">{field.name}</span>
@@ -538,14 +541,14 @@ function DescentOverlay({ field, onEnd }: DescentProps & { onEnd: () => void }) 
       </span>
       {noImagery ? (
         <span className="mt-2 block text-sm text-muted">
-          {noImagery === "no-data" ? "No close-up imagery for this spot." : "Close-up imagery needs internet."}
+          {noImagery === "no-data" ? tr("globe.descent.noImagery") : tr("globe.descent.offline")}
         </span>
       ) : null}
     </>
   );
   const watchedLine = (
     <span className="block font-display text-2xl font-semibold tracking-tight text-loam">
-      NASA satellites have watched this field since 2000.
+      {tr("globe.descent.watched")}
     </span>
   );
 
@@ -554,7 +557,7 @@ function DescentOverlay({ field, onEnd }: DescentProps & { onEnd: () => void }) 
       ref={rootRef}
       role="dialog"
       aria-modal="true"
-      aria-label="Flying down to your field"
+      aria-label={tr("globe.descent.label")}
       className="fixed inset-0 z-[100] overflow-hidden bg-teal-deep"
     >
       {/* Dark teal (the landing hero) first, the pale sky once the Earth fills the view. */}
@@ -638,13 +641,13 @@ function DescentOverlay({ field, onEnd }: DescentProps & { onEnd: () => void }) 
       >
         <Lens tone={plan === "map" ? "ink" : "light"} />
         <div className="absolute left-1/2 top-full mt-3 -translate-x-1/2 whitespace-nowrap rounded-control border border-line bg-paper/90 px-2.5 py-0.5 text-[13px] font-medium text-loam-2 shadow-card">
-          Your field
+          {tr("globe.descent.yourField")}
         </div>
       </div>
 
       <div className="absolute right-6 top-6">
         <button ref={skipRef} type="button" className={buttonClass("secondary", "sm")} onClick={() => endRef.current()}>
-          Skip
+          {tr("globe.descent.skip")}
         </button>
       </div>
 

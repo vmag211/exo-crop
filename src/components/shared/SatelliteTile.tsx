@@ -13,6 +13,10 @@
 import { useState } from "react";
 
 import { formatCoordinates } from "@/components/shared/format";
+import { monthShort } from "@/components/shared/seasons";
+import { useLocale, useT } from "@/lib/i18n/client";
+import { translate } from "@/lib/i18n/translate";
+import type { Locale } from "@/lib/i18n/locales";
 
 export type GibsLayer = "truecolor" | "ndvi" | "relief";
 
@@ -74,13 +78,17 @@ export function gibsUrl(opts: { lat: number; lon: number; halfWidthKm: number; l
   return url;
 }
 
-const MONTH_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
+/** The layer's name for the caption in the given language (the product names stay as they are). */
+export function gibsLayerLabel(layer: GibsLayer, locale: Locale = "en"): string {
+  return locale === "en" ? GIBS_LAYERS[layer].label : translate(locale, `shared.gibs.${layer}`);
+}
 
-/** "2026-02-10" -> "10 Feb 2026", read straight from the text (no time zone involved). */
-function dayText(date: string | undefined): string {
+/** "2026-02-10" -> "10 Feb 2026" / "10 feb 2026", read straight from the text (no time zone involved). */
+function dayText(date: string | undefined, locale: Locale): string {
   const iso = validDate(date);
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-  const month = m ? MONTH_ABBR[Number(m[2]) - 1] : undefined;
+  const name = m ? monthShort(locale)[Number(m[2]) - 1] : undefined;
+  const month = name !== undefined && locale !== "en" ? name.toLowerCase() : name;
   return m && month ? `${Number(m[3])} ${month} ${m[1]}` : iso;
 }
 
@@ -117,6 +125,8 @@ export function SatelliteTile({
   caption?: boolean;
   className?: string;
 }) {
+  const t = useT();
+  const locale = useLocale();
   const px = clamp(Math.round(size), 32, 1024);
   const day = date ?? defaultTileDate(lat);
   const wanted = gibsUrl({ lat, lon, halfWidthKm, layer, date: day, px });
@@ -134,7 +144,7 @@ export function SatelliteTile({
       : null;
 
   const shownSpec = showing ? GIBS_LAYERS[showing.layer] : null;
-  const coordinates = formatCoordinates(lat, lon);
+  const coordinates = formatCoordinates(lat, lon, locale);
 
   return (
     <figure className={`m-0 shrink-0 ${className}`} style={{ width: size }}>
@@ -167,13 +177,14 @@ export function SatelliteTile({
         ) : (
           <div role="img" aria-label={label} className="flex size-full flex-col items-center justify-center gap-1.5 px-4 text-center">
             {coordinates ? <p className="figure text-sm text-loam">{coordinates}</p> : null}
-            <p className="text-xs text-muted">Satellite picture unavailable (offline?)</p>
+            <p className="text-xs text-muted">{t("shared.gibs.unavailable")}</p>
           </div>
         )}
       </div>
       {caption && shownSpec ? (
         <figcaption className="mt-1.5 text-pretty text-xs leading-snug text-muted">
-          NASA GIBS · {shownSpec.label} · {shownSpec.dated ? dayText(day) : "no date"} · one pixel is about {shownSpec.resolution}
+          NASA GIBS · {gibsLayerLabel(showing?.layer ?? layer, locale)} · {shownSpec.dated ? dayText(day, locale) : t("shared.gibs.noDate")} ·{" "}
+          {t("shared.gibs.pixel", { resolution: shownSpec.resolution })}
         </figcaption>
       ) : null}
     </figure>

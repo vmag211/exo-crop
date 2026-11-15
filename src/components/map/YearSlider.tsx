@@ -8,6 +8,8 @@
 
 import { useId } from "react";
 
+import { useT } from "@/lib/i18n/client";
+
 // The thumb is THUMB px wide and its centre travels from THUMB / 2 to (width - THUMB / 2), so the
 // fill and the tick marks are placed on that same inset travel, not on the full width.
 const THUMB = 20;
@@ -45,18 +47,19 @@ export function YearSlider({
   changesOverTime: boolean;
 }) {
   const id = useId();
+  const t = useT();
   const year = years[index];
 
   if (!changesOverTime) {
     return (
       <div>
-        <p className="text-h4">Year shown</p>
+        <p className="text-h4">{t("map.yearShown")}</p>
         <p className="mt-1 text-small text-loam-2">
           {years.length > 1 ? (
-            "This layer is the same in every year on file, so there is no year to choose."
+            t("map.year.same")
           ) : (
             <>
-              This layer has one year on file: <span className="figure">{year}</span>.
+              {t("map.year.one")} <span className="figure">{year}</span>.
             </>
           )}
         </p>
@@ -74,7 +77,7 @@ export function YearSlider({
     <div>
       <div className="flex items-baseline justify-between gap-3">
         <label htmlFor={id} className="text-h4">
-          Year shown
+          {t("map.yearShown")}
         </label>
         <output htmlFor={id} className="figure text-[24px] leading-none font-medium text-teal">
           {year}

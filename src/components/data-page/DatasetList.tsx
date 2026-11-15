@@ -5,10 +5,18 @@
 import type { ReactNode } from "react";
 
 import type { DatasetSource } from "@/components/data-page/catalog";
-import { COVERAGE } from "@/components/data-page/coverage";
-import { tidyYears, type Reference, type ResolvedDataset, type YearSpan } from "@/components/data-page/registry";
+import { COVERAGE_TONE, coverageLabel } from "@/components/data-page/coverage";
+import {
+  localizeFact,
+  tidyYears,
+  type Reference,
+  type ResolvedDataset,
+  type YearSpan,
+} from "@/components/data-page/registry";
 import { Chip } from "@/components/shared/Chip";
 import { Icon } from "@/components/shared/Icon";
+import { intlTag } from "@/lib/i18n/locales";
+import { getLocale, getT } from "@/lib/i18n/server";
 
 export type YearAxis = { min: number; max: number };
 
@@ -17,7 +25,7 @@ const CARD_GRID = "grid grid-cols-[minmax(0,1fr)_236px]";
 const LABEL = "text-caption font-medium text-muted";
 
 /** A bare number with its unit ("30 m", "0.1°") or a bare year range ("2000–2025"): set in the figure face. Anything with words in it is prose. */
-const BARE_FIGURE = /^~?\d[\d.,]*(?:\s?(?:km|m|°))?$|^(?:19|20)\d{2}(?:[–-](?:(?:19|20)\d{2}|present))?$/;
+const BARE_FIGURE = /^~?\d[\d.,]*(?:\s?(?:km|m|°))?$|^(?:19|20)\d{2}(?:[–-](?:(?:19|20)\d{2}|presente?))?$/;
 
 /** A resolution or years cell: figures stay in the figure face, a sentence ("9 km, 3-hourly (daily mean)") reads in the body face. */
 function FactText({ text }: { text: string }) {
@@ -29,7 +37,7 @@ export function sourceName(source: DatasetSource): string {
   return source.dataset.startsWith(source.provider) ? source.dataset : `${source.provider} ${source.dataset}`;
 }
 
-export function ExternalLink({
+export async function ExternalLink({
   href,
   children,
   className = "",
@@ -41,6 +49,7 @@ export function ExternalLink({
   /** `inverse` for a link on a dark teal section: white, with a white hover. */
   tone?: "default" | "inverse";
 }) {
+  const t = await getT();
   const hover =
     tone === "inverse"
       ? "decoration-paper/40 hover:text-paper hover:decoration-paper"
@@ -54,7 +63,7 @@ export function ExternalLink({
     >
       {children}
       <Icon name="external" size={16} className="ml-1 inline-block align-[-3px]" />
-      <span className="sr-only"> (opens in a new tab)</span>
+      <span className="sr-only">{t("dataPage.list.newTab")}</span>
     </a>
   );
 }
@@ -88,12 +97,15 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function NotStated() {
-  return <span className="text-muted">Not stated</span>;
+async function NotStated() {
+  const t = await getT();
+  return <span className="text-muted">{t("dataPage.list.notStated")}</span>;
 }
 
-function DatasetRow({ item, axis }: { item: ResolvedDataset; axis: YearAxis | null }) {
+async function DatasetRow({ item, axis }: { item: ResolvedDataset; axis: YearAxis | null }) {
   const { source, live } = item;
+  const locale = await getLocale();
+  const t = await getT();
   return (
     <li
       id={`dataset-${item.key}`}
@@ -105,8 +117,8 @@ function DatasetRow({ item, axis }: { item: ResolvedDataset; axis: YearAxis | nu
             <h3 className="text-h3">{item.short}</h3>
             <span className="text-small text-muted">{item.kind}</span>
             {live ? (
-              <Chip tone={COVERAGE[live.coverage].tone} size="sm">
-                Read live: {COVERAGE[live.coverage].label}
+              <Chip tone={COVERAGE_TONE[live.coverage]} size="sm">
+                {t("dataPage.list.readLive", { coverage: coverageLabel(live.coverage, locale) })}
               </Chip>
             ) : null}
           </div>
@@ -117,12 +129,18 @@ function DatasetRow({ item, axis }: { item: ResolvedDataset; axis: YearAxis | nu
           </p>
           {item.variants.length > 0 ? (
             <p className="mt-1 text-small leading-snug text-muted">
-              Also cited as{" "}
+              {t("dataPage.list.alsoCited")}{" "}
               {item.variants.map((v, i) => (
                 <span key={`${v.dataset}|${v.url}|${v.years ?? ""}|${v.resolution ?? ""}`}>
                   {i > 0 ? "; " : ""}
                   <ExternalLink href={v.url} className="text-muted">
-                    {[sourceName(v), v.years ? tidyYears(v.years) : null, v.resolution].filter(Boolean).join(", ")}
+                    {[
+                      sourceName(v),
+                      v.years ? tidyYears(v.years, locale) : null,
+                      v.resolution ? localizeFact(v.resolution, locale) : null,
+                    ]
+                      .filter(Boolean)
+                      .join(", ")}
                   </ExternalLink>
                 </span>
               ))}
@@ -131,11 +149,11 @@ function DatasetRow({ item, axis }: { item: ResolvedDataset; axis: YearAxis | nu
           ) : null}
           <dl className="mt-5 max-w-[62ch] space-y-4 border-t border-line pt-4">
             <div>
-              <dt className={LABEL}>What it measures</dt>
+              <dt className={LABEL}>{t("dataPage.list.measures")}</dt>
               <dd className="mt-1.5 text-body text-loam">{item.measures}</dd>
             </div>
             <div>
-              <dt className={LABEL}>{item.uncited ? "Planned use" : "How Exo Crop uses it"}</dt>
+              <dt className={LABEL}>{item.uncited ? t("dataPage.list.planned") : t("dataPage.list.uses")}</dt>
               <dd className="mt-1.5 text-body text-loam-2">
                 {item.use}
                 {item.credit ? (
@@ -153,20 +171,20 @@ function DatasetRow({ item, axis }: { item: ResolvedDataset; axis: YearAxis | nu
           {item.uncited ? (
             <p className="mt-4 flex items-start gap-1.5 text-small leading-snug text-loam-2">
               <Icon name="info" size={16} className="mt-0.5" />
-              None of the example fields cite this dataset yet, so the name and years are from our own notes.
+              {t("dataPage.list.uncited")}
             </p>
           ) : null}
         </div>
         <dl className="divide-y divide-line border-l border-line bg-cream/50">
-          <Fact label="Resolution">
-            {source.resolution ? <FactText text={source.resolution} /> : <NotStated />}
+          <Fact label={t("dataPage.list.resolution")}>
+            {source.resolution ? <FactText text={localizeFact(source.resolution, locale)} /> : <NotStated />}
           </Fact>
-          <Fact label="Years">
-            {source.years ? <FactText text={tidyYears(source.years)} /> : <NotStated />}
+          <Fact label={t("dataPage.list.years")}>
+            {source.years ? <FactText text={tidyYears(source.years, locale)} /> : <NotStated />}
             {item.span && axis ? <CoverageTrack span={item.span} axis={axis} /> : null}
           </Fact>
           {item.places.length > 0 ? (
-            <Fact label="Where you see it">
+            <Fact label={t("dataPage.list.whereSeen")}>
               <span className="text-small leading-snug text-loam-2">{item.places.join(", ")}</span>
             </Fact>
           ) : null}
@@ -176,7 +194,7 @@ function DatasetRow({ item, axis }: { item: ResolvedDataset; axis: YearAxis | nu
   );
 }
 
-export function DatasetList({
+export async function DatasetList({
   items,
   axis,
   label,
@@ -186,6 +204,8 @@ export function DatasetList({
   /** Accessible name of the list, e.g. "NASA datasets". */
   label: string;
 }) {
+  const locale = await getLocale();
+  const t = await getT();
   const cutOff = axis ? items.filter((d) => d.span && d.span.start < axis.min).map((d) => d.short) : [];
   // Datasets the example fields really cite come first; the ones we only list for now follow. The sort is stable,
   // so the catalogue order holds inside each group.
@@ -193,15 +213,15 @@ export function DatasetList({
   return (
     <div>
       <div aria-hidden="true" className={`${CARD_GRID} mb-3 items-end text-caption font-medium text-muted`}>
-        <span className="px-1">Dataset</span>
+        <span className="px-1">{t("dataPage.list.dataset")}</span>
         {axis ? (
           <span className="flex items-baseline justify-between px-5">
             <span className="figure">{axis.min}</span>
-            <span>Years covered</span>
+            <span>{t("dataPage.list.yearsCovered")}</span>
             <span className="figure">{axis.max}</span>
           </span>
         ) : (
-          <span className="px-5">Resolution and years</span>
+          <span className="px-5">{t("dataPage.list.resolutionYears")}</span>
         )}
       </div>
       <ul aria-label={label} className="space-y-4">
@@ -211,9 +231,10 @@ export function DatasetList({
       </ul>
       {cutOff.length > 0 && axis ? (
         <p className="mt-4 text-caption text-muted">
-          The bars begin at <span className="figure">{axis.min}</span>. {cutOff.join(" and ")} start
-          {cutOff.length === 1 ? "s" : ""} earlier, so the bar is cut off at the left edge; the full years are printed
-          beside it.
+          {t("dataPage.list.cutOff.begin")} <span className="figure">{axis.min}</span>.{" "}
+          {t(cutOff.length === 1 ? "dataPage.list.cutOff.one" : "dataPage.list.cutOff.other", {
+            names: new Intl.ListFormat(intlTag(locale), { style: "long", type: "conjunction" }).format(cutOff),
+          })}
         </p>
       ) : null}
     </div>
@@ -221,10 +242,12 @@ export function DatasetList({
 }
 
 /** Guides and other references cited in the field files that have no entry of their own. */
-export function ReferenceList({ items }: { items: readonly Reference[] }) {
+export async function ReferenceList({ items }: { items: readonly Reference[] }) {
+  const locale = await getLocale();
+  const t = await getT();
   return (
     <ul
-      aria-label="Guides and references"
+      aria-label={t("dataPage.list.refs.label")}
       className="divide-y divide-line overflow-hidden rounded-card border border-line bg-paper shadow-card"
     >
       {items.map(({ source, places }) => (
@@ -233,7 +256,12 @@ export function ReferenceList({ items }: { items: readonly Reference[] }) {
             <ExternalLink href={source.url}>{sourceName(source)}</ExternalLink>
             {source.years || source.resolution ? (
               <span className="figure ml-2 text-caption text-muted">
-                {[source.years ? tidyYears(source.years) : null, source.resolution].filter(Boolean).join(", ")}
+                {[
+                  source.years ? tidyYears(source.years, locale) : null,
+                  source.resolution ? localizeFact(source.resolution, locale) : null,
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
               </span>
             ) : null}
           </p>

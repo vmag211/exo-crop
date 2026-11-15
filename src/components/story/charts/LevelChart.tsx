@@ -4,25 +4,30 @@
 // This is the one chart where risk colours appear, and always beside the word.
 
 import { RISK_COLOR } from "@/components/shared/RiskLevel";
-import { RISK_WORD } from "@/components/shared/format";
+import { riskWord } from "@/components/shared/format";
 import { ChartEmpty, ChartSubtitle } from "@/components/story/charts/parts";
 import { parseLevel } from "@/components/story/charts/guards";
 import { splitFigure } from "@/components/story/charts/scale";
+import { getLocale } from "@/lib/i18n/server";
+import { makeT } from "@/lib/i18n/translate";
 import type { RiskLevel } from "@/lib/types";
 
 const STEPS: readonly RiskLevel[] = ["low", "medium", "high"];
 
-export function LevelChart({ data }: { data: unknown }) {
-  const parsed = parseLevel(data);
+// Async Server Component (it reads the page's language): render it from Server Components only.
+export async function LevelChart({ data }: { data: unknown }) {
+  const locale = await getLocale();
+  const t = makeT(locale);
+  const parsed = parseLevel(data, locale);
   if (!parsed.ok) return <ChartEmpty reason={parsed.reason} />;
   const { level, reasons } = parsed.data;
   const current = STEPS.indexOf(level);
 
   return (
     <div>
-      <ChartSubtitle>Risk level, in three steps</ChartSubtitle>
+      <ChartSubtitle>{t("story.chart.level.subtitle")}</ChartSubtitle>
 
-      <ol className="mt-3 grid grid-cols-3 gap-1.5" aria-label={`Risk level: ${RISK_WORD[level].toLowerCase()}, on a scale of low, medium, high`}>
+      <ol className="mt-3 grid grid-cols-3 gap-1.5" aria-label={t("story.chart.level.aria", { level: riskWord(level, locale).toLowerCase() })}>
         {STEPS.map((step, i) => {
           const isCurrent = i === current;
           return (
@@ -37,8 +42,8 @@ export function LevelChart({ data }: { data: unknown }) {
                   isCurrent ? "font-medium text-loam" : "text-muted"
                 }`}
               >
-                {RISK_WORD[step]}
-                {isCurrent ? <span className="sr-only"> (this field)</span> : null}
+                {riskWord(step, locale)}
+                {isCurrent ? <span className="sr-only"> ({t("story.chart.level.thisField")})</span> : null}
                 {isCurrent ? (
                   <svg aria-hidden="true" width={10} height={10} viewBox="0 0 10 10" className="shrink-0">
                     <circle cx={5} cy={5} r={4} fill={RISK_COLOR[level]} stroke="var(--color-paper)" strokeWidth={1.5} />
@@ -51,7 +56,7 @@ export function LevelChart({ data }: { data: unknown }) {
       </ol>
 
       <div className="mt-5">
-        <p className="font-mono text-[12px] uppercase leading-none tracking-[0.06em] text-muted">What sets this rating</p>
+        <p className="font-mono text-[12px] uppercase leading-none tracking-[0.06em] text-muted">{t("story.chart.level.setsRating")}</p>
         {reasons.length > 0 ? (
           <dl className="mt-3 border-t border-line">
             {reasons.map((r, i) => {
@@ -74,7 +79,7 @@ export function LevelChart({ data }: { data: unknown }) {
             })}
           </dl>
         ) : (
-          <p className="mt-1.5 text-[14px] text-muted">No reasons are listed for this rating in the field file.</p>
+          <p className="mt-1.5 text-[14px] text-muted">{t("story.chart.level.noReasons")}</p>
         )}
       </div>
     </div>

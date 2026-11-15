@@ -8,7 +8,9 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { LanguageToggle } from "@/components/i18n/LanguageToggle";
 import { Wordmark } from "@/components/shared/Wordmark";
+import { useT } from "@/lib/i18n/client";
 
 const LINK =
   "rounded-sm text-[15px] font-medium text-loam-2 no-underline transition-colors duration-150 hover:text-teal";
@@ -17,6 +19,7 @@ const LINK =
 const HERO_OVERLAP_PX = 40;
 
 export function StickyBar() {
+  const t = useT();
   const [shown, setShown] = useState(false);
 
   useEffect(() => {
@@ -39,26 +42,27 @@ export function StickyBar() {
       }`}
     >
       <div className="mx-auto flex h-full w-full max-w-[1440px] items-center justify-between px-10">
-        <Link href="/" aria-label="Exo Crop, home" className="rounded-sm no-underline">
+        <Link href="/" aria-label={t("landing.nav.homeLabel")} className="rounded-sm no-underline">
           <Wordmark />
         </Link>
 
-        <nav aria-label="Sections" className="flex items-center gap-9">
+        <nav aria-label={t("landing.nav.sectionsLabel")} className="flex items-center gap-9">
           <a href="#how" className={LINK}>
-            How it works
+            {t("landing.nav.how")}
           </a>
           <a href="#honduras" className={LINK}>
-            Honduras sample case
+            {t("landing.nav.honduras")}
           </a>
           <Link href="/data" className={LINK}>
-            Our data
+            {t("landing.nav.data")}
           </Link>
           <a
             href="#find"
             className="inline-flex h-10 items-center rounded-control bg-teal px-4 text-[15px] font-medium text-paper no-underline transition-colors duration-150 hover:bg-loam"
           >
-            Find your field
+            {t("landing.nav.find")}
           </a>
+          <LanguageToggle tone="dark" />
         </nav>
       </div>
     </div>

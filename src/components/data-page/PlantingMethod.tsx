@@ -5,6 +5,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { rich } from "@/components/data-page/rich";
 import { toContractSource, type ResolvedDataset } from "@/components/data-page/registry";
 import { Card } from "@/components/shared/Card";
 import { mmToInches } from "@/components/shared/format";
@@ -12,6 +13,7 @@ import { Icon } from "@/components/shared/Icon";
 import { fieldHref } from "@/components/shared/nav";
 import { SourceCaption } from "@/components/shared/SourceCaption";
 import { EmptyState } from "@/components/shared/States";
+import { getT } from "@/lib/i18n/server";
 import type { Source } from "@/lib/types";
 
 // Method constants, copied from the pipeline code named beside each one.
@@ -55,16 +57,18 @@ function Fig({ children }: { children: ReactNode }) {
 }
 
 /** The one-sentence definition the whole method hangs on. */
-export function DrySpellDefinition() {
+export async function DrySpellDefinition() {
+  const t = await getT();
   return (
     <div className="mt-6 max-w-[40ch] border-l-2 border-clay pl-4">
-      <p className="text-[13px] text-muted">A damaging dry spell</p>
+      <p className="text-[13px] text-muted">{t("dataPage.method.dry.title")}</p>
       <p className="mt-1 text-[17px] leading-[1.45] text-loam">
-        <Fig>{MODEL.drySpellDays} or more days</Fig> in a row with less than{" "}
+        <Fig>{t("dataPage.method.dry.days", { count: MODEL.drySpellDays })}</Fig> {t("dataPage.method.dry.a")}{" "}
         <Fig>
           {MODEL.dryDayMm} mm ({mmToInches(MODEL.dryDayMm, 2)})
         </Fig>{" "}
-        of rain each day, starting within <Fig>{MODEL.horizonDays} days</Fig> of sowing.
+        {t("dataPage.method.dry.b")} <Fig>{t("dataPage.method.days", { count: MODEL.horizonDays })}</Fig>{" "}
+        {t("dataPage.method.dry.c")}
       </p>
     </div>
   );
@@ -79,7 +83,8 @@ function contractSources(items: readonly (ResolvedDataset | undefined)[]): Sourc
 
 // ---------------------------------------------------------------- diagram 1: the windows
 
-function WindowDiagram({ sources }: { sources: Source[] }) {
+async function WindowDiagram({ sources }: { sources: Source[] }) {
+  const t = await getT();
   const total = MODEL.historyDays + MODEL.horizonDays;
   const pct = (day: number) => ((day + MODEL.historyDays) / total) * 100;
   const tints = ["bg-sky/15", "bg-sky/25", "bg-sky/40", "bg-sky/55"];
@@ -91,21 +96,27 @@ function WindowDiagram({ sources }: { sources: Source[] }) {
     <Card>
       <figure>
         <figcaption>
-          <h4 className="text-h4">What the model reads, and what it is asked</h4>
-          <p className="mt-1 text-small text-muted">Days before and after a sowing day, drawn to scale.</p>
+          <h4 className="text-h4">{t("dataPage.method.win.title")}</h4>
+          <p className="mt-1 text-small text-muted">{t("dataPage.method.win.sub")}</p>
         </figcaption>
 
         <div
           role="img"
-          aria-label={`A timeline of ${total} days. The ${MODEL.historyDays} days before the sowing day are split into four windows the model reads: ${MODEL.windows
-            .map(([from, to]) => `${to} to ${from} days back`)
-            .join(", ")}. The ${MODEL.horizonDays} days after the sowing day are the outlook: the model is asked whether a run of ${MODEL.drySpellDays} dry days starts there.`}
+          aria-label={t("dataPage.method.win.aria", {
+            total,
+            history: MODEL.historyDays,
+            windows: MODEL.windows.map(([from, to]) => t("dataPage.method.win.range", { from, to })).join(", "),
+            horizon: MODEL.horizonDays,
+            spell: MODEL.drySpellDays,
+          })}
           className="mt-5"
         >
           <div className="relative h-6 text-[13px] font-medium text-loam">
-            <span className="absolute left-0 top-0">Reads the last {MODEL.historyDays} days</span>
+            <span className="absolute left-0 top-0">
+              {t("dataPage.method.win.reads", { count: MODEL.historyDays })}
+            </span>
             <span className="absolute top-0 whitespace-nowrap" style={{ left: `calc(${pct(0)}% + 10px)` }}>
-              Asked about the next {MODEL.horizonDays}
+              {t("dataPage.method.win.asked", { count: MODEL.horizonDays })}
             </span>
           </div>
 
@@ -129,8 +140,8 @@ function WindowDiagram({ sources }: { sources: Source[] }) {
               className="absolute top-1/2 -translate-y-1/2 whitespace-nowrap text-right text-[12.5px] leading-tight text-loam"
               style={{ right: `calc(${100 - pct(spellStart)}% + 8px)` }}
             >
-              A dry spell:
-              <span className="figure block">{MODEL.drySpellDays} dry days</span>
+              {t("dataPage.method.win.spell")}
+              <span className="figure block">{t("dataPage.method.win.spellDays", { count: MODEL.drySpellDays })}</span>
             </span>
             <span
               className="absolute -inset-y-1.5 w-0.5 -translate-x-1/2 rounded-full bg-loam"
@@ -153,35 +164,32 @@ function WindowDiagram({ sources }: { sources: Source[] }) {
           </div>
           <div className="relative h-5 text-[13px] text-muted">
             <span className="absolute top-0 -translate-x-1/2" style={{ left: `${pct(-MODEL.historyDays / 2)}%` }}>
-              days before sowing
+              {t("dataPage.method.win.before")}
             </span>
             <span className="absolute top-0 -translate-x-1/2 font-medium text-loam" style={{ left: `${pct(0)}%` }}>
-              Sowing day
+              {t("dataPage.method.win.sowing")}
             </span>
             <span
               className="absolute top-0 -translate-x-1/2"
               style={{ left: `${pct(MODEL.horizonDays * 0.62)}%` }}
             >
-              days after
+              {t("dataPage.method.win.after")}
             </span>
           </div>
         </div>
 
         <dl className="mt-5 grid grid-cols-[168px_minmax(0,1fr)] gap-x-4 gap-y-1.5 border-t border-line pt-4 text-[15px] leading-[1.45]">
-          <dt className="text-muted">In each of the four windows</dt>
-          <dd className="text-loam-2">Total rain, and average soil moisture in the root zone.</dd>
-          <dt className="text-muted">From the last 14 days</dt>
-          <dd className="text-loam-2">
-            Soil moisture today and how it changed, the number of dry days, the hottest high, and how drying the air
-            was.
-          </dd>
-          <dt className="text-muted">From all {MODEL.historyDays} days</dt>
-          <dd className="text-loam-2">The longest run of dry days.</dd>
-          <dt className="text-muted">From the calendar</dt>
-          <dd className="text-loam-2">The time of year, and how far the date is from the usual start of the season.</dd>
+          <dt className="text-muted">{t("dataPage.method.win.in4.t")}</dt>
+          <dd className="text-loam-2">{t("dataPage.method.win.in4.d")}</dd>
+          <dt className="text-muted">{t("dataPage.method.win.last14.t")}</dt>
+          <dd className="text-loam-2">{t("dataPage.method.win.last14.d")}</dd>
+          <dt className="text-muted">{t("dataPage.method.win.all.t", { count: MODEL.historyDays })}</dt>
+          <dd className="text-loam-2">{t("dataPage.method.win.all.d")}</dd>
+          <dt className="text-muted">{t("dataPage.method.win.cal.t")}</dt>
+          <dd className="text-loam-2">{t("dataPage.method.win.cal.d")}</dd>
         </dl>
 
-        <SourceCaption sources={sources} note="Windows and thresholds as set in the model code." className="mt-4" />
+        <SourceCaption sources={sources} note={t("dataPage.method.win.note")} className="mt-4" />
       </figure>
     </Card>
   );
@@ -189,23 +197,18 @@ function WindowDiagram({ sources }: { sources: Source[] }) {
 
 // ---------------------------------------------------------------- diagram 2: learn and test years
 
-function YearSplit({
+async function YearSplit({
   rain,
   soil,
 }: {
   rain: ResolvedDataset | undefined;
   soil: ResolvedDataset | undefined;
 }) {
+  const t = await getT();
   const first = rain?.span?.start;
   const last = rain?.span ? (rain.span.end ?? MODEL.testTo) : undefined;
   if (first === undefined || last === undefined || last < MODEL.testFrom || first >= MODEL.testFrom) {
-    return (
-      <EmptyState>
-        We do not have the years of the rainfall record yet, so we cannot draw which seasons the methods
-        learn from and which are held back. The split itself is fixed: seasons from {MODEL.testFrom} on are kept for
-        testing.
-      </EmptyState>
-    );
+    return <EmptyState>{t("dataPage.method.split.empty", { year: String(MODEL.testFrom) })}</EmptyState>;
   }
   const soilStart = soil?.span ? Math.min(Math.max(soil.span.start, first), MODEL.testFrom) : first;
   const testTo = Math.min(last, MODEL.testTo);
@@ -217,24 +220,24 @@ function YearSplit({
       key: "early",
       from: first,
       to: soilStart - 1,
-      label: `Before ${soil?.short ?? "the soil-moisture record"}`,
-      who: "Too early to find good sowing days, so little is learned here.",
+      label: t("dataPage.method.split.before", { name: soil?.short ?? t("dataPage.method.split.soilRecord") }),
+      who: t("dataPage.method.split.earlyWho"),
       cell: "bg-line",
     },
     {
       key: "both",
       from: soilStart,
       to: MODEL.testFrom - 1,
-      label: "Learning years",
-      who: "Both methods learn here.",
+      label: t("dataPage.method.split.learn"),
+      who: t("dataPage.method.split.bothWho"),
       cell: "bg-teal-soft ring-1 ring-inset ring-teal/30",
     },
     {
       key: "test",
       from: MODEL.testFrom,
       to: testTo,
-      label: "Held back",
-      who: "Both are scored here.",
+      label: t("dataPage.method.split.held"),
+      who: t("dataPage.method.split.scored"),
       cell: "bg-teal",
     },
   ].filter((g) => g.to >= g.from);
@@ -243,9 +246,9 @@ function YearSplit({
     <Card>
       <figure>
         <figcaption>
-          <h4 className="text-h4">Both methods are scored on seasons they never saw</h4>
+          <h4 className="text-h4">{t("dataPage.method.split.title")}</h4>
           <p className="mt-1 text-small text-muted">
-            Each block is one year of record, {first} to {testTo}.
+            {t("dataPage.method.split.sub", { first: String(first), last: String(testTo) })}
           </p>
         </figcaption>
         <ol className="mt-5 flex gap-1.5">
@@ -269,9 +272,10 @@ function YearSplit({
         </ol>
         <SourceCaption
           sources={contractSources([rain, soil])}
-          note={`Seasons from ${MODEL.testFrom} on are held back, as set in the training code. With ${
-            soil?.short ?? "satellite soil moisture"
-          } as the soil-moisture input, the network can learn only from the years that record covers.`}
+          note={t("dataPage.method.split.note", {
+            year: String(MODEL.testFrom),
+            name: soil?.short ?? t("dataPage.method.split.satSoil"),
+          })}
           className="mt-4"
         />
       </figure>
@@ -295,7 +299,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
   );
 }
 
-export function PlantingMethod({
+export async function PlantingMethod({
   rain,
   soil,
   heat,
@@ -318,97 +322,76 @@ export function PlantingMethod({
   /** True while the field files hold sample numbers. */
   sampleData: boolean;
 }) {
-  const rainName = rain?.short ?? "the satellite rainfall record";
-  const soilName = soil?.short ?? "satellite soil moisture";
-  const heatName = heat?.short ?? "NASA's weather record";
-  const forecastName = forecast?.short ?? "the weather forecast";
-  const surveyName = soilSurvey?.short ?? "the soil survey";
+  const t = await getT();
+  const rainName = rain?.short ?? t("dataPage.method.names.rain");
+  const soilName = soil?.short ?? t("dataPage.method.names.soil");
+  const heatName = heat?.short ?? t("dataPage.method.names.heat");
+  const forecastName = forecast?.short ?? t("dataPage.method.names.forecast");
+  const surveyName = soilSurvey?.short ?? t("dataPage.method.names.survey");
+  const days = (count: number) => <Fig>{t("dataPage.method.days", { count })}</Fig>;
 
   return (
     <div>
       <ol>
-        <Step n={1} title="Mark the good sowing days in the record">
+        <Step n={1} title={t("dataPage.method.s1.title")}>
           <p>
-            Going back through the record, we mark every day that looked right for sowing: at least{" "}
-            <Fig>
-              {MODEL.rainTriggerMm} mm ({mmToInches(MODEL.rainTriggerMm)})
-            </Fig>{" "}
-            of rain in the past <Fig>{MODEL.rainWindowDays} days</Fig>, and a root zone that is not in the driest{" "}
-            <Fig>{MODEL.soilPercentile}%</Fig> of that spot&apos;s own record. For each of those days we then look at
-            what followed: did a damaging dry spell start within <Fig>{MODEL.horizonDays} days</Fig>, or not?
+            {rich(t("dataPage.method.s1.p1"), {
+              rainMm: (
+                <Fig>
+                  {MODEL.rainTriggerMm} mm ({mmToInches(MODEL.rainTriggerMm)})
+                </Fig>
+              ),
+              rainDays: days(MODEL.rainWindowDays),
+              percentile: <Fig>{MODEL.soilPercentile}%</Fig>,
+              horizon: days(MODEL.horizonDays),
+            })}
           </p>
-          <p>
-            Only the months when crops are sown count. Around Charlotte that is March to June and September to
-            November.
-          </p>
+          <p>{t("dataPage.method.s1.p2")}</p>
         </Step>
 
-        <Step n={2} title="Count the look-alike seasons">
-          <p>
-            The simple method comes first. For a calendar date, take every past year and look at the two weeks around
-            that date, <Fig>{MODEL.lookAlikeDays} days</Fig> either side. Count the years in which a good sowing day
-            was followed by a dry spell. This is where the wording &ldquo;in X of the past Y years&rdquo; on the
-            planting page comes from.
-          </p>
-          <p>
-            Each year counts once, so one wet year full of good days cannot outvote a dry one. With only a few
-            look-alike years, the count is pulled toward the spot&apos;s long-run average, so two years of record can
-            never read as 0% or 100%. Fewer than <Fig>{MODEL.minLookAlikeYears}</Fig> look-alike years is marked as
-            low confidence.
-          </p>
+        <Step n={2} title={t("dataPage.method.s2.title")}>
+          <p>{rich(t("dataPage.method.s2.p1"), { days: days(MODEL.lookAlikeDays) })}</p>
+          <p>{rich(t("dataPage.method.s2.p2"), { minYears: <Fig>{MODEL.minLookAlikeYears}</Fig> })}</p>
         </Step>
 
-        <Step n={3} title="Let a small neural network read the last 60 days">
+        <Step n={3} title={t("dataPage.method.s3.title")}>
           <p>
-            The second method is a small neural network, with two hidden layers of{" "}
-            <Fig>
-              {MODEL.hiddenLayers[0]} and {MODEL.hiddenLayers[1]}
-            </Fig>{" "}
-            units. Where the look-alike count knows only the date, the network reads how the last{" "}
-            <Fig>{MODEL.historyDays} days</Fig> actually went: <Fig>{MODEL.inputs}</Fig> numbers in all. Rain comes
-            from {rainName}, root-zone soil moisture from {soilName}, heat and dry air from {heatName}.
+            {rich(t("dataPage.method.s3.p1", { rainName, soilName, heatName }), {
+              layers: (
+                <Fig>
+                  {t("dataPage.method.s3.layers", { a: MODEL.hiddenLayers[0], b: MODEL.hiddenLayers[1] })}
+                </Fig>
+              ),
+              history: days(MODEL.historyDays),
+              inputs: <Fig>{MODEL.inputs}</Fig>,
+            })}
           </p>
           <WindowDiagram sources={contractSources([rain, soil, heat])} />
-          <p>
-            Its output is adjusted so the percentages mean what they say, using blocks of years inside the learning
-            period. A second kind of model, gradient boosting, is trained on the same seasons as a cross-check; we
-            keep the network unless the cross-check scores clearly better on the held-back seasons.
-          </p>
+          <p>{t("dataPage.method.s3.p2")}</p>
         </Step>
 
-        <Step n={4} title="Test both on seasons they never saw">
+        <Step n={4} title={t("dataPage.method.s4.title")}>
           <p>
-            Both methods learn only from seasons before <Fig>{MODEL.testFrom}</Fig>. The seasons from{" "}
-            <Fig>
-              {MODEL.testFrom} to {MODEL.testTo}
-            </Fig>{" "}
-            are held back: neither method learns from them. We use them to score both methods, and also to decide
-            whether the cross-check model replaces the network (it must beat the network by a clear margin on those
-            same seasons). Where both regions have data, a network trained only on the Charlotte area is also scored
-            on Honduras: a place it never saw, not just years.
+            {rich(t("dataPage.method.s4.p1"), {
+              testFrom: <Fig>{MODEL.testFrom}</Fig>,
+              testRange: (
+                <Fig>{t("dataPage.method.s4.range", { from: String(MODEL.testFrom), to: String(MODEL.testTo) })}</Fig>
+              ),
+            })}
           </p>
           <YearSplit rain={rain} soil={soil} />
           <dl className="grid max-w-[70ch] grid-cols-[144px_minmax(0,1fr)] gap-x-4 gap-y-2 text-base leading-[1.5]">
-            <dt className="font-medium text-loam">Brier score</dt>
-            <dd>The average squared gap between the chance we gave and what happened. Zero is perfect.</dd>
-            <dt className="font-medium text-loam">Brier skill score</dt>
-            <dd>
-              How much better the network does than the look-alike count. Above zero, the network adds something. At
-              zero or below, it adds nothing and the look-alike count would do as well.
-            </dd>
-            <dt className="font-medium text-loam">Reliability</dt>
-            <dd>
-              When we say 30%, a dry spell should follow about 3 times in 10. We check this in{" "}
-              <Fig>{MODEL.reliabilityBands}</Fig> bands of risk.
-            </dd>
+            <dt className="font-medium text-loam">{t("dataPage.method.s4.brier.t")}</dt>
+            <dd>{t("dataPage.method.s4.brier.d")}</dd>
+            <dt className="font-medium text-loam">{t("dataPage.method.s4.skill.t")}</dt>
+            <dd>{t("dataPage.method.s4.skill.d")}</dd>
+            <dt className="font-medium text-loam">{t("dataPage.method.s4.rel.t")}</dt>
+            <dd>{rich(t("dataPage.method.s4.rel.d"), { bands: <Fig>{MODEL.reliabilityBands}</Fig> })}</dd>
           </dl>
           <div className="rounded-card border border-line bg-teal-soft px-5 py-4 text-loam">
             <p className="max-w-[66ch]">
-              We do not quote a test score on this page. The score from the latest run is written beside each
-              field&apos;s planting advice, under &ldquo;How sure are we?&rdquo;.
-              {sampleData
-                ? " The example fields hold sample values, so a score shown there is not a real test result."
-                : ""}
+              {t("dataPage.method.s4.noScore")}
+              {sampleData ? t("dataPage.method.s4.sample") : ""}
             </p>
             {exampleFields.length > 0 ? (
               <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-1.5 text-base">
@@ -418,7 +401,7 @@ export function PlantingMethod({
                       href={fieldHref(f.id, { view: "plant" })}
                       className="inline-flex items-center gap-1.5 rounded-sm font-medium text-teal underline decoration-teal/40 underline-offset-[3px] hover:decoration-teal"
                     >
-                      When to plant: {f.name}
+                      {t("dataPage.method.s4.link", { name: f.name })}
                       <Icon name="arrowRight" size={16} />
                     </Link>
                   </li>
@@ -428,33 +411,34 @@ export function PlantingMethod({
           </div>
         </Step>
 
-        <Step n={5} title="Add the forecast and the soil water bucket">
+        <Step n={5} title={t("dataPage.method.s5.title")}>
           <p>
-            Past seasons give each of the next <Fig>{MODEL.calendarDays} days</Fig> a starting risk. The{" "}
-            <Fig>{MODEL.forecastDays}-day</Fig> forecast from {forecastName} then moves it: a run of{" "}
-            <Fig>{MODEL.drySpellDays} dry days</Fig> in the forecast pushes the risk up sharply. The forecast gets
-            more weight when more of it lies ahead of the sowing day, up to <Fig>{MODEL.forecastWeightMaxPct}%</Fig>,
-            and less as it runs out, down to <Fig>{MODEL.forecastWeightMinPct}%</Fig>. That mix is a rule of thumb we
-            set by hand. The model did not learn it.
+            {rich(t("dataPage.method.s5.p1", { forecastName }), {
+              days: days(MODEL.calendarDays),
+              forecastDays: <Fig>{t("dataPage.method.s5.forecastDays", { count: MODEL.forecastDays })}</Fig>,
+              spellDays: <Fig>{t("dataPage.method.s5.spellDays", { count: MODEL.drySpellDays })}</Fig>,
+              maxPct: <Fig>{MODEL.forecastWeightMaxPct}%</Fig>,
+              minPct: <Fig>{MODEL.forecastWeightMinPct}%</Fig>,
+            })}
           </p>
           <p>
-            Last comes the soil water bucket. Its size is the water your soil can hold in the top{" "}
-            <Fig>100 cm</Fig>, from {surveyName}, and we assume <Fig>{MODEL.rainSoakInPct}%</Fig> of forecast rain
-            soaks in. If the bucket sits below the &ldquo;enough to plant&rdquo; line, the day&apos;s risk is raised,
-            because seed may not sprout before the next rain.
+            {rich(t("dataPage.method.s5.p2", { surveyName }), {
+              depth: <Fig>100 cm</Fig>,
+              soakPct: <Fig>{MODEL.rainSoakInPct}%</Fig>,
+            })}
           </p>
         </Step>
       </ol>
 
       <div className="mt-2 border-t border-line pt-8">
-        <h3 className="text-h3">What the model leaves out</h3>
+        <h3 className="text-h3">{t("dataPage.method.leaves.title")}</h3>
         <ul className="mt-3 max-w-[70ch] space-y-2 text-loam-2">
           {[
-            "Soil temperature, seed depth and crop variety are not modeled.",
-            "Good sowing days cluster inside the same wet week, so the model has seen fewer truly separate seasons than the count of days suggests.",
-            `With ${soilName} as an input, the network can learn only from the years that record covers.`,
-            "The held-back seasons also helped choose the model, so a score on them is a little optimistic.",
-            "When the trained network is not available, the calendar uses the look-alike count alone and says so.",
+            t("dataPage.method.leaves.1"),
+            t("dataPage.method.leaves.2"),
+            t("dataPage.method.leaves.3", { soilName }),
+            t("dataPage.method.leaves.4"),
+            t("dataPage.method.leaves.5"),
           ].map((line) => (
             <li key={line} className="grid grid-cols-[20px_minmax(0,1fr)] items-baseline">
               <span aria-hidden="true" className="mt-[0.6em] size-1.5 self-start rounded-full bg-clay" />

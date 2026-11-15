@@ -23,6 +23,8 @@ import { fieldHref } from "@/components/shared/nav";
 import { layoutSeasons } from "@/components/shared/seasons";
 import { EARTH_CREDIT, EARTH_SRC } from "@/components/globe/earth";
 import type { LoadedField } from "@/lib/content";
+import { getLocale, getT } from "@/lib/i18n/server";
+import { makeT, translateDynamic } from "@/lib/i18n/translate";
 import type { Finding, FindingId, Source, Strategy } from "@/lib/types";
 
 /** The three findings shown here, in this order. */
@@ -91,11 +93,14 @@ function degrees(value: number, positive: string, negative: string): string {
   return `${Math.abs(value).toFixed(2)}° ${value >= 0 ? positive : negative}`;
 }
 
-function Locator({ lat, lon, place }: { lat: number; lon: number; place: string }) {
+async function Locator({ lat, lon, place }: { lat: number; lon: number; place: string }) {
+  const t = await getT();
+  const W = t("landing.honduras.dirW");
+  const N = t("landing.honduras.dirN");
   const dot = framePosition(lat, lon);
   const country = framePosition(HONDURAS_LABEL_AT.lat, HONDURAS_LABEL_AT.lon);
   const bg = cropBackground();
-  const coords = `${degrees(lat, "N", "S")}, ${degrees(lon, "E", "W")}`;
+  const coords = `${degrees(lat, N, t("landing.honduras.dirS"))}, ${degrees(lon, t("landing.honduras.dirE"), W)}`;
   // Put the label on whichever side of the dot has room.
   const labelOnLeft = dot ? dot.x > 70 : false;
 
@@ -103,7 +108,7 @@ function Locator({ lat, lon, place }: { lat: number; lon: number; place: string 
     <figure className="m-0">
       <div
         role="img"
-        aria-label={`NASA Blue Marble satellite image of Central America and its neighbours, ${Math.abs(CROP.lonMin)}° W to ${Math.abs(CROP.lonMax)}° W${dot ? `, with ${place} marked at ${coords}` : ""}.`}
+        aria-label={`${t("landing.honduras.mapLabel", { from: `${Math.abs(CROP.lonMin)}° ${W}`, to: `${Math.abs(CROP.lonMax)}° ${W}` })}${dot ? t("landing.honduras.mapLabelPlace", { place, coords }) : ""}.`}
         className="relative aspect-[4/3] w-full overflow-hidden rounded-card bg-teal ring-1 ring-inset ring-paper/15"
         style={{ backgroundImage: `url(${EARTH_SRC})`, backgroundRepeat: "no-repeat", ...bg }}
       >
@@ -155,8 +160,13 @@ function Locator({ lat, lon, place }: { lat: number; lon: number; place: string 
         </span>
       </div>
       <figcaption className="mt-3 text-[13px] leading-snug text-paper/60">
-        {EARTH_CREDIT}. The frame covers {Math.abs(CROP.lonMin)}° W to {Math.abs(CROP.lonMax)}° W and{" "}
-        {CROP.latMax.toFixed(1)}° N to {CROP.latMin.toFixed(1)}° N.
+        {EARTH_CREDIT}.{" "}
+        {t("landing.honduras.frame", {
+          lonFrom: `${Math.abs(CROP.lonMin)}° ${W}`,
+          lonTo: `${Math.abs(CROP.lonMax)}° ${W}`,
+          latFrom: `${CROP.latMax.toFixed(1)}° ${N}`,
+          latTo: `${CROP.latMin.toFixed(1)}° ${N}`,
+        })}
       </figcaption>
     </figure>
   );
@@ -216,12 +226,18 @@ function SourceLink({ source }: { source: Source }) {
   );
 }
 
-function FindingRow({ finding }: { finding: Finding }) {
+async function FindingRow({ finding }: { finding: Finding }) {
+  const locale = await getLocale();
+  const t = makeT(locale);
   const hasSource = Array.isArray(finding.sources) && finding.sources.length > 0;
   // The source itself is named once in the card's foot; a row only says what is specific to it.
   const notes = [
-    hasSource ? null : "No source on file for this finding.",
-    finding.confidence ? `Confidence: ${finding.confidence}.` : null,
+    hasSource ? null : t("landing.honduras.noSource"),
+    finding.confidence
+      ? t("landing.honduras.confidence", {
+          level: translateDynamic(locale, `landing.confidence.${finding.confidence}`, finding.confidence),
+        })
+      : null,
   ].filter((n): n is string => n !== null);
   return (
     <li className="py-5 first:pt-0 last:pb-0">
@@ -247,13 +263,14 @@ function uniqueFirstSources(findings: readonly Finding[]): Source[] {
   return out;
 }
 
-function FindingsCard({ findings }: { findings: Finding[] }) {
+async function FindingsCard({ findings }: { findings: Finding[] }) {
+  const t = await getT();
   const shown = SHOWN_FINDINGS.map((id) => findings.find((f) => f.id === id)).filter((f): f is Finding => !!f);
   const sources = uniqueFirstSources(shown);
   return (
     <div className="rounded-card bg-paper p-7 text-loam shadow-lift">
-      <h3 className="text-[22px] leading-tight">What the satellites show</h3>
-      <p className="mt-1.5 text-[15px] text-loam-2">Read from NASA and public data for this part of Choluteca.</p>
+      <h3 className="text-[22px] leading-tight">{t("landing.honduras.findings.title")}</h3>
+      <p className="mt-1.5 text-[15px] text-loam-2">{t("landing.honduras.findings.subtitle")}</p>
       {shown.length > 0 ? (
         <>
           <ul className="m-0 mt-5 list-none divide-y divide-line p-0">
@@ -263,7 +280,7 @@ function FindingsCard({ findings }: { findings: Finding[] }) {
           </ul>
           {sources.length > 0 ? (
             <p className="mt-5 border-t border-line pt-3 text-[13px] leading-snug text-muted">
-              Sources:{" "}
+              {t("landing.honduras.sources")}{" "}
               {sources.map((s, i) => (
                 <span key={s.dataset}>
                   {i > 0 ? "; " : ""}
@@ -276,14 +293,15 @@ function FindingsCard({ findings }: { findings: Finding[] }) {
         </>
       ) : (
         <p className="mt-5 rounded-control bg-teal-soft px-4 py-3 text-[15px] text-loam-2">
-          Not enough data: no findings on file for the rainy-season risk, the rainfall trend or erosion here.
+          {t("landing.honduras.findings.empty")}
         </p>
       )}
     </div>
   );
 }
 
-function RotationsCard({ strategies }: { strategies: Strategy[] }) {
+async function RotationsCard({ strategies }: { strategies: Strategy[] }) {
+  const t = await getT();
   const current = strategies.find((s) => s.isCurrent);
   const ordered = current ? [current, ...strategies.filter((s) => s !== current)] : strategies;
 
@@ -294,9 +312,9 @@ function RotationsCard({ strategies }: { strategies: Strategy[] }) {
 
   return (
     <div className="rounded-card bg-paper p-7 text-loam shadow-lift">
-      <h3 className="text-[22px] leading-tight">Rotations compared</h3>
+      <h3 className="text-[22px] leading-tight">{t("landing.honduras.rotations.title")}</h3>
       <p className="mt-1.5 text-[15px] text-loam-2">
-        Month by month over two years. &ldquo;Today&rdquo; marks what is assumed now.
+        {t("landing.honduras.rotations.subtitle")}
       </p>
 
       {ordered.length > 0 ? (
@@ -310,7 +328,7 @@ function RotationsCard({ strategies }: { strategies: Strategy[] }) {
                   </h4>
                   {s.isCurrent ? (
                     <span className="shrink-0 rounded-full bg-teal-soft px-2.5 py-0.5 text-[12px] font-medium text-teal">
-                      Today
+                      {t("landing.evidence.today")}
                     </span>
                   ) : null}
                 </div>
@@ -324,7 +342,7 @@ function RotationsCard({ strategies }: { strategies: Strategy[] }) {
           <ul className="m-0 mt-4 flex list-none flex-wrap gap-x-4 gap-y-1.5 p-0">
             {CROP_KIND_ORDER.filter((k) => kinds.has(k)).map((k) => (
               <li key={k}>
-                <CropSwatch kind={k} label={k === "corn" ? "Maize" : undefined} />
+                <CropSwatch kind={k} label={k === "corn" ? t("landing.honduras.maize") : undefined} />
               </li>
             ))}
           </ul>
@@ -332,7 +350,7 @@ function RotationsCard({ strategies }: { strategies: Strategy[] }) {
         </>
       ) : (
         <p className="mt-5 rounded-control bg-teal-soft px-4 py-3 text-[15px] text-loam-2">
-          Not enough data: no rotations on file for this plot yet.
+          {t("landing.honduras.rotations.empty")}
         </p>
       )}
     </div>
@@ -343,7 +361,8 @@ function RotationsCard({ strategies }: { strategies: Strategy[] }) {
 
 const FOCUS_ON_DARK = "focus-visible:outline-paper";
 
-export function HondurasCase({ field }: { field: LoadedField | null }) {
+export async function HondurasCase({ field }: { field: LoadedField | null }) {
+  const t = await getT();
   const findings: Finding[] =
     field && Array.isArray(field.findings) ? field.findings.filter((f) => f && typeof f.id === "string") : [];
   const strategies: Strategy[] =
@@ -361,27 +380,25 @@ export function HondurasCase({ field }: { field: LoadedField | null }) {
     <section id="honduras" aria-labelledby="honduras-heading" className="scroll-mt-20 bg-teal-deep py-24 text-paper">
       <div className="mx-auto w-full max-w-[1280px] px-10">
         <header>
-          <p className="m-0 text-[14px] font-medium text-teal-soft">Honduras sample case · Choluteca</p>
+          <p className="m-0 text-[14px] font-medium text-teal-soft">{t("landing.honduras.eyebrow")}</p>
           <div className="mt-4 flex items-start gap-5">
             <h2
               id="honduras-heading"
               className="m-0 max-w-[20ch] font-display text-[44px] font-semibold leading-[1.06] tracking-[-0.03em] text-paper"
             >
-              The same method, where there is no USDA crop history.
+              {t("landing.honduras.heading")}
             </h2>
             {mock ? (
               <span
-                title="Placeholder values until the pipeline runs; the dataset names and links are real."
+                title={t("landing.evidence.samplePillTitle")}
                 className="mt-2 shrink-0 rounded-full border border-paper/25 px-2.5 py-0.5 text-[12px] text-paper/80"
               >
-                Sample data
+                {t("landing.evidence.samplePill")}
               </span>
             ) : null}
           </div>
           <p className="mt-6 max-w-[34em] text-[18px] leading-relaxed text-paper/80">
-            Maize growers in Honduras&rsquo;s dry corridor have no field-by-field crop record to start from. The USDA
-            Cropland Data Layer stops at the US border, so Exo Crop works from NASA&rsquo;s global records and says
-            plainly what it assumes.
+            {t("landing.honduras.lede")}
           </p>
           {note ? (
             <p className="mt-3 max-w-[34em] text-[16px] leading-relaxed text-paper/80">
@@ -396,16 +413,16 @@ export function HondurasCase({ field }: { field: LoadedField | null }) {
               {hasPlace ? <Locator lat={field.lat} lon={field.lon} place="Choluteca" /> : null}
 
               <div>
-                <h3 className="m-0 text-[16px] font-semibold text-paper">What changes outside the US</h3>
+                <h3 className="m-0 text-[16px] font-semibold text-paper">{t("landing.honduras.changes.title")}</h3>
                 <ul className="m-0 mt-2 list-none divide-y divide-paper/10 border-y border-paper/10 p-0">
-                  <ChangeRow label="Crop history">Assumed from local practice (no USDA layer)</ChangeRow>
-                  <ChangeRow label="Rainfall and soil moisture">Same NASA global datasets</ChangeRow>
-                  <ChangeRow label="Detail">
+                  <ChangeRow label={t("landing.honduras.changes.history")}>{t("landing.honduras.changes.historyValue")}</ChangeRow>
+                  <ChangeRow label={t("landing.honduras.changes.rain")}>{t("landing.honduras.changes.rainValue")}</ChangeRow>
+                  <ChangeRow label={t("landing.honduras.changes.detail")}>
                     {coarse
                       ? widest
-                        ? `Coarser: the widest source grid is ${widest.resolution} (${widest.short}), so check locally`
-                        : "Coarser grid, so check locally"
-                      : "Not marked as coarser in this file"}
+                        ? t("landing.honduras.changes.coarserWith", { resolution: widest.resolution, name: widest.short })
+                        : t("landing.honduras.changes.coarser")
+                      : t("landing.honduras.changes.notCoarser")}
                   </ChangeRow>
                 </ul>
               </div>
@@ -418,7 +435,7 @@ export function HondurasCase({ field }: { field: LoadedField | null }) {
           </div>
         ) : (
           <p className="mt-10 max-w-[62ch] rounded-card border border-paper/25 px-5 py-4 text-[16px] text-paper/80">
-            The Choluteca data could not be loaded.
+            {t("landing.honduras.loadError")}
           </p>
         )}
 
@@ -427,7 +444,7 @@ export function HondurasCase({ field }: { field: LoadedField | null }) {
             href="/honduras"
             className={`inline-flex h-12 items-center gap-2 rounded-control bg-paper px-5 font-medium text-teal-deep no-underline hover:bg-teal-soft ${FOCUS_ON_DARK}`}
           >
-            See the Honduras sample case
+            {t("landing.marker.choluteca.link")}
             <Icon name="arrowRight" />
           </Link>
           {field ? (
@@ -435,14 +452,14 @@ export function HondurasCase({ field }: { field: LoadedField | null }) {
               href={fieldHref("choluteca", { fromWelcome: true })}
               className={`inline-flex h-12 items-center gap-2 rounded-control border border-paper/40 px-5 font-medium text-paper no-underline hover:bg-paper/10 ${FOCUS_ON_DARK}`}
             >
-              Open the Choluteca field
+              {t("landing.honduras.openField")}
             </Link>
           ) : null}
           <a
             href="#top"
             className={`text-[16px] text-paper/80 underline hover:text-paper ${FOCUS_ON_DARK}`}
           >
-            Try any spot on Earth
+            {t("landing.honduras.anySpot")}
           </a>
         </div>
       </div>

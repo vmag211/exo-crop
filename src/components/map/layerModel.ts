@@ -5,23 +5,19 @@
 // the file (all years), so one colour means the same thing in every year.
 
 import type { LoadedMapLayer } from "@/lib/content";
+import type { Locale } from "@/lib/i18n/locales";
+import { translate } from "@/lib/i18n/translate";
 import type { MapLayerId, Source } from "@/lib/types";
 
-/** Names on the layer switcher (docs/fable-build-prompt.md section 5.8). */
-export const LAYER_LABEL: Record<MapLayerId, string> = {
-  "water-stress": "Water stress",
-  erosion: "Erosion risk",
-  frost: "Frost-prone",
-  "bare-months": "Bare months",
-};
+/** Names on the layer switcher (docs/fable-build-prompt.md section 5.8): t(`map.layer.${id}`). */
+export function layerLabel(locale: Locale, id: MapLayerId): string {
+  return translate(locale, `map.layer.${id}`);
+}
 
-/** The same names inside a sentence. */
-export const LAYER_IN_WORDS: Record<MapLayerId, string> = {
-  "water-stress": "water stress",
-  erosion: "erosion risk",
-  frost: "frost-prone",
-  "bare-months": "bare months",
-};
+/** The same names inside a sentence: t(`map.layerIn.${id}`). */
+export function layerInWords(locale: Locale, id: MapLayerId): string {
+  return translate(locale, `map.layerIn.${id}`);
+}
 
 export const STEP_COUNT = 5;
 
@@ -167,7 +163,13 @@ function decimalsOf(values: number[]): number {
   return 2;
 }
 
-function buildSteps(min: number, max: number, decimals: number, ramp: readonly string[]): { steps: Step[]; edges: number[] | null } {
+function buildSteps(
+  min: number,
+  max: number,
+  decimals: number,
+  ramp: readonly string[],
+  locale: Locale,
+): { steps: Step[]; edges: number[] | null } {
   const colorAt = (i: number, count: number) => ramp[count === 1 ? Math.floor(ramp.length / 2) : Math.round((i * (ramp.length - 1)) / (count - 1))];
   const fmt = (v: number) => v.toFixed(decimals);
 
@@ -204,19 +206,19 @@ function buildSteps(min: number, max: number, decimals: number, ramp: readonly s
   const count = edges.length - 1;
   const steps: Step[] = [];
   for (let i = 0; i < count; i++) {
-    steps.push({ lo: edges[i], hi: edges[i + 1], bandLo: edges[i], bandHi: edges[i + 1], label: `${fmt(edges[i])} to ${fmt(edges[i + 1])}`, color: colorAt(i, count) });
+    steps.push({ lo: edges[i], hi: edges[i + 1], bandLo: edges[i], bandHi: edges[i + 1], label: translate(locale, "map.step.range", { lo: fmt(edges[i]), hi: fmt(edges[i + 1]) }), color: colorAt(i, count) });
   }
   return { steps, edges };
 }
 
 /** Check a layer file and prepare it for drawing. Says plainly why when it cannot be drawn. */
-export function parseLayer(id: MapLayerId, raw: LoadedMapLayer): ParseResult {
+export function parseLayer(id: MapLayerId, raw: LoadedMapLayer, locale: Locale = "en"): ParseResult {
   const file: unknown = raw;
-  if (!isRecord(file)) return { ok: false, reason: "it is not in the expected shape" };
+  if (!isRecord(file)) return { ok: false, reason: translate(locale, "map.parse.shape") };
 
   const years = Array.isArray(file.years) ? file.years.filter(isFiniteNumber) : [];
-  if (years.length === 0) return { ok: false, reason: "it lists no years" };
-  if (!Array.isArray(file.grid) || file.grid.length === 0) return { ok: false, reason: "it has no grid cells" };
+  if (years.length === 0) return { ok: false, reason: translate(locale, "map.parse.noYears") };
+  if (!Array.isArray(file.grid) || file.grid.length === 0) return { ok: false, reason: translate(locale, "map.parse.noGrid") };
 
   const placed: { lat: number; lon: number; values: (number | null)[] }[] = [];
   let skipped = 0;
@@ -232,7 +234,7 @@ export function parseLayer(id: MapLayerId, raw: LoadedMapLayer): ParseResult {
 
   const all: number[] = [];
   for (const cell of placed) for (const v of cell.values) if (v !== null) all.push(v);
-  if (placed.length === 0 || all.length === 0) return { ok: false, reason: "none of its grid cells has a number we can read" };
+  if (placed.length === 0 || all.length === 0) return { ok: false, reason: translate(locale, "map.parse.noNumbers") };
 
   const lats = uniqueSorted(placed.map((c) => c.lat));
   const lons = uniqueSorted(placed.map((c) => c.lon));
@@ -256,7 +258,7 @@ export function parseLayer(id: MapLayerId, raw: LoadedMapLayer): ParseResult {
     if (v > max) max = v;
   }
   const decimals = decimalsOf(all);
-  const { steps, edges } = buildSteps(min, max, decimals, LAYER_RAMP[id]);
+  const { steps, edges } = buildSteps(min, max, decimals, LAYER_RAMP[id], locale);
 
   const legend = isRecord(file.legend) ? file.legend : {};
   const meta = isRecord(file._meta) ? file._meta : {};
@@ -266,7 +268,7 @@ export function parseLayer(id: MapLayerId, raw: LoadedMapLayer): ParseResult {
     ok: true,
     layer: {
       id,
-      title: typeof file.title === "string" && file.title.trim() ? file.title.trim() : LAYER_LABEL[id],
+      title: typeof file.title === "string" && file.title.trim() ? file.title.trim() : layerLabel(locale, id),
       unit: typeof file.unit === "string" && file.unit.trim() ? file.unit.trim() : null,
       years,
       cells,
@@ -309,23 +311,26 @@ export function indexRange(unit: string | null): { lo: string; hi: string } | nu
 }
 
 /** The unit as it reads after a value: "1 month", "4 months", "out of 1". Units we do not know are left alone. */
-export function unitAfter(value: number, unit: string | null): string {
+export function unitAfter(value: number, unit: string | null, locale: Locale = "en"): string {
   if (!unit) return "";
   // A score that starts at 0 reads best as "0.72 out of 1"; the word "index" means little to a grower.
   const range = indexRange(unit);
-  if (range && Number(range.lo) === 0) return `out of ${range.hi}`;
-  return value === 1 ? unit.replace(/^(month|day|week|year)s\b/, "$1") : unit;
+  if (range && Number(range.lo) === 0) return translate(locale, "map.unit.outOf", { hi: range.hi });
+  // Singular for one: English "months" -> "month", Spanish "meses" -> "mes", "días" -> "día".
+  return value === 1 ? unit.replace(/^(month|day|week|year)s\b/, "$1").replace(/^(mes)es(?=\s|$)/, "$1").replace(/^(día|semana|año)s(?=\s|$)/, "$1") : unit;
 }
 
 /** "4 months", "0.72 out of 1"; just the number when the file has no unit. */
-export function valueWithUnit(layer: ParsedLayer, value: number): string {
-  const unit = unitAfter(value, layer.unit);
+export function valueWithUnit(layer: ParsedLayer, value: number, locale: Locale = "en"): string {
+  const unit = unitAfter(value, layer.unit, locale);
   return unit ? `${formatValue(layer, value)} ${unit}` : formatValue(layer, value);
 }
 
 /** "35.25° N, 80.65° W" */
-export function formatLatLon(lat: number, lon: number): string {
-  return `${Math.abs(lat).toFixed(2)}° ${lat >= 0 ? "N" : "S"}, ${Math.abs(lon).toFixed(2)}° ${lon >= 0 ? "E" : "W"}`;
+export function formatLatLon(lat: number, lon: number, locale: Locale = "en"): string {
+  const ns = translate(locale, lat >= 0 ? "map.dir.N" : "map.dir.S");
+  const ew = translate(locale, lon >= 0 ? "map.dir.E" : "map.dir.W");
+  return `${Math.abs(lat).toFixed(2)}° ${ns}, ${Math.abs(lon).toFixed(2)}° ${ew}`;
 }
 
 /** "2015–2025", or "2015" for a single year. */
@@ -341,9 +346,12 @@ export function yearSpan(years: readonly number[]): string {
 }
 
 /** "0.1° cells (about 10 km)" */
-export function cellSizeInWords(layer: ParsedLayer): string {
-  const deg = layer.stepLat === layer.stepLon ? `${layer.stepLat}°` : `${layer.stepLat}° by ${layer.stepLon}°`;
-  return `${deg} cells (about ${layer.cellKm} km)`;
+export function cellSizeInWords(layer: ParsedLayer, locale: Locale = "en"): string {
+  const deg =
+    layer.stepLat === layer.stepLon
+      ? `${layer.stepLat}°`
+      : translate(locale, "map.cells.by", { lat: String(layer.stepLat), lon: String(layer.stepLon) });
+  return translate(locale, "map.cells.size", { deg, km: layer.cellKm });
 }
 
 export type YearStats = {

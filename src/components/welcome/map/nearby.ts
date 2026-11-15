@@ -6,6 +6,8 @@ import { cropLabel, historyParts, type CropKind } from "@/components/shared/crop
 import type { LonLat, Projection } from "@/components/shared/geo/projection";
 import type { CsbField, DemoFields } from "@/components/shared/routes";
 import { ringBounds, ringCentroid, screenRect, type Rect } from "@/components/welcome/map/view";
+import type { Locale } from "@/lib/i18n/locales";
+import { makeT, type TFunction } from "@/lib/i18n/translate";
 
 type Ring = LonLat[];
 
@@ -111,7 +113,7 @@ export function sampleInfo(field: CsbField, demos: DemoFields): SampleInfo {
 }
 
 /** The most recent year in cropHistory, as words; null when the history is missing or empty. */
-function lastCrop(history: unknown): FieldInfo["crop"] {
+function lastCrop(history: unknown, locale: Locale): FieldInfo["crop"] {
   if (!Array.isArray(history)) return null;
   let best: { year: number; crop: string } | null = null;
   for (const entry of history as unknown[]) {
@@ -123,7 +125,7 @@ function lastCrop(history: unknown): FieldInfo["crop"] {
   if (!best) return null;
   // Every part is a line of its own on the card, so each one is in sentence case.
   const parts = historyParts(best.crop).map((part) => ({
-    text: cropLabel(part.kind === "dcsoy" ? "double-crop soybean" : part.name),
+    text: cropLabel(part.kind === "dcsoy" ? "double-crop soybean" : part.name, locale),
     kind: part.kind,
   }));
   return { year: best.year, parts };
@@ -132,16 +134,29 @@ function lastCrop(history: unknown): FieldInfo["crop"] {
 const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
 /** `sample` is set for a sample outline: the size then comes from it, never from `field.acres`. */
-export function describeField(field: CsbField, sample?: SampleInfo): FieldInfo {
+export function describeField(
+  field: CsbField,
+  sample?: SampleInfo,
+  t: TFunction = makeT("en"),
+  locale: Locale = "en",
+): FieldInfo {
   const acres = formatAcres(sample ? sample.acres : field.acres);
   const county = typeof field.county === "string" ? field.county.trim() : "";
-  const crop = lastCrop(field.cropHistory);
+  const crop = lastCrop(field.cropHistory, locale);
   const idText = typeof field.csbid === "string" && /^\d{15}$/.test(field.csbid) ? field.csbid : null;
   // The crop parts are separate lines on the card; in a sentence the later ones read on from the first.
   const cropWords = crop
-    ? `${crop.year} crop: ${crop.parts.map((p, i) => (i === 0 ? p.text : lowerFirst(p.text))).join(", then ")}`
+    ? t("welcome.outline.cropWords", {
+        year: String(crop.year),
+        crops: crop.parts.map((p, i) => (i === 0 ? p.text : lowerFirst(p.text))).join(t("welcome.examples.then")),
+      })
     : null;
-  const summary = [sample ? "Sample outline" : null, acres ? `${acres} acres` : sample ? null : "Field", county || null, cropWords]
+  const summary = [
+    sample ? t("welcome.find.sampleOutline") : null,
+    acres ? t("welcome.outline.acres", { acres }) : sample ? null : t("welcome.find.field"),
+    county || null,
+    cropWords,
+  ]
     .filter(Boolean)
     .join(", ");
   return { acres, county, crop, idText, sample: sample !== undefined, summary };
@@ -167,7 +182,13 @@ export type Shape = {
  * Outlines in screen pixels. Pass the example fields as `sampleOf` when the outlines are sample
  * data, so their screen-reader text says so and takes its size from the example field only.
  */
-export function shapesFor(outlines: readonly Outline[], projection: Projection, sampleOf?: DemoFields | null): Shape[] {
+export function shapesFor(
+  outlines: readonly Outline[],
+  projection: Projection,
+  sampleOf?: DemoFields | null,
+  t: TFunction = makeT("en"),
+  locale: Locale = "en",
+): Shape[] {
   return outlines.map((outline) => {
     const [cx, cy] = projection.project(outline.center);
     return {
@@ -176,7 +197,7 @@ export function shapesFor(outlines: readonly Outline[], projection: Projection, 
       rect: screenRect(projection, ringBounds(outline.rings[0])),
       cx,
       cy,
-      summary: describeField(outline.field, sampleOf ? sampleInfo(outline.field, sampleOf) : undefined).summary,
+      summary: describeField(outline.field, sampleOf ? sampleInfo(outline.field, sampleOf) : undefined, t, locale).summary,
     };
   });
 }

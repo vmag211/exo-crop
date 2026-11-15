@@ -8,17 +8,19 @@ import { CARD_CLASS } from "@/components/shared/Card";
 import { sourceLine, uniqueSources } from "@/components/shared/format";
 import { Icon } from "@/components/shared/Icon";
 import type { AskAnswer } from "@/components/shared/routes";
+import { useT } from "@/lib/i18n/client";
 import type { Source } from "@/lib/types";
 
 const TAG_BASE = "inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-caption font-medium";
 
 /** "Saved answer" is quiet on purpose; "Live answer" is outlined. Both always carry the words. */
 export function AnswerTag({ mode }: { mode: AskAnswer["mode"] }) {
+  const t = useT();
   if (mode === "live") {
     return (
       <span className={`${TAG_BASE} border border-sage bg-paper text-teal`}>
         <SignalIcon size={16} />
-        Live answer
+        {t("ask.tag.live")}
       </span>
     );
   }
@@ -26,7 +28,7 @@ export function AnswerTag({ mode }: { mode: AskAnswer["mode"] }) {
     return (
       <span className={`${TAG_BASE} bg-teal-soft text-loam-2`}>
         <SavedIcon size={16} />
-        Saved answer
+        {t("ask.tag.saved")}
       </span>
     );
   }
@@ -42,13 +44,14 @@ function sourceParts(source: Source): { name: string; detail: string } {
 
 /** The numbered source list: mono 12 px, one line per dataset, each a link to where the data lives. */
 function SourceList({ sources }: { sources: readonly Source[] }) {
+  const t = useT();
   const list = uniqueSources(sources);
   if (list.length === 0) {
-    return <p className="text-caption text-muted">No sources came back with this answer.</p>;
+    return <p className="text-caption text-muted">{t("ask.sources.none")}</p>;
   }
   return (
     <>
-      <p className="eyebrow">{list.length === 1 ? "Source" : "Sources"}</p>
+      <p className="eyebrow">{list.length === 1 ? t("ask.source.one") : t("ask.source.other")}</p>
       <ol className="mt-2.5 space-y-1.5">
         {list.map((source, i) => {
           const { name, detail } = sourceParts(source);
@@ -73,7 +76,7 @@ function SourceList({ sources }: { sources: readonly Source[] }) {
                 >
                   {body}
                   <Icon name="external" size={16} className="mt-0.5 size-3.5 text-muted group-hover:text-teal" />
-                  <span className="sr-only">(opens in a new tab)</span>
+                  <span className="sr-only">{t("ask.newTab")}</span>
                 </a>
               ) : (
                 <span className={row}>{body}</span>
@@ -88,20 +91,22 @@ function SourceList({ sources }: { sources: readonly Source[] }) {
 
 /** Says which saved question the answer belongs to, so a near match is never passed off as exact. */
 function MatchedNote({ asked, matched }: { asked: string; matched: string }) {
+  const t = useT();
   const same = normaliseQuestion(asked) === normaliseQuestion(matched);
   return (
     <p className="mx-7 mb-5 flex items-start gap-2 rounded-control bg-teal-soft px-3.5 py-2.5 text-small leading-snug text-loam">
       <SavedIcon size={16} className="mt-0.5 text-teal" />
       <span>
-        {same ? "Matched the saved question " : "Closest saved question: "}
+        {same ? t("ask.matched.same") : t("ask.matched.near")}
         <span className="font-medium">“{matched}”</span>
-        {same ? "." : ". This is its saved answer, not a new one."}
+        {same ? t("ask.matched.sameEnd") : t("ask.matched.nearEnd")}
       </span>
     </p>
   );
 }
 
 export function AnswerCard({ question, answer }: { question: string; answer: AskAnswer }) {
+  const t = useT();
   const paragraphs = answer.answer
     .split(/\n\s*\n/)
     .map((p) => p.trim())
@@ -111,7 +116,7 @@ export function AnswerCard({ question, answer }: { question: string; answer: Ask
       <header className="flex items-center justify-between gap-4 px-7 pt-6">
         <p className="inline-flex items-center gap-2 text-small font-medium text-teal">
           <OrbitMark size={20} />
-          {answer.label || ANSWER_LABEL}
+          {answer.label && answer.label !== ANSWER_LABEL ? answer.label : t("ask.answer.label")}
         </p>
         <AnswerTag mode={answer.mode} />
       </header>

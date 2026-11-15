@@ -3,9 +3,10 @@
 // and 100 % is the rim. The water, the forecast rain and the "enough to plant" line sit at their
 // true heights. Named levels are HTML text beside the gauge, joined to it by leader lines; when
 // two levels are close the labels move apart, the marks never do.
-// Server-safe: no hooks, no ids, nothing that changes between the server and the browser.
+// Rendered only inside the plant view (a client component), so it may read the language with hooks.
 
-import { formatDepth, formatPct, type BucketModel } from "@/components/plant/bucket/model";
+import { formatDepth, formatPct, isTraceDepth, isTracePct, type BucketModel } from "@/components/plant/bucket/model";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 // Vertical scale.
 const PX_PER_PCT = 2;
@@ -114,6 +115,8 @@ type Callout = {
 };
 
 export function BucketGauge({ model }: { model: BucketModel }) {
+  const t = useT();
+  const locale = useLocale();
   const yNow = levelY(model.currentPct);
   const yAfter = levelY(model.afterPct);
   const yPlant = levelY(model.plantLinePct);
@@ -124,21 +127,21 @@ export function BucketGauge({ model }: { model: BucketModel }) {
   const waterFill = fillPath(yNow);
 
   const callouts: Callout[] = [
-    { key: "full", word: "Full", figures: formatDepth(model.capacityMm, model.units), anchor: RIM, dot: false },
+    { key: "full", word: t("plant.gauge.full"), figures: formatDepth(model.capacityMm, model.units, locale), anchor: RIM, dot: false },
   ];
   if (rainMm !== null) {
-    const depth = formatDepth(rainMm, model.units);
+    const depth = formatDepth(rainMm, model.units, locale);
     // The label column is narrow and never wraps, so a trace drops what would not fit or read well:
     // "under 0.01 in" stands alone (no "+"), and a share that rounds to "under 1 %" is left out.
     // When the rain does not all fit, its share of the bucket is not what the stripes show.
-    const figures = depth.startsWith("under")
+    const figures = isTraceDepth(rainMm, model.units)
       ? depth
-      : model.overflows || formatPct(model.rainPct).startsWith("under")
+      : model.overflows || isTracePct(model.rainPct)
         ? `+${depth}`
-        : `+${depth} · ${formatPct(model.rainPct)}`;
+        : `+${depth} · ${formatPct(model.rainPct, locale)}`;
     callouts.push({
       key: "rain",
-      word: "Forecast rain",
+      word: t("plant.gauge.rain"),
       figures,
       anchor: (yNow + yAfter) / 2,
       dot: true,
@@ -147,15 +150,15 @@ export function BucketGauge({ model }: { model: BucketModel }) {
   callouts.push(
     {
       key: "now",
-      word: "In the soil now",
-      figures: `${formatDepth(model.currentMm, model.units)} · ${formatPct(model.currentPct)}`,
+      word: t("plant.gauge.now"),
+      figures: `${formatDepth(model.currentMm, model.units, locale)} · ${formatPct(model.currentPct, locale)}`,
       anchor: yNow,
       dot: true,
     },
     {
       key: "plant",
-      word: "Enough to plant",
-      figures: `${formatDepth(model.plantLineMm, model.units)} · ${formatPct(model.plantLinePct)}`,
+      word: t("plant.gauge.plant"),
+      figures: `${formatDepth(model.plantLineMm, model.units, locale)} · ${formatPct(model.plantLinePct, locale)}`,
       anchor: yPlant,
       dot: false,
     },
@@ -227,7 +230,7 @@ export function BucketGauge({ model }: { model: BucketModel }) {
             textAnchor="end"
             className={`figure text-[11px] ${p === 0 || p === 100 ? "fill-loam font-medium" : "fill-muted"}`}
           >
-            {formatPct(p)}
+            {formatPct(p, locale)}
           </text>
         ))}
 

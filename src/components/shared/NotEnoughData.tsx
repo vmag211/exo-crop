@@ -3,8 +3,8 @@
 
 import type { ReactNode } from "react";
 
-import { fieldInfo, notEnoughDataReason, type FieldPart } from "@/components/shared/fieldMeta";
-import { EmptyState } from "@/components/shared/States";
+import { fieldInfo, type FieldPart } from "@/components/shared/fieldMeta";
+import { NotEnoughDataView } from "@/components/shared/NotEnoughDataView";
 import type { LoadedField } from "@/lib/content";
 
 /**
@@ -15,23 +15,23 @@ import type { LoadedField } from "@/lib/content";
 export function NotEnoughData({
   field,
   part,
-  title = "Not enough data",
+  title,
   children,
   className,
 }: {
   field: LoadedField;
   /** Which part of the analysis is empty: decides which services are named as the reason. */
   part: FieldPart;
+  /** Default: "Not enough data" in the reader's language. */
   title?: string;
   /** An extra sentence or two after the reason. */
   children?: ReactNode;
   className?: string;
 }) {
-  const reason = notEnoughDataReason(fieldInfo(field), part);
+  // Only the small FieldInfo goes to the client part, which words the reason in the reader's language.
   return (
-    <EmptyState title={title} className={className}>
-      <p>{reason}</p>
-      {children ? <div className="mt-2">{children}</div> : null}
-    </EmptyState>
+    <NotEnoughDataView info={fieldInfo(field)} part={part} title={title} className={className}>
+      {children}
+    </NotEnoughDataView>
   );
 }

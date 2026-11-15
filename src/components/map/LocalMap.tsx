@@ -25,7 +25,7 @@ import { Button, buttonClass } from "@/components/shared/Button";
 import { Card } from "@/components/shared/Card";
 import { Chip } from "@/components/shared/Chip";
 import { missingSources, type FieldInfo, type UnitSystem } from "@/components/shared/fieldMeta";
-import { formatCoordinates } from "@/components/shared/format";
+import { formatCoordinates, parseDay } from "@/components/shared/format";
 import { Icon } from "@/components/shared/Icon";
 import { fieldHref } from "@/components/shared/nav";
 import { GIBS_DEFAULT_DATE, GIBS_LAYERS, gibsUrl, type GibsLayer } from "@/components/shared/SatelliteTile";
@@ -34,6 +34,9 @@ import { SourceCaption } from "@/components/shared/SourceCaption";
 import { formatArea, formatDistanceKm } from "@/components/shared/units";
 import { WhatDoesThisMean } from "@/components/shared/WhatDoesThisMean";
 import type { LoadedField } from "@/lib/content";
+import { useLocale, useT } from "@/lib/i18n/client";
+import { intlTag, type Locale } from "@/lib/i18n/locales";
+import type { MessageKey, TFunction } from "@/lib/i18n/translate";
 import type { Glossary, Source } from "@/lib/types";
 
 /** Pixels asked of the server for the long side of the picture (it is shown at up to about 740 CSS pixels). */
@@ -42,23 +45,25 @@ const KM_PER_DEGREE = 111.32; // the same figure gibsUrl uses for its box
 const GIBS_DOCS = "https://nasa-gibs.github.io/gibs-api-docs/";
 const KM_PER_MILE = 1 / 0.621371;
 
-const LAYER_NAME: Record<GibsLayer, string> = {
-  truecolor: "True colour",
-  ndvi: "Greenness (NDVI)",
-  relief: "Shaded relief",
+const LAYER_NAME: Record<GibsLayer, MessageKey> = {
+  truecolor: "map.gibs.truecolor",
+  ndvi: "map.gibs.ndvi",
+  relief: "map.gibs.relief",
 };
 
-const LAYER_CHOICES: readonly Choice<GibsLayer>[] = [
-  { value: "truecolor", label: LAYER_NAME.truecolor, hint: "What a camera in space would see." },
-  { value: "ndvi", label: LAYER_NAME.ndvi, hint: "How much green growth the land has." },
-  { value: "relief", label: LAYER_NAME.relief, hint: "Hills and valleys. A fixed picture with no date." },
-];
+const LAYER_HINT: Record<GibsLayer, MessageKey> = {
+  truecolor: "map.gibs.hint.truecolor",
+  ndvi: "map.gibs.hint.ndvi",
+  relief: "map.gibs.hint.relief",
+};
+
+const LAYER_ORDER: readonly GibsLayer[] = ["truecolor", "ndvi", "relief"];
 
 /** How far the picture looks: the kilometres from the field to each edge. */
 const ZOOMS = [
-  { key: "3", halfWidthKm: 3, name: "Close" },
-  { key: "10", halfWidthKm: 10, name: "Wider" },
-  { key: "30", halfWidthKm: 30, name: "Region" },
+  { key: "3", halfWidthKm: 3, name: "map.zoom.3" },
+  { key: "10", halfWidthKm: 10, name: "map.zoom.10" },
+  { key: "30", halfWidthKm: 30, name: "map.zoom.30" },
 ] as const;
 type ZoomKey = (typeof ZOOMS)[number]["key"];
 
@@ -68,11 +73,19 @@ type ZoomKey = (typeof ZOOMS)[number]["key"];
  * `value` is what GIBS is asked for; `text` is the day as the caption reads it.
  */
 const PICTURE_DATES = [
-  { value: "2025-05-15", month: "May 2025", text: "15 May 2025" },
-  { value: "2025-08-15", month: "Aug 2025", text: "15 Aug 2025" },
-  { value: "2025-11-15", month: "Nov 2025", text: "15 Nov 2025" },
-  { value: "2026-02-10", month: "Feb 2026", text: "10 Feb 2026" },
+  { value: "2025-05-15" },
+  { value: "2025-08-15" },
+  { value: "2025-11-15" },
+  { value: "2026-02-10" },
 ] as const;
+
+/** "May 2025" / "may 2025" for the month choice; "May 15, 2025" / "15 may 2025" for the caption. */
+function pictureMonth(value: string, locale: Locale): string {
+  return parseDay(value).toLocaleDateString(intlTag(locale), { month: "short", year: "numeric" });
+}
+function pictureDay(value: string, locale: Locale): string {
+  return parseDay(value).toLocaleDateString(intlTag(locale), { day: "numeric", month: "short", year: "numeric" });
+}
 
 /**
  * The date the picture opens on. The shared default (10 Feb 2026) is a clear winter pass: dry-season
@@ -152,35 +165,37 @@ function scaleBar(widthKm: number, units: UnitSystem): { km: number; share: numb
 }
 
 /** formatDistanceKm, without the ".0" it adds below ten ("5 km", not "5.0 km"). */
-function distanceLabel(km: number, units: UnitSystem): string {
-  return formatDistanceKm(km, units).replace(/\.0(?= )/, "");
+function distanceLabel(km: number, units: UnitSystem, locale: Locale): string {
+  return formatDistanceKm(km, units, locale).replace(/[.,]0(?= )/, "");
 }
 
 // ---- words ----
 
 /** How a field's size compares with one pixel of the picture on screen; null when the size is unknown. */
-function fieldAgainstPixel(acres: number | undefined, resolution: string, units: UnitSystem): string | null {
+function fieldAgainstPixel(acres: number | undefined, resolution: string, units: UnitSystem, t: TFunction, locale: Locale): string | null {
   const metres = Number.parseFloat(resolution);
   if (acres === undefined || !Number.isFinite(acres) || acres <= 0 || !Number.isFinite(metres) || metres <= 0) return null;
   const pixelAcres = (metres * metres) / 4046.86;
-  const field = formatArea(acres, units);
-  const pixel = formatArea(pixelAcres, units);
+  const field = formatArea(acres, units, locale);
+  const pixel = formatArea(pixelAcres, units, locale);
   if (!field || !pixel) return null;
   if (acres < pixelAcres) {
-    return `At the size we have for your field (${field}) it is smaller than one pixel (${pixel}), so this shows the land around it, not its boundary.`;
+    return t("map.pixel.smaller", { field, pixel });
   }
   const pixels = Math.max(2, Math.round(acres / pixelAcres));
-  return `One pixel covers ${pixel}. At the size we have for your field (${field}) it is about ${pixels} pixels, so this shows the land around it, not its boundary.`;
+  return t("map.pixel.many", { pixel, field, pixels });
 }
 
 /** The place as a sentence can carry it: coordinates read badly after "For", so those become "this spot". */
-function placeInWords(place: string): string {
-  return /^\d/.test(place) ? "this spot" : place;
+function placeInWords(place: string, t: TFunction): string {
+  return /^\d/.test(place) ? t("map.local.thisSpot") : place;
 }
 
 // ---- the component ----
 
 export function LocalMap({ field, info, glossary }: { field: LoadedField; info: FieldInfo; glossary?: Glossary }) {
+  const t = useT();
+  const locale = useLocale();
   const [layer, setLayer] = useState<GibsLayer>("truecolor");
   const [zoomKey, setZoomKey] = useState<ZoomKey>("10");
   const [date, setDate] = useState<string>(() => startingDate(field.lat));
@@ -216,34 +231,46 @@ export function LocalMap({ field, info, glossary }: { field: LoadedField; info: 
   const spec = GIBS_LAYERS[shownLayer];
   const dated = spec.dated;
   const dateInfo = PICTURE_DATES.find((d) => d.value === date) ?? PICTURE_DATES[PICTURE_DATES.length - 1];
-  const across = distanceLabel(frame.widthKm, units);
-  const coordinates = formatCoordinates(field.lat, field.lon);
+  const across = distanceLabel(frame.widthKm, units, locale);
+  const coordinates = formatCoordinates(field.lat, field.lon, locale);
   const bar = scaleBar(frame.widthKm, units);
 
+  const dateMonth = pictureMonth(dateInfo.value, locale);
+  const dateText = pictureDay(dateInfo.value, locale);
+  const layerChoices: readonly Choice<GibsLayer>[] = LAYER_ORDER.map((value) => ({
+    value,
+    label: t(LAYER_NAME[value]),
+    hint: t(LAYER_HINT[value]),
+  }));
   const zoomChoices: readonly Choice<ZoomKey>[] = ZOOMS.map((z) => ({
     value: z.key,
-    label: z.name,
-    hint: <span className="figure">{distanceLabel(z.halfWidthKm * 2, units)}</span>,
-    ariaLabel: `${z.name}, ${distanceLabel(z.halfWidthKm * 2, units)} across`,
+    label: t(z.name),
+    hint: <span className="figure">{distanceLabel(z.halfWidthKm * 2, units, locale)}</span>,
+    ariaLabel: t("map.zoom.aria", { name: t(z.name), distance: distanceLabel(z.halfWidthKm * 2, units, locale) }),
   }));
-  const dateChoices: readonly Choice<string>[] = PICTURE_DATES.map((d) => ({ value: d.value, label: d.month }));
+  const dateChoices: readonly Choice<string>[] = PICTURE_DATES.map((d) => ({ value: d.value, label: pictureMonth(d.value, locale) }));
 
   const source: Source = {
     dataset: `GIBS, ${spec.label}`,
     provider: "NASA",
     url: GIBS_DOCS,
-    years: dated ? dateInfo.text : undefined,
-    resolution: `one pixel is about ${spec.resolution}`,
+    years: dated ? dateText : undefined,
+    resolution: t("map.local.resolution", { res: spec.resolution }),
   };
-  const pixelNote = fieldAgainstPixel(field.acres, spec.resolution, units);
-  const noData = missingSources(info, "map");
-  const place = placeInWords(info.place);
-  const alt = `NASA satellite picture, ${spec.label}${dated ? `, ${dateInfo.text}` : ""}, centred on your field at ${coordinates ?? "the chosen point"}, about ${across} across.`;
+  const pixelNote = fieldAgainstPixel(field.acres, spec.resolution, units, t, locale);
+  const noData = missingSources(info, "map", locale);
+  const place = placeInWords(info.place, t);
+  const alt = t("map.local.alt", {
+    label: spec.label,
+    date: dated ? `, ${dateText}` : "",
+    where: coordinates ?? t("map.local.point"),
+    across,
+  });
 
   return (
     <section aria-labelledby={headingId}>
-      <MapHeader id={headingId} title="Satellite map of your field">
-        NASA satellite pictures of the land around {place}. Choose the picture, how far out it looks and the month.
+      <MapHeader id={headingId} title={t("map.local.title")}>
+        {t("map.local.lede", { place })}
       </MapHeader>
 
       <div className="mt-8 grid grid-cols-[minmax(0,1fr)_340px] items-start gap-6">
@@ -253,28 +280,28 @@ export function LocalMap({ field, info, glossary }: { field: LoadedField; info: 
             <div className="flex items-start justify-between gap-4 px-5 pt-4 pb-3.5">
               <div className="min-w-0">
                 <h3 id={titleId} className="text-h3">
-                  {LAYER_NAME[shownLayer]}
+                  {t(LAYER_NAME[shownLayer])}
                   {dated ? (
                     <>
-                      {" in "}
-                      <span className="figure text-[22px] font-medium">{dateInfo.month}</span>
+                      {t("map.local.in")}
+                      <span className="figure text-[22px] font-medium">{dateMonth}</span>
                     </>
                   ) : null}
                 </h3>
                 <p className="mt-1 text-small text-loam-2">
                   {coordinates ? (
                     <>
-                      Centred on <span className="figure">{coordinates}</span>, about <span className="figure">{across}</span> across
+                      {t("map.local.centred")} <span className="figure">{coordinates}</span>{t("map.local.about")} <span className="figure">{across}</span> {t("map.local.across")}
                     </>
                   ) : (
                     <>
-                      About <span className="figure">{across}</span> across
+                      {t("map.local.aboutStart")} <span className="figure">{across}</span> {t("map.local.across")}
                     </>
                   )}
                 </p>
               </div>
               <Chip tone="soft" icon="globe">
-                NASA satellite
+                {t("map.local.chip")}
               </Chip>
             </div>
 
@@ -287,28 +314,28 @@ export function LocalMap({ field, info, glossary }: { field: LoadedField; info: 
               onFailed={markFailed}
               onRetry={() => setFailed([])}
               coordinates={coordinates}
-              scale={{ label: distanceLabel(bar.km, units), share: bar.share }}
+              scale={{ label: distanceLabel(bar.km, units, locale), share: bar.share }}
             />
 
             <div className="flex flex-col gap-2 px-5 pt-3.5 pb-4">
-              {showing ? <SourceCaption sources={[source]} /> : <p className="text-caption text-muted">NASA GIBS satellite picture: not loaded.</p>}
+              {showing ? <SourceCaption sources={[source]} /> : <p className="text-caption text-muted">{t("map.local.notLoaded")}</p>}
               {showing && pixelNote ? <p className="text-caption leading-snug text-loam-2">{pixelNote}</p> : null}
               {showing && !pixelNote ? (
                 <p className="text-caption leading-snug text-loam-2">
-                  One pixel is about <span className="figure">{spec.resolution}</span> across, so this shows the land around your field, not its boundary.
+                  {t("map.local.pixel1")} <span className="figure">{spec.resolution}</span> {t("map.local.pixel2")}
                 </p>
               ) : null}
               {showing && shownLayer === "ndvi" ? (
-                <p className="text-caption leading-snug text-loam-2">This is an 8-day composite, so it covers a short period near the date shown.</p>
+                <p className="text-caption leading-snug text-loam-2">{t("map.local.composite")}</p>
               ) : null}
               {fellBack ? (
                 <p className="text-caption leading-snug text-loam-2">
-                  The {LAYER_NAME[layer].toLowerCase()} picture did not load, so this is the shaded relief map instead.
+                  {t("map.local.fellBack", { name: t(LAYER_NAME[layer]).toLowerCase() })}
                 </p>
               ) : null}
               {noData.length > 0 ? (
                 <p className="text-caption leading-snug text-muted">
-                  {noData.join(" and ")} had no data for this spot when we asked, so the picture may be blank.
+                  {t("map.local.noData", { list: noData.join(t("map.and")) })}
                 </p>
               ) : null}
             </div>
@@ -316,13 +343,12 @@ export function LocalMap({ field, info, glossary }: { field: LoadedField; info: 
 
           {/* Why this map differs from the six-county layer map, and the way to the field's own findings. */}
           <aside className="rounded-card border border-sage bg-teal-soft px-6 py-5">
-            <h3 className="text-h4">Why a satellite picture here?</h3>
+            <h3 className="text-h4">{t("map.local.why")}</h3>
             <p className="mt-2 max-w-[560px] text-body text-loam">
-              The water, erosion, frost and bare-month maps are worked out for the six Charlotte-area counties only. For {place} we show NASA satellite
-              pictures around your field instead.
+              {t("map.local.whyBody", { place })}
             </p>
             <Link href={fieldHref(field.id, { view: "story" })} className={buttonClass("primary", "sm", "mt-4")}>
-              Read your field&rsquo;s own findings
+              {t("map.local.findings")}
               <Icon name="arrowRight" size={16} />
             </Link>
           </aside>
@@ -333,26 +359,26 @@ export function LocalMap({ field, info, glossary }: { field: LoadedField; info: 
           <Card padded={false} className="divide-y divide-line">
             <section aria-labelledby={layerHeadingId} className="px-5 py-4">
               <h3 id={layerHeadingId} className="text-h4">
-                Picture
+                {t("map.local.picture")}
               </h3>
               <div className="mt-3">
-                <ChoiceGroup value={layer} onChange={setLayer} choices={LAYER_CHOICES} labelledBy={layerHeadingId} />
+                <ChoiceGroup value={layer} onChange={setLayer} choices={layerChoices} labelledBy={layerHeadingId} />
               </div>
             </section>
 
             <section aria-labelledby={zoomHeadingId} className="px-5 py-4">
               <h3 id={zoomHeadingId} className="text-h4">
-                How far out
+                {t("map.local.howFar")}
               </h3>
               <div className="mt-3">
                 <ChoiceGroup value={zoomKey} onChange={setZoomKey} choices={zoomChoices} labelledBy={zoomHeadingId} columns={3} />
               </div>
-              <p className="mt-3 text-caption leading-snug text-loam-2">The width of the picture, from one edge to the other.</p>
+              <p className="mt-3 text-caption leading-snug text-loam-2">{t("map.local.width")}</p>
             </section>
 
             <section aria-labelledby={dateHeadingId} className="px-5 py-4">
               <h3 id={dateHeadingId} className="text-h4">
-                Month
+                {t("map.local.month")}
               </h3>
               {GIBS_LAYERS[layer].dated ? (
                 <>
@@ -360,11 +386,11 @@ export function LocalMap({ field, info, glossary }: { field: LoadedField; info: 
                     <ChoiceGroup value={date} onChange={setDate} choices={dateChoices} labelledBy={dateHeadingId} columns={2} />
                   </div>
                   <p className="mt-3 text-caption leading-snug text-loam-2">
-                    The same place at four times of the year: compare how green or bare the land looks from one month to the next.
+                    {t("map.local.seasons")}
                   </p>
                 </>
               ) : (
-                <p className="mt-2 text-small text-loam-2">Shaded relief has no date. It is the same in every month.</p>
+                <p className="mt-2 text-small text-loam-2">{t("map.local.reliefNoDate")}</p>
               )}
             </section>
 
@@ -379,31 +405,32 @@ export function LocalMap({ field, info, glossary }: { field: LoadedField; info: 
 /** How to read the picture on screen, in words. For NDVI, the glossary's own line comes with it. */
 function ReadingGuide({ layer, glossary }: { layer: GibsLayer; glossary?: Glossary }) {
   const headingId = useId();
+  const t = useT();
   return (
     <section aria-labelledby={headingId} className="px-5 py-4">
       <h3 id={headingId} className="text-h4">
-        Reading the picture
+        {t("map.guide.title")}
       </h3>
       {layer === "ndvi" ? (
         <>
           {/* NASA's own colour scale, described in words: we do not redraw it or turn it into numbers. */}
           <div aria-hidden="true" className="mt-3 flex items-center gap-2 text-caption font-medium text-loam-2">
-            <span>Browner</span>
+            <span>{t("map.guide.browner")}</span>
             <span className="h-px flex-1 bg-loam-2/40" />
             <Icon name="arrowRight" size={16} />
-            <span>Greener</span>
+            <span>{t("map.guide.greener")}</span>
           </div>
-          <p className="mt-2 text-small text-loam">Browner means less green growth, greener means more.</p>
+          <p className="mt-2 text-small text-loam">{t("map.guide.ndvi")}</p>
           <p className="mt-2 text-caption leading-snug text-loam-2">
-            The colours are NASA&rsquo;s own scale, shown as drawn. A blank patch means the satellite had no usable reading there.
+            {t("map.guide.scale")}
           </p>
           {glossary ? <WhatDoesThisMean glossary={glossary} glossaryKey="ndvi" className="mt-3" /> : null}
         </>
       ) : layer === "truecolor" ? (
-        <p className="mt-2 text-small text-loam">Greens are plants, tans and browns are bare soil, and white is cloud.</p>
+        <p className="mt-2 text-small text-loam">{t("map.guide.truecolor")}</p>
       ) : (
         <p className="mt-2 text-small text-loam">
-          A fixed picture of the land and sea, lit from one side so hills and valleys stand out. It is not recent and cannot show crops.
+          {t("map.guide.relief")}
         </p>
       )}
     </section>
@@ -436,17 +463,18 @@ function PictureBox({
   coordinates: string | null;
   scale: { label: string; share: number };
 }) {
+  const t = useT();
   if (!showing) {
     return (
       <div className="flex aspect-square w-full flex-col items-center justify-center gap-3 border-y border-line bg-cream px-8 text-center">
         <Icon name="globe" size={24} className="text-muted" />
         {coordinates ? <p className="figure text-body text-loam">{coordinates}</p> : null}
         <p className="max-w-[360px] text-small text-loam-2">
-          The NASA picture did not load. Check your connection: the rest of Exo Crop does not need it.
+          {t("map.box.failed")}
         </p>
         <Button variant="secondary" size="sm" onClick={onRetry}>
           <Icon name="reset" size={16} />
-          Try again
+          {t("map.box.retry")}
         </Button>
       </div>
     );
@@ -455,7 +483,7 @@ function PictureBox({
   return (
     // @container: the scale bar is sized in cqw (a share of this box's width), so it stays true as the box resizes.
     <div className="@container relative w-full overflow-hidden border-y border-line bg-cream" style={{ aspectRatio: frame.aspect }}>
-      {loaded ? null : <LoadingState label="Loading the NASA picture" className="absolute inset-0 justify-center" />}
+      {loaded ? null : <LoadingState label={t("map.box.loading")} className="absolute inset-0 justify-center" />}
       {/* Plain img: next/image would need a remote-pattern config for GIBS. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
@@ -493,7 +521,7 @@ function PictureBox({
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
               <path d="M6 11V2M2.5 5.5L6 2l3.5 3.5" />
             </svg>
-            <span className="text-caption leading-none font-medium">N</span>
+            <span className="text-caption leading-none font-medium">{t("map.box.north")}</span>
           </span>
           {/* Scale bar, in kilometres (miles for a field in the United States). */}
           <span aria-hidden="true" className="pointer-events-none absolute bottom-3 left-3 flex flex-col items-start gap-1 rounded-md bg-teal-deep/80 px-2.5 py-1.5 text-paper">

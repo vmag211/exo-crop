@@ -10,16 +10,19 @@ import { AXIS_TEXT, ChartEmpty, ChartSubtitle, FillKey, INK, Legend, LegendItem 
 import {
   DAYS_IN_MONTH,
   DAYS_IN_YEAR,
+  monthDayText,
   parseDateRange,
   type FrostDate,
   type MonthDay,
 } from "@/components/story/charts/guards";
 import { formatNumber, pct, plural } from "@/components/story/charts/scale";
 import type { UnitSystem } from "@/components/shared/fieldMeta";
-import { MONTH_SHORT } from "@/components/shared/seasons";
+import { monthShort } from "@/components/shared/seasons";
 import { formatTempF } from "@/components/shared/units";
+import { type Locale } from "@/lib/i18n/locales";
+import { getLocale } from "@/lib/i18n/server";
+import { makeT } from "@/lib/i18n/translate";
 
-const dayText = (d: MonthDay) => `${MONTH_SHORT[d.month]} ${d.day}`;
 /** Position of a calendar day along the bar, 0 to 1 (centre of that day). */
 const at = (d: MonthDay) => (d.doy + 0.5) / DAYS_IN_YEAR;
 
@@ -43,14 +46,18 @@ function Whisker({ date }: { date: FrostDate }) {
   );
 }
 
-function DateColumn({ title, date, last = false }: { title: string; date: FrostDate; last?: boolean }) {
+function DateColumn({ title, date, last = false, locale }: { title: string; date: FrostDate; last?: boolean; locale: Locale }) {
+  const t = makeT(locale);
+  const dayText = (d: MonthDay) => monthDayText(d, locale);
   return (
     <div className={last ? "py-3 pl-4" : "border-r border-line py-3 pr-4"}>
       <dt className="text-[14px] text-loam-2">{title}</dt>
       <dd className="mt-1">
         <span className="figure block text-[24px] font-medium leading-none text-loam">{dayText(date.median)}</span>
         <span className="mt-1.5 block text-[13px] leading-snug text-muted">
-          Early to late: <span className="figure text-loam-2">{dayText(date.early)}</span> to{" "}
+          {t("story.chart.frost.earlyToLate")}
+          <span className="figure text-loam-2">{dayText(date.early)}</span>
+          {t("story.chart.frost.toWord")}
           <span className="figure text-loam-2">{dayText(date.late)}</span>
         </span>
       </dd>
@@ -64,8 +71,12 @@ const BAR_LABEL = "absolute inset-0 flex items-center justify-center overflow-hi
 /** A pale end of the bar is labelled only when it is wide enough for "Frost possible" (a share of the bar). */
 const END_LABEL_MIN = 0.22;
 
-export function FrostChart({ data, units = "us" }: { data: unknown; units?: UnitSystem }) {
-  const parsed = parseDateRange(data);
+// Async Server Component (it reads the page's language): render it from Server Components only.
+export async function FrostChart({ data, units = "us" }: { data: unknown; units?: UnitSystem }) {
+  const locale = await getLocale();
+  const t = makeT(locale);
+  const months = monthShort(locale);
+  const parsed = parseDateRange(data, locale);
   if (!parsed.ok) return <ChartEmpty reason={parsed.reason} />;
   const { lastSpringFrost: spring, firstFallFrost: fall, frostFreeDays, thresholdF, note } = parsed.data;
 
@@ -89,23 +100,25 @@ export function FrostChart({ data, units = "us" }: { data: unknown; units?: Unit
   return (
     <div className="@container">
       <ChartSubtitle>
-        {hasDates
-          ? "The usual frost-free window: median last spring frost to median first fall frost"
-          : "Frost-free days in a year"}
+        {hasDates ? t("story.chart.frost.subtitleDates") : t("story.chart.frost.subtitleDays")}
       </ChartSubtitle>
 
       <div className="mt-3 flex items-end justify-between gap-4">
         {frostFreeDays !== null ? (
           <p className="flex items-baseline gap-2">
-            <span className="figure text-[40px] font-medium leading-none tracking-[-0.03em] text-loam">{formatNumber(frostFreeDays)}</span>
-            <span className="text-[16px] text-loam-2">{plural(frostFreeDays, "frost-free day", "frost-free days")}</span>
+            <span className="figure text-[40px] font-medium leading-none tracking-[-0.03em] text-loam">{formatNumber(frostFreeDays, 0, locale)}</span>
+            <span className="text-[16px] text-loam-2">
+              {plural(frostFreeDays, t("story.chart.frost.day"), t("story.chart.frost.days"))}
+            </span>
           </p>
         ) : (
           <span />
         )}
         {thresholdF !== null ? (
           <p className="pb-0.5 text-right text-[13px] leading-snug text-muted">
-            Frost here means <span className="figure text-loam-2">{formatTempF(thresholdF, units)}</span> or colder
+            {t("story.chart.frost.meansPre")}
+            <span className="figure text-loam-2">{formatTempF(thresholdF, units, locale)}</span>
+            {t("story.chart.frost.meansPost")}
           </p>
         ) : null}
       </div>
@@ -113,7 +126,7 @@ export function FrostChart({ data, units = "us" }: { data: unknown; units?: Unit
           dates. The two are different medians, so they can differ by a few days. */}
       {hasDates && frostFreeDays !== null ? (
         <p className="mt-2 max-w-[46ch] text-caption text-muted">
-          Median of the years read; the bar runs between the median dates, so its length can differ by a few days.
+          {t("story.chart.frost.medianNote")}
         </p>
       ) : null}
 
@@ -122,7 +135,7 @@ export function FrostChart({ data, units = "us" }: { data: unknown; units?: Unit
           <div className="flex">
             {DAYS_IN_MONTH.map((d, i) => (
               <span key={i} className={`${AXIS_TEXT} text-center`} style={{ flex: `${d} 1 0%` }}>
-                {MONTH_SHORT[i]}
+                {months[i]}
               </span>
             ))}
           </div>
@@ -143,19 +156,21 @@ export function FrostChart({ data, units = "us" }: { data: unknown; units?: Unit
                 under it, so a line stops at the word instead of running through it. The window is always
                 wide enough; a pale end only in a wide card, and only when it can hold the full words. */}
             <span className={`${BAR_LABEL} z-10 text-paper`} style={{ left: pct(from), width: pct(to - from), right: "auto" }}>
-              <span className="rounded-sm bg-teal px-1.5 py-0.5">{hasDates ? "Frost-free window" : "Frost-free all year"}</span>
+              <span className="rounded-sm bg-teal px-1.5 py-0.5">
+                {hasDates ? t("story.chart.frost.window") : t("story.chart.frost.allYear")}
+              </span>
             </span>
             {labelSpring ? (
               <span className={`${BAR_LABEL} z-10 text-loam-2 @max-[30rem]:hidden`} style={{ left: 0, width: pct(from), right: "auto" }}>
                 <span className="rounded-sm px-1.5 py-0.5" style={{ background: INK.skyWash }}>
-                  Frost possible
+                  {t("story.chart.frost.possible")}
                 </span>
               </span>
             ) : null}
             {labelFall ? (
               <span className={`${BAR_LABEL} z-10 text-loam-2 @max-[30rem]:hidden`} style={{ left: pct(to), width: pct(1 - to), right: "auto" }}>
                 <span className="rounded-sm px-1.5 py-0.5" style={{ background: INK.skyWash }}>
-                  Frost possible
+                  {t("story.chart.frost.possible")}
                 </span>
               </span>
             ) : null}
@@ -179,10 +194,10 @@ export function FrostChart({ data, units = "us" }: { data: unknown; units?: Unit
               className={labelSpring && labelFall ? "@min-[30rem]:hidden" : undefined}
               swatch={<FillKey className="border border-line" style={{ background: INK.skyWash }} />}
             >
-              Frost possible
+              {t("story.chart.frost.possible")}
             </LegendItem>
             <LegendItem swatch={<span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-loam" />}>
-              Median date
+              {t("story.chart.frost.medianDate")}
             </LegendItem>
             <LegendItem
               swatch={
@@ -191,13 +206,13 @@ export function FrostChart({ data, units = "us" }: { data: unknown; units?: Unit
                 </svg>
               }
             >
-              Early to late range
+              {t("story.chart.frost.rangeKey")}
             </LegendItem>
           </Legend>
 
           <dl className="mt-3 grid grid-cols-2 border-t border-line">
-            <DateColumn title="Last spring frost" date={spring} />
-            <DateColumn title="First fall frost" date={fall} last />
+            <DateColumn title={t("story.chart.frost.lastSpring")} date={spring} locale={locale} />
+            <DateColumn title={t("story.chart.frost.firstFall")} date={fall} last locale={locale} />
           </dl>
         </>
       ) : note ? (

@@ -4,15 +4,12 @@
 // from the usual crop calendar and the subtitle says so. Server component: no state, nothing is
 // read from the clock.
 
+import { monthLong, monthShort } from "@/components/shared/seasons";
 import { AXIS_TEXT, ChartEmpty, ChartSubtitle, INK, Legend, LegendItem } from "@/components/story/charts/parts";
 import { bareRuns, parseMonths, type CoverState } from "@/components/story/charts/guards";
-import { pct, plural, snap } from "@/components/story/charts/scale";
-
-const COVER_WORD: Record<CoverState, string> = {
-  bare: "Bare soil",
-  partial: "Partly covered",
-  crop: "Crop growing",
-};
+import { pct, snap } from "@/components/story/charts/scale";
+import { getLocale } from "@/lib/i18n/server";
+import { makeT } from "@/lib/i18n/translate";
 
 /** One month of the strip. Bare is hatched, a crop is solid teal, partly covered is half of each. */
 function CoverCell({ state, className = "" }: { state: CoverState; className?: string }) {
@@ -30,11 +27,22 @@ function CoverCell({ state, className = "" }: { state: CoverState; className?: s
 
 const NDVI_H = 64;
 
-export function MonthsChart({ data }: { data: unknown }) {
-  const parsed = parseMonths(data);
+// Async Server Component (it reads the page's language): render it from Server Components only.
+export async function MonthsChart({ data }: { data: unknown }) {
+  const locale = await getLocale();
+  const t = makeT(locale);
+  const parsed = parseMonths(data, locale);
   if (!parsed.ok) return <ChartEmpty reason={parsed.reason} />;
-  const { months, cover, ndvi, bareCount } = parsed.data;
-  const runs = bareRuns(cover, months);
+  const { cover, ndvi, bareCount } = parsed.data;
+  // The data's month names are English; in another language the months are named from their position.
+  const months = locale === "en" ? parsed.data.months : monthShort(locale);
+  // In a phrase ("octubre a mayo") the months are written out in full.
+  const runs = bareRuns(cover, locale === "en" ? months : monthLong(locale), locale);
+  const COVER_WORD: Record<CoverState, string> = {
+    bare: t("story.chart.cover.bare"),
+    partial: t("story.chart.cover.partial"),
+    crop: t("story.chart.cover.crop"),
+  };
 
   const line = ndvi?.map((v, i) => `${i + 0.5} ${1 - v}`);
   const linePath = line ? `M${line.join(" L")}` : "";
@@ -43,27 +51,25 @@ export function MonthsChart({ data }: { data: unknown }) {
   return (
     <div>
       <ChartSubtitle>
-        {ndvi
-          ? "Ground cover by month, read from satellite greenness (NDVI)"
-          : "Ground cover by month, from the usual crop calendar for this area (no satellite reading)"}
+        {ndvi ? t("story.chart.cover.subtitleNdvi") : t("story.chart.cover.subtitleCalendar")}
       </ChartSubtitle>
 
       <div className="mt-3 flex items-end justify-between gap-4">
         <p className="flex items-baseline gap-2">
           <span className="figure text-[40px] font-medium leading-none tracking-[-0.03em] text-loam">{bareCount}</span>
-          <span className="text-[16px] text-loam-2">{plural(bareCount, "month bare", "months bare")}</span>
+          <span className="text-[16px] text-loam-2">{bareCount === 1 ? t("story.chart.cover.monthBare") : t("story.chart.cover.monthsBare")}</span>
         </p>
         {runs ? <p className="figure pb-0.5 text-[13px] text-loam-2">{runs}</p> : null}
       </div>
 
       {/* The strip. Each month is one real list item that screen readers can read. */}
-      <ol className="mt-4 grid grid-cols-12" aria-label="Ground cover in each month">
+      <ol className="mt-4 grid grid-cols-12" aria-label={t("story.chart.cover.aria")}>
         {months.map((m, i) => (
           <li key={`${m}-${i}`} className="px-[1.5px]">
             <CoverCell state={cover[i]} className="h-9" />
             <span className="sr-only">
               {m}: {COVER_WORD[cover[i]].toLowerCase()}
-              {ndvi ? `, greenness ${ndvi[i].toFixed(2)}` : ""}
+              {ndvi ? `, ${t("story.chart.cover.greenness", { value: ndvi[i].toFixed(2) })}` : ""}
             </span>
           </li>
         ))}
@@ -85,7 +91,7 @@ export function MonthsChart({ data }: { data: unknown }) {
 
       {ndvi ? (
         <div aria-hidden="true" className="@container mt-5">
-          <p className={AXIS_TEXT}>Greenness (NDVI), 0 to 1</p>
+          <p className={AXIS_TEXT}>{t("story.chart.cover.ndviAxis")}</p>
           <div className="relative mt-5" style={{ height: NDVI_H }}>
             {[0, 0.5, 1].map((t) => (
               <span

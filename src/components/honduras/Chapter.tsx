@@ -18,18 +18,24 @@ import { MonthsChart } from "@/components/story/charts/MonthsChart";
 import { FrostChart } from "@/components/story/charts/FrostChart";
 import { ChartEmpty } from "@/components/story/charts/parts";
 import type { LoadedField } from "@/lib/content";
+import { getLocale, getT } from "@/lib/i18n/server";
+import type { MessageKey } from "@/lib/i18n/translate";
 import type { Finding, FindingId, Glossary } from "@/lib/types";
 
-/** Short topic names for the small label over each headline. */
-export const TOPIC: Record<FindingId, string> = {
-  "bare-months": "Bare soil",
-  erosion: "Erosion",
-  "risky-seasons": "Dry spells",
-  "water-trend": "Rainfall trend",
-  frost: "Heat and frost",
+/** Short topic names for the small label over each headline (message keys). */
+export const TOPIC: Record<FindingId, MessageKey> = {
+  "bare-months": "honduras.topic.bare-months",
+  erosion: "honduras.topic.erosion",
+  "risky-seasons": "honduras.topic.risky-seasons",
+  "water-trend": "honduras.topic.water-trend",
+  frost: "honduras.topic.frost",
 };
 
-const CONFIDENCE_WORD = { high: "High", medium: "Medium", low: "Low" } as const;
+const CONFIDENCE_KEY = {
+  high: "honduras.chapter.confidence.high",
+  medium: "honduras.chapter.confidence.medium",
+  low: "honduras.chapter.confidence.low",
+} as const satisfies Record<string, MessageKey>;
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -44,7 +50,8 @@ function isFrostFree(id: FindingId, finding: Finding): boolean {
   return typeof data === "object" && data !== null && "frostFreeDays" in data && data.frostFreeDays === 365;
 }
 
-function FindingChart({ finding, units }: { finding: Finding; units: UnitSystem }) {
+async function FindingChart({ finding, units }: { finding: Finding; units: UnitSystem }) {
+  const t = await getT();
   const { kind, data } = finding.chart;
   switch (kind) {
     case "months":
@@ -58,11 +65,11 @@ function FindingChart({ finding, units }: { finding: Finding; units: UnitSystem 
     case "dateRange":
       return <FrostChart data={data} units={units} />;
     default:
-      return <ChartEmpty reason="This finding comes with a kind of chart the site cannot draw yet." />;
+      return <ChartEmpty reason={t("honduras.chapter.unknownChart")} />;
   }
 }
 
-export function Chapter({
+export async function Chapter({
   step,
   total,
   id,
@@ -83,8 +90,10 @@ export function Chapter({
   field: LoadedField;
   glossary: Glossary;
 }) {
+  const locale = await getLocale();
+  const t = await getT();
   const headingId = `${anchor}-title`;
-  const months = marks ? describeMonths(marks.months) : "";
+  const months = marks ? describeMonths(marks.months, locale) : "";
 
   return (
     <article
@@ -94,12 +103,12 @@ export function Chapter({
     >
       <div>
         <p className="figure text-[56px] font-medium leading-none tracking-[-0.04em] text-teal">
-          <span className="sr-only">Step </span>
+          <span className="sr-only">{t("honduras.chapter.step")} </span>
           {pad(step)}
-          <span className="sr-only"> of {total}</span>
+          <span className="sr-only"> {t("honduras.chapter.ofTotal", { total })}</span>
         </p>
         <div className="mt-5 flex flex-wrap items-center gap-2">
-          <span className="eyebrow">{TOPIC[id]}</span>
+          <span className="eyebrow">{t(TOPIC[id])}</span>
           {months ? (
             <Chip tone="soft" icon="calendar" size="sm">
               {months}
@@ -114,13 +123,14 @@ export function Chapter({
             </h3>
             <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
               {isFrostFree(id, finding) ? (
-                <Chip>No frost</Chip>
+                <Chip>{t("honduras.chapter.noFrost")}</Chip>
               ) : finding.level ? (
                 <RiskLevel level={finding.level} />
               ) : null}
-              {finding.confidence in CONFIDENCE_WORD ? (
+              {finding.confidence in CONFIDENCE_KEY ? (
                 <span className="text-small text-loam-2">
-                  Confidence: <span className="font-medium text-loam">{CONFIDENCE_WORD[finding.confidence]}</span>
+                  {t("honduras.chapter.confidence")}{" "}
+                  <span className="font-medium text-loam">{t(CONFIDENCE_KEY[finding.confidence])}</span>
                 </span>
               ) : null}
             </div>
@@ -128,7 +138,7 @@ export function Chapter({
           </>
         ) : (
           <h3 id={headingId} className="mt-4 text-h3">
-            {TOPIC[id]}: nothing on file for this plot
+            {t("honduras.chapter.nothing", { topic: t(TOPIC[id]) })}
           </h3>
         )}
       </div>

@@ -10,21 +10,16 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useId } from "react";
 
+import { scoreLabel } from "@/components/compare/compareState";
+import { fillNodes } from "@/components/compare/richText";
 import { Icon } from "@/components/shared/Icon";
 import { scoreWord } from "@/components/shared/format";
 import { rotationHref } from "@/components/shared/nav";
-import { isBaseline, scenarioFromParam } from "@/components/shared/scenarios";
+import { isBaseline, scenarioFromParam, scenarioText } from "@/components/shared/scenarios";
+import { useLocale, useT } from "@/lib/i18n/client";
 import type { ScoreKey, StrategyScores } from "@/lib/types";
 
-const ROWS: { key: ScoreKey; label: string }[] = [
-  { key: "water", label: "Water" },
-  { key: "soil", label: "Soil" },
-  { key: "erosion", label: "Erosion" },
-  { key: "nitrogen", label: "Nitrogen" },
-  { key: "pests", label: "Pests" },
-  { key: "climateFit", label: "Climate fit" },
-  { key: "market", label: "Income" },
-];
+const ROW_KEYS: ScoreKey[] = ["water", "soil", "erosion", "nitrogen", "pests", "climateFit", "market"];
 
 export type RotationScoresProps = {
   fieldId: string;
@@ -42,20 +37,24 @@ function valid(n: unknown): n is number {
 }
 
 function Delta({ change }: { change: number }) {
-  if (change === 0) return <span className="text-caption text-muted">same as today</span>;
+  const t = useT();
+  if (change === 0) return <span className="text-caption text-muted">{t("rotation.scores.same")}</span>;
   const up = change > 0;
   return (
     <span className="figure text-[13px] text-muted">
       {up ? "+" : "−"}
       {Math.abs(change)}
-      <span className="sr-only">{up ? " points higher than today" : " points lower than today"}</span>
+      <span className="sr-only">{up ? t("rotation.scores.higher") : t("rotation.scores.lower")}</span>
     </span>
   );
 }
 
 function ScoresView({ fieldId, strategyId, scores, scenarioScores, incomeNote, scenarioKey }: RotationScoresProps & { scenarioKey: string | null }) {
+  const t = useT();
+  const locale = useLocale();
   const titleId = useId();
   const def = scenarioFromParam(scenarioKey);
+  const words = scenarioText(def, locale);
   const active = !isBaseline(def);
   const future = active ? scenarioScores?.[def.key] : undefined;
   // A live field's rotation can arrive with no scores object at all: every row then says so.
@@ -64,13 +63,12 @@ function ScoresView({ fieldId, strategyId, scores, scenarioScores, incomeNote, s
 
   return (
     <section aria-labelledby={titleId}>
-      <p className="eyebrow">Scores</p>
+      <p className="eyebrow">{t("rotation.scores.eyebrow")}</p>
       <h2 id={titleId} className="mt-1 text-h3 text-loam">
-        How it scores
+        {t("rotation.scores.heading")}
       </h2>
       <p className="mt-2 max-w-[34em] text-[15px] leading-snug text-loam-2">
-        Seven scores for your field, each out of 100. Higher is better. They are Exo Crop&rsquo;s own estimates, not measurements: standard crop facts matched to
-        this field&rsquo;s satellite record (the datasets are listed under The evidence below).
+        {t("rotation.scores.intro")}
       </p>
 
       {active ? (
@@ -79,20 +77,22 @@ function ScoresView({ fieldId, strategyId, scores, scenarioScores, incomeNote, s
           <span>
             {future ? (
               <>
-                {def.showing}: <span className="figure">{def.detail}</span>.{" "}
+                {fillNodes(t("rotation.scores.future", { showing: words.showing ?? "" }), {
+                  detail: <span className="figure">{words.detail}</span>,
+                })}{" "}
               </>
             ) : (
-              <>We have no scores for this what-if on this rotation, so these are today&rsquo;s. </>
+              <>{t("rotation.scores.noFuture")} </>
             )}
             <Link href={rotationHref(fieldId, strategyId)} className="font-medium text-teal underline">
-              Back to today
+              {t("rotation.scores.back")}
             </Link>
           </span>
         </p>
       ) : null}
 
       <ul className="m-0 mt-6 grid list-none grid-flow-col grid-cols-2 grid-rows-4 gap-x-12 gap-y-5 p-0">
-        {ROWS.map(({ key, label }) => {
+        {ROW_KEYS.map((key) => {
           const score = shown[key];
           const base = today[key];
           const ok = valid(score);
@@ -102,16 +102,16 @@ function ScoresView({ fieldId, strategyId, scores, scenarioScores, incomeNote, s
           return (
             <li key={key}>
               <div className="flex items-baseline justify-between gap-3">
-                <span className="text-small font-medium text-loam">{label}</span>
+                <span className="text-small font-medium text-loam">{scoreLabel(t, key)}</span>
                 {ok ? (
                   <span className="flex items-baseline gap-2">
                     <span className="figure text-[15px] font-medium text-loam">{score}</span>
-                    <span className="sr-only">out of 100,</span>
-                    <span className="text-small text-loam-2">{scoreWord(score)}</span>
+                    <span className="sr-only">{t("rotation.scores.outOf")}</span>
+                    <span className="text-small text-loam-2">{scoreWord(score, locale)}</span>
                     {change !== null ? <Delta change={change} /> : null}
                   </span>
                 ) : (
-                  <span className="text-small text-muted">Not enough data</span>
+                  <span className="text-small text-muted">{t("rotation.scores.noData")}</span>
                 )}
               </div>
               <div aria-hidden="true" className="relative mt-2 h-2.5 overflow-hidden rounded-full bg-teal-soft">
@@ -131,9 +131,21 @@ function ScoresView({ fieldId, strategyId, scores, scenarioScores, incomeNote, s
 
       <p className="mt-6 max-w-[34em] text-small text-loam-2">{incomeNote}</p>
       <p className="mt-1.5 text-caption text-muted">
-        The word beside each score: Low is under <span className="figure">40</span>, Fair is <span className="figure">40</span> to{" "}
-        <span className="figure">59</span>, Good is <span className="figure">60</span> to <span className="figure">79</span>, Best is{" "}
-        <span className="figure">80</span> or more.
+        {fillNodes(
+          t("rotation.scores.legend", {
+            low: scoreWord(0, locale),
+            fair: scoreWord(40, locale),
+            good: scoreWord(60, locale),
+            best: scoreWord(80, locale),
+          }),
+          {
+            n40: <span className="figure">40</span>,
+            n59: <span className="figure">59</span>,
+            n60: <span className="figure">60</span>,
+            n79: <span className="figure">79</span>,
+            n80: <span className="figure">80</span>,
+          },
+        )}
       </p>
     </section>
   );

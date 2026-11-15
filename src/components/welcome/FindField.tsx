@@ -53,6 +53,8 @@ import {
   placeLabel,
 } from "@/components/welcome/geo";
 import { liveFieldId } from "@/lib/fieldId";
+import { useLocale, useT } from "@/lib/i18n/client";
+import type { TFunction } from "@/lib/i18n/translate";
 
 /** "Find fields near here" looks this far around the searched spot. */
 const SEARCH_RADIUS_KM = 4;
@@ -65,75 +67,73 @@ type Focus = { lat: number; lon: number; label: string; byId?: true };
 type Selection = { kind: "nearby"; csbid: string } | { kind: "demo"; fieldId: string } | { kind: "spot" };
 type Geocoded = { query: string; matches: GeocodeMatch[]; mock: boolean };
 
-function failureNotice(failure: RouteFailure): Notice {
+function failureNotice(failure: RouteFailure, t: TFunction): Notice {
   switch (failure.reason) {
     case "failed":
-      return { tone: "error", title: "The search did not finish", body: failure.message };
+      return { tone: "error", title: t("welcome.find.failed"), body: failure.message };
     case "not-found":
-      return { tone: "empty", title: "No match found", body: failure.message };
+      return { tone: "empty", title: t("welcome.find.notFound"), body: failure.message };
     case "offline":
-      return { tone: "empty", title: "You are offline", body: failure.message };
+      return { tone: "empty", title: t("welcome.find.offline"), body: failure.message };
     default:
-      return { tone: "empty", title: "Search is not available yet", body: failure.message };
+      return { tone: "empty", title: t("welcome.find.unavailable"), body: failure.message };
   }
 }
 
 // The three ways a search for field outlines can come back without any: each one still offers
 // "Analyze this spot" (the point itself), because NASA data exists for every place on Earth.
-const NO_OUTLINES: Notice = {
+const noOutlines = (t: TFunction): Notice => ({
   tone: "empty",
-  title: "No USDA field outlines here",
-  body: "Exo Crop can still read NASA data for this point; outside the US there is no crop history.",
+  title: t("welcome.find.noOutlines.title"),
+  body: t("welcome.find.noOutlines.body"),
   action: "analyse-spot",
-};
-const NO_SAMPLE_OUTLINES: Notice = {
+});
+const noSampleOutlines = (t: TFunction): Notice => ({
   tone: "empty",
-  title: "No sample outlines here",
-  body: "Field search is not connected yet, so this is a sample result. Exo Crop can still read NASA data for this point.",
+  title: t("welcome.find.noSampleOutlines.title"),
+  body: t("welcome.find.noSampleOutlines.body"),
   action: "analyse-spot",
-};
-const OUTLINES_UNREADABLE: Notice = {
+});
+const outlinesUnreadable = (t: TFunction): Notice => ({
   tone: "empty",
-  title: "Field outlines could not be read",
-  body: "The lookup answered, but not in a form we can draw. Exo Crop can still read NASA data for this point; crop history may be missing.",
+  title: t("welcome.find.outlinesUnreadable.title"),
+  body: t("welcome.find.outlinesUnreadable.body"),
   action: "analyse-spot",
-};
+});
 
-function lookupFailedNotice(failure: RouteFailure): Notice {
+function lookupFailedNotice(failure: RouteFailure, t: TFunction): Notice {
   if (failure.reason === "offline") {
-    return { tone: "empty", title: "You are offline", body: "Live analysis needs internet. The example fields work without it." };
+    return { tone: "empty", title: t("welcome.find.offline"), body: t("welcome.find.offlineBody") };
   }
   return {
     tone: "empty",
-    title: "Field outlines did not load",
-    body: "The USDA field lookup did not answer. Exo Crop can still read NASA data for this point; crop history may be missing.",
+    title: t("welcome.find.lookupFailed.title"),
+    body: t("welcome.find.lookupFailed.body"),
     action: "analyse-spot",
   };
 }
 
 /** Give up on the "Getting your location" line after this long: the browser's own timeout only starts once the prompt is answered. */
 const LOCATE_GIVE_UP_MS = 15_000;
-const LOCATE_TOOK_TOO_LONG = "Finding your location took too long. Try again, or type an address instead.";
-
-const UNREADABLE: Notice = {
+const unreadable = (t: TFunction): Notice => ({
   tone: "error",
-  title: "We could not read that answer",
-  body: "The search answered, but not in a form we can draw. Try again, or open an example field below.",
-};
+  title: t("welcome.find.unreadable.title"),
+  body: t("welcome.find.unreadable.body"),
+});
 
-function lastCrop(field: CsbField): string | null {
+function lastCrop(field: CsbField, t: TFunction): string | null {
   const latest = [...(field.cropHistory ?? [])].sort((a, b) => b.year - a.year)[0];
-  return latest ? `${latest.year}: ${latest.crop.replace("/", ", then ").toLowerCase()}` : null;
+  return latest ? `${latest.year}: ${latest.crop.replace("/", t("welcome.find.cropThen")).toLowerCase()}` : null;
 }
 
-function geolocationMessage(error: GeolocationPositionError): string {
+function geolocationMessage(error: GeolocationPositionError, t: TFunction): string {
   if (error.code === error.PERMISSION_DENIED) {
-    return "Your browser blocked access to your location. You can allow it in the address bar, or type an address instead.";
+    return t("welcome.find.locate.denied");
   }
   if (error.code === error.TIMEOUT) {
-    return LOCATE_TOOK_TOO_LONG;
+    return t("welcome.find.locate.tooLong");
   }
-  return "Your device could not work out where you are. Type an address instead, or open an example field.";
+  return t("welcome.find.locate.unknown");
 }
 
 // ---- example fields ----------------------------------------------------------------------
@@ -190,6 +190,8 @@ type Summary = {
 };
 
 export function FindField({ demoFields }: { demoFields: DemoFields }) {
+  const t = useT();
+  const locale = useLocale();
   const router = useRouter();
   const [opening, startOpening] = useTransition();
 
@@ -247,8 +249,8 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
       setFocus(null);
       setNotice({
         tone: "empty",
-        title: "That place has no usable position",
-        body: "The search found it, but without a latitude and longitude we can read. Try another address, or open an example field.",
+        title: t("welcome.find.noPosition.title"),
+        body: t("welcome.find.noPosition.body"),
       });
       return;
     }
@@ -260,7 +262,7 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
     setNearbyDone(true);
     if (!res.ok) {
       setNearbyFailed(true);
-      setNotice(lookupFailedNotice(res));
+      setNotice(lookupFailedNotice(res, t));
       if (res.reason !== "offline") setSelection({ kind: "spot" });
       return;
     }
@@ -273,7 +275,7 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
     }
     // Nothing to pick from: the spot itself is the choice.
     if (res.data.length > 0) setNearbyFailed(true);
-    setNotice(res.data.length > 0 ? OUTLINES_UNREADABLE : res.mock ? NO_SAMPLE_OUTLINES : NO_OUTLINES);
+    setNotice(res.data.length > 0 ? outlinesUnreadable(t) : res.mock ? noSampleOutlines(t) : noOutlines(t));
     setSelection({ kind: "spot" });
   }
 
@@ -283,7 +285,7 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
     const text = query.trim();
     if (text.length < 3) {
       clearResults();
-      setNotice({ tone: "empty", title: "Type an address first", body: "A street and town is enough, for example the road your field is on." });
+      setNotice({ tone: "empty", title: t("welcome.find.typeAddress.title"), body: t("welcome.find.typeAddress.body") });
       focusInput(ADDRESS_INPUT_ID);
       return;
     }
@@ -303,14 +305,14 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
     if (!res.ok) {
       setBusy(null);
       setGeocoded(null);
-      setNotice(failureNotice(res));
+      setNotice(failureNotice(res, t));
       return;
     }
     const matches = res.data.filter(isGeocodeMatch).slice(0, MAX_MATCHES);
     if (matches.length === 0) {
       setBusy(null);
       setGeocoded(null);
-      setNotice(res.data.length > 0 ? UNREADABLE : failureNotice({ ok: false, reason: "not-found", message: "We could not find that address. Check the spelling, or open an example field below." }));
+      setNotice(res.data.length > 0 ? unreadable(t) : failureNotice({ ok: false, reason: "not-found", message: t("welcome.find.addressNotFound") }, t));
       return;
     }
     setGeocoded({ query: text, matches, mock: res.mock });
@@ -333,8 +335,8 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
     if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
       setNotice({
         tone: "empty",
-        title: "Location is not available",
-        body: "This browser cannot share your location. Type an address instead, or open an example field.",
+        title: t("welcome.find.locate.unavailable.title"),
+        body: t("welcome.find.locate.unavailable.body"),
       });
       return;
     }
@@ -345,20 +347,20 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
     const giveUp = window.setTimeout(() => {
       if (request !== latest.current) return;
       setBusy(null);
-      setNotice({ tone: "empty", title: "We could not get your location", body: LOCATE_TOOK_TOO_LONG });
+      setNotice({ tone: "empty", title: t("welcome.find.locate.failed"), body: t("welcome.find.locate.tooLong") });
     }, LOCATE_GIVE_UP_MS);
     navigator.geolocation.getCurrentPosition(
       (position) => {
         window.clearTimeout(giveUp);
         if (request !== latest.current) return;
         setGeocoded(null);
-        void findNearby({ lat: position.coords.latitude, lon: position.coords.longitude, label: "your location" }, request);
+        void findNearby({ lat: position.coords.latitude, lon: position.coords.longitude, label: t("welcome.find.yourLocation") }, request);
       },
       (error) => {
         window.clearTimeout(giveUp);
         if (request !== latest.current) return;
         setBusy(null);
-        setNotice({ tone: "empty", title: "We could not get your location", body: geolocationMessage(error) });
+        setNotice({ tone: "empty", title: t("welcome.find.locate.failed"), body: geolocationMessage(error, t) });
       },
       { enableHighAccuracy: false, timeout: 12_000, maximumAge: 60_000 },
     );
@@ -372,10 +374,10 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
       clearResults();
       setIdError(
         digits.length === 0
-          ? "Enter the 15-digit field ID."
+          ? t("welcome.find.id.empty")
           : /^\d+$/.test(digits)
-            ? `A USDA field ID has 15 digits. You entered ${digits.length}.`
-            : "A USDA field ID uses digits only.",
+            ? t("welcome.find.id.length", { count: digits.length })
+            : t("welcome.find.id.digits"),
       );
       focusInput(FIELD_ID_INPUT_ID);
       return;
@@ -388,16 +390,16 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
     if (request !== latest.current) return;
     setBusy(null);
     if (!res.ok) {
-      setNotice(failureNotice(res));
+      setNotice(failureNotice(res, t));
       return;
     }
     if (!isCsbField(res.data)) {
-      setNotice(UNREADABLE);
+      setNotice(unreadable(t));
       return;
     }
     const field = res.data;
     const centre = fieldCentre(field);
-    setFocus({ ...centre, label: `field ${field.csbid}`, byId: true });
+    setFocus({ ...centre, label: t("welcome.find.fieldLabel", { id: field.csbid }), byId: true });
     setNearby([field]);
     setNearbyMock(res.mock);
     setNearbyDone(true);
@@ -419,29 +421,29 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
   if (selectedDemo) {
     summary = {
       title: selectedDemo.name,
-      detail: [selectedDemo.county, formatAcres(selectedDemo.acres)].filter(Boolean).join(" · "),
+      detail: [selectedDemo.county, formatAcres(selectedDemo.acres, locale)].filter(Boolean).join(" · "),
       openId: selectedDemo.id,
-      actionLabel: "Open this field",
+      actionLabel: t("welcome.find.openField"),
     };
   } else if (selectedField) {
     const demo = selectedField.fieldId ? demoFields.find((f) => f.id === selectedField.fieldId) : undefined;
     const sampleOutline = nearbyMock || selectedField.csbid.startsWith("sample-");
     const centre = fieldCentre(selectedField);
     summary = {
-      title: demo?.name ?? (selectedField.county ? `Field in ${selectedField.county}` : "Field"),
-      detail: [selectedField.county, formatAcres(selectedField.acres), sampleOutline ? "Sample outline" : `ID ${selectedField.csbid}`]
+      title: demo?.name ?? (selectedField.county ? t("welcome.find.fieldIn", { county: selectedField.county }) : t("welcome.find.field")),
+      detail: [selectedField.county, formatAcres(selectedField.acres, locale), sampleOutline ? t("welcome.find.sampleOutline") : `ID ${selectedField.csbid}`]
         .filter(Boolean)
         .join(" · "),
       // A field with a frozen analysis opens that; any other is analysed live at its middle.
       openId: selectedField.fieldId ?? liveFieldId(centre.lat, centre.lon),
-      actionLabel: "Open this field",
+      actionLabel: t("welcome.find.openField"),
     };
   } else if (selection?.kind === "spot" && focus) {
     summary = {
-      title: "This spot",
-      detail: `${capitalise(focus.label)} · ${formatCoords(focus.lat, focus.lon)}`,
+      title: t("welcome.find.thisSpot"),
+      detail: `${capitalise(focus.label)} · ${formatCoords(focus.lat, focus.lon, t)}`,
       openId: spotId,
-      actionLabel: "Analyze this spot",
+      actionLabel: t("welcome.find.analyseSpot"),
     };
   }
 
@@ -467,10 +469,10 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
 
   const listed: NearbyRow[] = rows.slice(0, MAX_LISTED_FIELDS).map(({ field, miles }) => ({
     csbid: field.csbid,
-    acres: formatAcres(field.acres),
+    acres: formatAcres(field.acres, locale),
     county: field.county,
-    away: milesAway(miles),
-    lastCrop: lastCrop(field),
+    away: milesAway(miles, t),
+    lastCrop: lastCrop(field, t),
   }));
 
   const examples = useMemo(() => pickExamples(demoFields), [demoFields]);
@@ -482,7 +484,7 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
   const radiusMiles = kmToMiles(SEARCH_RADIUS_KM).toFixed(1);
   // The sample geocoder words its labels "Near ...": drop that so "Fields near ..." does not repeat it.
   const place = focus ? focus.label.replace(/^near\s+/i, "") : null;
-  const nearbyHeading = focus?.byId ? "This field" : place ? `Fields near ${place}` : null;
+  const nearbyHeading = focus?.byId ? t("welcome.find.thisField") : place ? t("welcome.find.fieldsNear", { place }) : null;
 
   // One sentence for screen readers, set once per finished search (empty while busy or on a notice,
   // which the card announces itself). It is derived from state that does not change while typing.
@@ -490,11 +492,17 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
   if (!busy && !notice && focus && nearbyDone) {
     const parts: string[] = [];
     if (!focus.byId && geocoded && geocoded.matches.length > 1) {
-      parts.push(`${geocoded.matches.length} address matches found`);
+      parts.push(t("welcome.find.announce.matches", { count: geocoded.matches.length }));
     }
-    if (focus.byId) parts.push("Field found");
-    else if (nearby.length === 0) parts.push(`No fields found near ${place}`);
-    else parts.push(`${nearby.length} ${nearby.length === 1 ? "field" : "fields"} found near ${place}`);
+    if (focus.byId) parts.push(t("welcome.find.announce.found"));
+    else if (nearby.length === 0) parts.push(t("welcome.find.announce.none", { place: place ?? "" }));
+    else
+      parts.push(
+        t(nearby.length === 1 ? "welcome.find.announce.one" : "welcome.find.announce.other", {
+          count: nearby.length,
+          place: place ?? "",
+        }),
+      );
     announce = parts.join(". ");
   }
 
@@ -505,12 +513,12 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
   return (
     <section id="find" aria-labelledby="find-heading" className="scroll-mt-20 py-20">
       <div className="mx-auto w-full max-w-[1280px] px-10">
-        <p className="text-[14px] font-medium text-teal">Find your field</p>
+        <p className="text-[14px] font-medium text-teal">{t("welcome.find.eyebrow")}</p>
         <h2 id="find-heading" className="mt-3 font-display text-[40px] font-semibold leading-[1.06] tracking-[-0.03em] text-loam">
-          Start with your own field.
+          {t("welcome.find.heading")}
         </h2>
         <p className="mt-4 max-w-[40em] text-[18px] leading-snug text-loam-2">
-          Search by address, by 15-digit USDA field ID, or by your location. Anywhere else, pick a spot on the globe.
+          {t("welcome.find.lede")}
         </p>
 
         <div className="mt-10 grid min-h-[600px] max-h-[680px] grid-cols-[45fr_55fr] grid-rows-[minmax(0,1fr)] gap-10">
@@ -585,12 +593,12 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
                   <>
                     <p className="flex items-center gap-2 font-medium text-loam">
                       <Icon name="info" className="text-teal" />
-                      We could not open that field
+                      {t("welcome.find.cannotOpen")}
                     </p>
                     <p className="mt-0.5 text-base leading-snug text-muted">
-                      Its position could not be read.{" "}
+                      {t("welcome.find.cannotOpenBody")}{" "}
                       <a href="#examples" className="font-medium">
-                        Open an example field
+                        {t("welcome.find.openExample")}
                       </a>
                     </p>
                   </>
@@ -601,19 +609,19 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
                   </>
                 ) : (
                   <>
-                    <p className="font-medium text-loam">Nothing chosen yet</p>
+                    <p className="font-medium text-loam">{t("welcome.find.nothing")}</p>
                     <p className="text-base text-muted">
                       {focus && nearby.length > 0
-                        ? `Choose a field on the map, within ${radiusMiles} mi of ${place}.`
+                        ? t("welcome.find.chooseNear", { radius: radiusMiles, place: place ?? "" })
                         : examplesOnMap
-                          ? "Pick an example field on the map, or search for a place."
-                          : "Search for a place, or open an example field."}
+                          ? t("welcome.find.pickExample")
+                          : t("welcome.find.searchOrExample")}
                     </p>
                   </>
                 )}
               </div>
               <Button disabled={!summary} aria-disabled={opening || undefined} onClick={openSelected} className="shrink-0">
-                {opening ? "Opening…" : (summary?.actionLabel ?? "Open this field")}
+                {opening ? t("welcome.find.opening") : (summary?.actionLabel ?? t("welcome.find.openField"))}
                 {opening ? null : <Icon name="arrowRight" />}
               </Button>
             </div>

@@ -6,6 +6,8 @@
 // field's own findings or strategies cite the same dataset, that block wins ("as the data says").
 
 import type { LoadedField } from "@/lib/content";
+import type { Locale } from "@/lib/i18n/locales";
+import { translate } from "@/lib/i18n/translate";
 import type { Source } from "@/lib/types";
 
 // pipeline/sources/power.py SOURCE. Docs: https://power.larc.nasa.gov/docs/
@@ -13,7 +15,7 @@ const POWER_FALLBACK: Source = {
   dataset: "NASA POWER daily (Agroclimatology)",
   provider: "NASA",
   years: "2000-2025",
-  resolution: "0.5 x 0.625 deg",
+  resolution: "0.5 x 0.625 deg", // localized in plantingSources
   url: "https://power.larc.nasa.gov/docs/",
 };
 
@@ -26,7 +28,7 @@ const SSURGO_FALLBACK: Source = {
 };
 
 // src/app/api/forecast/route.ts SOURCE. Docs: https://open-meteo.com/en/docs
-export const OPEN_METEO_FALLBACK: Source = {
+const OPEN_METEO_FALLBACK: Source = {
   dataset: "Open-Meteo 16-day forecast",
   provider: "Open-Meteo",
   resolution: "daily, ~11 km (best-match models)",
@@ -63,9 +65,14 @@ export type PlantingSources = {
   ssurgo: Source;
 };
 
-export function plantingSources(field: LoadedField): PlantingSources {
+/** The Open-Meteo block for a forecast that names no source of its own, in the reader's language. */
+export function openMeteoFallback(locale: Locale = "en"): Source {
+  return { ...OPEN_METEO_FALLBACK, resolution: translate(locale, "plant.src.openMeteoRes") };
+}
+
+export function plantingSources(field: LoadedField, locale: Locale = "en"): PlantingSources {
   return {
-    power: cited(field, /\bPOWER\b/i, POWER_FALLBACK),
-    ssurgo: cited(field, /SSURGO/i, SSURGO_FALLBACK),
+    power: cited(field, /\bPOWER\b/i, { ...POWER_FALLBACK, resolution: translate(locale, "plant.src.powerRes") }),
+    ssurgo: cited(field, /SSURGO/i, { ...SSURGO_FALLBACK, resolution: translate(locale, "plant.src.ssurgoRes") }),
   };
 }

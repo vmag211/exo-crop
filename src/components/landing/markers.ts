@@ -4,6 +4,7 @@
 
 import type { GlobeMarker } from "@/components/globe/markers";
 import type { LoadedField } from "@/lib/content";
+import type { TFunction } from "@/lib/i18n/translate";
 import type { FieldIndex } from "@/lib/types";
 
 /** The sample case lives outside the index by design (it is not a USDA field), so it is added by id. */
@@ -31,7 +32,11 @@ function isCoordinate(lat: unknown, lon: unknown): boolean {
  * (a larger, always-labelled marker with a link to its own page). Items with a missing or
  * non-finite coordinate are skipped rather than drawn at 0, 0.
  */
-export function buildLandingMarkers(index: FieldIndex, choluteca: LoadedField | null): GlobeMarker[] {
+export function buildLandingMarkers(
+  index: FieldIndex,
+  choluteca: LoadedField | null,
+  t: TFunction,
+): GlobeMarker[] {
   const markers: GlobeMarker[] = [];
 
   for (const item of Array.isArray(index) ? index : []) {
@@ -55,16 +60,19 @@ export function buildLandingMarkers(index: FieldIndex, choluteca: LoadedField | 
     const nearby = (Array.isArray(index) ? index : []).filter(
       (item) => item?.region === "dry-corridor" && item.id !== CHOLUTECA_ID,
     ).length;
-    const base = "Sample case: maize in the Dry Corridor";
+    const base = t("landing.marker.choluteca.base");
     for (let i = markers.length - 1; i >= 0; i--) if (markers[i].id === CHOLUTECA_ID) markers.splice(i, 1);
     markers.push({
       id: CHOLUTECA_ID,
       lat: choluteca.lat,
       lon: choluteca.lon,
       label: "Choluteca, Honduras",
-      detail: nearby > 0 ? `${base}, plus ${nearby} more ${nearby === 1 ? "field" : "fields"} nearby` : base,
+      detail:
+        nearby > 0
+          ? t(nearby === 1 ? "landing.marker.choluteca.nearby.one" : "landing.marker.choluteca.nearby.other", { base, count: nearby })
+          : base,
       href: "/honduras",
-      hrefLabel: "See the Honduras sample case",
+      hrefLabel: t("landing.marker.choluteca.link"),
       featured: true,
     });
   }

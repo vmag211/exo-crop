@@ -6,7 +6,9 @@
 import type { ReactNode } from "react";
 
 import { bareChange, scoreChanges, type RotationBaseline, type ScoreChange } from "@/components/compare/baseline";
+import { scoreLabel } from "@/components/compare/compareState";
 import { scoreWord } from "@/components/shared/format";
+import { useLocale, useT } from "@/lib/i18n/client";
 import type { StrategyScores } from "@/lib/types";
 
 type Tone = "good" | "bad" | "flat";
@@ -47,30 +49,33 @@ function Row({
 }
 
 function Arrow() {
+  const t = useT();
   return (
     <>
       <span aria-hidden="true" className="px-1 text-muted">
         →
       </span>
-      <span className="sr-only"> to </span>
+      <span className="sr-only">{t("compare.base.to")}</span>
     </>
   );
 }
 
 function ScoreRow({ change }: { change: ScoreChange }) {
+  const t = useT();
+  const locale = useLocale();
   const up = change.delta > 0;
   const size = Math.abs(change.delta);
   return (
     <Row
-      label={change.label}
-      note={change.key === "market" ? "gross revenue" : undefined}
+      label={scoreLabel(t, change.key)}
+      note={change.key === "market" ? t("compare.base.gross") : undefined}
       delta={`${up ? "+" : "−"}${size}`}
-      spoken={`, ${size} ${size === 1 ? "point" : "points"} ${up ? "higher" : "lower"} than what you grow now`}
+      spoken={t(`compare.base.${up ? "higher" : "lower"}.${size === 1 ? "one" : "other"}`, { n: size })}
       tone={up ? "good" : "bad"}
     >
-      <span className="figure">{change.was}</span> {scoreWord(change.was)}
+      <span className="figure">{change.was}</span> {scoreWord(change.was, locale)}
       <Arrow />
-      <span className="figure">{change.now}</span> {scoreWord(change.now)}
+      <span className="figure">{change.now}</span> {scoreWord(change.now, locale)}
     </Row>
   );
 }
@@ -86,31 +91,33 @@ export function BaselineBlock({
   /** This rotation's bare months a year; null when its crops could not all be placed. */
   bareMonths: number | null;
 }) {
+  const t = useT();
+  const locale = useLocale();
   const changes = scoreChanges(scores, baseline.scores);
-  const bare = bareChange(baseline.bareMonths, bareMonths);
+  const bare = bareChange(baseline.bareMonths, bareMonths, locale);
   if (!bare && changes.gains.length === 0 && !changes.loss && !changes.aboutTheSame) return null;
 
   return (
     <div className="mt-4 border-t border-line pt-3">
-      <h4 className="text-small font-medium tracking-normal text-loam">Compared with what you grow now</h4>
+      <h4 className="text-small font-medium tracking-normal text-loam">{t("compare.base.title")}</h4>
       <ul role="list" className="mt-2 flex flex-col gap-1.5 text-[14px] leading-snug">
         {bare ? (
           <Row
-            label="Bare soil"
+            label={t("compare.base.bare")}
             delta={bare.delta}
-            spoken={`, ${bare.better ? "fewer" : "more"} bare months a year than what you grow now`}
+            spoken={t(bare.better ? "compare.base.fewer" : "compare.base.more")}
             tone={bare.better === null ? "flat" : bare.better ? "good" : "bad"}
           >
             <span className="figure">{bare.was}</span>
             <Arrow />
-            <span className="figure">{bare.now}</span> months a year
+            <span className="figure">{bare.now}</span> {t("compare.base.monthsYear")}
           </Row>
         ) : null}
         {changes.gains.map((change) => (
           <ScoreRow key={change.key} change={change} />
         ))}
         {changes.loss ? <ScoreRow change={changes.loss} /> : null}
-        {changes.aboutTheSame ? <li className="text-loam-2">Scores about the same.</li> : null}
+        {changes.aboutTheSame ? <li className="text-loam-2">{t("compare.base.same")}</li> : null}
       </ul>
     </div>
   );

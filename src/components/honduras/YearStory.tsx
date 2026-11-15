@@ -8,12 +8,14 @@ import { Chapter } from "@/components/honduras/Chapter";
 import { monthsOf } from "@/components/honduras/findingMonths";
 import { SectionHeading } from "@/components/honduras/SectionHeading";
 import type { LoadedField } from "@/lib/content";
+import { getT } from "@/lib/i18n/server";
 import type { Finding, FindingId, Glossary } from "@/lib/types";
 
 /** The story in the order the year brings it: dry season, first rains, midsummer drought, the long trend, heat. */
 const CHAPTER_ORDER: readonly FindingId[] = ["bare-months", "erosion", "risky-seasons", "water-trend", "frost"];
 
-export function YearStory({ field, glossary }: { field: LoadedField; glossary: Glossary }) {
+export async function YearStory({ field, glossary }: { field: LoadedField; glossary: Glossary }) {
+  const t = await getT();
   const findings: Finding[] = Array.isArray(field.findings)
     ? field.findings.filter((f): f is Finding => !!f && typeof f.id === "string")
     : [];
@@ -32,9 +34,9 @@ export function YearStory({ field, glossary }: { field: LoadedField; glossary: G
     <section aria-labelledby="year-title" className="mx-auto w-full max-w-[1200px] px-8 pt-24">
       <SectionHeading
         id="year-title"
-        eyebrow="The year, month by month"
-        title="A year in the dry corridor"
-        lede="Five findings for this plot from NASA POWER and other public data, told in the order the year brings them. Each one names its source; the bare-months finding rests on the usual crop calendar, not a satellite reading."
+        eyebrow={t("honduras.year.eyebrow")}
+        title={t("honduras.year.title")}
+        lede={t("honduras.year.lede")}
       />
 
       <div className="mt-10">
@@ -58,8 +60,7 @@ export function YearStory({ field, glossary }: { field: LoadedField; glossary: G
       </div>
       {found < CHAPTER_ORDER.length ? (
         <p className="mt-2 text-small text-muted">
-          {found} of {CHAPTER_ORDER.length} findings are on file for this plot. The others show &ldquo;Not enough
-          data&rdquo; above.
+          {t("honduras.year.found", { found, total: CHAPTER_ORDER.length })}
         </p>
       ) : null}
     </section>

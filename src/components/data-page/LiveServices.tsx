@@ -4,11 +4,12 @@
 // it never calls them.
 
 import { LIVE_SERVICE_KEYS, type LiveInfo } from "@/components/data-page/catalog";
-import { COVERAGE } from "@/components/data-page/coverage";
+import { COVERAGE_TONE, coverageLabel } from "@/components/data-page/coverage";
 import { ExternalLink } from "@/components/data-page/DatasetList";
 import type { ResolvedDataset } from "@/components/data-page/registry";
 import { Chip } from "@/components/shared/Chip";
 import { EmptyState } from "@/components/shared/States";
+import { getLocale, getT } from "@/lib/i18n/server";
 
 const TH = "px-5 py-3 text-caption font-medium text-muted";
 
@@ -24,9 +25,9 @@ function splitEndpoint(endpoint: string): { host: string; path: string } {
   }
 }
 
-function ServiceRow({ dataset, live }: Row) {
+async function ServiceRow({ dataset, live }: Row) {
   const { host, path } = splitEndpoint(live.endpoint);
-  const coverage = COVERAGE[live.coverage];
+  const locale = await getLocale();
   return (
     <tr className="border-t border-line align-top first:border-t-0">
       <th scope="row" className="px-5 py-5 text-left font-normal">
@@ -38,8 +39,8 @@ function ServiceRow({ dataset, live }: Row) {
         <p className="mt-1.5 max-w-[58ch] text-small leading-[1.5] text-loam-2">{dataset.use}</p>
       </td>
       <td className="px-5 py-5">
-        <Chip tone={coverage.tone} size="md">
-          {coverage.label}
+        <Chip tone={COVERAGE_TONE[live.coverage]} size="md">
+          {coverageLabel(live.coverage, locale)}
         </Chip>
         {live.note ? <p className="mt-2.5 max-w-[30ch] text-caption text-muted">{live.note}</p> : null}
       </td>
@@ -53,7 +54,7 @@ function ServiceRow({ dataset, live }: Row) {
   );
 }
 
-export function LiveServices({
+export async function LiveServices({
   datasets,
   fieldCount,
 }: {
@@ -61,6 +62,7 @@ export function LiveServices({
   /** How many frozen example fields the app ships with, for the offline note. */
   fieldCount?: number;
 }) {
+  const t = await getT();
   const rows: Row[] = LIVE_SERVICE_KEYS.flatMap((key) => {
     const dataset = datasets.find((d) => d.key === key);
     return dataset?.live ? [{ dataset, live: dataset.live }] : [];
@@ -68,10 +70,7 @@ export function LiveServices({
 
   if (rows.length === 0) {
     return (
-      <EmptyState>
-        No live service is listed in the catalog yet, so there is nothing to show here. The example fields work
-        without them.
-      </EmptyState>
+      <EmptyState>{t("dataPage.live.empty")}</EmptyState>
     );
   }
 
@@ -79,9 +78,7 @@ export function LiveServices({
     <div>
       <div className="overflow-hidden rounded-card border border-line bg-paper shadow-card">
         <table className="w-full table-fixed border-collapse text-left">
-          <caption className="sr-only">
-            Public services the app reads live: what each gives your field, where it works, and its address
-          </caption>
+          <caption className="sr-only">{t("dataPage.live.caption")}</caption>
           <colgroup>
             <col className="w-[210px]" />
             <col />
@@ -91,16 +88,16 @@ export function LiveServices({
           <thead>
             <tr className="border-b border-line bg-cream/50">
               <th scope="col" className={`${TH} text-left`}>
-                Service
+                {t("dataPage.live.col.service")}
               </th>
               <th scope="col" className={`${TH} text-left`}>
-                What it gives your field
+                {t("dataPage.live.col.gives")}
               </th>
               <th scope="col" className={`${TH} text-left`}>
-                Where it works
+                {t("dataPage.live.col.where")}
               </th>
               <th scope="col" className={`${TH} text-left`}>
-                Address, linked to its docs
+                {t("dataPage.live.col.address")}
               </th>
             </tr>
           </thead>
@@ -113,13 +110,8 @@ export function LiveServices({
       </div>
 
       <p className="mt-7 max-w-[84ch] text-body text-loam-2">
-        Outside the United States the app has no crop history and no soil survey, because the USDA Cropland Data Layer
-        and the SSURGO soil survey cover only the United States and the live field outlines reach little beyond
-        Minnesota. For a place there, those parts say &ldquo;Not enough data&rdquo; instead of guessing; rain,
-        temperature, greenness, slope and the forecast still come from the worldwide services above. The{" "}
-        {fieldCount ? `${fieldCount} example fields` : "example fields"} in the US and Central America are frozen
-        files, so the demo runs offline. A place you search for is read live, which needs an internet connection, and
-        if a service is down or has nothing for that place, that part says &ldquo;Not enough data&rdquo; too.
+        {t("dataPage.live.outside")}{" "}
+        {fieldCount ? t("dataPage.live.frozenCount", { count: fieldCount }) : t("dataPage.live.frozen")}
       </p>
     </div>
   );

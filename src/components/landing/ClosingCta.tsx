@@ -5,8 +5,10 @@
 import Link from "next/link";
 import { buttonClass } from "@/components/shared/Button";
 import { Icon } from "@/components/shared/Icon";
+import { getT } from "@/lib/i18n/server";
 
-export function ClosingCta({ exampleHref }: { exampleHref: string | null }) {
+export async function ClosingCta({ exampleHref }: { exampleHref: string | null }) {
+  const t = await getT();
   return (
     <section aria-labelledby="cta-heading" className="py-20">
       <div className="mx-auto w-full max-w-[1280px] px-10">
@@ -16,28 +18,28 @@ export function ClosingCta({ exampleHref }: { exampleHref: string | null }) {
               id="cta-heading"
               className="max-w-[16ch] font-display text-[44px] font-semibold leading-[1.05] tracking-[-0.03em] text-paper"
             >
-              Your field has a story. Read it before you plant.
+              {t("landing.cta.heading")}
             </h2>
             <p className="text-[18px] leading-[1.55] text-paper/80">
-              Exo Crop suggests options from NASA and USDA data. You and your extension agent make the call.
+              {t("landing.cta.body")}
             </p>
           </div>
 
           <div className="flex w-full max-w-[300px] shrink-0 flex-col gap-3">
             <a href="#find" className={buttonClass("inverse", "md", "w-full")}>
-              Find your field
+              {t("landing.nav.find")}
               <Icon name="arrowRight" size={20} />
             </a>
             {exampleHref ? (
               <Link href={exampleHref} className={buttonClass("ghost-inverse", "md", "w-full")}>
-                Open an example field
+                {t("landing.cta.example")}
               </Link>
             ) : null}
             <Link
               href="/data"
               className="mt-2 inline-flex items-center justify-center gap-2 self-center rounded-sm text-[15px] font-medium text-paper/85 no-underline underline-offset-4 hover:text-paper hover:underline focus-visible:outline-paper"
             >
-              Our data
+              {t("landing.nav.data")}
             </Link>
           </div>
         </div>

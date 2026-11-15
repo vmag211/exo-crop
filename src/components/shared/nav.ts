@@ -1,6 +1,9 @@
 // URL contract for the field workspace. Every link between views goes through fieldHref so the
 // active scenario travels with the grower from the map to Compare and back.
 
+import type { Locale } from "@/lib/i18n/locales";
+import { translate } from "@/lib/i18n/translate";
+
 export const VIEWS = ["story", "compare", "plant", "ask", "map"] as const;
 export type ViewId = (typeof VIEWS)[number];
 
@@ -11,6 +14,11 @@ export const VIEW_LABEL: Record<ViewId, string> = {
   ask: "Ask Exo Crop",
   map: "Map and what-ifs",
 };
+
+/** The label of a workspace view in the given language (English by default). */
+export function viewLabel(view: ViewId, locale: Locale = "en"): string {
+  return translate(locale, `shared.view.${view}`);
+}
 
 export function isViewId(value: string | null | undefined): value is ViewId {
   return !!value && (VIEWS as readonly string[]).includes(value);

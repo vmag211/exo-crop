@@ -8,5 +8,7 @@
 import { cache } from "react";
 
 import { loadField } from "@/lib/content";
+import { getLocale } from "@/lib/i18n/server";
 
-export const loadFieldOnce = cache((id: string) => loadField(id));
+/** In the page's language (the [lang] root segment): Spanish text comes from data/i18n/es/. */
+export const loadFieldOnce = cache(async (id: string) => loadField(id, await getLocale()));

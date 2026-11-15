@@ -30,6 +30,7 @@ import { MonthlyBarsChart } from "@/components/story/charts/MonthlyBarsChart";
 import { FindingTopicIcon } from "@/components/story/FindingCard";
 import { cropHistorySource, findingsOf, historyOf, strategiesOf, yearSpan } from "@/components/story/story-data";
 import type { LoadedField } from "@/lib/content";
+import { getT } from "@/lib/i18n/server";
 import { DEFAULT_PRIORITIES, rankStrategies, type RankedStrategy } from "@/lib/ranking";
 import type { Finding, FindingId, Source } from "@/lib/types";
 
@@ -67,21 +68,18 @@ function sourcesOf(finding: Finding): Source[] {
   return Array.isArray(finding.sources) ? finding.sources : [];
 }
 
-const SAMPLE_PILL_TITLE = "Placeholder values until the pipeline runs; the dataset names and links are real.";
-
 /** Beside every figure title while the field file still holds placeholder values. */
-function SampleDataPill() {
+async function SampleDataPill() {
+  const t = await getT();
   return (
     <span
-      title={SAMPLE_PILL_TITLE}
+      title={t("landing.evidence.samplePillTitle")}
       className="whitespace-nowrap rounded-full border border-line bg-cream px-2.5 py-0.5 text-[12px] font-medium text-loam-2"
     >
-      Sample data
+      {t("landing.evidence.samplePill")}
     </span>
   );
 }
-
-const NOT_ENOUGH = "Not enough data for this field yet.";
 
 /** A figure title (a short phrase) with the sample pill beside it. */
 function FigureTitle({ id, children, mock }: { id: string; children: string; mock: boolean }) {
@@ -148,7 +146,8 @@ function TextLink({ href, children }: { href: string; children: string }) {
 // ---------------------------------------------------------------------------------------------
 // A: what grew here
 
-function HistoryFigure({ field, mock }: { field: LoadedField; mock: boolean }) {
+async function HistoryFigure({ field, mock }: { field: LoadedField; mock: boolean }) {
+  const t = await getT();
   const history = historyOf(field);
   const span = yearSpan(history);
   const source = cropHistorySource(field);
@@ -156,21 +155,21 @@ function HistoryFigure({ field, mock }: { field: LoadedField; mock: boolean }) {
   const twoCropYears = history.some((h) => historyParts(h.crop).length > 1);
 
   const captionNotes = [
-    twoCropYears ? "A split block is two crops in the same year." : "",
-    !source && !pipelineNote ? "We could not find a source for this crop history." : "",
+    twoCropYears ? t("landing.evidence.history.split") : "",
+    !source && !pipelineNote ? t("landing.evidence.history.noSource") : "",
   ].filter(Boolean);
 
   // With a note from the pipeline the crops may be assumed rather than observed, so say "shown", not "grown".
   const subtitle = span
     ? pipelineNote
-      ? `The crop shown for each year, ${span.label}. See the note below.`
-      : `The crop grown on this field each year, ${span.label}.`
+      ? t("landing.evidence.history.subtitleShown", { span: span.label })
+      : t("landing.evidence.history.subtitleGrown", { span: span.label })
     : null;
 
   return (
     <article id="evidence-history" aria-labelledby="evidence-history-title" className={`${CARD_CLASS} col-span-12 p-8`}>
       <FigureTitle id="evidence-history-title" mock={mock}>
-        What grew here, year by year
+        {t("landing.evidence.history.title")}
       </FigureTitle>
       {subtitle ? <p className="mt-1.5 text-[16px] text-loam-2">{subtitle}</p> : null}
 
@@ -185,8 +184,8 @@ function HistoryFigure({ field, mock }: { field: LoadedField; mock: boolean }) {
           />
         </>
       ) : (
-        <EmptyState title={NOT_ENOUGH} className="mt-6">
-          We have no crop history for this field, so there is no year-by-year strip.
+        <EmptyState title={t("landing.evidence.notEnough")} className="mt-6">
+          {t("landing.evidence.history.empty")}
         </EmptyState>
       )}
     </article>
@@ -205,7 +204,7 @@ type RotationRowData = {
   fit: number | null;
 };
 
-function RotationRow({
+async function RotationRow({
   row,
   region,
   risk,
@@ -216,6 +215,7 @@ function RotationRow({
   risk: ReturnType<typeof drySpellRisk>;
   yearLabels: boolean;
 }) {
+  const t = await getT();
   return (
     <div>
       <div className="mb-3 flex items-start justify-between gap-6">
@@ -233,8 +233,8 @@ function RotationRow({
         </div>
         {row.fit !== null ? (
           <p className="shrink-0 text-right">
-            <span className="figure text-[17px] font-medium text-loam">Fit {row.fit} / 100</span>
-            <span className="block text-[12px] text-muted">fit score</span>
+            <span className="figure text-[17px] font-medium text-loam">{t("landing.evidence.fit", { fit: row.fit })}</span>
+            <span className="block text-[12px] text-muted">{t("landing.evidence.fitScore")}</span>
           </p>
         ) : null}
       </div>
@@ -249,10 +249,8 @@ function RotationRow({
   );
 }
 
-const FIT_NOTE =
-  "Fit score: 0 to 100, higher is a better match. Balanced priorities weigh water, soil, erosion, nitrogen, forage and income equally, and assume no irrigation or livestock.";
-
-function RotationFigure({ field, mock }: { field: LoadedField; mock: boolean }) {
+async function RotationFigure({ field, mock }: { field: LoadedField; mock: boolean }) {
+  const t = await getT();
   const strategies = strategiesOf(field);
   const ranked: RankedStrategy[] = rankStrategies(strategies, DEFAULT_PRIORITIES);
   const current = ranked.find((s) => s.isCurrent) ?? null;
@@ -265,17 +263,17 @@ function RotationFigure({ field, mock }: { field: LoadedField; mock: boolean }) 
   const fieldSequence = Array.isArray(field.rotation?.sequence) ? field.rotation.sequence : [];
   const fieldLabel = typeof field.rotation?.label === "string" ? field.rotation.label.trim() : "";
   const today: RotationRowData | null = current
-    ? { label: "Today", tone: "today", name: current.name, sequence: current.sequence, fit: current.fit }
+    ? { label: t("landing.evidence.today"), tone: "today", name: current.name, sequence: current.sequence, fit: current.fit }
     : fieldSequence.length > 0
-      ? { label: "Today", tone: "today", name: fieldLabel || fieldSequence.join(" → "), sequence: fieldSequence, fit: null }
+      ? { label: t("landing.evidence.today"), tone: "today", name: fieldLabel || fieldSequence.join(" → "), sequence: fieldSequence, fit: null }
       : null;
 
   const betterRow: RotationRowData | null = better
     ? {
         label:
           better.rank === 1
-            ? "Ranked first for balanced priorities"
-            : `Ranked ${better.rank} of ${ranked.length} for balanced priorities`,
+            ? t("landing.evidence.rankedFirst")
+            : t("landing.evidence.rankedN", { rank: better.rank, total: ranked.length }),
         tone: "better",
         name: better.name,
         sequence: better.sequence,
@@ -284,12 +282,12 @@ function RotationFigure({ field, mock }: { field: LoadedField; mock: boolean }) 
     : null;
 
   const title = !betterRow
-    ? "Your rotation on the calendar"
+    ? t("landing.evidence.rotation.titleOnly")
     : current && better && better.fit > current.fit
-      ? "Your rotation, and one that fits better"
+      ? t("landing.evidence.rotation.titleBetter")
       : current
-        ? "Your rotation, and the closest alternative"
-        : "The top-ranked rotation for this field";
+        ? t("landing.evidence.rotation.titleClosest")
+        : t("landing.evidence.rotation.titleTop");
 
   const evidence = better && Array.isArray(better.evidence) ? better.evidence.filter((e) => isRecord(e) && typeof e.text === "string" && e.text.trim() !== "") : [];
   const evidenceSources = evidence.map((e) => e.source).filter((s) => isRecord(s) && typeof s.dataset === "string");
@@ -303,7 +301,7 @@ function RotationFigure({ field, mock }: { field: LoadedField; mock: boolean }) 
         {title}
       </FigureTitle>
       <p className="mt-1.5 text-[16px] text-loam-2">
-        Two years on the calendar. The strip under each bar shows the months a dry spell is most common.
+        {t("landing.evidence.rotation.subtitle")}
       </p>
 
       {hasRows ? (
@@ -314,7 +312,7 @@ function RotationFigure({ field, mock }: { field: LoadedField; mock: boolean }) 
           </div>
 
           {!betterRow ? (
-            <p className="mt-6 text-[15px] text-muted">There is no alternative rotation on file for this field yet.</p>
+            <p className="mt-6 text-[15px] text-muted">{t("landing.evidence.rotation.noAlternative")}</p>
           ) : null}
 
           {better ? (
@@ -336,26 +334,26 @@ function RotationFigure({ field, mock }: { field: LoadedField; mock: boolean }) 
           ) : null}
 
           <div className="mt-7">
-            {current && better ? <p className="mb-2 text-[13px] leading-snug text-muted">{FIT_NOTE}</p> : null}
+            {current && better ? <p className="mb-2 text-[13px] leading-snug text-muted">{t("landing.evidence.fitNote")}</p> : null}
             <div className="border-t border-line pt-3">
               <p className="text-caption text-muted">{SEASON_BARS_NOTE}</p>
               {citedSources.length > 0 ? (
                 <details className="mt-2">
                   <summary className="cursor-pointer text-[13px] text-muted hover:text-teal">
-                    Sources ({citedSources.length})
+                    {t("landing.evidence.sources", { count: citedSources.length })}
                   </summary>
                   <SourceCaption sources={citedSources} className="mt-2" />
                 </details>
               ) : null}
             </div>
             <div className="mt-4">
-              <TextLink href={fieldHref(field.id, { view: "compare" })}>Compare all rotations</TextLink>
+              <TextLink href={fieldHref(field.id, { view: "compare" })}>{t("landing.evidence.compareAll")}</TextLink>
             </div>
           </div>
         </>
       ) : (
-        <EmptyState title={NOT_ENOUGH} className="mt-6">
-          This field file lists no rotation, so there is nothing to put on the calendar.
+        <EmptyState title={t("landing.evidence.notEnough")} className="mt-6">
+          {t("landing.evidence.rotation.empty")}
         </EmptyState>
       )}
     </article>
@@ -365,7 +363,8 @@ function RotationFigure({ field, mock }: { field: LoadedField; mock: boolean }) 
 // ---------------------------------------------------------------------------------------------
 // C: risky seasons and water trend
 
-function ClimateFigure({ field, mock }: { field: LoadedField; mock: boolean }) {
+async function ClimateFigure({ field, mock }: { field: LoadedField; mock: boolean }) {
+  const t = await getT();
   const risky = findingById(field, "risky-seasons");
   const water = findingById(field, "water-trend");
 
@@ -384,7 +383,7 @@ function ClimateFigure({ field, mock }: { field: LoadedField; mock: boolean }) {
       <article aria-labelledby="evidence-risky-title">
         {risky ? (
           <>
-            <FindingHead finding={risky} id="evidence-risky-title" topic="Risky seasons" mock={mock} size="lg" />
+            <FindingHead finding={risky} id="evidence-risky-title" topic={t("landing.evidence.risky.title")} mock={mock} size="lg" />
             <div className="mt-5">
               <MonthlyBarsChart data={risky.chart?.data} />
             </div>
@@ -395,10 +394,10 @@ function ClimateFigure({ field, mock }: { field: LoadedField; mock: boolean }) {
         ) : (
           <>
             <FigureTitle id="evidence-risky-title" mock={mock}>
-              Risky seasons
+              {t("landing.evidence.risky.title")}
             </FigureTitle>
-            <EmptyState title={NOT_ENOUGH} className="mt-5">
-              This field file has no record of which months bring dry spells and heat.
+            <EmptyState title={t("landing.evidence.notEnough")} className="mt-5">
+              {t("landing.evidence.risky.empty")}
             </EmptyState>
           </>
         )}
@@ -407,7 +406,7 @@ function ClimateFigure({ field, mock }: { field: LoadedField; mock: boolean }) {
       <article aria-labelledby="evidence-water-title" className="mt-9 border-t border-line pt-8">
         {water ? (
           <>
-            <FindingHead finding={water} id="evidence-water-title" topic="Water trend" mock={mock} size="sm" />
+            <FindingHead finding={water} id="evidence-water-title" topic={t("landing.evidence.water.title")} mock={mock} size="sm" />
             <div className="mt-4">
               <LineChart data={water.chart?.data} />
             </div>
@@ -418,10 +417,10 @@ function ClimateFigure({ field, mock }: { field: LoadedField; mock: boolean }) {
         ) : (
           <>
             <FigureTitle id="evidence-water-title" mock={mock}>
-              Water trend
+              {t("landing.evidence.water.title")}
             </FigureTitle>
-            <EmptyState title={NOT_ENOUGH} className="mt-5">
-              This field file has no record of how rain and soil water have changed over the years.
+            <EmptyState title={t("landing.evidence.notEnough")} className="mt-5">
+              {t("landing.evidence.water.empty")}
             </EmptyState>
           </>
         )}
@@ -455,12 +454,15 @@ function evidenceYears(field: LoadedField): { first: number; last: number } | nu
   return { first: Math.min(...years), last: Math.max(...years) };
 }
 
-export function EvidenceSection({ field }: { field: LoadedField | null }) {
+export async function EvidenceSection({ field }: { field: LoadedField | null }) {
   if (!field) return null;
+  const t = await getT();
   const mock = field._meta?.mock === true;
   const covered = evidenceYears(field);
   const eyebrow =
-    covered && covered.first !== covered.last ? `One field, ${covered.first}–${covered.last}` : "One field, year by year";
+    covered && covered.first !== covered.last
+      ? t("landing.evidence.eyebrowYears", { first: String(covered.first), last: String(covered.last) })
+      : t("landing.evidence.eyebrow");
 
   return (
     <section id="evidence" aria-labelledby="evidence-heading" className="scroll-mt-20 py-20">
@@ -470,12 +472,11 @@ export function EvidenceSection({ field }: { field: LoadedField | null }) {
           id="evidence-heading"
           className="mt-3 max-w-[22ch] font-display text-[40px] font-semibold leading-[1.06] tracking-[-0.03em] text-loam"
         >
-          What 25 years of records say about one field
+          {t("landing.evidence.heading")}
         </h2>
         <p className="mt-4 max-w-[34em] text-[18px] leading-relaxed text-loam-2">
-          Here is a field in {field.county}, as NASA and USDA data see it: the crops it has grown, when dry spells
-          hit, how its water is changing, and how today&apos;s rotation compares with the alternatives.{" "}
-          <TextLink href={fieldHref(field.id, { fromWelcome: true })}>Open this field</TextLink>
+          {t("landing.evidence.lede", { county: field.county })}{" "}
+          <TextLink href={fieldHref(field.id, { fromWelcome: true })}>{t("landing.evidence.openField")}</TextLink>
         </p>
 
         <div className="mt-12 grid grid-cols-12 items-start gap-6">

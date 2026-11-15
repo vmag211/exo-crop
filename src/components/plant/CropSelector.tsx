@@ -3,9 +3,10 @@
 // not a control, and says so. Crops from the rotations that have no forecast are not offered here,
 // because their sowing days would have to be made up.
 
-import { sameCrop } from "@/components/plant/planting";
+import { cropName, sameCrop } from "@/components/plant/planting";
 import { CROP_STYLES, cropKind, cropLabel } from "@/components/shared/crops";
 import { Icon } from "@/components/shared/Icon";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 function Swatch({ crop }: { crop: string }) {
   const kind = cropKind(crop);
@@ -27,26 +28,33 @@ export function CropSelector({
   selected: string;
   onSelect: (crop: string) => void;
 }) {
+  const t = useT();
+  const locale = useLocale();
+  // The display name in the reader's language, with a capital first letter ("Corn", "Maíz").
+  const label = (crop: string) => {
+    const name = cropName(locale, crop);
+    return name ? name[0].toUpperCase() + name.slice(1) : cropLabel(crop, locale);
+  };
   if (crops.length === 0) return null;
 
   // One crop: nothing to choose, so show it as a label with the reason.
   if (crops.length === 1) {
     return (
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-        <p className="font-mono text-eyebrow uppercase text-muted">Crop to sow</p>
+        <p className="font-mono text-eyebrow uppercase text-muted">{t("plant.cropToSow")}</p>
         <span className="inline-flex h-9 items-center gap-2 rounded-full border border-teal bg-teal-soft ps-3 pe-3.5 text-[15px] font-medium text-loam">
           <Swatch crop={crops[0]} />
-          {cropLabel(crops[0])}
+          {label(crops[0])}
         </span>
-        <p className="text-caption text-muted">The field data holds a planting forecast for this crop only.</p>
+        <p className="text-caption text-muted">{t("plant.cropOnly")}</p>
       </div>
     );
   }
 
   return (
-    <div role="group" aria-label="Crop to sow" className="flex flex-wrap items-center gap-x-3 gap-y-2">
+    <div role="group" aria-label={t("plant.cropToSow")} className="flex flex-wrap items-center gap-x-3 gap-y-2">
       <p aria-hidden="true" className="font-mono text-eyebrow uppercase text-muted">
-        Crop to sow
+        {t("plant.cropToSow")}
       </p>
       <ul className="flex min-w-0 flex-wrap gap-1.5">
         {crops.map((crop) => {
@@ -63,7 +71,7 @@ export function CropSelector({
                 className={`inline-flex h-9 items-center gap-2 rounded-full border ps-3 pe-3.5 text-[15px] transition-[background-color,border-color] duration-150 ${tone}`}
               >
                 <Swatch crop={crop} />
-                {cropLabel(crop)}
+                {label(crop)}
                 {isSelected ? <Icon name="check" size={16} className="text-teal" /> : null}
               </button>
             </li>

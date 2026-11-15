@@ -9,21 +9,28 @@ import { CARD_CLASS } from "@/components/shared/Card";
 import { fieldInfo } from "@/components/shared/fieldMeta";
 import { NotEnoughData } from "@/components/shared/NotEnoughData";
 import { FindingCard, FindingEyebrow } from "@/components/story/FindingCard";
-import { countWord, FINDING_ORDER, FINDING_SHOWS, findingsOf } from "@/components/story/story-data";
+import { countWord, FINDING_ORDER, findingShows, findingsOf } from "@/components/story/story-data";
 import type { LoadedField } from "@/lib/content";
+import type { Locale } from "@/lib/i18n/locales";
+import { getLocale } from "@/lib/i18n/server";
+import { makeT } from "@/lib/i18n/translate";
 import type { Finding, FindingId, Glossary } from "@/lib/types";
 
 const HEADING_ID = "story-findings";
 
-function intro(ready: number, total: number): string {
-  if (ready === 0) return "No findings are ready for this field yet. Each card below says what is missing.";
-  if (ready === total) return `${countWord(total, true)} findings, each with the data it comes from.`;
-  const verb = ready === 1 ? "is" : "are";
-  return `${countWord(ready, true)} of ${countWord(total)} findings ${verb} ready for this field. The other cards say what is missing.`;
+function intro(ready: number, total: number, locale: Locale): string {
+  const t = makeT(locale);
+  if (ready === 0) return t("story.findings.introNone");
+  if (ready === total) return t("story.findings.introAll", { count: countWord(total, true, locale) });
+  return t(ready === 1 ? "story.findings.introOne" : "story.findings.introSome", {
+    ready: countWord(ready, true, locale),
+    total: countWord(total, false, locale),
+  });
 }
 
 /** A finding the field file does not carry: same card, same size, and the reason in place of the chart. */
-function MissingFinding({ id, field }: { id: FindingId; field: LoadedField }) {
+async function MissingFinding({ id, field }: { id: FindingId; field: LoadedField }) {
+  const locale = await getLocale();
   return (
     <article
       id={`finding-${id}`}
@@ -34,27 +41,29 @@ function MissingFinding({ id, field }: { id: FindingId; field: LoadedField }) {
         <FindingEyebrow id={id} />
       </div>
       <h3 id={`finding-${id}-title`} className="mt-3 text-h4">
-        {`We cannot show ${FINDING_SHOWS[id]} for your field yet.`}
+        {makeT(locale)("story.findings.cannotShow", { shows: findingShows(id, locale) })}
       </h3>
       <NotEnoughData field={field} part={id} className="mt-5" />
     </article>
   );
 }
 
-export function FindingsGrid({ field, glossary }: { field: LoadedField; glossary: Glossary }) {
+export async function FindingsGrid({ field, glossary }: { field: LoadedField; glossary: Glossary }) {
+  const locale = await getLocale();
+  const t = makeT(locale);
   const byId = new Map<FindingId, Finding>();
   for (const finding of findingsOf(field)) if (!byId.has(finding.id)) byId.set(finding.id, finding);
   const ready = FINDING_ORDER.filter((id) => byId.has(id)).length;
-  const units = fieldInfo(field).units;
+  const units = fieldInfo(field, locale).units;
   const last = FINDING_ORDER.length - 1;
 
   return (
     <section aria-labelledby={HEADING_ID}>
-      <p className="eyebrow">The findings</p>
+      <p className="eyebrow">{t("story.findings.eyebrow")}</p>
       <h2 id={HEADING_ID} className="mt-2 text-h2">
-        What we found on your field
+        {t("story.findings.heading")}
       </h2>
-      <p className="mt-2 text-loam-2">{intro(ready, FINDING_ORDER.length)}</p>
+      <p className="mt-2 text-loam-2">{intro(ready, FINDING_ORDER.length, locale)}</p>
 
       {/* Each cell is itself a grid so the card inside stretches to the height of its row. */}
       <div className="mt-6 grid grid-cols-2 gap-5">

@@ -4,8 +4,9 @@
 // Colours are tokens only; it is made for a dark teal section (the hero).
 
 import { DOTS, FRAME, MERIDIANS, PARALLELS, VIEW_H, VIEW_W, toX, toY } from "@/components/honduras/centralAmerica";
+import { getT } from "@/lib/i18n/server";
 
-export function CentralAmericaLocator({
+export async function CentralAmericaLocator({
   lat,
   lon,
   pinLabel,
@@ -18,6 +19,7 @@ export function CentralAmericaLocator({
   /** Alt text for the whole picture. */
   description: string;
 }) {
+  const t = await getT();
   const onMap = Number.isFinite(lat) && Number.isFinite(lon) && lon > FRAME.west && lon < FRAME.east && lat > FRAME.south && lat < FRAME.north;
   const px = toX(lon);
   const py = toY(lat);
@@ -66,12 +68,12 @@ export function CentralAmericaLocator({
       >
         {MERIDIANS.map((m) => (
           <text key={`ml${m}`} x={toX(m) + 5} y={15}>
-            {Math.abs(m)}° W
+            {Math.abs(m)}° {t("honduras.locator.west")}
           </text>
         ))}
         {PARALLELS.map((p) => (
           <text key={`pl${p}`} x={6} y={toY(p) - 6}>
-            {p}° N
+            {p}° {t("honduras.locator.north")}
           </text>
         ))}
       </g>
@@ -79,10 +81,10 @@ export function CentralAmericaLocator({
       {/* Sea names and the country, in mono capitals. */}
       <g className="fill-paper/50 font-mono" fontSize={10.5} letterSpacing="0.12em" aria-hidden="true">
         <text x={toX(-82.2)} y={toY(17.4)}>
-          CARIBBEAN SEA
+          {t("honduras.locator.caribbean")}
         </text>
         <text x={toX(-92)} y={toY(8.6)}>
-          PACIFIC OCEAN
+          {t("honduras.locator.pacific")}
         </text>
       </g>
       <text
@@ -93,7 +95,7 @@ export function CentralAmericaLocator({
         letterSpacing="0.14em"
         aria-hidden="true"
       >
-        HONDURAS
+        {t("honduras.locator.honduras")}
       </text>
 
       {/* The field point. */}

@@ -4,6 +4,8 @@
 
 import { SCORE_ROWS } from "@/components/compare/compareState";
 import { formatMonths } from "@/components/compare/two/diff";
+import type { Locale } from "@/lib/i18n/locales";
+import type { TFunction } from "@/lib/i18n/translate";
 import type { ScoreKey, StrategyScores } from "@/lib/types";
 
 /** "What you grow now", as the other cards are compared with it. */
@@ -21,7 +23,7 @@ const SAME_WITHIN = 2;
 /** How many of the largest gains are listed. */
 const GAINS_SHOWN = 3;
 
-export type ScoreChange = { key: ScoreKey; label: string; was: number; now: number; delta: number };
+export type ScoreChange = { key: ScoreKey; was: number; now: number; delta: number };
 
 export type ScoreChanges = {
   /** The largest gains first, at most GAINS_SHOWN. */
@@ -41,7 +43,7 @@ export function scoreChanges(scores: StrategyScores, base: StrategyScores): Scor
     const now = whole(scores[row.key]);
     const was = whole(base[row.key]);
     if (now === null || was === null) continue;
-    rows.push({ key: row.key, label: row.label, was, now, delta: now - was });
+    rows.push({ key: row.key, was, now, delta: now - was });
   }
   // Array.prototype.sort is stable, so equal changes keep the fixed row order.
   const gains = rows
@@ -59,18 +61,18 @@ export function scoreChanges(scores: StrategyScores, base: StrategyScores): Scor
 export type BareChange = { was: string; now: string; delta: string; better: boolean | null };
 
 /** Bare months now against this rotation, as printed ("7", "0.8", "−6.2"). Null when either is unknown. */
-export function bareChange(was: number | null, now: number | null): BareChange | null {
+export function bareChange(was: number | null, now: number | null, locale: Locale = "en"): BareChange | null {
   if (was === null || now === null) return null;
   const diff = Math.round((now - was) * 10) / 10;
   return {
-    was: formatMonths(was),
-    now: formatMonths(now),
-    delta: diff === 0 ? "" : `${diff > 0 ? "+" : "−"}${formatMonths(Math.abs(diff))}`,
+    was: formatMonths(was, locale),
+    now: formatMonths(now, locale),
+    delta: diff === 0 ? "" : `${diff > 0 ? "+" : "−"}${formatMonths(Math.abs(diff), locale)}`,
     better: diff === 0 ? null : diff < 0,
   };
 }
 
-/** "1 unknown", "3 unknowns". */
-export function countOf(n: number, one: string, many: string): string {
-  return `${n} ${n === 1 ? one : many}`;
+/** "1 sourced fact", "3 unknowns": a count with its noun, in the page language. */
+export function countText(t: TFunction, n: number, kind: "fact" | "unknown" | "check"): string {
+  return t(n === 1 ? `compare.count.${kind}.one` : `compare.count.${kind}.other`, { count: n });
 }

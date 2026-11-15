@@ -12,12 +12,14 @@ import { Strategies } from "@/components/honduras/Strategies";
 import { YearStory } from "@/components/honduras/YearStory";
 import { fieldInfo, notEnoughDataReason } from "@/components/shared/fieldMeta";
 import type { LoadedField } from "@/lib/content";
+import { getLocale } from "@/lib/i18n/server";
 import type { Glossary } from "@/lib/types";
 
-export function HondurasView({ field, glossary }: { field: LoadedField; glossary: Glossary }) {
-  const info = fieldInfo(field);
+export async function HondurasView({ field, glossary }: { field: LoadedField; glossary: Glossary }) {
+  const locale = await getLocale();
+  const info = fieldInfo(field, locale);
   // The file's own note on why there is no crop history; if it has none, the shared reason for this kind of gap.
-  const coarseNote = info.cropHistoryNote ?? notEnoughDataReason(info, "cropHistory");
+  const coarseNote = info.cropHistoryNote ?? notEnoughDataReason(info, "cropHistory", locale);
 
   return (
     <main id="main" className="flex-1">

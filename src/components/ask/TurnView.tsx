@@ -5,23 +5,22 @@
 import type { Ref } from "react";
 
 import { AnswerCard } from "@/components/ask/AnswerCard";
-import { useOnline, type Turn } from "@/components/ask/conversation";
+import { UNREADABLE_ANSWER, useOnline, type Turn } from "@/components/ask/conversation";
 import { Button } from "@/components/shared/Button";
 import { Icon } from "@/components/shared/Icon";
+import { failureMessage } from "@/components/shared/routes";
 import { ErrorState } from "@/components/shared/States";
-
-const FAILURE_TITLE = {
-  unavailable: "Live answers are not available right now",
-  failed: "We could not get an answer",
-} as const;
+import { useLocale, useT } from "@/lib/i18n/client";
+import type { Locale } from "@/lib/i18n/locales";
+import type { TFunction } from "@/lib/i18n/translate";
 
 /**
  * The wrapper reports "offline" for any request that never got a reply: no connection, but also a
  * timeout, a DNS failure or a stopped server. Only say "You are offline" when the browser agrees.
  */
-function failureTitle(reason: "offline" | "unavailable" | "failed", online: boolean): string {
-  if (reason !== "offline") return FAILURE_TITLE[reason];
-  return online ? "Live answers did not come back" : "You are offline";
+function failureTitle(reason: "offline" | "unavailable" | "failed", online: boolean, t: TFunction): string {
+  if (reason !== "offline") return t(reason === "unavailable" ? "ask.failure.unavailable" : "ask.failure.failed");
+  return online ? t("ask.failure.noReply") : t("ask.failure.offline");
 }
 
 /** The route's own words for "I do not know this field id" (src/app/api/ask/route.ts, 404). */
@@ -31,29 +30,32 @@ const UNKNOWN_FIELD = /no field with id/i;
  * What to tell the grower. A live field (a spot searched for, not one of the example fields) can be
  * unknown to the answer route; its "No field with id ..." is plain-worded here, and only then.
  */
-function plainMessage(message: string, live: boolean): { text: string; replaced: boolean } {
-  return live && UNKNOWN_FIELD.test(message)
-    ? { text: "Live answers are not available for this spot yet.", replaced: true }
-    : { text: message, replaced: false };
+function plainMessage(message: string, live: boolean, t: TFunction, locale: Locale): { text: string; replaced: boolean } {
+  if (live && UNKNOWN_FIELD.test(message)) return { text: t("ask.failure.unknownSpot"), replaced: true };
+  if (message === UNREADABLE_ANSWER) return { text: t("ask.failure.unreadable"), replaced: false };
+  return { text: failureMessage({ message }, locale), replaced: false };
 }
 
 /** The reason a question failed, in plain words, and what the grower can do. */
 function FailureText({ message, reason, live }: { message: string; reason: "offline" | "unavailable" | "failed"; live: boolean }) {
-  const { text, replaced } = plainMessage(message, live);
+  const t = useT();
+  const locale = useLocale();
+  const { text, replaced } = plainMessage(message, live, t, locale);
   return (
     <>
       <p>{text}</p>
       {live && !replaced && reason !== "offline" ? (
         <p className="mt-1.5 text-caption text-muted">
-          A spot you searched for has no saved answers, so each question needs the live answer service.
+          {t("ask.failure.liveNote")}
         </p>
       ) : null}
-      <p className="mt-1.5 text-caption text-muted">Your question is kept, so you can try again.</p>
+      <p className="mt-1.5 text-caption text-muted">{t("ask.failure.kept")}</p>
     </>
   );
 }
 
 function TypingIndicator() {
+  const t = useT();
   return (
     <div
       role="status"
@@ -64,7 +66,7 @@ function TypingIndicator() {
         <span className="size-2 animate-pulse rounded-full bg-teal [animation-delay:200ms]" />
         <span className="size-2 animate-pulse rounded-full bg-teal [animation-delay:400ms]" />
       </span>
-      <span className="text-small text-loam-2">Writing an answer from your field&rsquo;s data</span>
+      <span className="text-small text-loam-2">{t("ask.typing")}</span>
     </div>
   );
 }
@@ -84,12 +86,13 @@ export function TurnView({
   live?: boolean;
   ref?: Ref<HTMLLIElement>;
 }) {
+  const t = useT();
   const online = useOnline();
   return (
     <li ref={ref} className="scroll-mb-64 scroll-mt-24 space-y-3">
       <div className="flex justify-end">
         <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-card rounded-br-md bg-teal-soft px-4 py-3 text-body text-loam">
-          <span className="sr-only">You asked: </span>
+          <span className="sr-only">{t("ask.youAsked")}</span>
           {turn.question}
         </p>
       </div>
@@ -97,7 +100,7 @@ export function TurnView({
       {turn.status === "answered" ? <AnswerCard question={turn.question} answer={turn.answer} /> : null}
       {turn.status === "failed" ? (
         <ErrorState
-          title={failureTitle(turn.reason, online)}
+          title={failureTitle(turn.reason, online, t)}
           action={
             <Button
               variant="secondary"
@@ -108,7 +111,7 @@ export function TurnView({
               }}
             >
               <Icon name="reset" size={16} />
-              Try again
+              {t("ask.retry")}
             </Button>
           }
         >

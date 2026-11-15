@@ -6,28 +6,27 @@ import Link from "next/link";
 
 import { buttonClass } from "@/components/shared/Button";
 import { Icon } from "@/components/shared/Icon";
+import { getT } from "@/lib/i18n/server";
 
-export function ClosingBand() {
+export async function ClosingBand() {
+  const t = await getT();
   return (
     <section aria-labelledby="closing-title" className="on-dark mt-24 border-b border-paper/10 bg-teal-deep text-paper">
       <div className="mx-auto flex w-full max-w-[1200px] items-center justify-between gap-16 px-8 py-20">
         <div className="max-w-2xl">
-          <p className="eyebrow">Beyond Choluteca</p>
+          <p className="eyebrow">{t("honduras.closing.eyebrow")}</p>
           <h2 id="closing-title" className="mt-3 text-h1">
-            Same method, any field
+            {t("honduras.closing.title")}
           </h2>
-          <p className="mt-5 text-lede text-on-dark-muted">
-            Nothing here is specific to this plot. Exo Crop reads NASA satellite data for any point it has data for, and says
-            plainly where it has none.
-          </p>
+          <p className="mt-5 text-lede text-on-dark-muted">{t("honduras.closing.body")}</p>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-3">
           <Link href="/" className={buttonClass("inverse", "lg")}>
-            Find your field
+            {t("honduras.closing.find")}
             <Icon name="arrowRight" />
           </Link>
           <Link href="/data" className={buttonClass("ghost-inverse", "lg")}>
-            Our data
+            {t("honduras.closing.data")}
           </Link>
         </div>
       </div>

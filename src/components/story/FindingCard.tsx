@@ -18,6 +18,10 @@ import { MonthlyBarsChart } from "@/components/story/charts/MonthlyBarsChart";
 import { MonthsChart } from "@/components/story/charts/MonthsChart";
 import { DAYS_IN_YEAR, parseDateRange } from "@/components/story/charts/guards";
 import { ChartEmpty } from "@/components/story/charts/parts";
+import { findingName } from "@/components/story/story-data";
+import type { Locale } from "@/lib/i18n/locales";
+import { getLocale } from "@/lib/i18n/server";
+import { makeT, type TFunction } from "@/lib/i18n/translate";
 import type { Finding, FindingId, Glossary } from "@/lib/types";
 
 export type FindingCardProps = {
@@ -47,12 +51,12 @@ function SnowflakeIcon({ size = 20 }: { size?: number }) {
   );
 }
 
-const TOPICS: Record<FindingId, { label: string; icon: IconName | "snowflake" }> = {
-  "bare-months": { label: "Bare months", icon: "leaf" },
-  "risky-seasons": { label: "Risky seasons", icon: "calendar" },
-  "water-trend": { label: "Water trend", icon: "droplet" },
-  erosion: { label: "Erosion risk", icon: "layers" },
-  frost: { label: "Frost window", icon: "snowflake" },
+const TOPICS: Record<FindingId, { icon: IconName | "snowflake" }> = {
+  "bare-months": { icon: "leaf" },
+  "risky-seasons": { icon: "calendar" },
+  "water-trend": { icon: "droplet" },
+  erosion: { icon: "layers" },
+  frost: { icon: "snowflake" },
 };
 
 /** The round icon badge for a finding topic. */
@@ -67,20 +71,21 @@ export function FindingTopicIcon({ id }: { id: FindingId }) {
 }
 
 /** The eyebrow of a finding card: a small teal icon and the finding's name in capitals. Shared with the missing-finding card. */
-export function FindingEyebrow({ id }: { id: FindingId }) {
+export async function FindingEyebrow({ id }: { id: FindingId }) {
   const topic = TOPICS[id];
   if (!topic) return <span />;
+  const locale: Locale = await getLocale();
   return (
     <p className="eyebrow flex items-center gap-2">
       {topic.icon === "snowflake" ? <SnowflakeIcon size={16} /> : <Icon name={topic.icon} size={16} />}
-      {topic.label}
+      {findingName(id, locale)}
     </p>
   );
 }
 
-function FindingChart({ finding, units }: { finding: Finding; units: UnitSystem }) {
+function FindingChart({ finding, units, t }: { finding: Finding; units: UnitSystem; t: TFunction }) {
   const chart = finding.chart;
-  if (typeof chart !== "object" || chart === null) return <ChartEmpty reason="This finding has no chart data on file." />;
+  if (typeof chart !== "object" || chart === null) return <ChartEmpty reason={t("story.card.noChart")} />;
   const { kind, data } = chart;
   switch (kind) {
     case "months":
@@ -94,7 +99,7 @@ function FindingChart({ finding, units }: { finding: Finding; units: UnitSystem 
     case "dateRange":
       return <FrostChart data={data} units={units} />;
     default:
-      return <ChartEmpty reason="This finding comes with a kind of chart the site cannot draw yet." />;
+      return <ChartEmpty reason={t("story.card.unknownChart")} />;
   }
 }
 
@@ -106,16 +111,17 @@ function neverFrosts(finding: Finding): boolean {
   return parsed.ok && parsed.data.frostFreeDays === DAYS_IN_YEAR;
 }
 
-const CONFIDENCE: Record<Finding["confidence"], { word: string; filled: number; hint?: string }> = {
-  high: { word: "High confidence", filled: 3 },
-  medium: { word: "Medium confidence", filled: 2 },
-  low: { word: "Low confidence", filled: 1, hint: "Treat this as a rough guide." },
+const CONFIDENCE: Record<Finding["confidence"], { filled: number }> = {
+  high: { filled: 3 },
+  medium: { filled: 2 },
+  low: { filled: 1 },
 };
 
 /** Confidence in words, with three small dots as a second cue (never the only one). */
-function Confidence({ level }: { level: Finding["confidence"] }) {
-  const entry = Object.prototype.hasOwnProperty.call(CONFIDENCE, level) ? CONFIDENCE[level] : null;
-  if (!entry) return null;
+function Confidence({ level, t }: { level: Finding["confidence"]; t: TFunction }) {
+  const found = Object.prototype.hasOwnProperty.call(CONFIDENCE, level) ? CONFIDENCE[level] : null;
+  if (!found) return null;
+  const entry = { ...found, word: t(`story.confidence.${level}`), hint: level === "low" ? t("story.confidence.lowHint") : undefined };
   return (
     <p className="flex items-center gap-2 text-caption text-muted">
       <span aria-hidden="true" className="flex gap-1">
@@ -131,7 +137,8 @@ function Confidence({ level }: { level: Finding["confidence"] }) {
   );
 }
 
-export function FindingCard({ finding, glossary, units = "us" }: FindingCardProps) {
+export async function FindingCard({ finding, glossary, units = "us" }: FindingCardProps) {
+  const t = makeT(await getLocale());
   const headingId = `finding-${finding.id}-title`;
   const sources = Array.isArray(finding.sources) ? finding.sources : [];
 
@@ -148,7 +155,7 @@ export function FindingCard({ finding, glossary, units = "us" }: FindingCardProp
           // Frost never happens here (365 frost-free days), and the headline says heat is the risk.
           // A green "Low risk" pill beside that would read as the whole verdict, so it says what is true.
           <span className="inline-flex h-7 items-center rounded-full border border-line bg-paper px-3 text-[13px] font-medium text-loam-2">
-            No frost
+            {t("story.card.noFrost")}
           </span>
         ) : finding.level ? (
           <RiskLevel level={finding.level} />
@@ -160,18 +167,18 @@ export function FindingCard({ finding, glossary, units = "us" }: FindingCardProp
       </h3>
 
       <div className="mt-5">
-        <FindingChart finding={finding} units={units} />
+        <FindingChart finding={finding} units={units} t={t} />
       </div>
 
       <div className="mt-5 flex flex-col gap-3">
-        <Confidence level={finding.confidence} />
+        <Confidence level={finding.confidence} t={t} />
         <WhatDoesThisMean glossary={glossary} glossaryKey={finding.glossaryKey} />
       </div>
 
       <div className="mt-auto pt-5">
         <SourceCaption
           sources={sources}
-          note={sources.length === 0 ? "No source is listed for this finding." : undefined}
+          note={sources.length === 0 ? t("story.card.noSource") : undefined}
           className="border-t border-line pt-3"
         />
       </div>

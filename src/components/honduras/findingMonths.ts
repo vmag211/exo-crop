@@ -8,8 +8,13 @@
 //   2. The months the finding's headline names ("bare from December to April", "in May").
 //   3. Nothing: the finding is not marked on the calendar.
 
+import { monthLong, monthShort } from "@/components/shared/seasons";
+import type { Locale } from "@/lib/i18n/locales";
+import { translate } from "@/lib/i18n/translate";
 import type { Finding } from "@/lib/types";
 
+// The English names are also what the headline parser below looks for. namedMonths() reads English and
+// Spanish month names, so it keeps working whichever language a finding's headline is written in.
 export const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
 export const MONTH_LONG = [
   "January",
@@ -56,16 +61,17 @@ function monthRun(from: number, to: number): number[] {
 const sortedUnique = (months: Iterable<number>) => [...new Set(months)].sort((a, b) => a - b);
 
 /** "Dec to Apr", "Jul to Aug", "May", "All year", or "Mar to Apr, Sep" (runs are read round the year end). */
-export function describeMonths(months: readonly number[]): string {
+export function describeMonths(months: readonly number[], locale: Locale = "en"): string {
   const set = new Set(months);
   if (set.size === 0) return "";
-  if (set.size === 12) return "All year";
+  if (set.size === 12) return translate(locale, "honduras.months.all");
+  const short = monthShort(locale);
   const runs: string[] = [];
   for (let i = 0; i < 12; i++) {
     if (!set.has(i) || set.has((i + 11) % 12)) continue;
     let end = i;
     while (set.has((end + 1) % 12)) end = (end + 1) % 12;
-    runs.push(end === i ? MONTH_SHORT[i] : `${MONTH_SHORT[i]} to ${MONTH_SHORT[end]}`);
+    runs.push(end === i ? short[i] : translate(locale, "honduras.months.to", { from: short[i], to: short[end] }));
   }
   return runs.join(", ");
 }
@@ -113,14 +119,21 @@ function fromChart(finding: Finding): number[] | null {
 
 // ---- 2. the months a sentence names ----
 
-const MONTH_WORDS = `(${MONTH_LONG.join("|")}|${MONTH_SHORT.filter((m) => m !== "May").join("|")})`;
+// Spanish month names are words in a sentence ("de diciembre a abril"), so a lower-case form counts too.
+const SPANISH_LONG = monthLong("es");
+const SPANISH_NAMES = [...SPANISH_LONG, ...SPANISH_LONG.map((m) => m[0].toUpperCase() + m.slice(1)), "setiembre", "Setiembre"];
+const MONTH_WORDS = `(${MONTH_LONG.join("|")}|${MONTH_SHORT.filter((m) => m !== "May").join("|")}|${SPANISH_NAMES.join("|")})`;
 const NAME = new RegExp(`\\b${MONTH_WORDS}\\b`, "g");
 const MONTH_INDEX = (word: string): number => {
   const long = MONTH_LONG.findIndex((m) => m === word);
-  return long >= 0 ? long : MONTH_SHORT.findIndex((m) => m === word);
+  if (long >= 0) return long;
+  const short = MONTH_SHORT.findIndex((m) => m === word);
+  if (short >= 0) return short;
+  const spanish = word.toLowerCase();
+  return spanish === "setiembre" ? 8 : SPANISH_LONG.findIndex((m) => m === spanish);
 };
-/** Text between two month names that makes them a range: "December to April", "May–October". */
-const RANGE_JOINER = /^\s*(?:to|through|until|–|—|-)\s*$/;
+/** Text between two month names that makes them a range: "December to April", "May–October", "de enero a marzo". */
+const RANGE_JOINER = /^\s*(?:to|through|until|a|al|hasta|–|—|-)\s*$/;
 
 /**
  * Months named in a sentence, in the order written. "December to April" and "May–October" are ranges

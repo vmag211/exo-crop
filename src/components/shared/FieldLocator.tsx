@@ -6,17 +6,21 @@
 import { CountyBase } from "@/components/shared/geo/CountyBase";
 import { makeProjection, SIX_COUNTY_BBOX } from "@/components/shared/geo/projection";
 import { formatCoordinates } from "@/components/shared/format";
+import { getLocale } from "@/lib/i18n/server";
+import { translate } from "@/lib/i18n/translate";
 
-export function FieldLocator({ lat, lon, label, size = 176 }: { lat: number; lon: number; label: string; size?: number }) {
+// Async Server Component: only the field layout renders it (never import it from a Client Component).
+export async function FieldLocator({ lat, lon, label, size = 176 }: { lat: number; lon: number; label: string; size?: number }) {
+  const locale = await getLocale();
   const projection = makeProjection(SIX_COUNTY_BBOX, size, size, 6);
   const [x, y] = projection.project([lon, lat]);
   const inside = x >= 0 && x <= size && y >= 0 && y <= size;
 
   if (!inside) {
-    const coordinates = formatCoordinates(lat, lon);
+    const coordinates = formatCoordinates(lat, lon, locale);
     const fontSize = Math.max(11, Math.min(13, size / 15));
     return (
-      <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} role="img" aria-label={`${label}. Outside the six-county map.`} className="block">
+      <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} role="img" aria-label={`${label}. ${translate(locale, "shared.locator.outside")}.`} className="block">
         <rect width={size} height={size} fill="var(--color-cream)" />
         <rect
           x={8}
@@ -42,7 +46,7 @@ export function FieldLocator({ lat, lon, label, size = 176 }: { lat: number; lon
           fontSize={fontSize}
           fontWeight={500}
         >
-          Outside the six-county map
+          {translate(locale, "shared.locator.outside")}
         </text>
         {coordinates ? (
           <text

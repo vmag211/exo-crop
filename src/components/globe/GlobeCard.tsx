@@ -19,6 +19,7 @@ import type { GlobeMarker } from "@/components/globe/markers";
 import { buttonClass } from "@/components/shared/Button";
 import { fieldHref } from "@/components/shared/nav";
 import { liveFieldId } from "@/lib/fieldId";
+import { useT } from "@/lib/i18n/client";
 
 export type GlobeCardTarget =
   | { kind: "marker"; marker: GlobeMarker }
@@ -106,6 +107,7 @@ export function GlobeCard({
   /** Move keyboard focus into the card when it opens (opened from the keyboard). */
   focusIn?: boolean;
 }) {
+  const t = useT();
   const router = useRouter();
   const [pending, startOpening] = useTransition();
   // Which button was pressed, so only that one says "Opening…" while both are held.
@@ -146,23 +148,22 @@ export function GlobeCard({
     const mk = target.marker;
     title = mk.label;
     detail = mk.detail ?? null;
-    coords = formatLatLon(mk.lat, mk.lon);
+    coords = formatLatLon(mk.lat, mk.lon, t("globe.west"));
     if (mk.href) {
-      action = { label: mk.hrefLabel ?? "Open", href: mk.href };
+      action = { label: mk.hrefLabel ?? t("globe.open"), href: mk.href };
       if (mk.id) fieldAction = { href: fieldHref(mk.id, { fromWelcome: true }) };
-    } else if (mk.id) action = { label: "Open this field", href: fieldHref(mk.id, { fromWelcome: true }) };
+    } else if (mk.id) action = { label: t("globe.openField"), href: fieldHref(mk.id, { fromWelcome: true }) };
   } else {
-    title = "This spot";
-    coords = formatLatLon(target.lat, target.lon);
+    title = t("globe.thisSpot");
+    coords = formatLatLon(target.lat, target.lon, t("globe.west"));
     if (target.surface === "land") {
       const id = liveFieldId(target.lat, target.lon);
-      note =
-        "Exo Crop reads 25 years of NASA data for this point. Outside the US there is no USDA crop history, and we say so.";
-      if (id) action = { label: "Analyze this spot", href: fieldHref(id, { fromWelcome: true }) };
+      note = t("globe.landNote");
+      if (id) action = { label: t("globe.analyseSpot"), href: fieldHref(id, { fromWelcome: true }) };
     } else if (target.surface === "water") {
-      note = "That looks like water. Pick a spot on land.";
+      note = t("globe.water");
     } else {
-      note = "Ice and snow here: no farmland data.";
+      note = t("globe.ice");
     }
   }
 
@@ -194,7 +195,7 @@ export function GlobeCard({
         <button
           ref={closeRef}
           type="button"
-          aria-label="Close"
+          aria-label={t("globe.close")}
           onClick={onClose}
           className="absolute right-2 top-2 inline-flex size-8 items-center justify-center rounded-control text-muted transition-colors hover:bg-teal-soft hover:text-loam"
         >
@@ -226,7 +227,7 @@ export function GlobeCard({
               startOpening(() => router.push(go.href));
             }}
           >
-            {pending && opening === "primary" ? "Opening…" : go.label}
+            {pending && opening === "primary" ? t("globe.opening") : go.label}
           </button>
         ) : null}
         {goField ? (
@@ -241,7 +242,7 @@ export function GlobeCard({
               startOpening(() => router.push(goField.href));
             }}
           >
-            {pending && opening === "field" ? "Opening…" : "Open this field"}
+            {pending && opening === "field" ? t("globe.opening") : t("globe.openField")}
           </button>
         ) : null}
       </div>

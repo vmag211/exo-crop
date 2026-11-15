@@ -3,8 +3,10 @@
 // list when the field file does not carry the fact, and the view then leaves that part out.
 // The field file is cast from JSON without validation, so lists are checked before use.
 
-import { cropKind, historyParts, type CropKind } from "@/components/shared/crops";
+import { cropKind, cropName, historyParts, type CropKind } from "@/components/shared/crops";
 import type { LoadedField } from "@/lib/content";
+import type { Locale } from "@/lib/i18n/locales";
+import { makeT, translate, translateDynamic } from "@/lib/i18n/translate";
 import type { Finding, FindingId, Source, Strategy } from "@/lib/types";
 
 /** The five findings, in the order the story shows them. */
@@ -26,6 +28,16 @@ export const FINDING_SHOWS: Record<FindingId, string> = {
   erosion: "how likely your soil is to wash away",
   frost: "your usual last spring frost and first fall frost",
 };
+
+/** The finding's name ("Bare months" / "Meses sin cobertura") in the given language. */
+export function findingName(id: FindingId, locale: Locale = "en"): string {
+  return translate(locale, `story.finding.${id}.name`);
+}
+
+/** What the finding would have shown, for the "Not enough data" card, in the given language. */
+export function findingShows(id: FindingId, locale: Locale = "en"): string {
+  return translate(locale, `story.finding.${id}.shows`);
+}
 
 function asList<T>(value: readonly T[] | null | undefined): readonly T[] {
   return Array.isArray(value) ? value : [];
@@ -66,7 +78,8 @@ export function soilDescription(field: LoadedField): { text: string; sources: So
   if (!erosion || !isRecord(data) || !Array.isArray(data.reasons)) return null;
   for (const reason of data.reasons as unknown[]) {
     if (!isRecord(reason) || typeof reason.label !== "string" || typeof reason.value !== "string") continue;
-    if (reason.label.trim().toLowerCase() !== "soil" || reason.value.trim() === "") continue;
+    // The label is "Soil" in the data; a translated data layer may write "Suelo".
+    if (!/^(soil|suelo)$/.test(reason.label.trim().toLowerCase()) || reason.value.trim() === "") continue;
     const sources = asList(erosion.sources).filter((s) => isRecord(s) && typeof s.dataset === "string" && /soil/i.test(s.dataset));
     return { text: reason.value.trim(), sources };
   }
@@ -124,13 +137,15 @@ function doubleCropOnRecord(field: LoadedField): boolean {
  * The rotation as a grower would say it: "corn, then wheat with double-crop soybeans".
  * Built from field.rotation.sequence; "" when there is no sequence.
  */
-export function rotationInWords(field: LoadedField): string {
+export function rotationInWords(field: LoadedField, locale: Locale = "en"): string {
+  const t = makeT(locale);
+  const show = (name: string) => (locale === "en" ? plural(name) : cropName(name, locale));
   const names = asList(field.rotation?.sequence)
     .filter((s): s is string => typeof s === "string")
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean);
   if (names.length === 0) return "";
-  if (new Set(names).size === 1) return `${plural(names[0])} every year`;
+  if (new Set(names).size === 1) return t("shared.crop.everyYear", { crop: show(names[0]) });
 
   const doubleCrop = doubleCropOnRecord(field);
   const steps: string[] = [];
@@ -138,16 +153,16 @@ export function rotationInWords(field: LoadedField): string {
     const name = names[i];
     const next = names[i + 1];
     if (doubleCrop && next !== undefined && cropKind(name) === "wheat" && cropKind(next) === "soybean") {
-      steps.push(`${name} with double-crop ${plural(next)}`);
+      steps.push(t("story.rotation.withDoubleCrop", { wheat: locale === "en" ? name : cropName(name, locale), soy: show(next) }));
       i += 2;
       continue;
     }
     let run = 1;
     while (names[i + run] === name) run++;
-    steps.push(run > 1 ? `${plural(name)} for ${run} years` : plural(name));
+    steps.push(run > 1 ? t("story.rotation.forYears", { crop: show(name), count: run }) : show(name));
     i += run;
   }
-  return steps.length === 1 ? `${steps[0]} every year` : steps.join(", then ");
+  return steps.length === 1 ? t("shared.crop.everyYear", { crop: steps[0] }) : steps.join(t("shared.crop.then"));
 }
 
 /** Crop colour kinds for a sequence, in order (soybean right after wheat is double-crop). */
@@ -158,16 +173,17 @@ export function sequenceKinds(sequence: readonly string[] | null | undefined): (
 
 const COUNT_WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
 
-/** 3 -> "three"; 12 -> "12". Pass `capital` to start a sentence with it ("Three"). */
-export function countWord(n: number, capital = false): string {
-  const word = COUNT_WORDS[n] ?? `${n}`;
+/** 3 -> "three" ("tres"); 12 -> "12". Pass `capital` to start a sentence with it ("Three"). */
+export function countWord(n: number, capital = false, locale: Locale = "en"): string {
+  const word = locale === "en" ? (COUNT_WORDS[n] ?? `${n}`) : translateDynamic(locale, `story.count.${n}`, `${n}`);
   return capital ? word[0].toUpperCase() + word.slice(1) : word;
 }
 
-/** "34.98° N, 80.47° W", or null when the field has no usable point. */
-export function formatCoordinates(lat: number, lon: number): string | null {
+/** "34.98° N, 80.47° W" ("34.98° N, 80.47° O" in Spanish), or null when the field has no usable point. */
+export function formatCoordinates(lat: number, lon: number, locale: Locale = "en"): string | null {
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
   const part = (value: number, positive: string, negative: string) =>
     `${Math.abs(value).toFixed(2)}° ${value >= 0 ? positive : negative}`;
-  return `${part(lat, "N", "S")}, ${part(lon, "E", "W")}`;
+  const c = (key: "n" | "s" | "e" | "w") => translate(locale, `shared.compass.${key}`);
+  return `${part(lat, c("n"), c("s"))}, ${part(lon, c("e"), c("w"))}`;
 }

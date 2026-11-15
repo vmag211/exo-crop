@@ -14,6 +14,8 @@ import { splitFigures } from "@/components/rotation/figures";
 import { Icon } from "@/components/shared/Icon";
 import { SourceCaption } from "@/components/shared/SourceCaption";
 import { EmptyState } from "@/components/shared/States";
+import { getT } from "@/lib/i18n/server";
+import type { TFunction } from "@/lib/i18n/translate";
 import type { Glossary, Source, Strategy } from "@/lib/types";
 
 export type FivePartProps = {
@@ -49,16 +51,16 @@ const SAFE_URL = /^https?:\/\//i;
 
 // Science terms that can appear in the text, and the glossary entry that explains each one.
 const TERM_RULES: [RegExp, string][] = [
-  [/dry[- ]spell/i, "dry-spell"],
-  [/root[- ]zone/i, "root-zone"],
-  [/below normal|above normal|moisture anomal/i, "soil-moisture-anomaly"],
-  [/greenness|NDVI|vegetation index/i, "ndvi"],
-  [/evapotranspiration/i, "evapotranspiration"],
-  [/frost/i, "frost-risk"],
-  [/water balance/i, "water-balance"],
-  [/erosion|erodible|erode/i, "erosion-risk"],
-  [/cover crop|\brye\b|clover|vetch|triticale|velvet bean|mucuna/i, "cover-crop"],
-  [/fix(?:es|ing)? nitrogen|supply \d[\d–-]* lb N|nitrogen credit|free nitrogen/i, "nitrogen-fixing"],
+  [/dry[- ]spell|per[ií]odos? secos?|sequ[ií]a/i, "dry-spell"],
+  [/root[- ]zone|zona radicular|zona de ra[ií]ces/i, "root-zone"],
+  [/below normal|above normal|moisture anomal|por debajo de lo normal|por encima de lo normal|anomal[ií]a de (?:la )?humedad/i, "soil-moisture-anomaly"],
+  [/greenness|NDVI|vegetation index|verdor|[ií]ndice de vegetaci[oó]n/i, "ndvi"],
+  [/evapotranspiration|evapotranspiraci[oó]n/i, "evapotranspiration"],
+  [/frost|helada/i, "frost-risk"],
+  [/water balance|balance h[ií]drico/i, "water-balance"],
+  [/erosion|erodible|erode|erosi[oó]n|erosionable/i, "erosion-risk"],
+  [/cover crop|\brye\b|clover|vetch|triticale|velvet bean|mucuna|cultivos? de cobertura|centeno|tr[eé]bol|veza/i, "cover-crop"],
+  [/fix(?:es|ing)? nitrogen|supply \d[\d–-]* lb N|nitrogen credit|free nitrogen|fij(?:a|an|ar|ando) (?:el )?nitr[oó]geno|cr[eé]dito de nitr[oó]geno/i, "nitrogen-fixing"],
 ];
 
 function glossaryKeysFor(strategy: Strategy, glossary: Glossary | undefined): string[] {
@@ -86,7 +88,7 @@ function FigureText({ text }: { text: string }) {
   );
 }
 
-function SourceCell({ source }: { source: Source }) {
+function SourceCell({ source, t }: { source: Source; t: TFunction }) {
   const name = datasetName(source);
   return (
     <>
@@ -100,7 +102,7 @@ function SourceCell({ source }: { source: Source }) {
           >
             {name}
             <Icon name="external" size={16} className="ml-1 inline-block -translate-y-px" />
-            <span className="sr-only"> (opens in a new tab)</span>
+            <span className="sr-only">{t("rotation.five.newTab")}</span>
           </a>
         ) : (
           name
@@ -108,11 +110,11 @@ function SourceCell({ source }: { source: Source }) {
       </p>
       <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 text-caption text-muted">
         <span>
-          Years <span className="figure text-loam-2">{source.years ?? "not stated"}</span>
+          {t("rotation.five.years")} <span className="figure text-loam-2">{source.years ?? t("rotation.five.notStated")}</span>
         </span>
         {source.resolution ? (
           <span>
-            Resolution <span className="figure text-loam-2">{source.resolution}</span>
+            {t("rotation.five.resolution")} <span className="figure text-loam-2">{source.resolution}</span>
           </span>
         ) : null}
       </p>
@@ -122,11 +124,11 @@ function SourceCell({ source }: { source: Source }) {
 
 const TH = "py-2 text-left font-mono text-[12px] font-medium uppercase tracking-[0.08em] text-muted";
 
-function EvidenceTable({ id, rows, strategyName }: { id: string; rows: Evidence[]; strategyName: string }) {
+function EvidenceTable({ id, rows, strategyName, t }: { id: string; rows: Evidence[]; strategyName: string; t: TFunction }) {
   return (
     <table className="w-full table-fixed border-collapse border-y border-loam/40 text-left">
       <caption className="sr-only">
-        Evidence for {strategyName}: each fact, with the dataset, years and resolution it comes from
+        {t("rotation.five.table.caption", { name: strategyName })}
       </caption>
       <colgroup>
         <col className="w-[58%]" />
@@ -135,10 +137,10 @@ function EvidenceTable({ id, rows, strategyName }: { id: string; rows: Evidence[
       <thead>
         <tr className="border-b border-line">
           <th scope="col" className={`${TH} pr-6`}>
-            Fact
+            {t("rotation.five.table.fact")}
           </th>
           <th scope="col" className={TH}>
-            Source
+            {t("rotation.five.table.source")}
           </th>
         </tr>
       </thead>
@@ -149,7 +151,7 @@ function EvidenceTable({ id, rows, strategyName }: { id: string; rows: Evidence[
               <FigureText text={row.text} />
             </td>
             <td className="py-3.5">
-              <SourceCell source={row.source} />
+              <SourceCell source={row.source} t={t} />
             </td>
           </tr>
         ))}
@@ -159,14 +161,14 @@ function EvidenceTable({ id, rows, strategyName }: { id: string; rows: Evidence[
 }
 
 /** One "What does this mean?" for all the science terms used above, same look as the shared one. */
-function Terms({ glossary, keys }: { glossary: Glossary; keys: string[] }) {
+function Terms({ glossary, keys, t }: { glossary: Glossary; keys: string[]; t: TFunction }) {
   const entries = keys.map((k) => glossary[k]).filter((e) => !!e && typeof e.term === "string" && typeof e.plain === "string");
   if (entries.length === 0) return null;
   return (
     <details className="group mt-4 text-small">
       <summary className="inline-flex cursor-pointer list-none flex-wrap items-center gap-x-1.5 rounded-md font-medium text-teal hover:underline [&::-webkit-details-marker]:hidden">
         <Icon name="info" size={16} />
-        What does this mean?
+        {t("rotation.five.terms")}
         <Icon name="chevronDown" size={16} className="transition-transform duration-150 group-open:rotate-180" />
         <span className="font-normal text-muted">{entries.map((e) => e.term).join(" · ")}</span>
       </summary>
@@ -242,7 +244,9 @@ function Part({
   );
 }
 
-export function FivePart({ strategy, headingLevel = 2, expertLabel = "your extension agent", glossary }: FivePartProps) {
+export async function FivePart({ strategy, headingLevel = 2, expertLabel, glossary }: FivePartProps) {
+  const t = await getT();
+  const expert = expertLabel ?? t("rotation.five.expert");
   const id = `five-${strategy.id.replace(/[^A-Za-z0-9_-]/g, "-")}`;
   const why = typeof strategy.why === "string" ? strategy.why.trim() : "";
   const evidence = (Array.isArray(strategy.evidence) ? strategy.evidence : []).filter(isEvidence);
@@ -256,77 +260,71 @@ export function FivePart({ strategy, headingLevel = 2, expertLabel = "your exten
       <Part
         n={1}
         id={`${id}-why`}
-        title="Why we suggest it"
+        title={t("rotation.five.why.title")}
         level={headingLevel}
-        caption={why ? "Exo Crop's reading of the evidence below, not a measurement on your field." : null}
+        caption={why ? t("rotation.five.why.caption") : null}
       >
         {why ? (
           <p className="max-w-[34em] text-[17px] leading-[1.6] text-loam">{why}</p>
         ) : (
-          <Nothing>No plain-language reason is on file for this rotation, so none is shown rather than a guess.</Nothing>
+          <Nothing>{t("rotation.five.why.empty")}</Nothing>
         )}
       </Part>
 
       <Part
         n={2}
         id={`${id}-evidence`}
-        title="The evidence"
+        title={t("rotation.five.evidence.title")}
         level={headingLevel}
         caption={
           evidence.length > 0 ? (
             <SourceCaption
               sources={evidence.map((e) => e.source)}
-              note="Each fact above names its dataset, years and resolution."
+              note={t("rotation.five.evidence.caption")}
             />
           ) : null
         }
       >
         {evidence.length > 0 ? (
-          <EvidenceTable id={id} rows={evidence} strategyName={strategy.name} />
+          <EvidenceTable id={id} rows={evidence} strategyName={strategy.name} t={t} />
         ) : (
-          <Nothing>
-            No sourced facts are on file for this rotation, so there is no evidence to list. Treat its scores as
-            unchecked until there is.
-          </Nothing>
+          <Nothing>{t("rotation.five.evidence.empty")}</Nothing>
         )}
-        {glossary && terms.length > 0 ? <Terms glossary={glossary} keys={terms} /> : null}
+        {glossary && terms.length > 0 ? <Terms glossary={glossary} keys={terms} t={t} /> : null}
       </Part>
 
       <Part
         n={3}
         id={`${id}-gain`}
-        title="What you gain"
+        title={t("rotation.five.gain.title")}
         level={headingLevel}
-        caption={benefits.length > 0 ? "Estimates from the evidence above, not promises." : null}
+        caption={benefits.length > 0 ? t("rotation.five.gain.caption") : null}
       >
         {benefits.length > 0 ? (
           <Bullets items={benefits} icon="check" iconClass="text-teal" />
         ) : (
-          <Nothing>No benefits are listed for this rotation in the data.</Nothing>
+          <Nothing>{t("rotation.five.gain.empty")}</Nothing>
         )}
       </Part>
 
       <Part
         n={4}
         id={`${id}-unknown`}
-        title="What we don't know"
+        title={t("rotation.five.unknown.title")}
         level={headingLevel}
-        caption={gaps.length > 0 ? "Things the data cannot tell us yet. Naming them is part of the advice." : null}
+        caption={gaps.length > 0 ? t("rotation.five.unknown.caption") : null}
       >
         {gaps.length > 0 ? (
           <Bullets items={gaps} icon="info" iconClass="text-muted" />
         ) : (
-          <Nothing>
-            No open questions are listed for this rotation. That does not mean there are none: ask {expertLabel} what
-            we may have missed.
-          </Nothing>
+          <Nothing>{t("rotation.five.unknown.empty", { expert })}</Nothing>
         )}
       </Part>
 
-      <Part n={5} id={`${id}-check`} title={`Check with ${expertLabel}`} level={headingLevel} tone="clay" last>
+      <Part n={5} id={`${id}-check`} title={t("rotation.five.check.title", { expert })} level={headingLevel} tone="clay" last>
         <div className="rounded-control border border-clay bg-[color-mix(in_oklab,var(--color-clay)_7%,var(--color-paper))] p-5 text-loam">
           <p className="max-w-[32em] text-[15px] leading-[1.55] text-loam-2">
-            Satellites see kilometres, not your fence line, so these are worth confirming with {expertLabel} before you change anything.
+            {t("rotation.five.check.intro", { expert })}
           </p>
           {checks.length > 0 ? (
             <ul className="m-0 mt-3.5 flex list-none flex-col gap-2.5 p-0">
@@ -339,14 +337,11 @@ export function FivePart({ strategy, headingLevel = 2, expertLabel = "your exten
             </ul>
           ) : (
             <div className="mt-3.5">
-              <Nothing>
-                No local checks are listed for this rotation. Still confirm it with {expertLabel} before you change
-                anything.
-              </Nothing>
+              <Nothing>{t("rotation.five.check.empty", { expert })}</Nothing>
             </div>
           )}
           <p className="mt-4 border-t border-clay/30 pt-3.5 text-[15px] leading-[1.55] text-loam">
-            <span className="font-medium">This is advice, not an order.</span> You know your field best, and the choice is yours.
+            <span className="font-medium">{t("rotation.five.check.advice")}</span> {t("rotation.five.check.advice2")}
           </p>
         </div>
       </Part>

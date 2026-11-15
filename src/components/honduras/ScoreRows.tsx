@@ -5,17 +5,19 @@
 // Server-safe. Scores come straight from the strategy in data/fields/choluteca.json.
 
 import { scoreWord } from "@/components/shared/format";
+import { getLocale, getT } from "@/lib/i18n/server";
+import type { MessageKey } from "@/lib/i18n/translate";
 import type { ScoreKey, StrategyScores } from "@/lib/types";
 
-/** Fixed order and plain labels (the data key "market" is shown as Income). */
-export const SCORE_ROWS: readonly { key: ScoreKey; label: string }[] = [
-  { key: "water", label: "Water" },
-  { key: "soil", label: "Soil" },
-  { key: "erosion", label: "Erosion" },
-  { key: "nitrogen", label: "Nitrogen" },
-  { key: "pests", label: "Pests" },
-  { key: "climateFit", label: "Climate fit" },
-  { key: "market", label: "Income" },
+/** Fixed order and plain labels (the data key "market" is shown as Income). `label` is a message key. */
+export const SCORE_ROWS: readonly { key: ScoreKey; label: MessageKey }[] = [
+  { key: "water", label: "honduras.score.water" },
+  { key: "soil", label: "honduras.score.soil" },
+  { key: "erosion", label: "honduras.score.erosion" },
+  { key: "nitrogen", label: "honduras.score.nitrogen" },
+  { key: "pests", label: "honduras.score.pests" },
+  { key: "climateFit", label: "honduras.score.climateFit" },
+  { key: "market", label: "honduras.score.market" },
 ];
 
 function valid(n: unknown): n is number {
@@ -24,7 +26,7 @@ function valid(n: unknown): n is number {
 
 const clamp = (n: number) => Math.min(100, Math.max(0, n));
 
-export function ScoreRows({
+export async function ScoreRows({
   scores,
   baseline,
   baselineName,
@@ -34,16 +36,19 @@ export function ScoreRows({
   baseline?: Partial<StrategyScores>;
   baselineName?: string;
 }) {
+  const locale = await getLocale();
+  const t = await getT();
   return (
     <ul className="m-0 flex list-none flex-col gap-3 p-0">
-      {SCORE_ROWS.map(({ key, label }) => {
+      {SCORE_ROWS.map(({ key, label: labelKey }) => {
+        const label = t(labelKey);
         const value = scores?.[key];
         const base = baseline?.[key];
         if (!valid(value)) {
           return (
             <li key={key} className="flex items-baseline justify-between gap-3 text-small">
               <span className="font-medium text-loam">{label}</span>
-              <span className="text-muted">No score on file</span>
+              <span className="text-muted">{t("honduras.score.none")}</span>
             </li>
           );
         }
@@ -54,22 +59,24 @@ export function ScoreRows({
             <div className="flex items-baseline justify-between gap-3">
               <span className="text-small font-medium text-loam">{label}</span>
               <span className="flex items-baseline gap-2">
-                <span className="text-small text-loam-2">{scoreWord(rounded)}</span>
+                <span className="text-small text-loam-2">{scoreWord(rounded, locale)}</span>
                 <span className="figure w-6 text-right text-small font-medium text-loam">
                   {rounded}
-                  <span className="sr-only"> out of 100</span>
+                  <span className="sr-only"> {t("honduras.score.outOf")}</span>
                 </span>
                 {baseline ? (
                   <span className="figure w-8 text-right text-caption text-muted">
                     {delta === null ? null : delta === 0 ? (
-                      "same"
+                      t("honduras.score.same")
                     ) : (
                       <>
                         {delta > 0 ? "+" : "−"}
                         {Math.abs(delta)}
                         <span className="sr-only">
                           {" "}
-                          points {delta > 0 ? "higher" : "lower"} than {baselineName ?? "what you grow now"}
+                          {t(delta > 0 ? "honduras.score.higher" : "honduras.score.lower", {
+                            name: baselineName ?? t("honduras.score.growNow"),
+                          })}
                         </span>
                       </>
                     )}

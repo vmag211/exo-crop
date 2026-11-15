@@ -1,3 +1,5 @@
+"use client";
+
 // Site header: wordmark, and the places you can always go. The links live in HeaderNav so the
 // one for the current page can be marked.
 //
@@ -9,6 +11,7 @@ import { Suspense } from "react";
 
 import { HeaderNav, HeaderNavList } from "@/components/shared/HeaderNav";
 import { Wordmark } from "@/components/shared/Wordmark";
+import { useT } from "@/lib/i18n/client";
 
 export type HeaderVariant = "solid" | "overlay";
 
@@ -19,6 +22,7 @@ export function Header({
   changeField?: boolean;
   variant?: HeaderVariant;
 }) {
+  const t = useT();
   const frame =
     variant === "overlay"
       ? "absolute inset-x-0 top-0 z-30 bg-transparent"
@@ -26,7 +30,7 @@ export function Header({
   return (
     <header className={`on-dark ${frame}`}>
       <div className="mx-auto flex h-16 w-full max-w-[1600px] items-center justify-between px-8">
-        <Link href="/" className="rounded-md no-underline" aria-label="Exo Crop: find your field">
+        <Link href="/" className="rounded-md no-underline" aria-label={t("shared.homeLabel")}>
           <Wordmark tone="light" />
         </Link>
         {/* The path is URL data: read it inside Suspense, with the same links (none current) as the fallback. */}

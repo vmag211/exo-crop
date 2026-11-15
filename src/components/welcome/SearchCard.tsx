@@ -16,6 +16,8 @@ import type { GeocodeMatch } from "@/components/shared/routes";
 import { EmptyState, ErrorState, LoadingState } from "@/components/shared/States";
 import { rotationInWords } from "@/components/welcome/ExampleFields";
 import { RotationName } from "@/components/shared/RotationName";
+import { useLocale, useT } from "@/lib/i18n/client";
+import type { MessageKey } from "@/lib/i18n/translate";
 
 export type SearchTab = "address" | "id";
 export type Busy = "geocode" | "nearby" | "locate" | "field-id" | null;
@@ -59,18 +61,18 @@ export type ExampleRow = {
 export const ADDRESS_INPUT_ID = "welcome-address";
 export const FIELD_ID_INPUT_ID = "welcome-field-id";
 
-const BUSY_LABEL: Record<Exclude<Busy, null>, string> = {
-  geocode: "Looking up that address",
-  nearby: "Finding fields near here",
-  locate: "Getting your location",
-  "field-id": "Looking up that field",
+const BUSY_LABEL: Record<Exclude<Busy, null>, MessageKey> = {
+  geocode: "welcome.search.busy.geocode",
+  nearby: "welcome.search.busy.nearby",
+  locate: "welcome.search.busy.locate",
+  "field-id": "welcome.search.busy.fieldId",
 };
 
-export const SAMPLE_TEXT = "Sample result: field search is not connected yet";
+export const SAMPLE_TEXT: MessageKey = "welcome.search.sample";
 
-const TABS: { id: SearchTab; label: string; icon: IconName }[] = [
-  { id: "address", label: "Address", icon: "pin" },
-  { id: "id", label: "Field ID", icon: "field" },
+const TABS: { id: SearchTab; label: MessageKey; icon: IconName }[] = [
+  { id: "address", label: "welcome.search.tab.address", icon: "pin" },
+  { id: "id", label: "welcome.search.tab.id", icon: "field" },
 ];
 
 const INPUT_CLASS =
@@ -137,10 +139,11 @@ export function showsExampleRows(
   );
 }
 
-function ExamplesLink({ children = "See the example fields", className = "mt-2" }: { children?: ReactNode; className?: string }) {
+function ExamplesLink({ children, className = "mt-2" }: { children?: ReactNode; className?: string }) {
+  const t = useT();
   return (
     <a href="#examples" className={`${className} inline-flex items-center gap-1.5 font-medium`}>
-      {children}
+      {children ?? t("welcome.search.seeExamples")}
       <Icon name="arrowRight" size={16} />
     </a>
   );
@@ -148,11 +151,12 @@ function ExamplesLink({ children = "See the example fields", className = "mt-2" 
 
 /** What a notice offers next: "Analyze this spot" when there are no field outlines, and always the example fields. */
 function NoticeActions({ notice, onAnalyseSpot }: { notice: Notice; onAnalyseSpot?: () => void }) {
+  const t = useT();
   if (notice.action === "analyse-spot" && onAnalyseSpot) {
     return (
       <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
         <Button size="sm" onClick={onAnalyseSpot}>
-          Analyze this spot
+          {t("welcome.find.analyseSpot")}
           <Icon name="arrowRight" />
         </Button>
         <ExamplesLink className="" />
@@ -191,7 +195,9 @@ export function SearchCard(props: SearchCardProps) {
     onPickNearby,
     onAnalyseSpot,
   } = props;
-  const nearbyHeading = props.nearbyHeading ?? (nearbyLabel ? `Fields near ${nearbyLabel}` : "");
+  const tr = useT();
+  const locale = useLocale();
+  const nearbyHeading = props.nearbyHeading ?? (nearbyLabel ? tr("welcome.find.fieldsNear", { place: nearbyLabel }) : "");
   const notAnalysed = props.notAnalysed ?? false;
   const announce = props.announce ?? "";
   const examples = (props.examples ?? []).slice(0, MAX_EXAMPLE_ROWS);
@@ -235,7 +241,7 @@ export function SearchCard(props: SearchCardProps) {
 
   return (
     <div className={`${CARD_CLASS} flex min-h-0 flex-col ${props.className ?? ""}`}>
-      <div role="tablist" aria-label="How do you want to find your field?" className="flex shrink-0 gap-1 border-b border-line px-2">
+      <div role="tablist" aria-label={tr("welcome.search.tablistLabel")} className="flex shrink-0 gap-1 border-b border-line px-2">
         {TABS.map((t) => {
           const active = t.id === tab;
           return (
@@ -259,7 +265,7 @@ export function SearchCard(props: SearchCardProps) {
               }`}
             >
               <Icon name={t.icon} className={active ? "text-teal" : ""} />
-              {t.label}
+              {tr(t.label)}
             </button>
           );
         })}
@@ -273,7 +279,7 @@ export function SearchCard(props: SearchCardProps) {
           <div role="tabpanel" id={panelId("address")} aria-labelledby={tabId("address")} hidden={tab !== "address"}>
             <form onSubmit={submit(onSubmitAddress)} noValidate>
               <label htmlFor={ADDRESS_INPUT_ID} className="block text-base font-medium text-loam">
-                Farm or field address
+                {tr("welcome.search.address.label")}
               </label>
               <input
                 id={ADDRESS_INPUT_ID}
@@ -283,12 +289,12 @@ export function SearchCard(props: SearchCardProps) {
                 onChange={(e) => onQuery(e.target.value)}
                 autoComplete="off"
                 enterKeyHint="search"
-                placeholder="Street, town, or place"
+                placeholder={tr("welcome.search.address.placeholder")}
                 aria-describedby={`${ADDRESS_INPUT_ID}-hint`}
                 className={INPUT_CLASS}
               />
               <p id={`${ADDRESS_INPUT_ID}-hint`} className="mt-1.5 text-base leading-snug text-muted">
-                A street and town, or a place name. Or use your location: Exo Crop can read NASA data for any spot on Earth.
+                {tr("welcome.search.address.hint")}
               </p>
 
               {/* Never disabled while a search runs: focus stays put, and a location prompt that is
@@ -296,11 +302,11 @@ export function SearchCard(props: SearchCardProps) {
               <div className="mt-4 flex flex-wrap gap-3">
                 <Button type="submit">
                   <Icon name="search" />
-                  Find fields near here
+                  {tr("welcome.search.address.submit")}
                 </Button>
                 <Button type="button" variant="secondary" onClick={onUseLocation}>
                   <Icon name="locate" />
-                  Use my location
+                  {tr("welcome.search.address.locate")}
                 </Button>
               </div>
             </form>
@@ -309,7 +315,7 @@ export function SearchCard(props: SearchCardProps) {
           <div role="tabpanel" id={panelId("id")} aria-labelledby={tabId("id")} hidden={tab !== "id"}>
             <form onSubmit={submit(onSubmitId)} noValidate>
               <label htmlFor={FIELD_ID_INPUT_ID} className="block text-base font-medium text-loam">
-                USDA field ID
+                {tr("welcome.search.id.label")}
               </label>
               <input
                 id={FIELD_ID_INPUT_ID}
@@ -325,7 +331,7 @@ export function SearchCard(props: SearchCardProps) {
                 className={`${INPUT_CLASS} figure`}
               />
               <p id={`${FIELD_ID_INPUT_ID}-hint`} className="mt-1.5 text-base leading-snug text-muted">
-                A 15-digit ID from USDA Crop Sequence Boundaries, for example{" "}
+                {tr("welcome.search.id.hint")}{" "}
                 <span className="figure text-loam-2">371825010377646</span>
               </p>
               {idError ? (
@@ -336,7 +342,7 @@ export function SearchCard(props: SearchCardProps) {
               ) : null}
               <div className="mt-4">
                 <Button type="submit">
-                  Open field
+                  {tr("welcome.search.id.submit")}
                   <Icon name="arrowRight" />
                 </Button>
               </div>
@@ -348,7 +354,7 @@ export function SearchCard(props: SearchCardProps) {
               announce what is inserted into it; the sr-only line sums up a finished search. */}
           <div ref={statusRef} aria-live="polite">
             <p className="sr-only">{announce}</p>
-            {busy ? <LoadingState label={BUSY_LABEL[busy]} className="mt-4 text-base" /> : null}
+            {busy ? <LoadingState label={tr(BUSY_LABEL[busy])} className="mt-4 text-base" /> : null}
             {!busy && notice ? (
               <div className="mt-4">
                 {notice.tone === "error" ? (
@@ -366,13 +372,13 @@ export function SearchCard(props: SearchCardProps) {
             {!busy && sample ? (
               <p className="mt-4 flex items-start gap-2 rounded-control bg-teal-soft px-3 py-2 text-base leading-snug text-loam">
                 <Icon name="info" size={16} className="mt-[3px] shrink-0" />
-                {SAMPLE_TEXT}
+                {tr(SAMPLE_TEXT)}
               </p>
             ) : null}
             {!busy && notAnalysed ? (
               <div className="mt-4">
-                <EmptyState title="We could not open that field">
-                  Its position could not be read. Choose another field, or open an example field.
+                <EmptyState title={tr("welcome.find.cannotOpen")}>
+                  {tr("welcome.search.notAnalysed")}
                   <br />
                   <ExamplesLink />
                 </EmptyState>
@@ -383,7 +389,7 @@ export function SearchCard(props: SearchCardProps) {
           {/* Address matches: below the status, outside the form (the radios submit nothing). */}
           {tab === "address" && matches && matches.length > 1 ? (
             <fieldset className="mt-4">
-              <legend className="text-base font-medium text-loam">Choose the best match</legend>
+              <legend className="text-base font-medium text-loam">{tr("welcome.search.chooseMatch")}</legend>
               <ul className="mt-2 space-y-1.5">
                 {matches.map((m, i) => (
                   <li key={`${m.lat},${m.lon},${m.label}`}>
@@ -406,7 +412,7 @@ export function SearchCard(props: SearchCardProps) {
             <p className="mt-4 flex items-start gap-2 text-base text-loam-2">
               <Icon name="check" className="mt-0.5 text-teal" />
               <span>
-                <span className="font-medium text-loam">Matched: </span>
+                <span className="font-medium text-loam">{tr("welcome.search.matched")} </span>
                 {matches[0].label}
               </span>
             </p>
@@ -430,8 +436,8 @@ export function SearchCard(props: SearchCardProps) {
                           className="size-4 shrink-0 accent-teal"
                         />
                         <span className="min-w-0 flex-1 leading-snug">
-                          <span className="font-medium">{row.acres ? <span className="figure">{row.acres}</span> : "Field"}</span>
-                          {row.county ? <span className="text-loam-2"> in {row.county}</span> : null}
+                          <span className="font-medium">{row.acres ? <span className="figure">{row.acres}</span> : tr("welcome.find.field")}</span>
+                          {row.county ? <span className="text-loam-2"> {tr("welcome.search.inCounty", { county: row.county })}</span> : null}
                           {row.lastCrop ? <span className="block text-[14px] text-muted">{row.lastCrop}</span> : null}
                         </span>
                         <span className="shrink-0 text-[14px] text-muted">{row.away}</span>
@@ -441,14 +447,14 @@ export function SearchCard(props: SearchCardProps) {
                 </ul>
                 {nearbyMore > 0 ? (
                   <p className="mt-2 text-[14px] text-muted">
-                    {nearbyMore} more on the map. Choose one there, or zoom in on the closest.
+                    {tr("welcome.search.more", { count: nearbyMore })}
                   </p>
                 ) : null}
                 {onAnalyseSpot ? (
                   <p className="mt-3 text-base text-loam-2">
-                    Not one of these?{" "}
+                    {tr("welcome.search.notThese")}{" "}
                     <button type="button" onClick={onAnalyseSpot} className="inline font-medium text-teal underline underline-offset-[3px] hover:text-loam">
-                      Analyze the spot you searched instead
+                      {tr("welcome.search.analyseInstead")}
                     </button>
                   </p>
                 ) : null}
@@ -460,11 +466,11 @@ export function SearchCard(props: SearchCardProps) {
           {showExamples ? (
             <div className="mt-5 border-t border-line pt-4">
               <p id={`${uid}-examples`} className="text-base font-medium text-loam">
-                Or open an example field
+                {tr("welcome.search.orExample")}
               </p>
               <ul aria-labelledby={`${uid}-examples`} className="mt-2 space-y-2">
                 {examples.map((example) => {
-                  const acres = formatAcres(example.acres);
+                  const acres = formatAcres(example.acres, locale);
                   return (
                     <li key={example.id}>
                       <Link
@@ -475,13 +481,13 @@ export function SearchCard(props: SearchCardProps) {
                           {example.place ?? example.county}
                         </span>
                         <span className="col-span-2 row-start-2 text-[14px] leading-[18px] text-loam-2">
-                          <RotationName name={rotationInWords(example.rotationLabel)} />
+                          <RotationName name={rotationInWords(example.rotationLabel, tr)} />
                         </span>
                         <span className="col-start-2 row-start-1 flex items-center gap-3 justify-self-end">
                           {acres ? <span className="figure text-[14px] text-loam-2">{acres}</span> : null}
                           <span className="inline-flex items-center gap-1.5 text-base font-medium leading-5 text-teal">
-                            Open
-                            <span className="sr-only"> the {example.place ?? example.county} example field</span>
+                            {tr("welcome.search.open")}
+                            <span className="sr-only"> {tr("welcome.search.openSr", { place: example.place ?? example.county })}</span>
                             <Icon name="arrowRight" className="transition-transform duration-200 group-hover:translate-x-0.5" />
                           </span>
                         </span>

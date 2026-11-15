@@ -24,6 +24,7 @@ import { EmptyState } from "@/components/shared/States";
 import { fieldHref } from "@/components/shared/nav";
 import { ExampleFields, ExampleLegend, type ExampleField } from "@/components/welcome/ExampleFields";
 import { FindField } from "@/components/welcome/FindField";
+import { getLocale, getT } from "@/lib/i18n/server";
 import { loadField, loadFieldIndex, type LoadedField } from "@/lib/content";
 import type { FieldIndex, Source } from "@/lib/types";
 
@@ -44,7 +45,7 @@ function cropHistorySource(examples: readonly ExampleField[]): Source | null {
 /** The front door must not go down because one field file is missing, malformed or half-written. */
 async function safeIndex(): Promise<FieldIndex> {
   try {
-    const index = await loadFieldIndex();
+    const index = await loadFieldIndex(await getLocale());
     return Array.isArray(index) ? index.filter((summary) => typeof summary?.id === "string") : [];
   } catch {
     return [];
@@ -53,7 +54,7 @@ async function safeIndex(): Promise<FieldIndex> {
 
 async function safeField(id: string): Promise<LoadedField | null> {
   try {
-    return await loadField(id);
+    return await loadField(id, await getLocale());
   } catch {
     return null;
   }
@@ -62,6 +63,8 @@ async function safeField(id: string): Promise<LoadedField | null> {
 export default async function WelcomePage() {
   // Start fetching the Earth picture now, at high priority: the hero's globe is the first thing seen.
   preload(EARTH_SRC, { as: "image", fetchPriority: "high" });
+  const t = await getT();
+  const locale = await getLocale();
 
   const index = await safeIndex();
   const [fields, choluteca] = await Promise.all([
@@ -82,7 +85,7 @@ export default async function WelcomePage() {
   // The evidence section tells one field's story: the Union County corn field if it loaded, else the first that did.
   const showcase = loaded.find((f) => f.id === "union-corn") ?? loaded[0] ?? null;
 
-  const markers = buildLandingMarkers(index, choluteca);
+  const markers = buildLandingMarkers(index, choluteca, t);
   // The first year of the NASA record, read from the Source objects the field files cite (never typed in).
   const nasaStarts = buildRegistry(everyLoaded)
     .groups.nasa.flatMap((dataset) => (dataset.fromData && dataset.span ? [dataset.span.start] : []));
@@ -108,15 +111,15 @@ export default async function WelcomePage() {
             <div className="mx-auto w-full max-w-[1280px] px-10">
               <div className="flex items-end justify-between gap-8">
                 <div>
-                  <p className="text-[14px] font-medium text-teal">Example fields</p>
+                  <p className="text-[14px] font-medium text-teal">{t("landing.examples.eyebrow")}</p>
                   <h2
                     id="examples-heading"
                     className="mt-3 font-display text-[40px] font-semibold leading-[1.06] tracking-[-0.03em] text-loam"
                   >
-                    Open a field we have already read
+                    {t("landing.examples.heading")}
                   </h2>
                   <p className="mt-2 max-w-xl text-[17px] text-loam-2">
-                    Each one opens the full tool. No search needed.
+                    {t("landing.examples.lede")}
                   </p>
                 </div>
                 <ExampleLegend examples={examples} />
@@ -124,16 +127,16 @@ export default async function WelcomePage() {
 
               <div className="mt-8">
                 {examples.length > 0 ? (
-                  <ExampleFields examples={examples} />
+                  <ExampleFields examples={examples} locale={locale} />
                 ) : (
-                  <EmptyState>The example fields could not be loaded, so there is nothing to show here yet.</EmptyState>
+                  <EmptyState title={t("landing.examples.emptyTitle")}>{t("landing.examples.empty")}</EmptyState>
                 )}
               </div>
 
               <SourceCaption
                 className="mt-4"
                 sources={source ? [source] : []}
-                note="Crop history shows the crop grown each year."
+                note={t("landing.examples.sourceNote")}
               />
             </div>
           </section>
@@ -144,7 +147,7 @@ export default async function WelcomePage() {
       </main>
       <PreloadEarth />
       <Footer>
-        <p>Earth: {EARTH_CREDIT}. Close-up imagery: Landsat WELD via NASA GIBS.</p>
+        <p>{t("landing.footer.earth", { credit: EARTH_CREDIT })}</p>
       </Footer>
     </>
   );

@@ -13,6 +13,7 @@ import { Icon } from "@/components/shared/Icon";
 import { rotationHref } from "@/components/shared/nav";
 import { SeasonBars } from "@/components/shared/SeasonBars";
 import { WhatDoesThisMean } from "@/components/shared/WhatDoesThisMean";
+import { getT } from "@/lib/i18n/server";
 import type { Glossary, Strategy } from "@/lib/types";
 
 function textList(value: unknown): string[] {
@@ -42,7 +43,7 @@ function ListBlock({ title, items, icon }: { title: string; items: string[]; ico
   );
 }
 
-export function StrategyCard({
+export async function StrategyCard({
   fieldId,
   strategy,
   current,
@@ -55,6 +56,7 @@ export function StrategyCard({
   /** For "What is a cover crop?" on strategies that include one. */
   glossary: Glossary;
 }) {
+  const t = await getT();
   const headingId = `strategy-${strategy.id}`;
   const sequence = Array.isArray(strategy.sequence) ? strategy.sequence : [];
   const hasCoverCrop = sequence.some((crop) => cropKind(crop) === "cover");
@@ -69,10 +71,10 @@ export function StrategyCard({
       <header>
         {strategy.isCurrent ? (
           <Chip tone="teal" icon="leaf">
-            What you grow now
+            {t("honduras.card.current")}
           </Chip>
         ) : (
-          <Chip tone="outline">Option to consider</Chip>
+          <Chip tone="outline">{t("honduras.card.option")}</Chip>
         )}
         <h3 id={headingId} className="mt-4 text-h3">
           {strategy.name}
@@ -80,36 +82,36 @@ export function StrategyCard({
         {strategy.summary ? <p className="mt-2 text-body text-loam-2">{strategy.summary}</p> : null}
         {hasCoverCrop ? (
           <div className="mt-3 space-y-2">
-            <WhatDoesThisMean glossary={glossary} glossaryKey="cover-crop" label="What is a cover crop?" />
-            <WhatDoesThisMean glossary={glossary} glossaryKey="nitrogen-fixing" label="What is nitrogen fixing?" />
+            <WhatDoesThisMean glossary={glossary} glossaryKey="cover-crop" label={t("honduras.card.coverCrop")} />
+            <WhatDoesThisMean glossary={glossary} glossaryKey="nitrogen-fixing" label={t("honduras.card.nitrogen")} />
           </div>
         ) : null}
       </header>
 
       <div className="mt-6">
-        <p className="eyebrow mb-2.5">Over two years</p>
+        <p className="eyebrow mb-2.5">{t("honduras.card.twoYears")}</p>
         <SeasonBars sequence={sequence} region="choluteca" size="md" />
-        <p className="mt-1 text-caption text-muted">Typical planting and harvest windows</p>
+        <p className="mt-1 text-caption text-muted">{t("honduras.card.windows")}</p>
       </div>
 
       <div className="mt-7">
-        <p className="eyebrow">How it scores</p>
+        <p className="eyebrow">{t("honduras.card.scores")}</p>
         <p className="mb-4 mt-1.5 text-caption text-muted">
-          Out of 100, higher is better on every row (a low Erosion score means more erosion risk).
-          {current ? ` The thin line marks ${current.name}, what you grow now.` : ""}
+          {t("honduras.card.scoresNote")}
+          {current ? ` ${t("honduras.card.baseline", { name: current.name })}` : ""}
         </p>
         <ScoreRows scores={strategy.scores} baseline={current?.scores} baselineName={current?.name} />
       </div>
 
       <div className="mt-7 flex flex-col gap-6 border-t border-line pt-6">
-        <ListBlock title="What you gain" items={textList(strategy.benefits)} icon="check" />
-        <ListBlock title="What we do not know" items={textList(strategy.gaps)} icon="info" />
-        <ListBlock title="Check locally" items={textList(strategy.checkLocally)} icon="pin" />
+        <ListBlock title={t("honduras.card.gain")} items={textList(strategy.benefits)} icon="check" />
+        <ListBlock title={t("honduras.card.unknown")} items={textList(strategy.gaps)} icon="info" />
+        <ListBlock title={t("honduras.card.check")} items={textList(strategy.checkLocally)} icon="pin" />
       </div>
 
       <div className="mt-auto pt-7">
         <Link href={rotationHref(fieldId, strategy.id)} className={buttonClass("secondary", "sm", "w-full")}>
-          See why, with evidence
+          {t("honduras.card.see")}
           <Icon name="arrowRight" size={16} />
         </Link>
       </div>

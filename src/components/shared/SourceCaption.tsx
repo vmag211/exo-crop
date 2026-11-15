@@ -3,6 +3,7 @@
 // names are set in the same caption face and size, underlined, so they read as links, not fine print.
 
 import { sourceLine, uniqueSources } from "@/components/shared/format";
+import { Tr } from "@/components/shared/LocaleText";
 import type { Source } from "@/lib/types";
 
 export function SourceCaption({
@@ -21,7 +22,7 @@ export function SourceCaption({
     <p className={`text-caption text-muted ${className}`}>
       {list.length > 0 ? (
         <>
-          {list.length === 1 ? "Source: " : "Sources: "}
+          <Tr k={list.length === 1 ? "shared.source" : "shared.sources"} />{" "}
           {list.map((s, i) => (
             <span key={s.url || s.dataset}>
               {i > 0 ? "; " : ""}

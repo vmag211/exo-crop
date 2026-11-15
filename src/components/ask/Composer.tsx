@@ -8,6 +8,7 @@ import { SignalOffIcon } from "@/components/ask/AskIcons";
 import { MAX_QUESTION } from "@/components/ask/conversation";
 import { Button } from "@/components/shared/Button";
 import { Icon } from "@/components/shared/Icon";
+import { useT } from "@/lib/i18n/client";
 
 export function Composer({
   value,
@@ -25,6 +26,7 @@ export function Composer({
   online: boolean;
   inputRef: Ref<HTMLTextAreaElement>;
 }) {
+  const t = useT();
   const id = useId();
   const hintId = `${id}-hint`;
   const nearLimit = value.length >= MAX_QUESTION - 50;
@@ -40,11 +42,11 @@ export function Composer({
     >
       <div className="flex items-baseline justify-between gap-4">
         <label htmlFor={id} className="text-small font-medium tracking-[-0.005em] text-loam">
-          Ask your own question
+          {t("ask.composer.label")}
         </label>
         <span className={`figure text-caption ${nearLimit ? "text-clay" : "text-muted"}`}>
           {value.length} / {MAX_QUESTION}
-          <span className="sr-only"> characters</span>
+          <span className="sr-only">{t("ask.composer.characters")}</span>
         </span>
       </div>
       <div className="mt-2 flex items-end gap-3">
@@ -56,7 +58,7 @@ export function Composer({
           rows={2}
           enterKeyHint="send"
           aria-describedby={hintId}
-          placeholder="For example: how do dry spells affect my field?"
+          placeholder={t("ask.composer.placeholder")}
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -67,17 +69,17 @@ export function Composer({
           className="max-h-40 min-h-[4.5rem] w-full resize-none rounded-control border border-muted/70 bg-cream/60 px-4 py-3 text-body leading-6 text-loam [field-sizing:content] placeholder:text-muted hover:border-loam-2 focus-visible:bg-paper"
         />
         <Button type="submit" aria-disabled={busy || empty || undefined} className="shrink-0">
-          {busy ? "Answering" : "Ask"}
+          {busy ? t("ask.composer.answering") : t("ask.composer.ask")}
           <Icon name="arrowRight" />
         </Button>
       </div>
       <p id={hintId} className="mt-2.5 flex items-start gap-1.5 text-caption leading-snug text-muted">
         {online ? (
-          "Enter sends, Shift and Enter start a new line."
+          t("ask.composer.hint")
         ) : (
           <>
             <SignalOffIcon size={16} className="mt-px text-clay" />
-            <span>You are offline. Typed questions need internet; any saved questions on the left still work.</span>
+            <span>{t("ask.composer.offline")}</span>
           </>
         )}
       </p>

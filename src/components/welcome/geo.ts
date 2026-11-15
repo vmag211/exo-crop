@@ -5,6 +5,9 @@
 import { CORE_COUNTIES } from "@/components/shared/geo/counties";
 import { SIX_COUNTY_BBOX, type LonLat } from "@/components/shared/geo/projection";
 import type { CsbField, GeocodeMatch } from "@/components/shared/routes";
+import { makeT, type TFunction } from "@/lib/i18n/translate";
+
+const EN = makeT("en");
 
 /** Length of one degree of latitude; the same figure the shared projection uses. */
 const KM_PER_DEG_LAT = 110.95;
@@ -21,10 +24,10 @@ export function inCoverage(lat: number, lon: number): boolean {
 }
 
 /** "Cabarrus, Iredell, Mecklenburg, Rowan, Stanly and Union", from the bundled outlines. */
-export function coveredCounties(): string {
+export function coveredCounties(t: TFunction = EN): string {
   const names = CORE_COUNTIES.map((c) => c.name).sort((a, b) => a.localeCompare(b));
   if (names.length < 2) return names.join("");
-  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  return t("welcome.geo.listAnd", { list: names.slice(0, -1).join(", "), last: names[names.length - 1] });
 }
 
 const isPoint = (p: unknown): p is LonLat =>
@@ -92,16 +95,16 @@ export function milesToField(lat: number, lon: number, field: CsbField): number 
 }
 
 /** 0 -> "at this spot", 0.04 -> "under 0.1 mi away", 1.26 -> "1.3 mi away". */
-export function milesAway(miles: number): string {
-  if (miles === 0) return "at this spot";
-  if (miles < 0.1) return "under 0.1 mi away";
-  return `${miles.toFixed(1)} mi away`;
+export function milesAway(miles: number, t: TFunction = EN): string {
+  if (miles === 0) return t("welcome.geo.atSpot");
+  if (miles < 0.1) return t("welcome.geo.under");
+  return t("welcome.geo.away", { miles: miles.toFixed(1) });
 }
 
 /** 13.3 / -87.19 -> "13.30° N, 87.19° W". Two decimals is about 1 km, which is as exact as a search spot needs. */
-export function formatCoords(lat: number, lon: number): string {
+export function formatCoords(lat: number, lon: number, t: TFunction = EN): string {
   const part = (value: number, positive: string, negative: string) => `${Math.abs(value).toFixed(2)}° ${value >= 0 ? positive : negative}`;
-  return `${part(lat, "N", "S")}, ${part(lon, "E", "W")}`;
+  return `${part(lat, "N", "S")}, ${part(lon, "E", t("welcome.geo.west"))}`;
 }
 
 /** "Choluteca, Honduras": the distinct, non-empty parts joined (a county that already says its state is not repeated). */

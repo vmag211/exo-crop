@@ -13,6 +13,7 @@ import type { UnitSystem } from "@/components/shared/fieldMeta";
 import { MM_PER_INCH } from "@/components/shared/format";
 import type { Forecast } from "@/components/shared/routes";
 import { formatRain, formatTempC, formatTempF } from "@/components/shared/units";
+import { intlTag, type Locale } from "@/lib/i18n/locales";
 import type { Source } from "@/lib/types";
 
 export type DayWeather = {
@@ -68,18 +69,18 @@ function temperatureScale(unit: string): "C" | "F" | null {
 }
 
 /** A forecast temperature in the field's units, whichever scale the answer used. */
-function temperature(value: number | null, scale: "C" | "F" | null, units: UnitSystem): string | null {
+function temperature(value: number | null, scale: "C" | "F" | null, units: UnitSystem, locale: Locale): string | null {
   if (value === null || scale === null) return null;
-  return scale === "C" ? formatTempC(value, units) : formatTempF(value, units);
+  return scale === "C" ? formatTempC(value, units, locale) : formatTempF(value, units, locale);
 }
 
 /** Rain for a day tile: two decimals of an inch ("0.00 in"); whole mm, one decimal below 10, for metric. */
-function dayRain(mm: number, units: UnitSystem): string {
-  if (units === "us") return formatRain(mm, "us", 2);
-  return mm === 0 ? formatRain(0, "metric", 0) : formatRain(mm, "metric");
+function dayRain(mm: number, units: UnitSystem, locale: Locale): string {
+  if (units === "us") return formatRain(mm, "us", 2, locale);
+  return mm === 0 ? formatRain(0, "metric", 0, locale) : formatRain(mm, "metric", undefined, locale);
 }
 
-export function readForecast(fc: Forecast, dates: readonly string[], units: UnitSystem): ForecastRead {
+export function readForecast(fc: Forecast, dates: readonly string[], units: UnitSystem, locale: Locale = "en"): ForecastRead {
   const index = new Map<string, number>();
   fc.dates.forEach((d, i) => {
     if (typeof d === "string" && !index.has(d.slice(0, 10))) index.set(d.slice(0, 10), i);
@@ -108,10 +109,10 @@ export function readForecast(fc: Forecast, dates: readonly string[], units: Unit
     const rawChance = chance?.[i] ?? null;
     const day: DayWeather = {
       rainMm,
-      rain: rainMm !== null ? dayRain(rainMm, units) : null,
+      rain: rainMm !== null ? dayRain(rainMm, units, locale) : null,
       rainChance: rawChance !== null ? percentLabel(Math.round(rawChance)) : null,
-      high: temperature(tmax?.[i] ?? null, tmaxScale, units),
-      low: temperature(tmin?.[i] ?? null, tminScale, units),
+      high: temperature(tmax?.[i] ?? null, tmaxScale, units, locale),
+      low: temperature(tmin?.[i] ?? null, tminScale, units, locale),
     };
     if (day.rain === null && day.rainChance === null && day.high === null && day.low === null) continue;
     byDate[date] = day;
@@ -143,9 +144,9 @@ export function forecastSource(fc: Forecast): Source | null {
 }
 
 /** "Sat, Nov 14, 5:12 PM" in the grower's own time zone; null when the time was not recorded. */
-export function formatFetched(iso: string | null | undefined): string | null {
+export function formatFetched(iso: string | null | undefined, locale: Locale = "en"): string | null {
   if (typeof iso !== "string" || !iso) return null;
   const at = new Date(iso);
   if (Number.isNaN(at.getTime())) return null;
-  return at.toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  return at.toLocaleString(intlTag(locale), { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }

@@ -17,6 +17,8 @@ import { formatAcres } from "@/components/shared/format";
 import { fieldHref } from "@/components/shared/nav";
 import { RotationName } from "@/components/shared/RotationName";
 import type { LoadedField } from "@/lib/content";
+import type { Locale } from "@/lib/i18n/locales";
+import { makeT, type TFunction } from "@/lib/i18n/translate";
 import { isRegion, REGION_LABEL } from "@/lib/regions";
 import type { FieldSummary } from "@/lib/types";
 
@@ -28,16 +30,17 @@ const FEATURED = 3;
 const FOLD_AFTER = 12;
 
 /** "Soybean → Corn → Wheat / double-crop soybean" -> "Soybean, then corn, then wheat, then double-crop soybean". */
-export function rotationInWords(label: string): string {
+export function rotationInWords(label: string, t: TFunction = makeT("en")): string {
   const steps = label
     .split(/\s*(?:→|\/)\s*/)
     .map((s) => s.trim())
     .filter(Boolean);
   if (steps.length === 0) return "";
   // "Maize every year" already says it: do not add a second "every year".
-  if (steps.length === 1 && /\bevery year$/i.test(steps[0])) return steps[0][0].toUpperCase() + steps[0].slice(1);
+  const everyYear = t("welcome.examples.everyYear");
+  if (steps.length === 1 && (/\bevery year$/i.test(steps[0]) || steps[0].toLowerCase().endsWith(everyYear.toLowerCase()))) return steps[0][0].toUpperCase() + steps[0].slice(1);
   const lowered = steps.map((s, i) => (i === 0 ? s[0].toUpperCase() + s.slice(1) : s.toLowerCase()));
-  return lowered.length === 1 ? `${lowered[0]} every year` : lowered.join(", then ");
+  return lowered.length === 1 ? `${lowered[0]} ${everyYear}` : lowered.join(t("welcome.examples.then"));
 }
 
 /** The crop history of a field file, tolerant of partial pipeline output: only well-formed rows. */
@@ -159,9 +162,9 @@ function cardPlace(summary: FieldSummary, extras: Extras): string {
 }
 
 /** "1 acre", "62 acres", or null when the size is unknown (never guessed). */
-function acresText(acres: number | undefined): string | null {
-  if (acres === 1) return "1 acre";
-  return formatAcres(acres);
+function acresText(acres: number | undefined, t: TFunction, locale: Locale): string | null {
+  if (acres === 1) return t("welcome.examples.oneAcre");
+  return formatAcres(acres, locale);
 }
 
 type Item = {
@@ -182,11 +185,12 @@ type Item = {
   isSample: boolean;
 };
 
-function toItem({ summary, field }: ExampleField): Item {
+function toItem({ summary, field }: ExampleField, t: TFunction, locale: Locale = "en"): Item {
   const extras = readExtras(summary);
   const label = text(field?.rotation?.label) ?? text(summary.rotationLabel);
-  const words = label ? rotationInWords(label) : "";
-  const rotation = words || (extras.currentCrop ? `${cropLabel(extras.currentCrop)} (current crop)` : null);
+  const words = label ? rotationInWords(label, t) : "";
+  const rotation =
+    words || (extras.currentCrop ? t("welcome.examples.currentCrop", { crop: cropLabel(extras.currentCrop, locale) }) : null);
   return {
     id: summary.id,
     name: text(summary.name) ?? text(field?.name) ?? text(summary.county) ?? summary.id,
@@ -194,7 +198,7 @@ function toItem({ summary, field }: ExampleField): Item {
     place: cardPlace(summary, extras),
     where: placeOf(summary, extras),
     rotation,
-    acres: acresText(typeof field?.acres === "number" ? field.acres : extras.acres),
+    acres: acresText(typeof field?.acres === "number" ? field.acres : extras.acres, t, locale),
     history: historyOf(field),
     historyNote: text(field?._meta?.cropHistoryNote) ?? null,
     isSample: field?._meta?.mock === true,
@@ -227,23 +231,23 @@ export function pickFeatured<T extends { region: string | null }>(items: readonl
 // ---------------------------------------------------------------------------
 // Pieces.
 
-function SamplePill() {
+function SamplePill({ t }: { t: TFunction }) {
   return (
     <span className="inline-flex shrink-0 items-center rounded-full border border-line bg-cream px-2 py-0.5 text-[12px] text-loam-2">
-      Sample data
+      {t("landing.evidence.samplePill")}
     </span>
   );
 }
 
-function HistoryStrip({ history }: { history: readonly { year: number; crop: string }[] }) {
+function HistoryStrip({ history, t }: { history: readonly { year: number; crop: string }[]; t: TFunction }) {
   const years = [...history].sort((a, b) => a.year - b.year);
   if (years.length === 0) return null;
   const first = years[0].year;
   const last = years[years.length - 1].year;
-  const spoken = years.map((y) => `${y.year} ${historyParts(y.crop).map((p) => p.name).join(" then ")}`).join(", ");
+  const spoken = years.map((y) => `${y.year} ${historyParts(y.crop).map((p) => p.name).join(t("welcome.examples.thenShort"))}`).join(", ");
   return (
     <div>
-      <div role="img" aria-label={`Crop grown each year, ${first} to ${last}: ${spoken}`} className="flex gap-[3px]">
+      <div role="img" aria-label={t("welcome.examples.historyLabel", { first: String(first), last: String(last), spoken })} className="flex gap-[3px]">
         {years.map((y) => (
           <div key={y.year} aria-hidden="true" className="flex h-7 min-w-0 flex-1 overflow-hidden rounded-[5px] border border-line">
             {historyParts(y.crop).map((p, i) => (
@@ -260,7 +264,7 @@ function HistoryStrip({ history }: { history: readonly { year: number; crop: str
   );
 }
 
-function FeaturedCard({ item, index }: { item: Item; index: number }) {
+function FeaturedCard({ item, index, t }: { item: Item; index: number; t: TFunction }) {
   const titleId = `example-title-${index}`;
   const descId = `example-desc-${index}`;
   const noteId = `example-note-${index}`;
@@ -277,21 +281,21 @@ function FeaturedCard({ item, index }: { item: Item; index: number }) {
           <h3 id={titleId} className="font-display text-[20px] font-semibold leading-tight tracking-tight">
             {item.name}
           </h3>
-          {item.isSample ? <SamplePill /> : null}
+          {item.isSample ? <SamplePill t={t} /> : null}
         </div>
 
         <div id={descId}>
           {item.place ? <p className="mt-1.5 text-[15px] leading-snug text-loam-2">{item.place}</p> : null}
           <p className="mt-4 min-h-[3rem] text-[16px] leading-snug text-loam">
-            <span className="sr-only">Rotation: </span>
-            {item.rotation ? <RotationName name={item.rotation} /> : <span className="text-muted">Rotation not recorded</span>}
+            <span className="sr-only">{t("welcome.examples.rotationSr")} </span>
+            {item.rotation ? <RotationName name={item.rotation} /> : <span className="text-muted">{t("welcome.examples.noRotation")}</span>}
           </p>
         </div>
 
         <div className="mt-4">
           {item.history.length > 0 ? (
             <>
-              <HistoryStrip history={item.history} />
+              <HistoryStrip history={item.history} t={t} />
               {showsNote ? (
                 <p id={noteId} className="mt-2 text-[13px] leading-snug text-muted">
                   {item.historyNote}
@@ -299,7 +303,7 @@ function FeaturedCard({ item, index }: { item: Item; index: number }) {
               ) : null}
             </>
           ) : (
-            <p className="text-[15px] text-muted">No USDA crop history here</p>
+            <p className="text-[15px] text-muted">{t("welcome.examples.noHistory")}</p>
           )}
         </div>
 
@@ -307,7 +311,7 @@ function FeaturedCard({ item, index }: { item: Item; index: number }) {
           <div className="flex items-center justify-between gap-4 border-t border-line pt-4">
             {item.acres ? <span className="figure text-[16px] font-medium text-loam">{item.acres}</span> : null}
             <span className="ml-auto inline-flex items-center gap-1.5 text-[16px] font-medium text-teal">
-              Open
+              {t("welcome.search.open")}
               <Icon name="arrowRight" className="transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none" />
             </span>
           </div>
@@ -338,7 +342,13 @@ function groupByPlace(items: readonly Item[]): Group[] {
 
 const ROW_GRID = "grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,2fr)_7rem] items-baseline gap-x-6";
 
-function GroupedList({ items }: { items: readonly Item[] }) {
+function GroupedList({ items, t }: { items: readonly Item[]; t: TFunction }) {
+  const countryName = (country: string) =>
+    country === OTHER_PLACES
+      ? t("welcome.examples.otherPlaces")
+      : country === "United States"
+        ? t("welcome.examples.unitedStates")
+        : country;
   const groups = groupByPlace(items);
   return (
     <div className="grid gap-7">
@@ -347,7 +357,7 @@ function GroupedList({ items }: { items: readonly Item[] }) {
         return (
           <section key={group.key} aria-labelledby={headingId}>
             <h3 id={headingId} className="text-[14px] font-medium leading-snug text-muted">
-              {group.admin ? `${group.country} · ${group.admin}` : group.country}
+              {group.admin ? `${countryName(group.country)} · ${group.admin}` : countryName(group.country)}
             </h3>
             <ul className={`${CARD_CLASS} mt-2 divide-y divide-line overflow-hidden`}>
               {group.items.map((item) => (
@@ -362,14 +372,14 @@ function GroupedList({ items }: { items: readonly Item[] }) {
                     >
                       {item.name}
                     </Link>
-                    {item.isSample ? <SamplePill /> : null}
+                    {item.isSample ? <SamplePill t={t} /> : null}
                   </span>
                   <span className="min-w-0 truncate text-[15px] text-loam-2">
-                    {item.where.local || <span className="text-muted">Place not recorded</span>}
+                    {item.where.local || <span className="text-muted">{t("welcome.examples.noPlace")}</span>}
                   </span>
                   {/* No size recorded: the rotation takes the size column too, so there is no blank band. */}
                   <span className={`min-w-0 text-[15px] leading-snug text-loam-2${item.acres ? "" : " col-span-2"}`}>
-                    {item.rotation ? <RotationName name={item.rotation} /> : <span className="text-muted">Rotation not recorded</span>}
+                    {item.rotation ? <RotationName name={item.rotation} /> : <span className="text-muted">{t("welcome.examples.noRotation")}</span>}
                   </span>
                   {item.acres ? <span className="figure text-right text-[15px] text-loam">{item.acres}</span> : null}
                 </li>
@@ -382,15 +392,16 @@ function GroupedList({ items }: { items: readonly Item[] }) {
   );
 }
 
-export function ExampleFields({ examples }: { examples: readonly ExampleField[] }) {
-  const items = examples.map(toItem);
+export function ExampleFields({ examples, locale = "en" }: { examples: readonly ExampleField[]; locale?: Locale }) {
+  const t = makeT(locale);
+  const items = examples.map((example) => toItem(example, t, locale));
   const featured = pickFeatured(items);
   const total = items.length;
   return (
     <div>
       <ul className="grid grid-cols-3 gap-5">
         {featured.map((item, i) => (
-          <FeaturedCard key={item.id} item={item} index={i} />
+          <FeaturedCard key={item.id} item={item} index={i} t={t} />
         ))}
       </ul>
 
@@ -398,18 +409,18 @@ export function ExampleFields({ examples }: { examples: readonly ExampleField[] 
         total > FOLD_AFTER ? (
           <details className="group mt-8">
             <summary className="inline-flex list-none items-center gap-2 text-[16px] font-medium text-teal [&::-webkit-details-marker]:hidden">
-              <span className="group-open:hidden">Show all {total} example fields</span>
-              <span className="hidden group-open:inline">Hide the list of {total} example fields</span>
+              <span className="group-open:hidden">{t("welcome.examples.showAll", { count: total })}</span>
+              <span className="hidden group-open:inline">{t("welcome.examples.hideAll", { count: total })}</span>
               <Icon name="chevronDown" className="transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
             </summary>
             <div className="mt-5">
-              <GroupedList items={items} />
+              <GroupedList items={items} t={t} />
             </div>
           </details>
         ) : (
           <div className="mt-8">
-            <h3 className="mb-5 text-[16px] font-medium text-loam-2">All {total} example fields, by place</h3>
-            <GroupedList items={items} />
+            <h3 className="mb-5 text-[16px] font-medium text-loam-2">{t("welcome.examples.allByPlace", { count: total })}</h3>
+            <GroupedList items={items} t={t} />
           </div>
         )
       ) : null}
@@ -420,7 +431,8 @@ export function ExampleFields({ examples }: { examples: readonly ExampleField[] 
 /** Shared legend for the strips on the large cards (kinds that appear in those histories). */
 export function ExampleLegend({ examples }: { examples: readonly ExampleField[] }) {
   // The same fields as the cards: pick on the items, then map back to the examples by id.
-  const ids = new Set(pickFeatured(examples.map(toItem)).map((item) => item.id));
+  const t = makeT("en");
+  const ids = new Set(pickFeatured(examples.map((example) => toItem(example, t))).map((item) => item.id));
   const kinds = historyKinds(examples.filter(({ summary }) => ids.has(summary.id)));
   if (kinds.length === 0) return null;
   return <CropLegend kinds={kinds} />;

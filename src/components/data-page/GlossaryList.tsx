@@ -3,16 +3,20 @@
 // read down the first column and then down the second.
 
 import { EmptyState } from "@/components/shared/States";
+import { intlTag } from "@/lib/i18n/locales";
+import { getLocale, getT } from "@/lib/i18n/server";
 import type { Glossary } from "@/lib/types";
 
-export function GlossaryList({ glossary }: { glossary: Glossary }) {
+export async function GlossaryList({ glossary }: { glossary: Glossary }) {
+  const locale = await getLocale();
+  const t = await getT();
   const entries = Object.entries(glossary)
     .map(([key, value]) => ({ key, term: value?.term, plain: value?.plain }))
     .filter((e): e is { key: string; term: string; plain: string } => typeof e.term === "string" && typeof e.plain === "string")
-    .sort((a, b) => a.term.localeCompare(b.term, "en"));
+    .sort((a, b) => a.term.localeCompare(b.term, intlTag(locale)));
 
   if (entries.length === 0) {
-    return <EmptyState>The glossary file has no terms in it, so there is nothing to list here yet.</EmptyState>;
+    return <EmptyState>{t("dataPage.glossary.empty")}</EmptyState>;
   }
 
   return (

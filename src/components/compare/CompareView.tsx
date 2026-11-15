@@ -25,6 +25,7 @@ import {
   isDefaultChoices,
   MAX_WEIGHT,
   moveReasons,
+  scoreLabel,
   changeSummary,
   parseChoices,
   readChoicesRaw,
@@ -37,6 +38,7 @@ import {
 import type { RotationBaseline } from "@/components/compare/baseline";
 import { PriorityPanel } from "@/components/compare/PriorityPanel";
 import { RotationCard } from "@/components/compare/RotationCard";
+import { fillNodes } from "@/components/compare/richText";
 import { RotationName } from "@/components/shared/RotationName";
 import { CLOSE_CALL_POINTS } from "@/components/compare/two/diff";
 import { Button } from "@/components/shared/Button";
@@ -47,12 +49,14 @@ import { Icon } from "@/components/shared/Icon";
 import { fieldHref } from "@/components/shared/nav";
 import { NotEnoughData } from "@/components/shared/NotEnoughData";
 import { drySpellRisk } from "@/components/shared/riskStrip";
-import { hasWhatIfs, isBaseline, scenarioFromParam } from "@/components/shared/scenarios";
+import { hasWhatIfs, isBaseline, scenarioFromParam, scenarioText } from "@/components/shared/scenarios";
 import { layoutSeasons, type Region } from "@/components/shared/seasons";
-import { SEASON_BARS_NOTE, seasonWindowsNote } from "@/components/shared/SeasonBars";
+import { seasonBarsNote, seasonWindowsNote } from "@/components/shared/SeasonBars";
 import { SourceCaption } from "@/components/shared/SourceCaption";
 import { WhatDoesThisMean } from "@/components/shared/WhatDoesThisMean";
 import type { FieldScenarios, LoadedField } from "@/lib/content";
+import { useLocale, useT } from "@/lib/i18n/client";
+import type { TFunction } from "@/lib/i18n/translate";
 import { BASELINE_WEIGHT, LIVESTOCK_FORAGE_BONUS, PENALTY, rankStrategies, type RankedStrategy } from "@/lib/ranking";
 import type { Glossary, LimitKey, PriorityKey, ScoreKey, Strategy, StrategyScores } from "@/lib/types";
 
@@ -60,9 +64,6 @@ import type { Glossary, LimitKey, PriorityKey, ScoreKey, Strategy, StrategyScore
 export type CompareViewProps = { field: LoadedField; scenarios: FieldScenarios; glossary: Glossary };
 
 const SCORE_KEYS: ScoreKey[] = ["water", "soil", "erosion", "nitrogen", "pests", "climateFit", "market"];
-
-/** The market score is built on North Carolina prices (USDA NASS), so outside the Piedmont it is only a rough guide. */
-const MARKET_NOTE = "Market score uses North Carolina prices from USDA NASS: treat it as a rough guide here.";
 
 function isScores(v: unknown): v is StrategyScores {
   if (!v || typeof v !== "object") return false;
@@ -101,82 +102,58 @@ function satelliteBareMonths(field: LoadedField): number | null {
  * worded for the region: the USDA NASS prices behind it are North Carolina's, so anywhere but the
  * Piedmont it says so and calls the score a rough guide.
  */
-function scoreMeanings(region: Region): { label: string; text: string }[] {
+function scoreMeanings(region: Region, t: TFunction): { label: string; text: string }[] {
+  const plain = ["water", "soil", "erosion", "nitrogen", "pests", "climateFit"] as const;
   return [
+    ...plain.map((key) => ({ label: scoreLabel(t, key), text: t(`compare.meaning.${key}`) })),
     {
-      label: "Water",
-      text: "How little water the crops need and how well they cope with dry spells; lower when a what-if cuts the water supply.",
-    },
-    {
-      label: "Soil",
-      text: "How much residue and root material goes back into the soil, how many months living plants cover it and how many years are perennial.",
-    },
-    {
-      label: "Erosion",
-      text: "Fewer bare months, especially November to March, weighed against how erosion-prone your field is.",
-    },
-    {
-      label: "Nitrogen",
-      text: "Nitrogen that legumes fix and crops scavenge, minus the fertilizer nitrogen the crops need.",
-    },
-    {
-      label: "Pests",
-      text: "More kinds of crops and plant families, no repeats of the same crop and a perennial break, minus known pest links such as vetch before soybean.",
-    },
-    {
-      label: "Climate fit",
-      text: "How well the crops' heat, drought and frost tolerance match this field's hot days, dry spells and frost dates.",
-    },
-    {
-      label: "Income",
+      label: scoreLabel(t, "market"),
       text:
         region === "piedmont"
-          ? "How easy the crops are to sell, from USDA NASS prices in North Carolina, plus extra harvests a year, minus cover-crop costs. Gross revenue, not profit."
-          : `How easy the crops are to sell (a rough estimate here, as no local price source is on file), plus extra harvests a year, minus cover-crop costs. Gross revenue, not profit. ${MARKET_NOTE}`,
+          ? t("compare.meaning.market.piedmont")
+          : t("compare.meaning.market.other", { note: t("compare.market.note") }),
     },
   ];
 }
 
 /** "How is fit worked out?": the seven scores, where the rules come from, then the weights and limits. */
 function FitExplainer({ region }: { region: Region }) {
+  const t = useT();
   return (
     <details className="group min-w-0 text-base open:basis-full">
       <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-md text-small font-medium text-teal hover:underline [&::-webkit-details-marker]:hidden">
         <Icon name="info" size={16} />
-        How is fit worked out?
+        {t("compare.fit.summary")}
         <Icon name="chevronDown" size={16} className="transition-transform duration-150 group-open:rotate-180" />
       </summary>
       <div className="mt-2 flex max-w-[34em] flex-col gap-2.5 rounded-control border border-line bg-paper px-4 py-3.5 text-[15px] leading-snug text-loam shadow-card">
-        <p>Each card shows seven scores out of 100. Here is what each one counts:</p>
+        <p>{t("compare.fit.intro")}</p>
         <dl className="grid grid-cols-[88px_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-[14px]">
-          {scoreMeanings(region).map((row) => (
+          {scoreMeanings(region, t).map((row) => (
             <div key={row.label} className="contents">
               <dt className="font-medium text-loam">{row.label}</dt>
               <dd className="m-0 text-loam-2">{row.text}</dd>
             </div>
           ))}
         </dl>
+        <p>{t("compare.fit.rules")}</p>
         <p>
-          These are rules written from crop facts (FAO, SARE/NRCS, NC State Extension), not a model fitted to yield
-          records. What-ifs change heat, dry-spell and water inputs by simple rules; they are not a climate model.
+          {t("compare.fit.weights", {
+            max: MAX_WEIGHT,
+            balanced: BALANCED_WEIGHT,
+            baseline: BASELINE_WEIGHT === 1 ? t("compare.fit.once") : t("compare.fit.times", { count: BASELINE_WEIGHT }),
+          })}
         </p>
+        <p>{t("compare.fit.forage")}</p>
         <p>
-          Fit is a weighted blend of the seven scores, out of 100, using your priorities. Each of the six sliders runs
-          from 0 to {MAX_WEIGHT}: a priority at {MAX_WEIGHT} counts {MAX_WEIGHT} times as much as one at 1, and a
-          priority at 0 is left out. With all six at {BALANCED_WEIGHT}, where they start, every priority counts the
-          same. Pests and climate fit always count {BASELINE_WEIGHT === 1 ? "once" : `${BASELINE_WEIGHT} times`}, so
-          the basics never drop out.
-        </p>
-        <p>
-          Feed livestock uses a forage score: 100 for hay or pasture, 60 for a cover crop livestock can graze, 20 for
-          none.
-        </p>
-        <p>
-          Your limits then take points off rotations that need what you said you lack: {PENALTY.irrigation} for
-          irrigation, {PENALTY.specialtyMarket} for a specialty-crop market, {PENALTY.livestockGrazing} for grazing
-          without livestock ({PENALTY.livestockHay} for hay), {PENALTY.noTill} for no-till equipment. Keeping
-          livestock adds {LIVESTOCK_FORAGE_BONUS} to rotations that grow forage. The rotation you grow now is always
-          shown, wherever it ranks.
+          {t("compare.fit.limits", {
+            irrigation: PENALTY.irrigation,
+            specialty: PENALTY.specialtyMarket,
+            grazing: PENALTY.livestockGrazing,
+            hay: PENALTY.livestockHay,
+            noTill: PENALTY.noTill,
+            bonus: LIVESTOCK_FORAGE_BONUS,
+          })}
         </p>
       </div>
     </details>
@@ -188,33 +165,33 @@ function FitExplainer({ region }: { region: Region }) {
  * against today, or, when the best fit stays, what happens to the fit of what you grow now.
  */
 function ScenarioVerdict({ today, future }: { today: readonly RankedStrategy[]; future: readonly RankedStrategy[] }) {
+  const t = useT();
   const todayTop = today[0];
   const top = future[0];
   if (!todayTop || !top) return null;
   if (todayTop.id !== top.id) {
     return (
       <>
-        In this future the best fit is <RotationName name={top.name} /> (today: <RotationName name={todayTop.name} />
-        ).
+        {fillNodes(t("compare.verdict.better"), {
+          best: <RotationName name={top.name} />,
+          today: <RotationName name={todayTop.name} />,
+        })}
       </>
     );
   }
   const was = today.find((r) => r.isCurrent)?.fit;
   const now = future.find((r) => r.isCurrent)?.fit;
   if (was === undefined || now === undefined) {
-    return (
-      <>
-        The best fit stays <RotationName name={top.name} />.
-      </>
-    );
+    return <>{fillNodes(t("compare.verdict.bestStaysOnly"), { best: <RotationName name={top.name} /> })}</>;
   }
-  const change = now < was ? `falls from ${was} to ${now}` : now > was ? `rises from ${was} to ${now}` : `stays at ${now}`;
-  if (top.isCurrent) return <>What you grow now stays the best fit; its fit {change}.</>;
-  return (
-    <>
-      The best fit stays <RotationName name={top.name} />; what you grow now {change}.
-    </>
-  );
+  const change =
+    now < was
+      ? t("compare.verdict.falls", { was, now })
+      : now > was
+        ? t("compare.verdict.rises", { was, now })
+        : t("compare.verdict.stays", { now });
+  if (top.isCurrent) return <>{t("compare.verdict.currentBest", { change })}</>;
+  return <>{fillNodes(t("compare.verdict.bestStays", { change }), { best: <RotationName name={top.name} /> })}</>;
 }
 
 const EASE = "cubic-bezier(0.2, 0, 0, 1)";
@@ -228,10 +205,13 @@ function prefersReducedMotion(): boolean {
 }
 
 export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
+  const t = useT();
+  const locale = useLocale();
   const params = useSearchParams();
   const scenarioDef = scenarioFromParam(params.get("scenario"));
   const scenarioActive = !isBaseline(scenarioDef);
   const scenarioKey = scenarioActive ? scenarioDef.key : null;
+  const scenarioWords = scenarioText(scenarioFromParam(params.get("scenario")), locale);
 
   // Only scenario rows with a full set of scores count; anything else falls back to today.
   const scenarioScores = useMemo(() => {
@@ -249,7 +229,7 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
   );
   // The region (which season windows and which market note apply) comes from the field's own metadata,
   // not from its id: a live field anywhere on Earth names its region there.
-  const info = useMemo(() => fieldInfo(field), [field]);
+  const info = useMemo(() => fieldInfo(field, locale), [field, locale]);
   const region = info.region;
   const whatIfsAvailable = hasWhatIfs(scenarios);
 
@@ -284,12 +264,12 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
     (next: Choices, change: Change) => {
       const before = rankStrategies(strategies, toPriorities(choices), scenarioScores);
       const after = rankStrategies(strategies, toPriorities(next), scenarioScores);
-      setMoved({ scenario: scenarioKey, reasons: moveReasons(before, after, change) });
+      setMoved({ scenario: scenarioKey, reasons: moveReasons(before, after, change, locale) });
       animateNext.current = true;
-      setSaid({ scenario: scenarioKey, text: changeSummary(before, after, change) });
+      setSaid({ scenario: scenarioKey, text: changeSummary(before, after, change, locale) });
       writeChoices(field.id, next);
     },
-    [strategies, choices, scenarioScores, scenarioKey, field.id],
+    [strategies, choices, scenarioScores, scenarioKey, field.id, locale],
   );
 
   const onWeight = (key: PriorityKey, weight: number) => {
@@ -356,7 +336,7 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
     [],
   );
 
-  const risk = useMemo(() => drySpellRisk(field), [field]);
+  const risk = useMemo(() => drySpellRisk(field, locale), [field, locale]);
   const legendKinds = useMemo(() => {
     const kinds = new Set<CropKind>();
     for (const s of strategies) for (const seg of layoutSeasons(s.sequence, region, 24, info.seasonShift).segments) kinds.add(seg.kind);
@@ -407,16 +387,18 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
     return (
       <div className="flex flex-col gap-4">
         <header className="px-1">
-          <p className="eyebrow">Compare rotations</p>
-          <h1 className="mt-1 text-h1 text-loam">Rotations for your field</h1>
+          <p className="eyebrow">{t("compare.header.eyebrow")}</p>
+          <h1 className="mt-1 text-h1 text-loam">{t("compare.header.title")}</h1>
         </header>
         <NotEnoughData field={field} part="strategies">
           <p>
-            No rotation could be scored for this spot, so there is nothing to compare. The{" "}
-            <Link href={fieldHref(field.id, { view: "story" })} className="font-medium">
-              Field story
-            </Link>{" "}
-            shows what we could read here.
+            {fillNodes(t("compare.empty.body"), {
+              link: (
+                <Link href={fieldHref(field.id, { view: "story" })} className="font-medium">
+                  {t("compare.empty.story")}
+                </Link>
+              ),
+            })}
           </p>
         </NotEnoughData>
       </div>
@@ -435,9 +417,9 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
   // The line is quiet until the grower starts picking: the checkbox says what it does.
   const pickStatus =
     pa && pb
-      ? `Showing ${pa.name} and ${pb.name} side by side, above the list.`
+      ? t("compare.pick.two", { a: pa.name, b: pb.name })
       : picked.length === 1
-        ? "Pick one more to compare two."
+        ? t("compare.pick.one")
         : "";
 
   const best = ranked[0];
@@ -450,29 +432,34 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
       {/* The answer in words: who wins for this field, and what it is worth against what grows now. */}
       <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 px-1">
         <div className="min-w-0 flex-1">
-          <p className="eyebrow">Compare rotations</p>
-          <h1 className="mt-1 text-h1 text-loam">Rotations for your field</h1>
+          <p className="eyebrow">{t("compare.header.eyebrow")}</p>
+          <h1 className="mt-1 text-h1 text-loam">{t("compare.header.title")}</h1>
           <p className="mt-3 text-h4 font-medium text-loam">
-            {onlyOne ? "Your rotation: " : "Best fit: "}
+            {onlyOne ? t("compare.header.yourRotation") : t("compare.header.bestFit")}
             <RotationName name={best.name} />
           </p>
           <p aria-live="polite" className="mt-2 text-[20px] leading-normal text-loam-2">
             {onlyOne ? (
               <>
-                <span className="figure font-medium text-loam">{best.fit}</span> out of 100 for your priorities.
+                {fillNodes(t("compare.header.onlyOne"), {
+                  fit: <span className="figure font-medium text-loam">{best.fit}</span>,
+                })}
               </>
             ) : bestIsNow ? (
-              "What you grow now is already your best fit."
+              t("compare.header.bestIsNow")
             ) : now ? (
               <>
-                <span className="figure font-medium text-loam">{best.fit}</span> out of 100, against{" "}
-                <span className="figure font-medium text-loam">{now.fit}</span> for what you grow now (
-                <RotationName name={now.name} />
-                ).
+                {fillNodes(t("compare.header.against"), {
+                  fit: <span className="figure font-medium text-loam">{best.fit}</span>,
+                  now: <span className="figure font-medium text-loam">{now.fit}</span>,
+                  name: <RotationName name={now.name} />,
+                })}
               </>
             ) : (
               <>
-                <span className="figure font-medium text-loam">{best.fit}</span> out of 100.
+                {fillNodes(t("compare.header.fitOnly"), {
+                  fit: <span className="figure font-medium text-loam">{best.fit}</span>,
+                })}
               </>
             )}
           </p>
@@ -480,7 +467,7 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
         {!onlyOne && !bestIsNow && now ? (
           <Button variant="secondary" size="sm" onClick={() => setPicked([best.id, now.id])} className="shrink-0">
             <Icon name="compare" size={16} />
-            See the two side by side
+            {t("compare.header.sideBySide")}
           </Button>
         ) : null}
       </header>
@@ -505,16 +492,15 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
           <Icon name="layers" size={20} className="shrink-0 text-teal" />
           <p className="max-w-[44em] flex-1 text-[16px]">
             <span className="font-medium">
-              What-if, not a forecast. {scenarioDef.showing}: {scenarioDef.detail}.
+              {t("compare.banner.whatIf", { showing: scenarioWords.showing ?? "", detail: scenarioWords.detail ?? "" })}
             </span>{" "}
             {scenarioScores ? (
               <>
-                Scores on every card are for this future; small numbers show the change from today.{" "}
-                {todayRanked ? <ScenarioVerdict today={todayRanked} future={ranked} /> : null} The tick on each bar
-                marks today&rsquo;s score.
+                {t("compare.banner.scores")}{" "}
+                {todayRanked ? <ScenarioVerdict today={todayRanked} future={ranked} /> : null} {t("compare.banner.tick")}
               </>
             ) : (
-              "We have no what-if scores for this field yet, so these are today's scores."
+              t("compare.banner.noScores")
             )}
           </p>
           <Link
@@ -522,7 +508,7 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
             className="inline-flex shrink-0 items-center gap-1.5 rounded-md font-medium text-teal underline decoration-sage underline-offset-4 hover:text-loam"
           >
             <Icon name="arrowLeft" size={16} />
-            Back to today
+            {t("compare.banner.back")}
           </Link>
         </div>
       ) : null}
@@ -531,7 +517,7 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
         <section
           ref={pairRef}
           tabIndex={-1}
-          aria-label="Two rotations side by side"
+          aria-label={t("compare.pair.label")}
           className="scroll-mt-20 outline-none"
         >
           <CompareTwo a={pa} b={pb} fieldId={field.id} region={region} scenario={scenarioKey} onClose={closePair} />
@@ -546,7 +532,7 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
             tabIndex={-1}
             className="text-h3 text-loam outline-none"
           >
-            {onlyOne ? `1 rotation for ${field.name}` : `${ranked.length} rotations for ${field.name}, best fit first`}
+            {onlyOne ? t("compare.ranked.one", { name: field.name }) : t("compare.ranked.other", { count: ranked.length, name: field.name })}
           </h2>
           <p aria-live="polite" className="max-w-[32em] shrink-0 text-right text-small text-muted">
             <RotationName name={pickStatus} />
@@ -557,13 +543,12 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
         <div className="mt-2 grid grid-cols-2 items-start gap-x-10 gap-y-2 px-1">
           <div className="flex min-w-0 flex-col gap-1.5">
             <p className="max-w-[34em] text-small text-loam-2">
-              Scores are Exo Crop estimates that rank your options, not yield forecasts. Fit is one 0 to 100 score:
-              the seven scores on each card, weighted by your priorities above.
-              {onlyOne ? null : ` A gap under ${CLOSE_CALL_POINTS} points is a close call, by our rule of thumb.`}
+              {t("compare.explain.scores")}
+              {onlyOne ? null : ` ${t("compare.explain.closeCall", { points: CLOSE_CALL_POINTS })}`}
             </p>
             {legendKinds.includes("dcsoy") ? (
               <p className="max-w-[34em] text-caption text-muted">
-                Double-crop soybean: soybean planted right after wheat is cut, in the same year.
+                {t("compare.explain.dcsoy")}
               </p>
             ) : null}
           </div>
@@ -571,7 +556,7 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
             <CropLegend kinds={legendKinds} className="min-w-0" />
             {/* The season bars on every card are typical windows: say whose calendar they follow. */}
             <p className="max-w-[34em] text-caption text-muted">
-              {SEASON_BARS_NOTE} {seasonWindowsNote(region)}
+              {seasonBarsNote(locale)} {seasonWindowsNote(region, locale)}
             </p>
             <div className="flex flex-wrap items-start gap-x-5 gap-y-2">
               <WhatDoesThisMean
@@ -592,10 +577,8 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
           >
             <Icon name="info" size={20} className="mt-px shrink-0 text-teal" />
             <span>
-              {best.isCurrent
-                ? "Only your current rotation could be scored for this spot."
-                : "Only one rotation could be scored for this spot, and it is not the one you grow now."}{" "}
-              There are no alternatives to rank, so there is nothing to compare yet.
+              {best.isCurrent ? t("compare.only.current") : t("compare.only.other")}{" "}
+              {t("compare.only.rest")}
             </span>
           </p>
         ) : null}
@@ -627,22 +610,14 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
 
       <footer className="flex flex-col gap-3 border-t border-line px-1 pt-5 text-[15px] text-loam-2">
         {region === "piedmont" ? (
-          <p className="max-w-[32em]">
-            Income uses USDA NASS prices received in North Carolina (5-year marketing-year average) times yield. It is
-            gross revenue, not profit.
-          </p>
+          <p className="max-w-[32em]">{t("compare.footer.piedmont")}</p>
         ) : (
-          <p className="max-w-[32em]">
-            {MARKET_NOTE} No local price source is on file for this region, so income here is a rough estimate. It is
-            gross revenue, not profit.
-          </p>
+          <p className="max-w-[32em]">{t("compare.footer.elsewhere", { note: t("compare.market.note") })}</p>
         )}
-        <p className="max-w-[32em]">
-          This is advice, not a plan. You and your extension agent know this field best and make the call.
-        </p>
+        <p className="max-w-[32em]">{t("compare.footer.advice")}</p>
         <SourceCaption
           sources={evidenceSources}
-          note="Scores are Exo Crop estimates; each rotation's “See why” page lists the evidence behind them."
+          note={t("compare.footer.sourceNote")}
         />
       </footer>
     </div>

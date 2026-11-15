@@ -34,6 +34,8 @@
 // Rotations longer than the bar are cut at the bar's end; `continues` holds the rest of the turn.
 
 import { cropKind, cropLabel, type CropKind } from "./crops";
+import type { Locale } from "../../lib/i18n/locales";
+import { translate, translateDynamic } from "../../lib/i18n/translate";
 import type { Region } from "../../lib/regions";
 
 export type { Region } from "../../lib/regions";
@@ -342,7 +344,7 @@ function cycleOf(placed: readonly Placed[], end: number): number {
 type Span = Placed & { yearRound?: boolean };
 
 /** Cover [from, to) with the spans (sorted by start), filling the gaps with bare soil. */
-function tile(spans: readonly Span[], from: number, to: number): SeasonSegment[] {
+function tile(spans: readonly Span[], from: number, to: number, locale: Locale = "en"): SeasonSegment[] {
   const out: SeasonSegment[] = [];
   let t = from;
   // A bare spell that the bar's edge cuts really runs from the end of the crop before it to the
@@ -356,7 +358,7 @@ function tile(spans: readonly Span[], from: number, to: number): SeasonSegment[]
     }
     out.push({
       name: "bare soil",
-      label: "Bare soil",
+      label: translate(locale, "shared.crop.bareSoil"),
       kind: "bare",
       start,
       end,
@@ -371,7 +373,7 @@ function tile(spans: readonly Span[], from: number, to: number): SeasonSegment[]
     if (start - t > EPS) bare(t, start);
     out.push({
       name: s.name,
-      label: cropLabel(s.kind === "dcsoy" ? "double-crop soybean" : s.name),
+      label: cropLabel(s.kind === "dcsoy" ? "double-crop soybean" : s.name, locale),
       kind: s.kind,
       start,
       end,
@@ -392,6 +394,7 @@ export function layoutSeasons(
   region: Region = "piedmont",
   months = 24,
   shiftMonths = 0,
+  locale: Locale = "en",
 ): SeasonLayout {
   const bar = Math.max(1, months);
   const calShift = Number.isFinite(shiftMonths) ? shiftMonths : 0;
@@ -400,7 +403,7 @@ export function layoutSeasons(
   if (items.every((it) => it.fallow)) {
     return {
       cycleMonths: 12,
-      segments: tile([], 0, bar),
+      segments: tile([], 0, bar, locale),
       bareMonthsPerYear: 12,
       unknown,
       months: bar,
@@ -417,7 +420,7 @@ export function layoutSeasons(
     // Hay or pasture every year: one stand that never leaves.
     cycle = 12;
     spans = [{ idx: items[0].idx, name: items[0].name, kind: "hay", start: -1000, end: 1000, perennial: true, yearRound: true }];
-    restartsWith = cropLabel(items[0].name);
+    restartsWith = cropLabel(items[0].name, locale);
   } else {
     // Try each starting crop; keep the one that makes the shortest full turn (real rotations are loops).
     let best: { placed: Placed[]; cycle: number } | null = null;
@@ -436,7 +439,7 @@ export function layoutSeasons(
     const anchorYear = anchor.perennial ? Math.floor(anchor.start / 12) + 1 : Math.floor((anchor.end - EPS) / 12);
     const shift = anchorYear * 12;
     restartsWith = anchor.kind === "dcsoy" ? "double-crop soybean" : anchor.name;
-    restartsWith = cropLabel(restartsWith);
+    restartsWith = cropLabel(restartsWith, locale);
 
     // Unroll the loop across the bar and a good way either side of it.
     const horizon = Math.max(bar, cycle) + 24;
@@ -458,11 +461,11 @@ export function layoutSeasons(
     }
   }
 
-  const segments = tile(spans, 0, bar);
-  const continues = cycle > bar + EPS ? tile(spans, bar, cycle) : [];
+  const segments = tile(spans, 0, bar, locale);
+  const continues = cycle > bar + EPS ? tile(spans, bar, cycle, locale) : [];
 
   // Bare months per year, measured over one full turn of the loop.
-  const bareMonths = tile(spans, 0, cycle)
+  const bareMonths = tile(spans, 0, cycle, locale)
     .filter((s) => s.kind === "bare")
     .reduce((sum, s) => sum + (s.end - s.start), 0);
   const bareMonthsPerYear = Math.round((bareMonths / (cycle / 12)) * 10) / 10;
@@ -493,25 +496,83 @@ export function regionWindows(region: Region, shiftMonths = 0): RegionWindow[] {
 
 export const MONTH_INITIALS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"] as const;
 export const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
+const MONTH_LONG_EN = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+] as const;
 
-/** 4.5 -> "mid May", 10 -> "Nov", 17.5 -> "mid Jun". */
-export function monthName(t: number): string {
-  const m = ((Math.floor(t) % 12) + 12) % 12;
-  return t - Math.floor(t) >= 0.4 ? `mid ${MONTH_SHORT[m]}` : MONTH_SHORT[m];
+type MonthNames = { short: readonly string[]; long: readonly string[]; initials: readonly string[] };
+const MONTH_NAMES: Partial<Record<Locale, MonthNames>> = {};
+
+function monthNames(locale: Locale): MonthNames {
+  const cached = MONTH_NAMES[locale];
+  if (cached) return cached;
+  const made: MonthNames =
+    locale === "en"
+      ? { short: MONTH_SHORT, long: MONTH_LONG_EN, initials: MONTH_INITIALS }
+      : (() => {
+          const short = MONTH_SHORT.map((fallback, m) => translateDynamic(locale, `shared.month.short.${m + 1}`, fallback));
+          const long = MONTH_LONG_EN.map((fallback, m) => translateDynamic(locale, `shared.month.long.${m + 1}`, fallback));
+          return { short, long, initials: short.map((name) => name.charAt(0).toUpperCase()) };
+        })();
+  MONTH_NAMES[locale] = made;
+  return made;
 }
 
-const monthShortAt = (m: number) => MONTH_SHORT[((m % 12) + 12) % 12];
+/** The twelve short month names, January first: "Jan" (English) or "Ene" (Spanish). */
+export function monthShort(locale: Locale = "en"): readonly string[] {
+  return monthNames(locale).short;
+}
+
+/** The twelve full month names, January first: "January" (English) or "enero" (Spanish, lower case as in a sentence). */
+export function monthLong(locale: Locale = "en"): readonly string[] {
+  return monthNames(locale).long;
+}
+
+/** The twelve month initials, January first: "J F M ..." or "E F M ...". */
+export function monthInitials(locale: Locale = "en"): readonly string[] {
+  return monthNames(locale).initials;
+}
+
+/** A month (0 to 11, any whole number: it wraps) as written inside a phrase: "Apr" in English, "abril" in Spanish. */
+export function monthWord(m: number, locale: Locale = "en"): string {
+  const i = ((m % 12) + 12) % 12;
+  return locale === "en" ? MONTH_SHORT[i] : monthNames(locale).long[i];
+}
+
+/** 4.5 -> "mid May", 10 -> "Nov", 17.5 -> "mid Jun". */
+export function monthName(t: number, locale: Locale = "en"): string {
+  const m = ((Math.floor(t) % 12) + 12) % 12;
+  const name = monthWord(m, locale);
+  return t - Math.floor(t) >= 0.4 ? translate(locale, "shared.season.mid", { month: name }) : name;
+}
 
 /**
  * A position on the bar in plain words. As the start of something: 10 -> "early Nov". As the
  * end of something: 16 -> "end of Apr", 8.5 -> "mid Sep". Always names the month, never the year.
  */
-export function monthPhrase(t: number, edge: "start" | "end" = "start"): string {
+export function monthPhrase(t: number, edge: "start" | "end" = "start", locale: Locale = "en"): string {
   const whole = Math.floor(t + EPS);
   const frac = t - whole;
-  if (frac < 0.25) return edge === "end" ? `end of ${monthShortAt(whole - 1)}` : `early ${monthShortAt(whole)}`;
-  if (frac < 0.75) return `mid ${monthShortAt(whole)}`;
-  return edge === "end" ? `end of ${monthShortAt(whole)}` : `late ${monthShortAt(whole)}`;
+  if (frac < 0.25) {
+    return edge === "end"
+      ? translate(locale, "shared.season.endOf", { month: monthWord(whole - 1, locale) })
+      : translate(locale, "shared.season.early", { month: monthWord(whole, locale) });
+  }
+  if (frac < 0.75) return translate(locale, "shared.season.mid", { month: monthWord(whole, locale) });
+  return edge === "end"
+    ? translate(locale, "shared.season.endOf", { month: monthWord(whole, locale) })
+    : translate(locale, "shared.season.late", { month: monthWord(whole, locale) });
 }
 
 /** Which year of the bar a position falls in (1-based). An end that lands on a year line belongs to the year before. */
@@ -520,22 +581,24 @@ export function yearOf(t: number, edge: "start" | "end" = "start"): number {
 }
 
 /** "mid Apr to mid Sep of year 1", or "mid Sep of year 1 to mid May of year 2". */
-export function describeRange(start: number, end: number): string {
+export function describeRange(start: number, end: number, locale: Locale = "en"): string {
   const ys = yearOf(start);
   const ye = yearOf(end, "end");
-  const a = monthPhrase(start);
-  const b = monthPhrase(end, "end");
-  return ys === ye ? `${a} to ${b} of year ${ys}` : `${a} of year ${ys} to ${b} of year ${ye}`;
+  const a = monthPhrase(start, "start", locale);
+  const b = monthPhrase(end, "end", locale);
+  return ys === ye
+    ? translate(locale, "shared.season.rangeSameYear", { from: a, to: b, year: ys })
+    : translate(locale, "shared.season.rangeAcross", { from: a, to: b, fromYear: ys, toYear: ye });
 }
 
 /** 5 -> "5 months", 1 -> "1 month", 5.5 -> "5.5 months", 42 -> "3.5 years". */
-export function formatDuration(months: number): string {
+export function formatDuration(months: number, locale: Locale = "en"): string {
   if (months >= 24) {
     const years = Math.round((months / 12) * 10) / 10;
-    return `${years} years`;
+    return translate(locale, "shared.duration.years", { count: years });
   }
   const m = Math.round(months * 10) / 10;
-  return m === 1 ? "1 month" : `${m} months`;
+  return m === 1 ? translate(locale, "shared.duration.month") : translate(locale, "shared.duration.months", { count: m });
 }
 
 const SHORT_LABELS: Record<string, string> = {
@@ -547,10 +610,14 @@ const SHORT_LABELS: Record<string, string> = {
 };
 
 /** Label candidates for a segment, longest first, for fitting into a narrow segment. */
-export function labelOptions(seg: Pick<SeasonSegment, "name" | "kind" | "label">): string[] {
-  if (seg.kind === "bare") return ["Bare soil", "Bare"];
-  if (seg.kind === "dcsoy") return ["Double-crop soybean", "Double-crop soy", "Soy"];
-  const short = SHORT_LABELS[seg.name.trim().toLowerCase()];
+export function labelOptions(seg: Pick<SeasonSegment, "name" | "kind" | "label">, locale: Locale = "en"): string[] {
+  if (seg.kind === "bare") return [translate(locale, "shared.crop.bareSoil"), translate(locale, "shared.crop.bare")];
+  if (seg.kind === "dcsoy") {
+    return [translate(locale, "shared.label.dcsoy.long"), translate(locale, "shared.label.dcsoy.mid"), translate(locale, "shared.label.dcsoy.short")];
+  }
+  const key = seg.name.trim().toLowerCase();
+  const english = SHORT_LABELS[key];
+  const short = english === undefined ? undefined : locale === "en" ? english : translateDynamic(locale, `shared.cropShort.${key}`, english);
   const out = [seg.label];
   if (short && short !== seg.label) out.push(short);
   return out;

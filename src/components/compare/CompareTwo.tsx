@@ -13,6 +13,8 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 
+import { adjustmentReason } from "@/components/compare/compareState";
+import { fillNodes } from "@/components/compare/richText";
 import { Button, buttonClass } from "@/components/shared/Button";
 import { CARD_CLASS } from "@/components/shared/Card";
 import { CropLegend } from "@/components/shared/CropSwatch";
@@ -20,11 +22,14 @@ import type { CropKind } from "@/components/shared/crops";
 import { Icon } from "@/components/shared/Icon";
 import { rotationHref } from "@/components/shared/nav";
 import { RotationName } from "@/components/shared/RotationName";
-import { isBaseline, scenarioFromParam } from "@/components/shared/scenarios";
-import { SEASON_BARS_NOTE, SeasonBars, seasonWindowsNote } from "@/components/shared/SeasonBars";
+import { isBaseline, scenarioFromParam, scenarioText } from "@/components/shared/scenarios";
+import { SeasonBars, seasonBarsNote, seasonWindowsNote } from "@/components/shared/SeasonBars";
 import type { Region } from "@/components/shared/seasons";
 import { SourceCaption } from "@/components/shared/SourceCaption";
 import { EmptyState } from "@/components/shared/States";
+import { useLocale, useT } from "@/lib/i18n/client";
+import type { Locale } from "@/lib/i18n/locales";
+import type { MessageKey, TFunction } from "@/lib/i18n/translate";
 import type { RankedStrategy } from "@/lib/ranking";
 
 import {
@@ -91,25 +96,27 @@ function isTextEntry(element: HTMLElement): boolean {
 }
 
 /** How a rotation is named inside the summary sentence. */
-function spokenName(strategy: RankedStrategy, startsSentence: boolean): ReactNode {
-  if (strategy.isCurrent) return startsSentence ? "What you grow now" : "what you grow now";
+function spokenName(strategy: RankedStrategy, startsSentence: boolean, t: TFunction): ReactNode {
+  if (strategy.isCurrent) return t(startsSentence ? "compare.two.now.start" : "compare.two.now.mid");
   return <RotationName name={strategy.name} />;
 }
 
 function SummaryLine({ summary, a, b }: { summary: Summary; a: RankedStrategy; b: RankedStrategy }) {
+  const t = useT();
   const className = "mt-2.5 max-w-[34em] text-[18px] leading-[1.5] tracking-[-0.01em] text-loam";
   if (summary.kind === "none") {
     return (
       <p className={className}>
-        There are not enough scores in the data to say which of these two rotations is stronger.
+        {t("compare.two.summary.none")}
       </p>
     );
   }
   if (summary.kind === "same") {
     return (
       <p className={className}>
-        These two rotations score the same on {summary.compared === 1 ? "the one score" : `all ${countWord(summary.compared)} scores`}{" "}
-        we can compare.
+        {summary.compared === 1
+          ? t("compare.two.summary.sameOne")
+          : t("compare.two.summary.sameAll", { count: countWord(summary.compared, t) })}
       </p>
     );
   }
@@ -118,20 +125,21 @@ function SummaryLine({ summary, a, b }: { summary: Summary; a: RankedStrategy; b
   return (
     <p className={className}>
       <SideChip side={first.side} className="mr-1.5 align-[-0.2em]" />
-      <strong className="font-semibold">{spokenName(of(first.side), true)}</strong> {first.text};{" "}
+      <strong className="font-semibold">{spokenName(of(first.side), true, t)}</strong> {first.text};{" "}
       <SideChip side={second.side} className="mr-1.5 align-[-0.2em]" />
-      <strong className="font-semibold">{spokenName(of(second.side), false)}</strong> {second.text}.
+      <strong className="font-semibold">{spokenName(of(second.side), false, t)}</strong> {second.text}.
     </p>
   );
 }
 
 function Identity({ side, strategy }: { side: Side; strategy: RankedStrategy }) {
+  const t = useT();
   return (
     <>
       <span className="flex min-h-6 flex-wrap items-center gap-1.5">
         <SideChip side={side} />
-        {strategy.isCurrent ? <Tag tone="current">Your current rotation</Tag> : null}
-        {strategy.isBestFit ? <Tag tone="best">Best fit for you</Tag> : null}
+        {strategy.isCurrent ? <Tag tone="current">{t("compare.card.current")}</Tag> : null}
+        {strategy.isBestFit ? <Tag tone="best">{t("compare.two.bestForYou")}</Tag> : null}
       </span>
       <span className="mt-2.5 block text-balance font-display text-h4 text-loam">
         <RotationName name={strategy.name} />
@@ -145,17 +153,26 @@ function Identity({ side, strategy }: { side: Side; strategy: RankedStrategy }) 
 
 /** Limit penalties and bonuses already inside the fit, so the number is never a surprise. */
 function FitNotes({ adjustments }: { adjustments: readonly Adjustment[] }) {
+  const t = useT();
   if (adjustments.length === 0) return null;
   return (
     <ul role="list" className="mt-2.5 space-y-1 text-[14px] leading-snug text-loam-2">
       {adjustments.map((adj, i) => (
         <li key={i}>
-          Fit includes{" "}
-          <span className="figure text-loam">
-            {adj.points > 0 ? "+" : "−"}
-            {Math.abs(adj.points)}
-          </span>{" "}
-          {Math.abs(adj.points) === 1 ? "point" : "points"}: {adj.reason.replace(/\.$/, "")}.
+          {fillNodes(
+            t("compare.two.fitNote", {
+              unit: t(Math.abs(adj.points) === 1 ? "compare.two.unit.point" : "compare.two.unit.points"),
+              reason: adjustmentReason(adj.reason, t).replace(/\.$/, ""),
+            }),
+            {
+              n: (
+                <span className="figure text-loam">
+                  {adj.points > 0 ? "+" : "−"}
+                  {Math.abs(adj.points)}
+                </span>
+              ),
+            },
+          )}
         </li>
       ))}
     </ul>
@@ -163,6 +180,7 @@ function FitNotes({ adjustments }: { adjustments: readonly Adjustment[] }) {
 }
 
 function SeasonRow({ side, name, info, region, yearLabels }: { side: Side; name: string; info: BareMonths; region: Region; yearLabels: boolean }) {
+  const t = useT();
   return (
     <div>
       <p className="mb-1.5 flex items-center gap-2 text-small leading-snug text-loam">
@@ -174,7 +192,7 @@ function SeasonRow({ side, name, info, region, yearLabels }: { side: Side; name:
       {info.sequence.length > 0 ? (
         <SeasonBars sequence={info.sequence} region={region} size="md" yearLabels={yearLabels} />
       ) : (
-        <EmptyState>No crops are listed for this rotation, so there is no season bar to draw.</EmptyState>
+        <EmptyState>{t("compare.two.noBar")}</EmptyState>
       )}
     </div>
   );
@@ -192,33 +210,38 @@ function longCycleYears(info: BareMonths): number {
  * Extension for the Piedmont, the primera and postrera rains for the dry corridor, and for any other
  * region that no local extension service has checked them yet.
  */
-function bareSoilNote(nameA: string, a: BareMonths, nameB: string, b: BareMonths, region: Region): string {
-  const parts = [
-    SEASON_BARS_NOTE,
-    "The bare months below are an average over the whole rotation, counted from typical planting windows, not measured on your field.",
-  ];
+function bareSoilNote(
+  nameA: string,
+  a: BareMonths,
+  nameB: string,
+  b: BareMonths,
+  region: Region,
+  t: TFunction,
+  locale: Locale,
+): string {
+  const parts = [seasonBarsNote(locale), t("compare.two.note.average")];
   const yearsA = longCycleYears(a);
   const yearsB = longCycleYears(b);
   if (yearsA > 0 && yearsB > 0) {
-    parts.push(
-      `The bars show the first two years; ${nameA} repeats every ${yearsA} years and ${nameB} every ${yearsB} years, so each average covers all of its years.`,
-    );
+    parts.push(t("compare.two.note.bothLong", { a: nameA, b: nameB, yearsA, yearsB }));
   } else if (yearsA > 0 || yearsB > 0) {
     const [name, years] = yearsA > 0 ? [nameA, yearsA] : [nameB, yearsB];
-    parts.push(`The bar shows the first two years; ${name} repeats every ${years} years, so its average covers all ${years}.`);
+    parts.push(t("compare.two.note.oneLong", { name, years }));
   }
-  parts.push(seasonWindowsNote(region));
-  parts.push("Field story shows the months satellites saw bare.");
+  parts.push(seasonWindowsNote(region, locale));
+  parts.push(t("compare.two.note.story"));
   return parts.join(" ");
 }
 
-const WORD_ROWS: { kind: WordsKind; title: string; sub?: string; tint: string }[] = [
-  { kind: "gain", title: "What you gain", tint: "" },
-  { kind: "gap", title: "What we don't know", tint: "" },
-  { kind: "check", title: "What to check locally", sub: "With your extension agent", tint: "bg-clay/6" },
+const WORD_ROWS: { kind: WordsKind; title: MessageKey; sub?: MessageKey; tint: string }[] = [
+  { kind: "gain", title: "compare.two.words.gain", tint: "" },
+  { kind: "gap", title: "compare.two.words.gap", tint: "" },
+  { kind: "check", title: "compare.two.words.check", sub: "compare.two.words.checkSub", tint: "bg-clay/6" },
 ];
 
 export function CompareTwo({ a, b, fieldId, region = "piedmont", scenario = null, onClose }: CompareTwoProps) {
+  const t = useT();
+  const locale = useLocale();
   const titleId = useId();
   const panelRef = useRef<HTMLElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -264,7 +287,7 @@ export function CompareTwo({ a, b, fieldId, region = "piedmont", scenario = null
   const closeButton = (
     <Button variant="secondary" size="sm" onClick={onClose} className="shrink-0 pl-3.5">
       <Icon name="close" size={16} />
-      Close comparison
+      {t("compare.two.close")}
     </Button>
   );
 
@@ -273,20 +296,19 @@ export function CompareTwo({ a, b, fieldId, region = "piedmont", scenario = null
       <section ref={panelRef} aria-labelledby={titleId} className={`${CARD_CLASS} scroll-mt-24 p-7 ${ENTER}`}>
         <div className="flex items-start justify-between gap-8">
           <h2 id={titleId} ref={headingRef} tabIndex={-1} className="w-fit text-h3">
-            Two rotations, side by side
+            {t("compare.two.title")}
           </h2>
           {closeButton}
         </div>
-        <EmptyState title="Pick two different rotations" className="mt-5">
-          The same rotation was chosen twice, so there is nothing to compare. Close this and pick a second one from
-          the list.
+        <EmptyState title={t("compare.two.pickDifferent")} className="mt-5">
+          {t("compare.two.pickDifferentBody")}
         </EmptyState>
       </section>
     );
   }
 
-  const rows = scoreRows(a.effectiveScores, b.effectiveScores);
-  const summary = summarize(rows);
+  const rows = scoreRows(a.effectiveScores, b.effectiveScores, t);
+  const summary = summarize(rows, t);
 
   const fitA = toScore(a.fit);
   const fitB = toScore(b.fit);
@@ -294,8 +316,8 @@ export function CompareTwo({ a, b, fieldId, region = "piedmont", scenario = null
   // A fit gap under CLOSE_CALL_POINTS is a close call: no side is highlighted (see FitCell).
   const fitLead = leadSide(fitGap, CLOSE_CALL_POINTS);
 
-  const bareA = bareMonths(a.sequence, region);
-  const bareB = bareMonths(b.sequence, region);
+  const bareA = bareMonths(a.sequence, region, t);
+  const bareB = bareMonths(b.sequence, region, t);
   const bareGap = lowerIsBetter(bareA.months, bareB.months);
   const bareLead = leadSide(bareGap);
   const kinds: CropKind[] = [...bareA.layout.segments, ...bareB.layout.segments].map((s) => s.kind);
@@ -306,9 +328,10 @@ export function CompareTwo({ a, b, fieldId, region = "piedmont", scenario = null
     check: [textList(a.checkLocally), textList(b.checkLocally)],
   };
 
-  const bareNote = bareSoilNote(a.name, bareA, b.name, bareB, region);
+  const bareNote = bareSoilNote(a.name, bareA, b.name, bareB, region, t, locale);
 
   const future = scenarioFromParam(scenario);
+  const futureWords = scenarioText(future, locale);
   const sources = [...evidenceSources(a.evidence), ...evidenceSources(b.evidence)];
 
   return (
@@ -316,13 +339,13 @@ export function CompareTwo({ a, b, fieldId, region = "piedmont", scenario = null
       <header className="flex items-start justify-between gap-8 px-7 pb-6 pt-6">
         <div className="min-w-0">
           <h2 id={titleId} ref={headingRef} tabIndex={-1} className="w-fit text-h3">
-            Two rotations, side by side
+            {t("compare.two.title")}
           </h2>
           <SummaryLine summary={summary} a={a} b={b} />
-          {!isBaseline(future) && future.showing && future.detail ? (
+          {!isBaseline(future) && futureWords.showing && futureWords.detail ? (
             <p className="mt-3 inline-flex min-h-7 items-center gap-2 rounded-full bg-teal-soft py-1 pl-2.5 pr-3.5 text-[14px] leading-snug text-loam">
               <Icon name="layers" size={16} className="text-teal" />
-              {future.showing}: {future.detail}.
+              {futureWords.showing}: {futureWords.detail}.
             </p>
           ) : null}
         </div>
@@ -331,8 +354,7 @@ export function CompareTwo({ a, b, fieldId, region = "piedmont", scenario = null
 
       <table className="w-full table-fixed border-separate border-spacing-0 text-left">
         <caption className="sr-only">
-          <RotationName name={a.name} /> compared with <RotationName name={b.name} />, row by row. The better side of
-          each row says by how much.
+          {fillNodes(t("compare.two.caption"), { a: <RotationName name={a.name} />, b: <RotationName name={b.name} /> })}
         </caption>
         <colgroup>
           <col className="w-[188px]" />
@@ -355,7 +377,7 @@ export function CompareTwo({ a, b, fieldId, region = "piedmont", scenario = null
         <tbody>
           <tr>
             <th scope="row" className={`${TH} py-5`}>
-              <RowLabel title="Fit for your priorities" sub="Out of 100" />
+              <RowLabel title={t("compare.two.row.fit")} sub={t("compare.two.row.fitSub")} />
             </th>
             <td className={`${TD_A} ${tint(fitLead, "a")} py-5`}>
               <FitCell fit={fitA} gap={fitGap} side="a" />
@@ -369,7 +391,7 @@ export function CompareTwo({ a, b, fieldId, region = "piedmont", scenario = null
 
           <tr>
             <th scope="row" className={`${TH} py-5`}>
-              <RowLabel title="Two years on the field" sub="One calendar for both. Bare soil is hatched." />
+              <RowLabel title={t("compare.two.row.years")} sub={t("compare.two.row.yearsSub")} />
             </th>
             <td colSpan={2} className={`${TD_BOTH} py-5`}>
               <div className="space-y-4">
@@ -385,7 +407,7 @@ export function CompareTwo({ a, b, fieldId, region = "piedmont", scenario = null
 
           <tr>
             <th scope="row" className={`${TH} py-4`}>
-              <RowLabel title="Bare soil" sub="From typical planting windows" />
+              <RowLabel title={t("compare.base.bare")} sub={t("compare.two.row.bareSub")} />
             </th>
             <td className={`${TD_A} ${tint(bareLead, "a")} py-4`}>
               <BareCell info={bareA} gap={bareGap} side="a" />
@@ -399,8 +421,8 @@ export function CompareTwo({ a, b, fieldId, region = "piedmont", scenario = null
         <tbody>
           <tr>
             <th scope="rowgroup" className={`${TH} ${BAND} py-2.5`}>
-              <span className="block font-display text-[16px] font-semibold leading-snug tracking-[-0.01em] text-loam">Scores</span>
-              <span className="block text-[13px] leading-snug text-muted">Higher is better</span>
+              <span className="block font-display text-[16px] font-semibold leading-snug tracking-[-0.01em] text-loam">{t("compare.two.row.scores")}</span>
+              <span className="block text-[13px] leading-snug text-muted">{t("compare.two.row.scoresSub")}</span>
             </th>
             <td className={`${TD_A} ${BAND} py-2.5 align-bottom`}>
               <ScoreAxis side="a" />
@@ -428,7 +450,7 @@ export function CompareTwo({ a, b, fieldId, region = "piedmont", scenario = null
           {WORD_ROWS.map((wordRow) => (
             <tr key={wordRow.kind}>
               <th scope="row" className={`${TH} ${wordRow.tint} py-5`}>
-                <RowLabel title={wordRow.title} sub={wordRow.sub} />
+                <RowLabel title={t(wordRow.title)} sub={wordRow.sub ? t(wordRow.sub) : undefined} />
               </th>
               <td className={`${TD_A} ${wordRow.tint} py-5`}>
                 <SideChip side="a" className="mb-2" />
@@ -449,10 +471,10 @@ export function CompareTwo({ a, b, fieldId, region = "piedmont", scenario = null
               <td key={i === 0 ? "a" : "b"} className={`${i === 0 ? TD_A : TD_B} py-5`}>
                 <Link
                   href={rotationHref(fieldId, strategy.id, scenario)}
-                  aria-label={`See why: ${strategy.name}`}
+                  aria-label={t("compare.card.seeWhyAria", { name: strategy.name })}
                   className={buttonClass("primary", "md", "pr-[18px]")}
                 >
-                  See why
+                  {t("compare.card.seeWhy")}
                   <Icon name="arrowRight" />
                 </Link>
               </td>
@@ -467,22 +489,21 @@ export function CompareTwo({ a, b, fieldId, region = "piedmont", scenario = null
             sources={sources}
             note={
               sources.length > 0
-                ? "These are the datasets behind the evidence for these two rotations; See why lists each fact."
-                : "No sources are listed for these two rotations in the data."
+                ? t("compare.two.sourcesNote")
+                : t("compare.two.noSources")
             }
           />
           <p className="text-caption text-muted">
             {region === "piedmont"
-              ? "Income uses USDA NASS prices received in North Carolina (5-year marketing-year average) times yield. It is gross revenue, not profit."
-              : "Market score uses North Carolina prices from USDA NASS: treat it as a rough guide here. It is gross revenue, not profit."}
+              ? t("compare.footer.piedmont")
+              : t("compare.two.income.other")}
           </p>
           <p className="text-caption text-muted">
-            Advice only: you and your extension agent make the call. Satellites see kilometres, not your fence line:
-            check locally.
+            {t("compare.two.advice")}
           </p>
         </div>
         <Button variant="secondary" size="sm" onClick={onClose} className="shrink-0">
-          Close comparison
+          {t("compare.two.close")}
         </Button>
       </footer>
     </section>

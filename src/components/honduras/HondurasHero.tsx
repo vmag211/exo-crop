@@ -7,7 +7,7 @@
 import Link from "next/link";
 
 import { CentralAmericaLocator } from "@/components/honduras/CentralAmericaLocator";
-import { hasTrueColourPicture, TRUECOLOR_CAPTION, TRUECOLOR_SRC } from "@/components/honduras/showcase";
+import { hasTrueColourPicture, trueColourCaption, TRUECOLOR_SRC } from "@/components/honduras/showcase";
 import { buttonClass } from "@/components/shared/Button";
 import { Chip } from "@/components/shared/Chip";
 import { fieldInfo } from "@/components/shared/fieldMeta";
@@ -16,6 +16,7 @@ import { Icon } from "@/components/shared/Icon";
 import { fieldHref } from "@/components/shared/nav";
 import { formatArea } from "@/components/shared/units";
 import type { LoadedField } from "@/lib/content";
+import { getLocale, getT } from "@/lib/i18n/server";
 
 /** The short name for the pin: the place before the comma ("Choluteca, Honduras" -> "Choluteca"). */
 function shortPlace(place: string): string {
@@ -24,19 +25,21 @@ function shortPlace(place: string): string {
 
 export async function HondurasHero({ field, sample }: { field: LoadedField; sample: boolean }) {
   const hasPicture = await hasTrueColourPicture();
-  const place = fieldInfo(field).place;
+  const locale = await getLocale();
+  const t = await getT();
+  const place = fieldInfo(field, locale).place;
   const pin = shortPlace(place);
-  const coordinates = formatCoordinates(field.lat, field.lon);
+  const coordinates = formatCoordinates(field.lat, field.lon, locale);
   // Honduras is metric: plot size in hectares (formatArea turns the file's acres into ha).
-  const plotSize = formatArea(field.acres, "metric");
-  const growNow = field.rotation?.label ? `${field.rotation.label} (assumed)` : null;
+  const plotSize = formatArea(field.acres, "metric", locale);
+  const growNow = field.rotation?.label ? t("honduras.hero.assumed", { label: field.rotation.label }) : null;
 
   // `figure` (mono, tight spaces) is for figures with units; names keep normal word spacing.
   const facts: { label: string; value: string; figure?: boolean }[] = [
-    { label: "Place", value: place },
-    ...(coordinates ? [{ label: "Coordinates", value: coordinates, figure: true }] : []),
-    ...(plotSize ? [{ label: "Plot size", value: plotSize, figure: true }] : []),
-    ...(growNow ? [{ label: "What you grow now", value: growNow }] : []),
+    { label: t("honduras.hero.place"), value: place },
+    ...(coordinates ? [{ label: t("honduras.hero.coords"), value: coordinates, figure: true }] : []),
+    ...(plotSize ? [{ label: t("honduras.hero.plotSize"), value: plotSize, figure: true }] : []),
+    ...(growNow ? [{ label: t("honduras.hero.growNow"), value: growNow }] : []),
   ];
 
   return (
@@ -46,24 +49,21 @@ export async function HondurasHero({ field, sample }: { field: LoadedField; samp
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <Chip tone="inverse" icon="pin">
-                Sample case · {place}
+                {t("honduras.hero.chip", { place })}
               </Chip>
-              {sample ? <Chip tone="inverse">Sample values</Chip> : null}
+              {sample ? <Chip tone="inverse">{t("honduras.hero.sample")}</Chip> : null}
             </div>
             <h1 id="honduras-title" className="mt-6 text-display">
-              The dry corridor, read from orbit
+              {t("honduras.hero.title")}
             </h1>
-            <p className="mt-6 max-w-[34em] text-lede text-on-dark-muted">
-              The same method as the Charlotte-area fields, with coarser data, for maize growers in {pin}: what NASA
-              satellites see over one plot, and three ways to farm it.
-            </p>
+            <p className="mt-6 max-w-[34em] text-lede text-on-dark-muted">{t("honduras.hero.lede", { pin })}</p>
             <div className="mt-9 flex flex-wrap items-center gap-3">
               <Link href={fieldHref(field.id)} className={buttonClass("inverse", "lg")}>
-                Open the {pin} field
+                {t("honduras.hero.open", { pin })}
                 <Icon name="arrowRight" />
               </Link>
               <Link href="/data" className={buttonClass("ghost-inverse", "lg")}>
-                How the data works
+                {t("honduras.hero.data")}
               </Link>
             </div>
           </div>
@@ -76,7 +76,7 @@ export async function HondurasHero({ field, sample }: { field: LoadedField; samp
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={TRUECOLOR_SRC}
-                    alt={`NASA satellite picture of the land around ${pin}, Honduras, in true color`}
+                    alt={t("honduras.hero.alt", { pin })}
                     className="block size-full object-cover"
                   />
                   <span
@@ -90,21 +90,22 @@ export async function HondurasHero({ field, sample }: { field: LoadedField; samp
                     lat={field.lat}
                     lon={field.lon}
                     pinLabel={pin}
-                    description={`Locator map of Central America with ${pin}, Honduras marked${coordinates ? ` at ${coordinates}` : ""}`}
+                    description={
+                      coordinates
+                        ? t("honduras.hero.locatorAt", { pin, coordinates })
+                        : t("honduras.hero.locator", { pin })
+                    }
                   />
                 </div>
               )}
             </div>
             <figcaption className="mt-3 text-caption text-on-dark-muted">
               {hasPicture ? (
-                <>
-                  {TRUECOLOR_CAPTION}. The pin marks the field point; one pixel is about 250 m, so the picture shows the
-                  land around the field, not its boundary.
-                </>
+                <>{t("honduras.hero.caption.picture", { caption: trueColourCaption(locale) })}</>
               ) : (
                 <>
-                  Locator drawn from simplified coastlines, not a measured map.
-                  {coordinates ? <> Pin: <span className="figure text-paper/90">{coordinates}</span>.</> : null}
+                  {t("honduras.hero.caption.locator")}
+                  {coordinates ? <> {t("honduras.hero.pin")} <span className="figure text-paper/90">{coordinates}</span>.</> : null}
                 </>
               )}
             </figcaption>

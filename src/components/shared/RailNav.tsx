@@ -8,7 +8,8 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
 import { Icon, type IconName } from "@/components/shared/Icon";
-import { fieldHref, isViewId, VIEW_LABEL, VIEWS, type ViewId } from "@/components/shared/nav";
+import { fieldHref, isViewId, viewLabel, VIEWS, type ViewId } from "@/components/shared/nav";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 const VIEW_ICON: Record<ViewId, IconName> = {
   story: "story",
@@ -31,8 +32,10 @@ export function RailNav({ fieldId }: { fieldId: string }) {
 
 /** Also used as the Suspense fallback (no active item until the URL is known). */
 export function RailNavList({ fieldId, active, scenario }: { fieldId: string; active: ViewId | null; scenario?: string | null }) {
+  const t = useT();
+  const locale = useLocale();
   return (
-    <nav aria-label="Field views">
+    <nav aria-label={t("shared.rail.views")}>
       <ul className="space-y-1">
         {VIEWS.map((v) => {
           const isActive = v === active;
@@ -48,7 +51,7 @@ export function RailNavList({ fieldId, active, scenario }: { fieldId: string; ac
                 }`}
               >
                 <Icon name={VIEW_ICON[v]} className="size-[18px]" />
-                {VIEW_LABEL[v]}
+                {viewLabel(v, locale)}
               </Link>
             </li>
           );

@@ -4,6 +4,8 @@
 // the view can say "Not enough data" instead of drawing a guess.
 
 import { layoutSeasons, type Region, type SeasonLayout } from "@/components/shared/seasons";
+import { intlTag, type Locale } from "@/lib/i18n/locales";
+import type { TFunction } from "@/lib/i18n/translate";
 import type { ScoreKey, Source } from "@/lib/types";
 
 export type Side = "a" | "b";
@@ -15,7 +17,7 @@ export type Gap = { better: Verdict; by: number };
 
 export type ScoreRowDef = {
   key: ScoreKey;
-  /** Row label, fixed wording. */
+  /** Row label. */
   label: string;
   /** What a higher score means, in a few plain words. */
   gloss: string;
@@ -24,15 +26,7 @@ export type ScoreRowDef = {
 };
 
 /** The seven scores in the order used everywhere in Compare. */
-export const SCORE_ROWS: readonly ScoreRowDef[] = [
-  { key: "water", label: "Water", gloss: "Fit with your field's water", noun: "water" },
-  { key: "soil", label: "Soil", gloss: "Soil health", noun: "soil" },
-  { key: "erosion", label: "Erosion", gloss: "Protection from erosion", noun: "erosion" },
-  { key: "nitrogen", label: "Nitrogen", gloss: "Nitrogen supply", noun: "nitrogen" },
-  { key: "pests", label: "Pests", gloss: "Fewer pest problems", noun: "pests" },
-  { key: "climateFit", label: "Climate fit", gloss: "Fit with heat and frost", noun: "climate fit" },
-  { key: "market", label: "Income", gloss: "Gross revenue, not profit", noun: "income" },
-];
+const SCORE_KEYS: readonly ScoreKey[] = ["water", "soil", "erosion", "nitrogen", "pests", "climateFit", "market"];
 
 // --- reading values safely -------------------------------------------------------------------
 
@@ -108,10 +102,16 @@ export function lowerIsBetter(a: number | null, b: number | null): Gap {
 
 export type ScoreRow = ScoreRowDef & { a: number | null; b: number | null } & Gap;
 
-export function scoreRows(aScores: unknown, bScores: unknown): ScoreRow[] {
-  return SCORE_ROWS.map((def) => {
-    const a = readScore(aScores, def.key);
-    const b = readScore(bScores, def.key);
+export function scoreRows(aScores: unknown, bScores: unknown, t: TFunction): ScoreRow[] {
+  return SCORE_KEYS.map((key) => {
+    const a = readScore(aScores, key);
+    const b = readScore(bScores, key);
+    const def: ScoreRowDef = {
+      key,
+      label: t(`compare.score.${key}`),
+      gloss: t(`compare.two.gloss.${key}`),
+      noun: t(`compare.two.noun.${key}`),
+    };
     return { ...def, a, b, ...higherIsBetter(a, b) };
   });
 }
@@ -129,52 +129,68 @@ export type BareMonths = {
 };
 
 /** Bare months per year from the typical planting windows (the same layout the season bars draw). */
-export function bareMonths(rawSequence: unknown, region: Region): BareMonths {
+export function bareMonths(rawSequence: unknown, region: Region, t: TFunction): BareMonths {
   const sequence = textList(rawSequence);
   const layout = layoutSeasons(sequence, region);
   if (sequence.length === 0) {
-    return { layout, sequence, months: null, why: "No crops are listed for this rotation." };
+    return { layout, sequence, months: null, why: t("compare.two.bare.noCrops") };
   }
   if (layout.unknown.length > 0) {
     return {
       layout,
       sequence,
       months: null,
-      why: `There is no typical planting window on file for ${listWords(layout.unknown)}, so the bare months cannot be counted.`,
+      why: t("compare.two.bare.noWindow", { crops: listWords(layout.unknown, t) }),
     };
   }
   const months = layout.bareMonthsPerYear;
   if (!Number.isFinite(months) || months < 0 || months > 12) {
-    return { layout, sequence, months: null, why: "The season layout for this rotation could not be worked out." };
+    return { layout, sequence, months: null, why: t("compare.two.bare.noLayout") };
   }
   return { layout, sequence, months, why: null };
 }
 
 // --- words -----------------------------------------------------------------------------------
 
-/** ["erosion", "soil", "nitrogen"] -> "erosion, soil and nitrogen". */
-export function listWords(items: readonly string[]): string {
+/** ["erosion", "soil", "nitrogen"] -> "erosion, soil and nitrogen" ("erosión, suelo e ingresos" in Spanish). */
+export function listWords(items: readonly string[], t: TFunction): string {
   if (items.length <= 1) return items[0] ?? "";
-  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+  const last = items[items.length - 1];
+  // Spanish "y" becomes "e" before a word that starts with "i" or "hi" (but not "hie").
+  const and = /^h?i(?!e)/i.test(last) ? t("compare.two.andI") : t("compare.two.and");
+  return `${items.slice(0, -1).join(", ")} ${and} ${last}`;
 }
 
 /** 1 -> "1 point", 12 -> "12 points". */
-export function pointsWord(n: number): string {
-  return `${n} ${n === 1 ? "point" : "points"}`;
+export function pointsWord(n: number, t: TFunction): string {
+  return t(n === 1 ? "compare.two.point.one" : "compare.two.point.other", { count: n });
 }
 
-/** 6 -> "6", 4.5 -> "4.5". */
-export function formatMonths(n: number): string {
-  return Number.isInteger(n) ? String(n) : n.toFixed(1);
+/** 6 -> "6", 4.5 -> "4.5" ("4,5" in Spanish). */
+export function formatMonths(n: number, locale: Locale = "en"): string {
+  if (Number.isInteger(n)) return String(n);
+  return locale === "en"
+    ? n.toFixed(1)
+    : n.toLocaleString(intlTag(locale), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
 
-export function monthWord(n: number): string {
-  return n === 1 ? "month" : "months";
+export function monthWord(n: number, t: TFunction): string {
+  return t(n === 1 ? "compare.unit.month" : "compare.unit.months");
 }
 
-const COUNT_WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven"] as const;
-export function countWord(n: number): string {
-  return COUNT_WORDS[n] ?? String(n);
+const COUNT_KEYS = [
+  "compare.two.n.0",
+  "compare.two.n.1",
+  "compare.two.n.2",
+  "compare.two.n.3",
+  "compare.two.n.4",
+  "compare.two.n.5",
+  "compare.two.n.6",
+  "compare.two.n.7",
+] as const;
+export function countWord(n: number, t: TFunction): string {
+  const key = COUNT_KEYS[n];
+  return key ? t(key) : String(n);
 }
 
 // --- the one-sentence summary ----------------------------------------------------------------
@@ -199,27 +215,37 @@ export type Summary =
  */
 const SLIM_LEAD = 2;
 
-function clauseFor(wins: readonly ScoreRow[], compared: number): string {
-  if (wins.length === 0) return "does not lead on any score";
+function clauseFor(wins: readonly ScoreRow[], compared: number, t: TFunction): string {
+  if (wins.length === 0) return t("compare.two.clause.none");
   // Largest lead first; ties keep the fixed row order (Array.prototype.sort is stable).
   const ranked = [...wins].sort((x, y) => y.by - x.by);
   const share =
     ranked.length === compared
-      ? `all ${countWord(compared)} scores`
-      : `${countWord(ranked.length)} of the ${countWord(compared)} scores`;
+      ? compared === 1
+        ? t("compare.two.share.one")
+        : t("compare.two.share.all", { count: countWord(compared, t) })
+      : t("compare.two.share.some", { n: countWord(ranked.length, t), count: countWord(compared, t) });
 
   const largest = ranked[0].by;
   if (largest <= SLIM_LEAD) {
-    const size = ranked.every((r) => r.by === largest) ? pointsWord(largest) : `up to ${pointsWord(largest)}`;
-    return `is ${size} ahead on ${ranked.length <= 3 ? listWords(ranked.map((r) => r.noun)) : share}`;
+    const size = ranked.every((r) => r.by === largest)
+      ? pointsWord(largest, t)
+      : t("compare.two.clause.upTo", { points: pointsWord(largest, t) });
+    return t("compare.two.clause.ahead", {
+      size,
+      what: ranked.length <= 3 ? listWords(ranked.map((r) => r.noun), t) : share,
+    });
   }
-  if (ranked.length === 1 && ranked[0].key === "market") return "scores higher on income";
-  if (ranked.length <= 3) return `is stronger on ${listWords(ranked.map((r) => r.noun))}`;
-  return `is stronger on ${share}, most of all on ${listWords(ranked.slice(0, 3).map((r) => r.noun))}`;
+  if (ranked.length === 1 && ranked[0].key === "market") return t("compare.two.clause.higherIncome");
+  if (ranked.length <= 3) return t("compare.two.clause.stronger", { what: listWords(ranked.map((r) => r.noun), t) });
+  return t("compare.two.clause.strongerMost", {
+    share,
+    list: listWords(ranked.slice(0, 3).map((r) => r.noun), t),
+  });
 }
 
 /** "X is stronger on erosion and soil; Y scores higher on income." as data, built only from the rows. */
-export function summarize(rows: readonly ScoreRow[]): Summary {
+export function summarize(rows: readonly ScoreRow[], t: TFunction): Summary {
   const comparable = rows.filter((r) => r.better !== null);
   if (comparable.length === 0) return { kind: "none" };
   const winsA = comparable.filter((r) => r.better === "a");
@@ -229,7 +255,7 @@ export function summarize(rows: readonly ScoreRow[]): Summary {
   const total = (wins: readonly ScoreRow[]) => wins.reduce((sum, r) => sum + r.by, 0);
   const aFirst =
     winsA.length !== winsB.length ? winsA.length > winsB.length : total(winsA) >= total(winsB);
-  const clauseA: SummaryClause = { side: "a", text: clauseFor(winsA, comparable.length) };
-  const clauseB: SummaryClause = { side: "b", text: clauseFor(winsB, comparable.length) };
+  const clauseA: SummaryClause = { side: "a", text: clauseFor(winsA, comparable.length, t) };
+  const clauseB: SummaryClause = { side: "b", text: clauseFor(winsB, comparable.length, t) };
   return { kind: "split", compared: comparable.length, clauses: aFirst ? [clauseA, clauseB] : [clauseB, clauseA] };
 }

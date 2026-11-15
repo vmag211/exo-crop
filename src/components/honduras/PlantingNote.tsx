@@ -5,16 +5,20 @@
 // instead of inventing a source (and shows `planting.sources` if the file ever has them).
 // Server component. Missing or broken pieces show "Not enough data".
 
+import { rich } from "@/components/data-page/rich";
 import { SectionHeading } from "@/components/honduras/SectionHeading";
 import { CARD_CLASS } from "@/components/shared/Card";
 import { cropLabel } from "@/components/shared/crops";
-import { formatDay, RISK_WORD } from "@/components/shared/format";
+import { formatDay, riskPhrase, riskWord } from "@/components/shared/format";
 import { NotEnoughData } from "@/components/shared/NotEnoughData";
 import { RISK_FILL, RiskLevel } from "@/components/shared/RiskLevel";
 import { SourceCaption } from "@/components/shared/SourceCaption";
 import { formatRain } from "@/components/shared/units";
 import { WhatDoesThisMean } from "@/components/shared/WhatDoesThisMean";
 import type { LoadedField } from "@/lib/content";
+import type { Locale } from "@/lib/i18n/locales";
+import { getLocale, getT } from "@/lib/i18n/server";
+import type { TFunction } from "@/lib/i18n/translate";
 import type { Glossary, Planting, PlantingDay, RiskLevel as Level, Source } from "@/lib/types";
 
 const LEVELS: readonly Level[] = ["low", "medium", "high"];
@@ -22,7 +26,7 @@ const LEVELS: readonly Level[] = ["low", "medium", "high"];
 const finite = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
 const pct = (n: number) => Math.min(100, Math.max(0, n));
 /** Whole millimetres with the unit: "44 mm". The planting numbers are coarse, so no decimals. */
-const mm = (value: number) => formatRain(value, "metric", 0);
+const mm = (value: number, locale: Locale) => formatRain(value, "metric", 0, locale);
 
 type Bucket = { currentPct: number; plantLinePct: number; forecastMm: number; capacityMm: number };
 
@@ -65,24 +69,34 @@ function readPlanting(planting: Planting | undefined | null): ReadPlanting | nul
 }
 
 /** "Sun, Nov 15 to Sat, Nov 28, 2026". The year is added to the first day too if the window crosses a new year. */
-function windowWords(first: string, last: string): string {
+function windowWords(first: string, last: string, locale: Locale, t: TFunction): string {
   const year = (iso: string) => iso.slice(0, 4);
-  const start = year(first) === year(last) ? formatDay(first) : `${formatDay(first)}, ${year(first)}`;
-  return `${start} to ${formatDay(last)}, ${year(last)}`;
+  const start = year(first) === year(last) ? formatDay(first, locale) : `${formatDay(first, locale)}, ${year(first)}`;
+  return t("honduras.note.window", { start, end: formatDay(last, locale), year: year(last) });
 }
 
-function DayStrip({ days, bestDate }: { days: PlantingDay[]; bestDate: string }) {
+async function DayStrip({ days, bestDate }: { days: PlantingDay[]; bestDate: string }) {
+  const locale = await getLocale();
+  const t = await getT();
   return (
     <div>
       {/* Two rows of seven: a day tile is wide enough to spell its risk word ("Medium") at 12 px. */}
-      <ol aria-label="Each day in the window and its risk" className="m-0 grid list-none grid-cols-7 gap-x-1.5 gap-y-3 p-0">
+      <ol aria-label={t("honduras.day.list")} className="m-0 grid list-none grid-cols-7 gap-x-1.5 gap-y-3 p-0">
         {days.map((day) => {
           const isBest = day.date === bestDate;
           return (
             <li
               key={day.date}
-              title={`${formatDay(day.date)}: ${RISK_WORD[day.level]} risk, ${Math.round(day.risk * 100)}%${isBest ? " (best day)" : ""}`}
-              aria-label={`${formatDay(day.date)}: ${RISK_WORD[day.level]} risk, ${Math.round(day.risk * 100)} percent${isBest ? ", the best day" : ""}`}
+              title={`${t("honduras.day.title", {
+                day: formatDay(day.date, locale),
+                risk: riskPhrase(day.level, locale),
+                pct: Math.round(day.risk * 100),
+              })}${isBest ? t("honduras.day.best") : ""}`}
+              aria-label={`${t("honduras.day.aria", {
+                day: formatDay(day.date, locale),
+                risk: riskPhrase(day.level, locale),
+                pct: Math.round(day.risk * 100),
+              })}${isBest ? t("honduras.day.bestAria") : ""}`}
               className="min-w-0 text-center"
             >
               <span aria-hidden="true" className="figure block text-caption text-muted">
@@ -94,16 +108,16 @@ function DayStrip({ days, bestDate }: { days: PlantingDay[]; bestDate: string })
                   isBest ? "outline outline-2 outline-offset-2 outline-loam" : ""
                 }`}
               >
-                {RISK_WORD[day.level]}
+                {riskWord(day.level, locale)}
               </span>
               <span aria-hidden="true" className="mt-1.5 block h-4 text-caption font-medium leading-none text-loam">
-                {isBest ? "Best" : ""}
+                {isBest ? t("honduras.day.bestTag") : ""}
               </span>
             </li>
           );
         })}
       </ol>
-      <ul aria-label="Color key" className="m-0 mt-4 flex list-none flex-wrap items-center gap-2 p-0">
+      <ul aria-label={t("honduras.day.colorKey")} className="m-0 mt-4 flex list-none flex-wrap items-center gap-2 p-0">
         {LEVELS.map((level) => (
           <li key={level}>
             <RiskLevel level={level} />
@@ -115,7 +129,9 @@ function DayStrip({ days, bestDate }: { days: PlantingDay[]; bestDate: string })
 }
 
 /** The bucket gauge and its words. All figures in mm; the percentages are the file's. */
-function SoilBucket({ bucket, crop }: { bucket: Bucket; crop: string }) {
+async function SoilBucket({ bucket, crop }: { bucket: Bucket; crop: string }) {
+  const locale = await getLocale();
+  const t = await getT();
   const { currentPct, plantLinePct, forecastMm, capacityMm } = bucket;
   const currentMm = (capacityMm * currentPct) / 100;
   const lineMm = (capacityMm * plantLinePct) / 100;
@@ -125,16 +141,20 @@ function SoilBucket({ bucket, crop }: { bucket: Bucket; crop: string }) {
 
   const verdict =
     currentMm >= lineMm
-      ? `The root zone already holds enough water to plant ${crop}.`
-      : `The root zone is about ${mm(lineMm - currentMm)} short of the plant line. If all ${mm(forecastMm)} of forecast rain soaked in, it would reach about ${mm(afterMm)} (${afterPct}%), ${
-          afterMm >= lineMm ? "above" : "still below"
-        } the line. The planting model counts only part of the rain as soaking in, so treat that as the best case.`;
+      ? t("honduras.bucket.enough", { crop })
+      : t("honduras.bucket.short", {
+          gap: mm(lineMm - currentMm, locale),
+          forecast: mm(forecastMm, locale),
+          after: mm(afterMm, locale),
+          pct: afterPct,
+          rel: afterMm >= lineMm ? t("honduras.bucket.above") : t("honduras.bucket.below"),
+        });
 
   return (
     <div>
-      <p className="eyebrow">Soil water bucket</p>
+      <p className="eyebrow">{t("honduras.bucket.eyebrow")}</p>
       <p className="mt-2 text-h4 text-loam">
-        {mm(currentMm)} of {mm(capacityMm)} in the root zone
+        {t("honduras.bucket.now", { current: mm(currentMm, locale), capacity: mm(capacityMm, locale) })}
       </p>
 
       <div className="relative mt-9">
@@ -143,11 +163,17 @@ function SoilBucket({ bucket, crop }: { bucket: Bucket; crop: string }) {
           className="absolute -top-6 -translate-x-1/2 whitespace-nowrap text-caption font-medium text-loam"
           style={{ left: `${plantLinePct}%` }}
         >
-          Plant line
+          {t("honduras.bucket.plantLine")}
         </span>
         <div
           role="img"
-          aria-label={`Root-zone water: ${mm(currentMm)} of ${mm(capacityMm)} now, ${Math.round(currentPct)} percent. Plant line at ${mm(lineMm)}. Forecast rain ${mm(forecastMm)}.`}
+          aria-label={t("honduras.bucket.aria", {
+            current: mm(currentMm, locale),
+            capacity: mm(capacityMm, locale),
+            pct: Math.round(currentPct),
+            line: mm(lineMm, locale),
+            forecast: mm(forecastMm, locale),
+          })}
           className="relative h-8 overflow-hidden rounded-control bg-teal-soft"
         >
           <span className="absolute inset-y-0 left-0 bg-teal" style={{ width: `${currentPct}%` }} />
@@ -167,24 +193,28 @@ function SoilBucket({ bucket, crop }: { bucket: Bucket; crop: string }) {
         />
         <div aria-hidden="true" className="figure mt-1.5 flex justify-between text-caption text-muted">
           <span>0 mm</span>
-          <span>{mm(capacityMm)}</span>
+          <span>{mm(capacityMm, locale)}</span>
         </div>
       </div>
 
       <dl className="m-0 mt-5 grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-5 gap-y-2 text-small">
         <dt className="flex items-center gap-2 text-loam-2">
           <span aria-hidden="true" className="size-3 rounded-[3px] bg-teal" />
-          Water in the root zone now
+          {t("honduras.bucket.waterNow")}
         </dt>
         <dd className="figure m-0 text-right text-loam">
-          {mm(currentMm)} ({Math.round(currentPct)}% of {mm(capacityMm)})
+          {t("honduras.bucket.nowValue", {
+            current: mm(currentMm, locale),
+            pct: Math.round(currentPct),
+            capacity: mm(capacityMm, locale),
+          })}
         </dd>
         <dt className="flex items-center gap-2 text-loam-2">
           <span aria-hidden="true" className="h-3 w-0 border-l-2 border-dashed border-loam" />
-          Plant line
+          {t("honduras.bucket.plantLine")}
         </dt>
         <dd className="figure m-0 text-right text-loam">
-          {mm(lineMm)} ({Math.round(plantLinePct)}%)
+          {t("honduras.bucket.lineValue", { line: mm(lineMm, locale), pct: Math.round(plantLinePct) })}
         </dd>
         <dt className="flex items-center gap-2 text-loam-2">
           <span
@@ -192,9 +222,9 @@ function SoilBucket({ bucket, crop }: { bucket: Bucket; crop: string }) {
             className="size-3 rounded-[3px]"
             style={{ backgroundImage: "repeating-linear-gradient(135deg, var(--color-sky) 0 2px, var(--color-teal-soft) 2px 4px)" }}
           />
-          Forecast rain
+          {t("honduras.bucket.forecast")}
         </dt>
-        <dd className="figure m-0 text-right text-loam">{mm(forecastMm)}</dd>
+        <dd className="figure m-0 text-right text-loam">{mm(forecastMm, locale)}</dd>
       </dl>
 
       <p className="mt-4 rounded-control border-l-2 border-teal bg-teal-soft px-4 py-3 text-small text-loam">{verdict}</p>
@@ -202,17 +232,26 @@ function SoilBucket({ bucket, crop }: { bucket: Bucket; crop: string }) {
   );
 }
 
-export function PlantingNote({ field, glossary }: { field: LoadedField; glossary: Glossary }) {
+export async function PlantingNote({ field, glossary }: { field: LoadedField; glossary: Glossary }) {
+  const locale = await getLocale();
+  const t = await getT();
   const read = readPlanting(field.planting);
 
   const heading = (
     <SectionHeading
       id="planting-title"
-      eyebrow="When to plant"
-      title={read ? `Best day to plant ${cropLabel(read.crop).toLowerCase()}` : "Best day to plant"}
+      eyebrow={t("honduras.note.eyebrow")}
+      title={
+        read
+          ? t("honduras.note.titleCrop", { crop: cropLabel(read.crop, locale).toLowerCase() })
+          : t("honduras.note.title")
+      }
       lede={
         read
-          ? `Of the ${read.days.length} days we saved, ${windowWords(read.days[0].date, read.days[read.days.length - 1].date)}, this is the one with the lowest chance of a damaging dry spell.`
+          ? t("honduras.note.lede", {
+              count: read.days.length,
+              window: windowWords(read.days[0].date, read.days[read.days.length - 1].date, locale, t),
+            })
           : undefined
       }
     />
@@ -231,6 +270,7 @@ export function PlantingNote({ field, glossary }: { field: LoadedField; glossary
 
   const { best, days, bucket, modelNote, sources, crop } = read;
   const highDays = days.filter((d) => d.level === "high").length;
+  const cropWord = cropLabel(crop, locale).toLowerCase();
 
   return (
     <section aria-labelledby="planting-title" className="mx-auto w-full max-w-[1200px] px-8 pt-24">
@@ -239,16 +279,17 @@ export function PlantingNote({ field, glossary }: { field: LoadedField; glossary
       <div className={`${CARD_CLASS} mt-8 p-8`}>
         <div className="grid grid-cols-[minmax(0,7fr)_minmax(0,5fr)] items-start gap-14">
           <div className="min-w-0">
-            <p className="eyebrow">Least risky day</p>
+            <p className="eyebrow">{t("honduras.note.least")}</p>
             <p className="mt-2 text-h1 text-loam">
-              {formatDay(best.date)}
+              {formatDay(best.date, locale)}
               <span className="figure ml-3 text-h4 font-normal text-muted">{best.date.slice(0, 4)}</span>
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
               <RiskLevel level={best.level} />
               <span className="text-body text-loam-2">
-                <span className="figure text-loam">{Math.round(best.risk * 100)}%</span> chance of a damaging dry spell if you
-                plant {cropLabel(crop).toLowerCase()} that day
+                {rich(t("honduras.note.chance", { crop: cropWord }), {
+                  pct: <span className="figure text-loam">{Math.round(best.risk * 100)}%</span>,
+                })}
               </span>
             </div>
 
@@ -257,10 +298,13 @@ export function PlantingNote({ field, glossary }: { field: LoadedField; glossary
             </div>
 
             <p className="mt-6 text-body text-loam-2">
-              <span className="figure text-loam">
-                {highDays} of {days.length} days
-              </span>{" "}
-              in this window are high risk.
+              {rich(t("honduras.note.highDays"), {
+                figure: (
+                  <span className="figure text-loam">
+                    {t("honduras.note.ofDays", { high: highDays, total: days.length })}
+                  </span>
+                ),
+              })}
             </p>
             {modelNote ? <p className="mt-3 max-w-[34em] text-small text-loam-2">{modelNote}</p> : null}
             <WhatDoesThisMean glossary={glossary} glossaryKey="dry-spell" className="mt-5" />
@@ -268,10 +312,10 @@ export function PlantingNote({ field, glossary }: { field: LoadedField; glossary
 
           <div className="min-w-0 border-l border-line pl-14">
             {bucket ? (
-              <SoilBucket bucket={bucket} crop={cropLabel(crop).toLowerCase()} />
+              <SoilBucket bucket={bucket} crop={cropWord} />
             ) : (
-              <NotEnoughData field={field} part="planting" title="No soil water numbers">
-                The planting data for this plot has no usable soil water figures.
+              <NotEnoughData field={field} part="planting" title={t("honduras.note.noBucket.title")}>
+                {t("honduras.note.noBucket")}
               </NotEnoughData>
             )}
             <WhatDoesThisMean glossary={glossary} glossaryKey="root-zone" className="mt-5" />
@@ -280,11 +324,7 @@ export function PlantingNote({ field, glossary }: { field: LoadedField; glossary
 
         <SourceCaption
           sources={sources}
-          note={
-            sources.length > 0
-              ? "Risk levels: Exo Crop planting model, saved with the data for this plot."
-              : "Risk levels and soil water: Exo Crop planting model, saved with the data for this plot. No dataset is recorded for these numbers, so treat them as a rough guide. Advice only: check with your local extension technician."
-          }
+          note={sources.length > 0 ? t("honduras.note.src.model") : t("honduras.note.src.noSource")}
           className="mt-8 border-t border-line pt-4"
         />
       </div>

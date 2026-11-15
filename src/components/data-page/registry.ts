@@ -11,22 +11,42 @@ import {
   type DatasetSource,
   type LiveInfo,
 } from "@/components/data-page/catalog";
+import { monthLong } from "@/components/shared/seasons";
 import type { LoadedField } from "@/lib/content";
+import { intlTag, type Locale } from "@/lib/i18n/locales";
+import { translate, translateDynamic, type MessageKey } from "@/lib/i18n/translate";
 import type { FindingId, Source, SourceProvider } from "@/lib/types";
 
 /** Where on the site a dataset is cited. */
 export type Place = FindingId | "evidence" | "answers";
 
 const PLACE_ORDER: Place[] = ["bare-months", "risky-seasons", "water-trend", "erosion", "frost", "evidence", "answers"];
-const PLACE_LABEL: Record<Place, string> = {
-  "bare-months": "Bare months",
-  "risky-seasons": "Risky seasons",
-  "water-trend": "Water trend",
-  erosion: "Erosion risk",
-  frost: "Frost window",
-  evidence: "Rotation evidence",
-  answers: "Saved answers",
+const PLACE_KEY: Record<Place, MessageKey> = {
+  "bare-months": "dataPage.place.bare-months",
+  "risky-seasons": "dataPage.place.risky-seasons",
+  "water-trend": "dataPage.place.water-trend",
+  erosion: "dataPage.place.erosion",
+  frost: "dataPage.place.frost",
+  evidence: "dataPage.place.evidence",
+  answers: "dataPage.place.answers",
 };
+
+/** The `where` labels of catalog.ts, as message keys. */
+const WHERE_KEY: Record<string, MessageKey> = {
+  "This page": "dataPage.where.thisPage",
+  "The flight to your field": "dataPage.where.flight",
+  "The map outside the six counties": "dataPage.where.mapOutside",
+  "The field locator": "dataPage.where.locator",
+  "Find your field": "dataPage.where.findField",
+  "When to plant": "dataPage.where.whenToPlant",
+  "Fields you search for": "dataPage.where.searched",
+  "Every map": "dataPage.where.everyMap",
+};
+
+/** A catalogue sentence in the given language; English is the text in catalog.ts itself. */
+function catalogText(locale: Locale, key: string, field: "kind" | "measures" | "use" | "note", english: string): string {
+  return locale === "en" ? english : translateDynamic(locale, `dataPage.cat.${key}.${field}`, english);
+}
 
 export type YearSpan = {
   start: number;
@@ -168,23 +188,77 @@ export function parseGround(text: string | undefined): GroundSize | null {
   return null;
 }
 
-/** "2000-2025" -> "2000–2025" (en dash between years only). */
-export function tidyYears(text: string): string {
-  return text.replace(new RegExp(`(${YEAR})\\s*-\\s*(${YEAR}|present)`, "g"), "$1–$2");
+const EN_MONTH_WORDS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+/** The few English words the dataset sources use for resolution and years, in Spanish. Longest phrases first. */
+const FACT_WORDS_ES: readonly (readonly [RegExp, string])[] = [
+  [/(\d+(?:\.\d+)?)\s*deg\b/gi, "$1°"],
+  [/(\d+(?:\.\d+)?°) grid is resampled/gi, "cuadrícula de $1 remuestreada"],
+  [/(\d+(?:\.\d+)?)\s*arc-min\b/gi, "$1 min de arco"],
+  [/(\d+)-hourly\b/gi, "cada $1 horas"],
+  [/(\d+)-day\b/gi, "cada $1 días"],
+  [/daily mean/gi, "promedio diario"],
+  [/daily aggregates/gi, "agregados diarios"],
+  [/\bdaily\b/gi, "diaria"],
+  [/\bbest-match models\b/gi, "modelos de mejor ajuste"],
+  [/\bsparse overpasses\b/gi, "pasadas espaciadas"],
+  [/(\d{4}[–-]\d{4}) projections/gi, "proyecciones $1"],
+  [/\bsoil map units\b/gi, "unidades de mapa de suelos"],
+  [/\bfield polygons\b/gi, "polígonos de campos"],
+  [/\bpoint gauges\b/gi, "pluviómetros puntuales"],
+  [/\bforecast\b/gi, "pronóstico"],
+  [/\bcounty\b/gi, "condado"],
+  [/\babout\b/gi, "unos"],
+];
+
+/**
+ * A resolution or years string from a Source ("0.1° (~10 km), daily", "December 2004") in Spanish. Words it does
+ * not know stay as written, so a new source never breaks; English returns the text as it is.
+ */
+export function localizeFact(text: string, locale: Locale = "en"): string {
+  if (locale === "en") return text;
+  let out = text;
+  for (const [pattern, replacement] of FACT_WORDS_ES) out = out.replace(pattern, replacement);
+  const months = monthLong(locale);
+  return out.replace(new RegExp(`\\b(${EN_MONTH_WORDS.join("|")})\\s+(\\d{4})\\b`, "g"), (_, month: string, year: string) => {
+    return `${months[EN_MONTH_WORDS.indexOf(month)]} de ${year}`;
+  });
+}
+
+/** "2000-2025" -> "2000–2025" (en dash between years only). In Spanish "1998-present" reads "1998–presente". */
+export function tidyYears(text: string, locale: Locale = "en"): string {
+  const tidy = text.replace(new RegExp(`(${YEAR})\\s*-\\s*(${YEAR}|present)`, "g"), "$1–$2");
+  if (locale === "en") return tidy;
+  return localizeFact(tidy.replace(new RegExp(`(${YEAR})–present\\b`, "g"), "$1–presente"), locale);
 }
 
 /** 30 -> "30 m", 9000 -> "9 km", 55660 -> "56 km". */
-export function formatMetres(metres: number): string {
-  if (metres < 1000) return `${Math.round(metres).toLocaleString("en-US")} m`;
+export function formatMetres(metres: number, locale: Locale = "en"): string {
+  const tag = intlTag(locale);
+  if (metres < 1000) return `${Math.round(metres).toLocaleString(tag)} m`;
   const km = metres / 1000;
-  return `${(km < 10 ? Math.round(km * 10) / 10 : Math.round(km)).toLocaleString("en-US")} km`;
+  return `${(km < 10 ? Math.round(km * 10) / 10 : Math.round(km)).toLocaleString(tag)} km`;
 }
 
 /** The same size in feet or miles, to two significant figures: 30 -> "98 ft", 9000 -> "5.6 mi". */
-export function formatUsLength(metres: number): string {
+export function formatUsLength(metres: number, locale: Locale = "en"): string {
+  const tag = intlTag(locale);
   const miles = metres / 1609.344;
-  if (miles >= 0.5) return `${Number(miles.toPrecision(2)).toLocaleString("en-US")} mi`;
-  return `${Number((metres * 3.28084).toPrecision(2)).toLocaleString("en-US")} ft`;
+  if (miles >= 0.5) return `${Number(miles.toPrecision(2)).toLocaleString(tag)} mi`;
+  return `${Number((metres * 3.28084).toPrecision(2)).toLocaleString(tag)} ft`;
 }
 
 // ---------------------------------------------------------------- collecting
@@ -234,9 +308,12 @@ function rankSources(citations: readonly Citation[]): DatasetSource[] {
   return tally.sort((a, b) => b.count - a.count).map((t) => t.source);
 }
 
-function placesOf(citations: readonly Citation[], extra: readonly string[] = []): string[] {
+function placesOf(citations: readonly Citation[], locale: Locale, extra: readonly string[] = []): string[] {
   const seen = new Set(citations.map((c) => c.place));
-  return [...extra, ...PLACE_ORDER.filter((p) => seen.has(p)).map((p) => PLACE_LABEL[p])];
+  return [
+    ...extra.map((label) => (WHERE_KEY[label] ? translate(locale, WHERE_KEY[label]) : label)),
+    ...PLACE_ORDER.filter((p) => seen.has(p)).map((p) => translate(locale, PLACE_KEY[p])),
+  ];
 }
 
 function findEntry(source: DatasetSource): CatalogEntry | undefined {
@@ -244,7 +321,8 @@ function findEntry(source: DatasetSource): CatalogEntry | undefined {
   return CATALOG.find((entry) => entry.match.test(text));
 }
 
-export function buildRegistry(fields: readonly LoadedField[]): Registry {
+/** `locale` picks the language of the catalogue sentences, the "where you see it" labels and the live notes. */
+export function buildRegistry(fields: readonly LoadedField[], locale: Locale = "en"): Registry {
   const citations = collect(fields);
   const byEntry = new Map<string, Citation[]>();
   const unmatched: Citation[] = [];
@@ -269,16 +347,18 @@ export function buildRegistry(fields: readonly LoadedField[]): Registry {
       key: entry.key,
       group: entry.group,
       short: entry.short,
-      kind: entry.kind,
-      measures: entry.measures,
-      use: entry.use,
+      kind: catalogText(locale, entry.key, "kind", entry.kind),
+      measures: catalogText(locale, entry.key, "measures", entry.measures),
+      use: catalogText(locale, entry.key, "use", entry.use),
       credit: entry.credit,
       scope: entry.scope,
-      live: entry.live,
+      live: entry.live
+        ? { ...entry.live, note: entry.live.note ? catalogText(locale, entry.key, "note", entry.live.note) : undefined }
+        : undefined,
       source,
       fromData: ranked.length > 0,
       variants: ranked.slice(1),
-      places: placesOf(cited, entry.where),
+      places: placesOf(cited, locale, entry.where),
       uncited: cited.length === 0 && entry.scope === "field",
       // Site-side items (a picture, an address search) have a date, not a record to draw on the timeline.
       span: entry.scope === "site" ? null : parseYears(source.years),
@@ -294,7 +374,7 @@ export function buildRegistry(fields: readonly LoadedField[]): Registry {
   for (const source of rankSources(unmatched)) {
     if (references.some((r) => r.source.dataset === source.dataset && r.source.url === source.url)) continue;
     const same = unmatched.filter((c) => c.source.dataset === source.dataset && c.source.url === source.url);
-    references.push({ source, places: placesOf(same) });
+    references.push({ source, places: placesOf(same, locale) });
   }
   references.sort((a, b) => a.source.dataset.localeCompare(b.source.dataset, "en"));
 

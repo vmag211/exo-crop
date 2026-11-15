@@ -6,10 +6,11 @@ import type { DayWeather } from "@/components/plant/forecastDays";
 import type { WeatherState } from "@/components/plant/DayCalendar";
 import { percentLabel, riskPercent } from "@/components/plant/planting";
 import { Chip } from "@/components/shared/Chip";
-import { formatDay, RISK_WORD } from "@/components/shared/format";
+import { formatDay } from "@/components/shared/format";
 import { RiskLevel } from "@/components/shared/RiskLevel";
 import { EmptyState } from "@/components/shared/States";
 import { WhatDoesThisMean } from "@/components/shared/WhatDoesThisMean";
+import { useLocale, useT } from "@/lib/i18n/client";
 import type { Glossary, PlantingDay } from "@/lib/types";
 
 export function DayDetail({
@@ -37,12 +38,14 @@ export function DayDetail({
   /** A forecast came back (live or saved), even if its dates miss the planting days. */
   forecastAnswered: boolean;
 }) {
+  const t = useT();
+  const locale = useLocale();
   const rows: [string, string | null][] = weather
     ? [
-        ["Rain", weather.rain],
-        ["Chance of rain", weather.rainChance],
-        ["High", weather.high],
-        ["Low", weather.low],
+        [t("plant.detail.rain"), weather.rain],
+        [t("plant.detail.rainChance"), weather.rainChance],
+        [t("plant.detail.high"), weather.high],
+        [t("plant.detail.low"), weather.low],
       ]
     : [];
   const shown = rows.filter((row): row is [string, string] => row[1] !== null);
@@ -50,30 +53,30 @@ export function DayDetail({
   return (
     <section
       id={id}
-      aria-label={`${formatDay(day.date)} in detail`}
+      aria-label={t("plant.detail.aria", { day: formatDay(day.date, locale) })}
       className="mt-6 grid grid-cols-[13rem_minmax(0,1fr)] gap-x-8 border-t border-line pt-6"
     >
       <div>
-        <p className="eyebrow">Selected day</p>
-        <h3 className="mt-1.5 text-h3">{formatDay(day.date)}</h3>
+        <p className="eyebrow">{t("plant.detail.selected")}</p>
+        <h3 className="mt-1.5 text-h3">{formatDay(day.date, locale)}</h3>
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           {isBest ? (
             <Chip tone="teal" icon="check">
-              Best day
+              {t("plant.bestDay")}
             </Chip>
           ) : null}
           <RiskLevel level={day.level} />
-          {isPast ? <Chip tone="outline">Already past</Chip> : null}
+          {isPast ? <Chip tone="outline">{t("plant.detail.past")}</Chip> : null}
         </div>
         <p className="mt-5">
           <span className="figure block text-[44px] font-medium leading-none text-loam">{percentLabel(riskPercent(day.risk))}</span>
-          <span className="mt-2 block text-small text-loam-2">chance of a damaging dry spell if you sow {crop} on this day</span>
+          <span className="mt-2 block text-small text-loam-2">{t("plant.detail.chance", { crop })}</span>
         </p>
       </div>
 
       <div className="min-w-0 space-y-6">
         <div>
-          <h4 className="text-h4">Why it is rated {RISK_WORD[day.level].toLowerCase()} risk</h4>
+          <h4 className="text-h4">{t("plant.detail.why", { level: t(`plant.riskLower.${day.level}`) })}</h4>
           {day.reasons.length > 0 ? (
             <ul className="mt-2.5 space-y-2 text-[15px] leading-snug text-loam">
               {day.reasons.map((reason) => (
@@ -84,16 +87,16 @@ export function DayDetail({
               ))}
             </ul>
           ) : (
-            <EmptyState className="mt-2.5">The field data gives no reasons for this day.</EmptyState>
+            <EmptyState className="mt-2.5">{t("plant.detail.noReasons")}</EmptyState>
           )}
           <WhatDoesThisMean glossary={glossary} glossaryKey="dry-spell" className="mt-3" />
         </div>
 
         <div>
-          <h4 className="text-h4">Weather forecast for this day</h4>
+          <h4 className="text-h4">{t("plant.detail.weather")}</h4>
           {weatherState === "loading" ? (
             // The header above the calendar already shows the one loading cue; this is plain text.
-            <p className="mt-2 text-[15px] leading-snug text-muted">Checking for a live forecast…</p>
+            <p className="mt-2 text-[15px] leading-snug text-muted">{t("plant.detail.checking")}</p>
           ) : shown.length > 0 ? (
             <>
               <dl className="mt-2.5 grid grid-cols-2 gap-2.5 min-[1440px]:grid-cols-4">
@@ -109,10 +112,10 @@ export function DayDetail({
           ) : (
             <p className="mt-2 text-[15px] leading-snug text-loam-2">
               {weatherState !== "none"
-                ? "The forecast we have does not cover this day."
+                ? t("plant.detail.notCovered")
                 : forecastAnswered
-                  ? "The forecast we got does not cover this day. The risk here comes from past seasons only."
-                  : "No day-by-day forecast is available for this day. The risk here comes from past seasons only."}
+                  ? t("plant.detail.gotNotCovered")
+                  : t("plant.detail.noForecast")}
             </p>
           )}
         </div>

@@ -14,6 +14,8 @@ import { SourceCaption } from "@/components/shared/SourceCaption";
 import { WhatDoesThisMean } from "@/components/shared/WhatDoesThisMean";
 import { cropHistorySource, historyOf, rotationInWords, type YearSpan, yearSpan } from "@/components/story/story-data";
 import type { LoadedField } from "@/lib/content";
+import { getLocale } from "@/lib/i18n/server";
+import { makeT, type TFunction } from "@/lib/i18n/translate";
 import type { Glossary } from "@/lib/types";
 
 const HEADING_ID = "story-rotation";
@@ -22,26 +24,28 @@ const HEADING_ID = "story-rotation";
  * The line under the heading. With a note from the pipeline the crops may be assumed rather than
  * observed, so the line does not claim they were grown and points at the note instead.
  */
-function subtitle(span: YearSpan, hasNote: boolean): string {
-  const years = span.first === span.last ? `${span.first}` : `each year, ${span.first} to ${span.last}`;
-  if (hasNote) return `The crop shown for ${years}. See the note below.`;
-  return span.first === span.last
-    ? `The crop grown on this field in ${span.first}.`
-    : `The crop grown on this field ${years}.`;
+function subtitle(span: YearSpan, hasNote: boolean, t: TFunction): string {
+  // Years go in as text so they are never written with a thousands separator.
+  const vars = { first: String(span.first), last: String(span.last) };
+  const one = span.first === span.last;
+  if (hasNote) return t(one ? "story.history.noteOne" : "story.history.noteMany", vars);
+  return t(one ? "story.history.grownOne" : "story.history.grownMany", vars);
 }
 
-export function CropHistoryCard({ field, glossary }: { field: LoadedField; glossary: Glossary }) {
+export async function CropHistoryCard({ field, glossary }: { field: LoadedField; glossary: Glossary }) {
+  const locale = await getLocale();
+  const t = makeT(locale);
   const history = historyOf(field);
   const span = yearSpan(history);
   const label = typeof field.rotation?.label === "string" ? field.rotation.label.trim() : "";
-  const rotation = rotationInWords(field) || label;
+  const rotation = rotationInWords(field, locale) || label;
   const source = cropHistorySource(field);
   const pipelineNote = field._meta?.cropHistoryNote?.trim();
   const twoCropYears = history.some((h) => historyParts(h.crop).length > 1);
 
   const captionNotes = [
-    twoCropYears ? "A split block is two crops in the same year." : "",
-    !source && !pipelineNote ? "We could not find a source for this crop history." : "",
+    twoCropYears ? t("story.history.splitBlock") : "",
+    !source && !pipelineNote ? t("story.history.noSource") : "",
   ].filter(Boolean);
 
   const note = pipelineNote ? (
@@ -53,17 +57,17 @@ export function CropHistoryCard({ field, glossary }: { field: LoadedField; gloss
 
   return (
     <section aria-labelledby={HEADING_ID} className={`${CARD_CLASS} p-6`}>
-      <p className="eyebrow">Crop history</p>
+      <p className="eyebrow">{t("story.history.eyebrow")}</p>
       <h2 id={HEADING_ID} className="mt-2 text-h3">
         {history.length > 0 && rotation ? (
           <>
-            <span className="text-loam-2">Your rotation:</span> {rotation}
+            <span className="text-loam-2">{t("story.history.yourRotation")}</span> {rotation}
           </>
         ) : (
-          "Your crop history"
+          t("story.history.yourHistory")
         )}
       </h2>
-      {span ? <p className="mt-1.5 text-loam-2">{subtitle(span, Boolean(pipelineNote))}</p> : null}
+      {span ? <p className="mt-1.5 text-loam-2">{subtitle(span, Boolean(pipelineNote), t)}</p> : null}
       {history.length > 0 ? <WhatDoesThisMean glossary={glossary} glossaryKey="rotation" className="mt-3" /> : null}
 
       {history.length > 0 ? (
@@ -79,7 +83,7 @@ export function CropHistoryCard({ field, glossary }: { field: LoadedField; gloss
       ) : (
         <NotEnoughData field={field} part="cropHistory" className="mt-5">
           {note}
-          {!note ? <p>There is no year-by-year strip to show for this field.</p> : null}
+          {!note ? <p>{t("story.history.noStrip")}</p> : null}
         </NotEnoughData>
       )}
     </section>

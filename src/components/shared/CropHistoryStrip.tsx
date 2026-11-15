@@ -4,9 +4,13 @@
 // screen-reader line name both crops.
 // Crop colours are the fixed crop-* tokens (CROP_STYLES) and bare soil is the hatch; labels and
 // years are set in Geist Mono.
+// A client component only to read the language; its props are plain data, so Server Components render it as before.
+
+"use client";
 
 import { CropLegend } from "@/components/shared/CropSwatch";
-import { CROP_STYLES, WHITE_TEXT_FILLS, cropLabel, historyParts, type CropKind } from "@/components/shared/crops";
+import { CROP_STYLES, WHITE_TEXT_FILLS, cropLabel, cropName, historyParts, type CropKind } from "@/components/shared/crops";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 export function CropHistoryStrip({
   history,
@@ -17,7 +21,10 @@ export function CropHistoryStrip({
   legend?: boolean;
   className?: string;
 }) {
+  const t = useT();
+  const locale = useLocale();
   if (history.length === 0) return null;
+  const then = t("shared.crop.then");
   const years = [...history].sort((a, b) => a.year - b.year);
   const kinds = new Set<CropKind>();
   const rows = years.map((y) => {
@@ -28,12 +35,12 @@ export function CropHistoryStrip({
 
   return (
     <div className={className}>
-      <ol className="flex gap-1" aria-label="Crop grown each year">
+      <ol className="flex gap-1" aria-label={t("shared.history.perYear")}>
         {rows.map((row) => (
           <li key={row.year} className="min-w-0 flex-1">
             <div
               className="flex h-16 overflow-hidden rounded-lg border border-line"
-              title={`${row.year}: ${row.parts.map((p) => p.name).join(", then ")}`}
+              title={`${row.year}: ${row.parts.map((p) => cropName(p.name, locale)).join(then)}`}
             >
               {row.parts.map((p, i) => {
                 const style = p.kind ? CROP_STYLES[p.kind] : null;
@@ -50,14 +57,14 @@ export function CropHistoryStrip({
                     className={`flex min-w-0 flex-1 items-end px-1.5 pb-1 font-mono text-[12px] leading-tight tracking-tight ${fill} ${p.kind && WHITE_TEXT_FILLS.has(p.kind) ? "text-paper" : "text-loam"}`}
                   >
                     <span className={chip ? "truncate rounded-[4px] bg-paper px-1 py-px text-loam" : "truncate"}>
-                      {cropLabel(p.name)}
+                      {cropLabel(p.name, locale)}
                     </span>
                   </div>
                 );
               })}
             </div>
             <p className="figure mt-2 text-center text-[12px] leading-none text-muted">{row.year}</p>
-            <span className="sr-only">{row.parts.map((p) => p.name).join(", then ")}</span>
+            <span className="sr-only">{row.parts.map((p) => cropName(p.name, locale)).join(then)}</span>
           </li>
         ))}
       </ol>

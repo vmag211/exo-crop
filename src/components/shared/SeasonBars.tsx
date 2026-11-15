@@ -22,20 +22,27 @@
 //   aria-label carry the numbers, so colour is never the only cue.
 
 import type { CSSProperties } from "react";
-import { CROP_STYLES, WHITE_TEXT_FILLS } from "@/components/shared/crops";
+import { CROP_STYLES, WHITE_TEXT_FILLS, cropName } from "@/components/shared/crops";
 import {
   describeRange,
   formatDuration,
   labelOptions,
   layoutSeasons,
+  monthInitials,
+  monthLong,
   monthPhrase,
-  MONTH_INITIALS,
-  MONTH_SHORT,
+  monthShort,
   yearOf,
   type Region,
   type SeasonLayout,
   type SeasonSegment,
 } from "@/components/shared/seasons";
+import type { Locale } from "@/lib/i18n/locales";
+import { makeT, translate } from "@/lib/i18n/translate";
+
+// The component people import is the client one (it reads the language itself, so no caller passes a
+// locale); SeasonBarsBody below is the drawing, which takes the locale as a prop.
+export { SeasonBarsLocale as SeasonBars } from "@/components/shared/SeasonBarsLocale";
 
 export type SeasonBarsProps = {
   /** Months this place's calendar sits from its region's base calendar (fieldInfo(field).seasonShift). */
@@ -58,15 +65,20 @@ export type SeasonBarsProps = {
 /** The caption every season bar needs somewhere near it. */
 export const SEASON_BARS_NOTE = "Typical planting and harvest windows for this area; your dates will vary.";
 
+/** The same caption in the given language (English by default). */
+export function seasonBarsNote(locale: Locale = "en"): string {
+  return translate(locale, "shared.seasonBars.note");
+}
+
 /**
  * One sentence on where a region's windows come from, to follow SEASON_BARS_NOTE. The Piedmont and the
  * dry corridor have hand-set windows with a stated basis; any other region has typical windows that no
  * local extension service has checked yet, and the sentence says so.
  */
-export function seasonWindowsNote(region: Region): string {
-  if (region === "piedmont") return "Windows follow NC State Extension Piedmont planting calendars.";
-  if (region === "choluteca") return "Windows follow the primera and postrera rains of the dry corridor.";
-  return "Typical windows, not yet checked by a local extension service for this region.";
+export function seasonWindowsNote(region: Region, locale: Locale = "en"): string {
+  if (region === "piedmont") return translate(locale, "shared.seasonBars.windows.piedmont");
+  if (region === "choluteca") return translate(locale, "shared.seasonBars.windows.choluteca");
+  return translate(locale, "shared.seasonBars.windows.other");
 }
 
 const EPS = 1e-6;
@@ -90,37 +102,26 @@ const RISK_ROW = 10;
 
 /** A token at some opacity, as a CSS colour (no literals: tokens only). */
 const mix = (token: string, pct: number) => `color-mix(in srgb, var(--color-${token}) ${pct}%, transparent)`;
-const MONTH_LONG = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-] as const;
 const SEPARATOR = mix("loam", 30);
 const OUTLINE = mix("loam", 28);
 
 /** Sentence for screen readers and for captions: "Corn, mid Apr to mid Sep of year 1; bare soil, ...". */
-export function describeSeasons(layout: SeasonLayout): string {
+export function describeSeasons(layout: SeasonLayout, locale: Locale = "en"): string {
   const cut = layout.continues.length > 0;
   return layout.segments
     .map((s) => {
       // A stand that fills every month has no dates to give.
-      if (s.yearRound) return `${s.label}, all year`;
+      if (s.yearRound) return translate(locale, "shared.seasonBars.allYear", { label: s.label });
       // Crops and bare spells both: the bar's edge may cut either one short.
       const startedEarlier = s.fullStart !== undefined && s.fullStart < -EPS;
       const carriesOn = cut && s.fullEnd !== undefined && s.fullEnd > layout.months + EPS;
-      const extra = [startedEarlier ? "started earlier" : "", carriesOn ? "carries on after the bar" : ""]
+      const extra = [
+        startedEarlier ? translate(locale, "shared.seasonBars.startedEarlier") : "",
+        carriesOn ? translate(locale, "shared.seasonBars.carriesOn") : "",
+      ]
         .filter(Boolean)
         .join(", ");
-      return `${s.label}, ${describeRange(s.start, s.end)}${extra ? ` (${extra})` : ""}`;
+      return `${s.label}, ${describeRange(s.start, s.end, locale)}${extra ? ` (${extra})` : ""}`;
     })
     .join("; ");
 }
@@ -135,13 +136,20 @@ const isYearLine = (t: number) => Math.abs(t / 12 - Math.round(t / 12)) < EPS;
  * carries on to mid Jun, double-crop soybean mid Jun to mid Nov. Then it starts again with soybean."
  * Null when the bar already shows a whole turn.
  */
-export function describeContinuation(layout: SeasonLayout): string | null {
+export function describeContinuation(layout: SeasonLayout, locale: Locale = "en"): string | null {
   const { continues, months, cycleMonths, restartsWith } = layout;
   if (continues.length === 0) return null;
+  const t = makeT(locale);
+  const phrase = (at: number, edge: "start" | "end" = "start") => monthPhrase(at, edge, locale);
 
   const turn = cycleMonths / 12;
-  const shown = months % 12 === 0 ? (months === 12 ? "the first year" : `the first ${months / 12} years`) : `the first ${months} months`;
-  const intro = `This rotation takes ${turn} ${turn === 1 ? "year" : "years"} before it repeats, so the bar shows ${shown}.`;
+  const shown =
+    months % 12 === 0
+      ? months === 12
+        ? t("shared.seasonBars.cont.shownYear")
+        : t("shared.seasonBars.cont.shownYears", { count: months / 12 })
+      : t("shared.seasonBars.cont.shownMonths", { count: months });
+  const intro = t(turn === 1 ? "shared.seasonBars.cont.introOne" : "shared.seasonBars.cont.introMany", { count: turn, shown });
 
   type Clause = { year: number | null; text: string };
   const clauses: Clause[] = continues.map((s, i) => {
@@ -153,12 +161,21 @@ export function describeContinuation(layout: SeasonLayout): string | null {
     const endsOnYearLine = isYearLine(s.end);
     const long = s.end - s.start >= 12 - EPS;
     if (carry) {
-      const to = endsOnYearLine && long ? `through year ${ye}` : `to ${monthPhrase(s.end, "end")}${long ? ` of year ${ye}` : ""}`;
-      return { year: long ? null : ye, text: `${label} carries on ${to}` };
+      const to =
+        endsOnYearLine && long
+          ? t("shared.seasonBars.cont.throughYear", { year: ye })
+          : long
+            ? t("shared.seasonBars.cont.toMonthOfYear", { month: phrase(s.end, "end"), year: ye })
+            : t("shared.seasonBars.cont.toMonth", { month: phrase(s.end, "end") });
+      return { year: long ? null : ye, text: t("shared.seasonBars.cont.carry", { label, to }) };
     }
-    if (ys === ye && !long) return { year: ye, text: `${label} ${monthPhrase(s.start)} to ${monthPhrase(s.end, "end")}` };
-    const to = endsOnYearLine ? `through year ${ye}` : `to ${monthPhrase(s.end, "end")} of year ${ye}`;
-    return { year: null, text: `${label} from ${monthPhrase(s.start)} of year ${ys} ${to}` };
+    if (ys === ye && !long) {
+      return { year: ye, text: t("shared.seasonBars.cont.span", { label, from: phrase(s.start), to: phrase(s.end, "end") }) };
+    }
+    const to = endsOnYearLine
+      ? t("shared.seasonBars.cont.throughYear", { year: ye })
+      : t("shared.seasonBars.cont.toMonthOfYear", { month: phrase(s.end, "end"), year: ye });
+    return { year: null, text: t("shared.seasonBars.cont.fromOfYear", { label, from: phrase(s.start), fromYear: ys, to }) };
   });
 
   // Group neighbouring clauses of the same year under "Year N:".
@@ -173,11 +190,11 @@ export function describeContinuation(layout: SeasonLayout): string | null {
     const group = [c.text];
     let j = i + 1;
     while (j < clauses.length && clauses[j].year === c.year) group.push(clauses[j++].text);
-    pieces.push(`Year ${c.year}: ${group.join(", ")}`);
+    pieces.push(t("shared.seasonBars.cont.yearGroup", { year: c.year, items: group.join(", ") }));
     i = j;
   }
 
-  const again = restartsWith ? ` Then it starts again with ${lower(restartsWith)}.` : "";
+  const again = restartsWith ? ` ${t("shared.seasonBars.cont.again", { crop: lower(restartsWith) })}` : "";
   return `${intro} ${pieces.join(". ")}.${again}`;
 }
 
@@ -214,15 +231,32 @@ const chipColors = (kind: SeasonSegment["kind"]) =>
     : { background: mix("paper", 94), color: "var(--color-loam)" };
 
 /** "Corn: mid Apr to mid Sep (5 months)". Uses the real dates when the bar edge cuts the crop or the bare spell. */
-function segmentTitle(s: SeasonSegment): string {
-  if (s.yearRound) return `${s.label}: all year (perennial stand)`;
+function segmentTitle(s: SeasonSegment, locale: Locale): string {
+  if (s.yearRound) return translate(locale, "shared.seasonBars.perennial", { label: s.label });
   const a = s.fullStart ?? s.start;
   const b = s.fullEnd ?? s.end;
-  return `${s.label}: ${monthPhrase(a)} to ${monthPhrase(b, "end")} (${formatDuration(b - a)})`;
+  return translate(locale, "shared.seasonBars.segmentTitle", {
+    label: s.label,
+    from: monthPhrase(a, "start", locale),
+    to: monthPhrase(b, "end", locale),
+    duration: formatDuration(b - a, locale),
+  });
 }
 
-function SegmentLabel({ seg, months, font, reserve }: { seg: SeasonSegment; months: number; font: number; reserve: number }) {
-  const options = labelOptions(seg);
+function SegmentLabel({
+  seg,
+  months,
+  font,
+  reserve,
+  locale,
+}: {
+  seg: SeasonSegment;
+  months: number;
+  font: number;
+  reserve: number;
+  locale: Locale;
+}) {
+  const options = labelOptions(seg, locale);
   const band = labelBand(seg);
   const span = seg.end - seg.start;
   const bandCq = (((band.to - band.from) / months) * 100).toFixed(4);
@@ -266,10 +300,12 @@ function RiskStrip({
   risk,
   bar,
   yearLines,
+  locale,
 }: {
   risk: { values: number[]; label: string; unit: string };
   bar: number;
   yearLines: number[];
+  locale: Locale;
 }) {
   const { values, label, unit } = risk;
   if (values.length !== 12 || !values.every((v) => Number.isFinite(v))) return null;
@@ -281,7 +317,12 @@ function RiskStrip({
   // its darkness is the value itself. Any other unit is scaled to the field's own peak.
   const percent = unit.trim().startsWith("%");
   const withUnit = (v: number) => (percent ? `${v}${unit.trim()}` : `${v} ${unit}`);
-  const description = `${label}, by month (${unit}), the same in each year. Highest in ${MONTH_LONG[peak]}: ${withUnit(max)}.`;
+  const description = translate(locale, "shared.riskStrip.description", {
+    label,
+    unit,
+    month: monthLong(locale)[peak],
+    value: withUnit(max),
+  });
 
   return (
     <div className="mt-0.5">
@@ -297,7 +338,7 @@ function RiskStrip({
           return (
             <span
               key={m}
-              title={`${MONTH_SHORT[m % 12]}: ${withUnit(value)}`}
+              title={`${monthShort(locale)[m % 12]}: ${withUnit(value)}`}
               className="absolute inset-y-0 block"
               style={{
                 left: pct(m),
@@ -315,10 +356,12 @@ function RiskStrip({
         ))}
       </div>
       <p aria-hidden="true" className="mt-1 text-caption text-muted">
-        {label}: darker means more years{percent ? ", on a scale of 0 to 100%" : ""}
+        {label}: {translate(locale, "shared.riskStrip.darker")}
+        {percent ? translate(locale, "shared.riskStrip.scale") : ""}
         {max > 0 ? (
           <>
-            ; the most in {MONTH_LONG[peak]}, <span className="figure text-loam-2">{withUnit(max)}</span>
+            {translate(locale, "shared.riskStrip.most", { month: monthLong(locale)[peak] })}
+            <span className="figure text-loam-2">{withUnit(max)}</span>
           </>
         ) : null}
         .
@@ -327,14 +370,16 @@ function RiskStrip({
   );
 }
 
-function barWord(months: number): string {
-  if (months === 12) return "One-year";
-  if (months === 24) return "Two-year";
-  if (months === 36) return "Three-year";
-  return `${months}-month`;
+function barWord(months: number, locale: Locale): string {
+  if (months === 12) return translate(locale, "shared.seasonBars.aria.one");
+  if (months === 24) return translate(locale, "shared.seasonBars.aria.two");
+  if (months === 36) return translate(locale, "shared.seasonBars.aria.three");
+  return translate(locale, "shared.seasonBars.aria.months", { count: months });
 }
 
-export function SeasonBars({
+/** The drawing. People import `SeasonBars` (re-exported at the top), which supplies the locale from the page's language. */
+export function SeasonBarsBody({
+  locale,
   sequence,
   region = "piedmont",
   months = 24,
@@ -344,24 +389,27 @@ export function SeasonBars({
   risk,
   seasonShift = 0,
   className = "",
-}: SeasonBarsProps) {
-  const layout = layoutSeasons(sequence, region, months, seasonShift);
+}: SeasonBarsProps & { locale: Locale }) {
+  const layout = layoutSeasons(sequence, region, months, seasonShift, locale);
   const bar = layout.months;
   const cfg = SIZES[size];
   const years = Math.ceil(bar / 12);
   const pct = (t: number) => `${((t / bar) * 100).toFixed(4)}%`;
   const truncated = layout.continues.length > 0;
-  const continuation = describeContinuation(layout);
+  const continuation = describeContinuation(layout, locale);
   const yearLines = Array.from({ length: years - 1 }, (_, y) => (y + 1) * 12).filter((t) => t < bar - EPS);
   const barTop = yearLabels ? YEAR_ROW + YEAR_ROW_GAP : 0;
   const lineTop = yearLabels ? 3 : -4;
-  const unknownNote = layout.unknown.length > 0 ? `Not drawn: ${layout.unknown.join(", ")} (no typical planting window on file).` : null;
+  const unknownNote =
+    layout.unknown.length > 0
+      ? translate(locale, "shared.seasonBars.unknown", { names: layout.unknown.map((n) => cropName(n, locale)).join(", ") })
+      : null;
 
   const label = [
-    `${barWord(bar)} season bar. ${describeSeasons(layout)}.`,
+    `${barWord(bar, locale)} ${describeSeasons(layout, locale)}.`,
     continuation,
     unknownNote,
-    SEASON_BARS_NOTE,
+    seasonBarsNote(locale),
   ]
     .filter(Boolean)
     .join(" ");
@@ -377,7 +425,7 @@ export function SeasonBars({
           >
             {Array.from({ length: years }, (_, y) => (
               <span key={y} className="absolute top-0 whitespace-nowrap" style={{ left: pct(y * 12), paddingLeft: LEFT_PAD }}>
-                Year {y + 1}
+                {translate(locale, "shared.seasonBars.year", { n: y + 1 })}
               </span>
             ))}
           </div>
@@ -398,7 +446,7 @@ export function SeasonBars({
             return (
               <div
                 key={i}
-                title={segmentTitle(s)}
+                title={segmentTitle(s, locale)}
                 className={`absolute inset-y-0 ${style.fillClass}`}
                 style={{
                   left: pct(s.start),
@@ -407,7 +455,7 @@ export function SeasonBars({
                   boxShadow: s.start < EPS ? undefined : `inset 1px 0 0 ${SEPARATOR}`,
                 }}
               >
-                {cfg.font > 0 ? <SegmentLabel seg={s} months={bar} font={cfg.font} reserve={showChevron ? 18 : 4} /> : null}
+                {cfg.font > 0 ? <SegmentLabel seg={s} months={bar} font={cfg.font} reserve={showChevron ? 18 : 4} locale={locale} /> : null}
                 {showChevron ? (
                   <span
                     aria-hidden="true"
@@ -463,12 +511,12 @@ export function SeasonBars({
               className="absolute text-center font-mono font-normal leading-none text-muted"
               style={{ left: pct(m), width: pct(1), top: TICK_AREA + 3, fontSize: cfg.tick }}
             >
-              {MONTH_INITIALS[m % 12]}
+              {monthInitials(locale)[m % 12]}
             </span>
           ))}
         </div>
 
-        {risk ? <RiskStrip risk={risk} bar={bar} yearLines={yearLines} /> : null}
+        {risk ? <RiskStrip risk={risk} bar={bar} yearLines={yearLines} locale={locale} /> : null}
 
         {/* Year lines: one hairline from the year label down through the ticks. */}
         {yearLines.map((t) => (
@@ -491,7 +539,7 @@ export function SeasonBars({
         <figcaption aria-hidden="true" className="mt-2 space-y-1 text-caption text-muted">
           {showNote ? (
             <p>
-              {SEASON_BARS_NOTE} {seasonWindowsNote(region)}
+              {seasonBarsNote(locale)} {seasonWindowsNote(region, locale)}
             </p>
           ) : null}
           {continuation ? <p>{continuation}</p> : null}

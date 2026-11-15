@@ -4,8 +4,9 @@
 // Client only (imported by AskView).
 
 import { OrbitMark, SignalIcon, SignalOffIcon } from "@/components/ask/AskIcons";
-import { ANSWER_LABEL, normaliseQuestion } from "@/components/ask/conversation";
+import { normaliseQuestion } from "@/components/ask/conversation";
 import { Icon } from "@/components/shared/Icon";
+import { useT } from "@/lib/i18n/client";
 import type { SavedAnswer } from "@/lib/types";
 
 const ITEM =
@@ -29,6 +30,7 @@ function Suggestion({
   /** Only said when something is wrong (offline); the section captions carry saved versus live. */
   hint?: React.ReactNode;
 }) {
+  const t = useT();
   const tone = asked
     ? "border-sage bg-teal-soft"
     : "border-line bg-paper hover:border-sage hover:bg-teal-soft " +
@@ -50,7 +52,7 @@ function Suggestion({
         {asked ? (
           <>
             <Icon name="check" size={16} className="mt-0.5 text-teal" />
-            <span className="sr-only">Already in the conversation</span>
+            <span className="sr-only">{t("ask.asked")}</span>
           </>
         ) : (
           <Icon
@@ -87,16 +89,17 @@ export function Suggestions({
   onSaved: (saved: SavedAnswer) => void;
   onLive: (question: string) => void;
 }) {
+  const t = useT();
   return (
     <div className="space-y-7">
       {saved.length > 0 ? (
         <section aria-labelledby="ask-saved-heading">
           <h3 id="ask-saved-heading" className="text-h4">
-            Saved for your field
+            {t("ask.saved.heading")}
           </h3>
           <p className="mt-1.5 flex items-start gap-1.5 text-small leading-snug text-muted">
             <OrbitMark size={16} className="mt-0.5 text-teal" />
-            <span>{ANSWER_LABEL}. Works without internet.</span>
+            <span>{t("ask.saved.note", { label: t("ask.answer.label") })}</span>
           </p>
           <ul className="mt-3 space-y-2">
             {saved.map((s) => (
@@ -113,16 +116,16 @@ export function Suggestions({
 
       <section aria-labelledby="ask-live-heading">
         <h3 id="ask-live-heading" className="text-h4">
-          {placeAware ? "Questions for this spot" : "Ask live"}
+          {placeAware ? t("ask.live.heading.spot") : t("ask.live.heading")}
         </h3>
         <p className="mt-1.5 flex items-start gap-1.5 text-small leading-snug text-muted">
           {online ? <SignalIcon size={16} className="mt-0.5" /> : <SignalOffIcon size={16} className="mt-0.5 text-clay" />}
           <span>
             {online
               ? placeAware
-                ? "Answered live from this spot's data. Needs internet; there are no saved answers here."
-                : "These need internet."
-              : "You are offline, so these cannot be answered right now."}
+                ? t("ask.live.note.spot")
+                : t("ask.live.note")
+              : t("ask.live.offline")}
           </span>
         </p>
         <ul className="mt-3 space-y-2">
@@ -137,7 +140,7 @@ export function Suggestions({
                 online ? undefined : (
                   <>
                     <SignalOffIcon size={16} />
-                    Needs internet
+                    {t("ask.live.needsInternet")}
                   </>
                 )
               }

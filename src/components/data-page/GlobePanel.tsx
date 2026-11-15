@@ -7,10 +7,12 @@ import Link from "next/link";
 import { ExternalLink } from "@/components/data-page/DatasetList";
 import { Globe, type GlobeProps } from "@/components/globe/Globe";
 import { Icon } from "@/components/shared/Icon";
+import { intlTag } from "@/lib/i18n/locales";
+import { getLocale, getT } from "@/lib/i18n/server";
 
 type Marker = NonNullable<GlobeProps["markers"]>[number];
 
-export function GlobePanel({
+export async function GlobePanel({
   markers,
   credit,
 }: {
@@ -18,6 +20,8 @@ export function GlobePanel({
   /** The Blue Marble credit link, when the dataset list has it. */
   credit?: { text: string; url: string };
 }) {
+  const locale = await getLocale();
+  const t = await getT();
   const focus = markers[0] ? { lat: markers[0].lat, lon: markers[0].lon } : undefined;
   const labels = markers.map((m) => m.label);
   return (
@@ -29,15 +33,15 @@ export function GlobePanel({
       </div>
       <figcaption className="mt-4 text-caption text-on-dark-muted">
         <p>
-          Drag to turn the globe.
+          {t("dataPage.globe.drag")}
           {labels.length > 0
-            ? ` Dots mark where the example fields are: ${labels.length > 1 ? `${labels.slice(0, -1).join(", ")} and ${labels[labels.length - 1]}` : labels[0]}.`
+            ? ` ${t("dataPage.globe.dots", { list: new Intl.ListFormat(intlTag(locale), { style: "long", type: "conjunction" }).format(labels) })}`
             : ""}
         </p>
         <p className="mt-1.5 flex flex-wrap items-baseline gap-x-4 gap-y-1">
           {credit ? (
             <span>
-              Earth image:{" "}
+              {t("dataPage.globe.credit")}{" "}
               <ExternalLink href={credit.url} tone="inverse" className="text-on-dark-muted">
                 {credit.text}
               </ExternalLink>
@@ -47,7 +51,7 @@ export function GlobePanel({
             href="/honduras"
             className="inline-flex items-center gap-1 rounded-sm font-medium text-paper underline decoration-paper/40 underline-offset-[3px] hover:decoration-paper"
           >
-            Sample case: Honduras
+            {t("dataPage.globe.honduras")}
             <Icon name="arrowRight" size={16} />
           </Link>
         </p>

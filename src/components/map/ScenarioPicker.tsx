@@ -23,8 +23,10 @@ import {
   SCENARIO_TEMP_UNIT,
   scenarioFromParam,
   SCENARIOS,
+  scenarioText,
   type ScenarioDef,
 } from "@/components/shared/scenarios";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 export type ScenarioPickerProps = {
   fieldId: string;
@@ -69,12 +71,13 @@ function NameWithFigures({ text }: { text: string }) {
  * scenario names already use), then the percent change in summer rain.
  */
 function Meaning({ scenario }: { scenario: ScenarioDef }) {
+  const t = useT();
   const { warming, rainPct } = scenario;
-  if (warming === 0 && rainPct === 0) return <>Heat and rain as they are now.</>;
+  if (warming === 0 && rainPct === 0) return <>{t("map.what.asNow")}</>;
   return (
     <>
       {warming === 0 ? (
-        "Same heat"
+        t("map.what.sameHeat")
       ) : (
         <>
           <span className="figure">
@@ -82,19 +85,19 @@ function Meaning({ scenario }: { scenario: ScenarioDef }) {
             {NBSP}
             {SCENARIO_TEMP_UNIT}
           </span>{" "}
-          {warming > 0 ? "warmer" : "cooler"}
+          {warming > 0 ? t("map.what.warmer") : t("map.what.cooler")}
         </>
       )}
       {", "}
       {rainPct === 0 ? (
-        "same summer rain"
+        t("map.what.sameRain")
       ) : (
         <>
           <span className="figure">
             {Math.abs(rainPct)}
             {NBSP}%
           </span>{" "}
-          {rainPct < 0 ? "less" : "more"} summer rain
+          {rainPct < 0 ? t("map.what.lessRain") : t("map.what.moreRain")}
         </>
       )}
       .
@@ -115,6 +118,8 @@ const ROW_IDLE = "hover:bg-teal-soft/50";
 export function ScenarioPicker({ fieldId, activeKey, className = "" }: ScenarioPickerProps) {
   const router = useRouter();
   const uid = useId();
+  const t = useT();
+  const locale = useLocale();
   const headingId = `${uid}-heading`;
   const noteId = `${uid}-note`;
 
@@ -141,7 +146,7 @@ export function ScenarioPicker({ fieldId, activeKey, className = "" }: ScenarioP
   return (
     <section className={className}>
       <h3 id={headingId} className="text-h4">
-        What if summers change?
+        {t("map.what.heading")}
       </h3>
 
       <div
@@ -182,7 +187,7 @@ export function ScenarioPicker({ fieldId, activeKey, className = "" }: ScenarioP
               </span>
               <span className="min-w-0 flex-1">
                 <span id={nameId} className="block text-base font-medium leading-snug text-loam">
-                  <NameWithFigures text={scenario.name} />
+                  <NameWithFigures text={scenarioText(scenario, locale).name} />
                 </span>
                 <span id={meaningId} className="mt-0.5 block text-[14px] leading-snug text-loam-2">
                   <Meaning scenario={scenario} />
@@ -198,14 +203,14 @@ export function ScenarioPicker({ fieldId, activeKey, className = "" }: ScenarioP
         href={fieldHref(fieldId, { view: "compare", scenario: shownKey })}
         className={buttonClass("secondary", "sm", "mt-4 h-auto! min-h-10 w-full py-2 text-center leading-snug")}
       >
-        See how the rotations compare
+        {t("map.compare")}
         <Icon name="arrowRight" size={16} />
       </Link>
 
       <p id={noteId} className="mt-3 flex items-start gap-2 text-[13px] leading-snug text-muted">
         <Icon name="info" size={16} className="mt-px" />
         <span>
-          These are what-if scenarios, not forecasts. Scores come from Exo Crop’s scenario table for this field.
+          {t("map.what.note")}
         </span>
       </p>
     </section>

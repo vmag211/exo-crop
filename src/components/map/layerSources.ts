@@ -12,6 +12,7 @@
 // Years and cell size are NOT taken from here: the map reads them from the layer file itself.
 // When a layer file gains its own `sources`, the map shows those instead (see layerModel.ts).
 
+import type { MessageKey } from "@/lib/i18n/translate";
 import type { MapLayerId, Source } from "@/lib/types";
 
 // pipeline/sources/imerg.py: https://disc.gsfc.nasa.gov/datasets/GPM_3IMERGDF_07/summary
@@ -47,17 +48,17 @@ const SSURGO: Source = {
 
 export type DocumentedSources = {
   sources: Source[];
-  /** A part of the layer that the documents do not tie to a dataset. */
-  gap?: string;
+  /** A part of the layer that the documents do not tie to a dataset (a message key). */
+  gap?: MessageKey;
 };
 
 export const DOCUMENTED_SOURCES: Record<MapLayerId, DocumentedSources> = {
   // The layer is titled "rain minus crop water use". The spec names IMERG rainfall for the maps;
   // it does not say which dataset gives crop water use for this layer, so that part is not cited.
-  "water-stress": { sources: [IMERG], gap: "The dataset behind crop water use is not recorded." },
+  "water-stress": { sources: [IMERG], gap: "map.gap.water" },
   // docs/spec.md F2: erosion risk is "SRTM slope, SSURGO erodibility, heavy-rain days" (IMERG).
   // No document ties the bare-soil part of the layer's title to a dataset, so MODIS is not cited.
-  erosion: { sources: [SRTM, SSURGO, IMERG], gap: "The dataset behind the bare-soil part is not recorded." },
+  erosion: { sources: [SRTM, SSURGO, IMERG], gap: "map.gap.erosion" },
   frost: { sources: [POWER] },
   "bare-months": { sources: [MODIS] },
 };

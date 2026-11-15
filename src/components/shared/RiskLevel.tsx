@@ -1,7 +1,7 @@
 // Risk is always a word with its colour: low / medium / high = risk-low (green-teal) / wheat / clay.
 // Low risk is deliberately not the accent teal, so it never reads as "selected". Never colour alone.
 
-import { RISK_WORD } from "@/components/shared/format";
+import { RiskWord } from "@/components/shared/LocaleText";
 import type { RiskLevel as Level } from "@/lib/types";
 
 /** Background + text classes that pass 4.5:1 (white on risk-low 6.3, white on clay 5.0, loam on wheat 8.2). */
@@ -28,8 +28,7 @@ export function RiskLevel({
 }) {
   return (
     <span className={`inline-flex h-7 items-center rounded-full px-3 text-[13px] font-medium ${RISK_FILL[level]} ${className}`}>
-      {RISK_WORD[level]}
-      {suffix ? ` ${suffix}` : ""}
+      <RiskWord level={level} suffix={suffix} />
     </span>
   );
 }

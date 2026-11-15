@@ -4,8 +4,9 @@
 // as well as when it is bare. Pure and server-safe. Nothing here is invented: every value, the years
 // in the label and the unit come from the finding.
 
-import { MONTH_SHORT } from "@/components/shared/seasons";
+import { MONTH_SHORT, monthShort } from "@/components/shared/seasons";
 import type { LoadedField } from "@/lib/content";
+import type { Locale } from "@/lib/i18n/locales";
 
 export type DrySpellRisk = {
   /** Twelve values, January to December. */
@@ -26,7 +27,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /** Null when the field has no "risky-seasons" finding, no recent dry-spell series, or not 12 numbers. */
-export function drySpellRisk(field: LoadedField): DrySpellRisk | null {
+export function drySpellRisk(field: LoadedField, locale: Locale = "en"): DrySpellRisk | null {
   // A live field analysed from a service with no weather has no findings at all: no strip, no throw.
   if (!Array.isArray(field.findings)) return null;
   const finding = field.findings.find((f) => f?.id === "risky-seasons");
@@ -46,7 +47,8 @@ export function drySpellRisk(field: LoadedField): DrySpellRisk | null {
   const peak = values.indexOf(peakValue);
   const names = Array.isArray(data.months) && data.months.length === 12 ? data.months : null;
   const named = names?.[peak];
-  const peakMonth = typeof named === "string" && named ? named : MONTH_SHORT[peak];
+  // The data's month names are English; in another language the month is named from the index.
+  const peakMonth = locale !== "en" ? monthShort(locale)[peak] : typeof named === "string" && named ? named : MONTH_SHORT[peak];
 
   return { values, label, unit, peakMonth, peakValue };
 }

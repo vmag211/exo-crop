@@ -1,4 +1,6 @@
 import { BASELINE_SCENARIO } from "@/components/shared/nav";
+import type { Locale } from "@/lib/i18n/locales";
+import { translate } from "@/lib/i18n/translate";
 
 // The named what-if scenarios (map view -> Compare). No continuous dial: five named futures.
 // Keys match data/scenarios.json ("t+<summer warming>_r<% summer rain change>").
@@ -10,6 +12,11 @@ export const SCENARIO_TEMP_UNIT = "°C";
 
 /** What the what-if picker says while it is switched off (a field with no data/scenarios.json rows). */
 export const NO_WHAT_IFS_NOTE = "What-ifs are worked out for the sample fields only.";
+
+/** The same note in the given language (English by default). */
+export function noWhatIfsNote(locale: Locale = "en"): string {
+  return translate(locale, "shared.scenario.noWhatIfs");
+}
 
 /** True when at least one what-if has scores for this field (live fields have none: scenarios is {}). */
 export function hasWhatIfs(scenarios: Record<string, unknown> | null | undefined): boolean {
@@ -51,6 +58,27 @@ export const SCENARIOS: ScenarioDef[] = [
     rainPct: -20,
   },
 ];
+
+const SCENARIO_ID: Record<string, "today" | "warm1" | "warm2" | "dry10" | "hotdry"> = {
+  [BASELINE_SCENARIO]: "today",
+  "t+1_r+0": "warm1",
+  "t+2_r+0": "warm2",
+  "t+0_r-10": "dry10",
+  "t+2_r-20": "hotdry",
+};
+
+/** The words of a scenario in the given language: button label, short banner form, banner lead-in. English by default. */
+export function scenarioText(def: ScenarioDef, locale: Locale = "en"): { name: string; detail: string | null; showing: string | null } {
+  const id = SCENARIO_ID[def.key];
+  if (!id || locale === "en") return { name: def.name, detail: def.detail, showing: def.showing };
+  if (id === "today") return { name: translate(locale, "shared.scenario.today"), detail: null, showing: null };
+  const vars = { unit: u };
+  return {
+    name: translate(locale, `shared.scenario.${id}.name`, vars),
+    detail: def.detail === null ? null : translate(locale, `shared.scenario.${id}.detail`, vars),
+    showing: def.showing === null ? null : translate(locale, `shared.scenario.${id}.showing`),
+  };
+}
 
 /** The scenario for a `?scenario=` value; anything unknown is today. */
 export function scenarioFromParam(value: string | null | undefined): ScenarioDef {

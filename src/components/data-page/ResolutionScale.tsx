@@ -3,10 +3,13 @@
 // width of the example fields marked. Hand-built HTML and CSS; the rows are a real list, so the
 // names and sizes are read out in order.
 
-import { formatMetres, formatUsLength, type ResolvedDataset } from "@/components/data-page/registry";
+import { formatMetres, formatUsLength, localizeFact, type ResolvedDataset } from "@/components/data-page/registry";
 import { Card } from "@/components/shared/Card";
 import { SourceCaption } from "@/components/shared/SourceCaption";
 import { EmptyState } from "@/components/shared/States";
+import { intlTag } from "@/lib/i18n/locales";
+import { getLocale, getT } from "@/lib/i18n/server";
+import type { MessageKey } from "@/lib/i18n/translate";
 
 const SQ_M_PER_ACRE = 4046.86;
 const GRID = "grid grid-cols-[176px_minmax(0,1fr)] gap-x-4";
@@ -21,13 +24,13 @@ const DOT: Record<Mark, string> = {
   plain: "bg-loam-2 ring-2 ring-paper",
 };
 
-const MARK_WORDS: Record<Exclude<Mark, "plain">, string> = {
-  finer: "Smaller than one field",
-  similar: "About the size of one field",
-  coarser: "Wider than one field: check locally",
+const MARK_KEY: Record<Exclude<Mark, "plain">, MessageKey> = {
+  finer: "dataPage.scale.mark.finer",
+  similar: "dataPage.scale.mark.similar",
+  coarser: "dataPage.scale.mark.coarser",
 };
 
-export function ResolutionScale({
+export async function ResolutionScale({
   datasets,
   fieldAcres,
 }: {
@@ -35,6 +38,9 @@ export function ResolutionScale({
   /** Acres of the example fields; their width (if square) is marked on the scale. */
   fieldAcres: readonly number[];
 }) {
+  const locale = await getLocale();
+  const t = await getT();
+  const tag = intlTag(locale);
   const placed = datasets
     .flatMap((d) =>
       d.ground ? [{ key: d.key, name: d.short, metres: d.ground.metres, fromDegrees: d.ground.fromDegrees }] : [],
@@ -44,10 +50,7 @@ export function ResolutionScale({
 
   if (placed.length < 3) {
     return (
-      <EmptyState>
-        Fewer than three of the datasets listed here state a resolution in meters or kilometers, so
-        there is nothing to compare on a scale. Each dataset&apos;s resolution is listed with it above.
-      </EmptyState>
+      <EmptyState>{t("dataPage.scale.empty")}</EmptyState>
     );
   }
 
@@ -67,31 +70,41 @@ export function ResolutionScale({
   for (const p of placed) counts[markOf(p.metres)] += 1;
 
   const title = band
-    ? `${counts.finer} of these ${placed.length} records see detail smaller than one field` +
-      (counts.coarser > 0 ? `; ${counts.coarser} see only a wider area.` : ".")
-    : "How much ground one reading covers, record by record.";
+    ? counts.coarser > 0
+      ? t("dataPage.scale.title.finerCoarser", { finer: counts.finer, total: placed.length, coarser: counts.coarser })
+      : t("dataPage.scale.title.finer", { finer: counts.finer, total: placed.length })
+    : t("dataPage.scale.title.plain");
 
   const round10 = (m: number) => Math.round(m / 10) * 10;
   const bandLabel = band
     ? band.max - band.min < 10
-      ? `about ${formatMetres(round10(band.min))} across`
-      : `${round10(band.min).toLocaleString("en-US")} to ${formatMetres(round10(band.max))} across`
+      ? t("dataPage.scale.band.about", { size: formatMetres(round10(band.min), locale) })
+      : t("dataPage.scale.band.range", {
+          from: round10(band.min).toLocaleString(tag),
+          to: formatMetres(round10(band.max), locale),
+        })
     : "";
   const acresLabel =
     acres.length > 1 && Math.min(...acres) !== Math.max(...acres)
-      ? `${Math.min(...acres).toLocaleString("en-US")} to ${Math.max(...acres).toLocaleString("en-US")} acres`
+      ? t("dataPage.scale.acres.range", { from: Math.min(...acres), to: Math.max(...acres) })
       : acres.length > 0
-        ? `${acres[0].toLocaleString("en-US")} acres`
+        ? t("dataPage.scale.acres.one", { count: acres[0] })
         : "";
 
   const notes = [
-    "Resolutions as listed for each dataset on this page; where one is a range, the coarser end is drawn.",
-    placed.some((p) => p.fromDegrees) ? "Readings given in degrees are converted at about 111 km per degree." : "",
+    t("dataPage.scale.note.base"),
+    placed.some((p) => p.fromDegrees) ? t("dataPage.scale.note.degrees") : "",
     band
-      ? `Field width assumes a square field of ${acresLabel}, the size of the Charlotte-area example fields (about ${formatUsLength(band.min)} to ${formatUsLength(band.max)} across).`
+      ? t("dataPage.scale.note.width", {
+          acres: acresLabel,
+          from: formatUsLength(band.min, locale),
+          to: formatUsLength(band.max, locale),
+        })
       : "",
     unplaced.length > 0
-      ? `Not on the scale, because they are not given as a distance: ${unplaced.map((d) => `${d.short} (${d.source.resolution})`).join("; ")}.`
+      ? t("dataPage.scale.note.unplaced", {
+          list: unplaced.map((d) => `${d.short} (${localizeFact(d.source.resolution ?? "", locale)})`).join("; "),
+        })
       : "",
   ].filter(Boolean);
 
@@ -100,9 +113,7 @@ export function ResolutionScale({
       <figure>
         <figcaption>
           <h3 className="text-h4">{title}</h3>
-          <p className="mt-1 text-small text-muted">
-            Size of one reading on the ground. Each step along the scale is 10 times larger.
-          </p>
+          <p className="mt-1 text-small text-muted">{t("dataPage.scale.subtitle")}</p>
           {band ? (
             <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-[13px] text-loam-2">
               {(["finer", "similar", "coarser"] as const)
@@ -110,7 +121,7 @@ export function ResolutionScale({
                 .map((m) => (
                   <li key={m} className="inline-flex items-center gap-2">
                     <span aria-hidden="true" className={`size-3 rounded-full ${DOT[m]}`} />
-                    {MARK_WORDS[m]}
+                    {t(MARK_KEY[m])}
                   </li>
                 ))}
             </ul>
@@ -127,7 +138,7 @@ export function ResolutionScale({
                   className="absolute bottom-1 -translate-x-1/2 whitespace-nowrap text-center leading-tight text-loam"
                   style={{ left: `${(x(band.min) + x(band.max)) / 2}%` }}
                 >
-                  <span className="font-medium">Example fields near Charlotte</span>
+                  <span className="font-medium">{t("dataPage.scale.band.label")}</span>
                   <span className="figure block text-[12.5px] text-loam-2">{bandLabel}</span>
                 </span>
               </span>
@@ -139,8 +150,8 @@ export function ResolutionScale({
             <div aria-hidden="true" className={`${GRID} pointer-events-none absolute inset-0`}>
               <span />
               <span className="relative">
-                {ticks.map((t) => (
-                  <span key={t} className="absolute inset-y-0 w-px bg-line" style={{ left: `${x(t)}%` }} />
+                {ticks.map((tick) => (
+                  <span key={tick} className="absolute inset-y-0 w-px bg-line" style={{ left: `${x(tick)}%` }} />
                 ))}
                 {band ? (
                   <span
@@ -181,9 +192,12 @@ export function ResolutionScale({
                         }`}
                         style={labelLeft ? { right: `calc(${100 - at}% + 10px)` } : { left: `calc(${at}% + 10px)` }}
                       >
-                        {p.fromDegrees ? "about " : ""}
-                        {formatMetres(p.metres)}
-                        {mark !== "plain" ? <span className="sr-only">, {MARK_WORDS[mark].toLowerCase()}</span> : null}
+                        {p.fromDegrees
+                          ? t("dataPage.scale.about", { size: formatMetres(p.metres, locale) })
+                          : formatMetres(p.metres, locale)}
+                        {mark !== "plain" ? (
+                          <span className="sr-only">, {t(MARK_KEY[mark]).toLowerCase()}</span>
+                        ) : null}
                       </span>
                     </span>
                   </li>
@@ -194,18 +208,18 @@ export function ResolutionScale({
 
           {/* The scale, in metric and in feet and miles. */}
           <div aria-hidden="true" className={`${GRID} mt-1 border-t border-loam-2/40 pt-1.5`}>
-            <span className="text-caption font-medium text-muted">One reading covers</span>
+            <span className="text-caption font-medium text-muted">{t("dataPage.scale.covers")}</span>
             <span className="relative block h-9">
-              {ticks.map((t, i) => (
+              {ticks.map((tick, i) => (
                 <span
-                  key={t}
+                  key={tick}
                   className={`absolute top-0 whitespace-nowrap leading-tight ${
                     i === 0 ? "" : i === ticks.length - 1 ? "-translate-x-full text-right" : "-translate-x-1/2 text-center"
                   }`}
-                  style={{ left: `${x(t)}%` }}
+                  style={{ left: `${x(tick)}%` }}
                 >
-                  <span className="figure block text-[12.5px] text-loam-2">{formatMetres(t)}</span>
-                  <span className="figure block text-[12px] text-muted">{formatUsLength(t)}</span>
+                  <span className="figure block text-[12.5px] text-loam-2">{formatMetres(tick, locale)}</span>
+                  <span className="figure block text-[12px] text-muted">{formatUsLength(tick, locale)}</span>
                 </span>
               ))}
             </span>

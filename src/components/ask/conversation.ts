@@ -7,6 +7,7 @@ import { useSyncExternalStore } from "react";
 
 import { missingSources, type FieldInfo } from "@/components/shared/fieldMeta";
 import type { AskAnswer, AskResult } from "@/components/shared/routes";
+import type { TFunction } from "@/lib/i18n/translate";
 import type { SavedAnswer, Source } from "@/lib/types";
 
 /** The route accepts 1 to 500 characters (src/app/api/ask/route.ts). */
@@ -15,15 +16,16 @@ export const MAX_QUESTION = 500;
 /** The label every answer carries; the route sends the same words as `label`. */
 export const ANSWER_LABEL = "AI-written from NASA data";
 
+/** The message of a turn whose answer could not be read; TurnView shows it in the page language. */
+export const UNREADABLE_ANSWER = "The answer came back in a form we could not read. Try a suggested question.";
+
 /**
  * Questions any field's numbers can answer. They are not saved in the field file, so they go to
  * POST /api/ask and need internet. Wording is kept clear of the saved questions.
  */
-export const GENERIC_QUESTIONS: readonly string[] = [
-  "Which months is my field bare?",
-  "How have dry spells changed on my field?",
-  "What should I check with my extension agent?",
-];
+export function genericQuestions(t: TFunction): readonly string[] {
+  return [t("ask.q.bare"), t("ask.q.dry"), t("ask.q.agent")];
+}
 
 /**
  * Questions built from what is known about one place, for a field with no saved answers (a live
@@ -31,14 +33,14 @@ export const GENERIC_QUESTIONS: readonly string[] = [
  * A question is left out when the public service it leans on had nothing for this spot, so the
  * grower is never offered one we already know cannot be answered from data.
  */
-export function placeQuestions(info: FieldInfo): string[] {
+export function placeQuestions(info: FieldInfo, t: TFunction): string[] {
   const questions: string[] = [];
-  if (missingSources(info, "risky-seasons").length === 0) questions.push("When does the dry season start here?");
-  questions.push(missingSources(info, "soil").length === 0 ? "Which crop suits this soil?" : "Which crop suits this climate?");
-  if (missingSources(info, "water-trend").length === 0) questions.push("How has rain changed since 2001?");
-  if (missingSources(info, "forecast").length === 0) questions.push("What do the next 16 days mean for planting?");
+  if (missingSources(info, "risky-seasons").length === 0) questions.push(t("ask.q.dryStart"));
+  questions.push(missingSources(info, "soil").length === 0 ? t("ask.q.soil") : t("ask.q.climate"));
+  if (missingSources(info, "water-trend").length === 0) questions.push(t("ask.q.rain"));
+  if (missingSources(info, "forecast").length === 0) questions.push(t("ask.q.forecast"));
   const inUs = info.units === "us";
-  questions.push(inUs ? "What should I check with my extension agent?" : "What should I check with a local agronomist?");
+  questions.push(inUs ? t("ask.q.agent") : t("ask.q.agronomist"));
   return questions;
 }
 
@@ -199,7 +201,7 @@ export function settleTurn(fieldId: string, id: number, result: AskResult): "ans
       question: pending.question,
       status: "failed",
       reason: "failed",
-      message: "The answer came back in a form we could not read. Try a suggested question.",
+      message: UNREADABLE_ANSWER,
     };
   }
   write(

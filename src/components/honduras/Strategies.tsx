@@ -9,11 +9,11 @@ import { CropSwatch } from "@/components/shared/CropSwatch";
 import { layoutSeasons } from "@/components/shared/seasons";
 import { NotEnoughData } from "@/components/shared/NotEnoughData";
 import type { LoadedField } from "@/lib/content";
+import { getT } from "@/lib/i18n/server";
 import type { Glossary, Strategy } from "@/lib/types";
 
-const NUMBER_WORD = ["No", "One", "Two", "Three"] as const;
-
-export function Strategies({ field, glossary }: { field: LoadedField; glossary: Glossary }) {
+export async function Strategies({ field, glossary }: { field: LoadedField; glossary: Glossary }) {
+  const t = await getT();
   const strategies: Strategy[] = Array.isArray(field.strategies)
     ? field.strategies.filter((s) => !!s && typeof s.id === "string" && typeof s.name === "string")
     : [];
@@ -31,17 +31,17 @@ export function Strategies({ field, glossary }: { field: LoadedField; glossary: 
     <section aria-labelledby="strategies-title" className="mx-auto w-full max-w-[1200px] px-8 pt-24">
       <SectionHeading
         id="strategies-title"
-        eyebrow="What you could grow"
-        title="Three ways to farm this plot"
-        lede="What you grow now, and two options, scored the same way. Scores are rough, relative estimates, not forecasts: they show which way each option leans, not what you will harvest."
+        eyebrow={t("honduras.strategies.eyebrow")}
+        title={t("honduras.strategies.title")}
+        lede={t("honduras.strategies.lede")}
       />
 
       {ordered.length > 0 ? (
         <>
-          <ul aria-label="Color key for the season bars" className="m-0 mt-8 flex list-none flex-wrap gap-x-5 gap-y-2 p-0">
+          <ul aria-label={t("honduras.strategies.colorKey")} className="m-0 mt-8 flex list-none flex-wrap gap-x-5 gap-y-2 p-0">
             {CROP_KIND_ORDER.filter((k) => kinds.has(k)).map((k) => (
               <li key={k}>
-                <CropSwatch kind={k} label={k === "corn" ? "Maize" : undefined} />
+                <CropSwatch kind={k} label={k === "corn" ? t("honduras.strategies.maize") : undefined} />
               </li>
             ))}
           </ul>
@@ -60,20 +60,16 @@ export function Strategies({ field, glossary }: { field: LoadedField; glossary: 
 
           {ordered.length < 3 ? (
             <p className="mt-5 text-small text-muted">
-              {NUMBER_WORD[ordered.length] ?? ordered.length} {ordered.length === 1 ? "way is" : "ways are"} on file for this
-              plot; Exo Crop compares at least three, including what you grow now.
+              {t(ordered.length === 1 ? "honduras.strategies.few.one" : "honduras.strategies.few.two")}
             </p>
           ) : null}
 
-          <p className="mt-6 max-w-3xl text-small text-muted">
-            We have no source for Income and Pests, and no Honduran price data is used, so check those two with your local
-            extension technician. Satellites see kilometers, not your fence line: check locally.
-          </p>
+          <p className="mt-6 max-w-3xl text-small text-muted">{t("honduras.strategies.note")}</p>
         </>
       ) : (
         <div className="mt-8">
           <NotEnoughData field={field} part="strategies">
-            We have no ways of farming this plot to compare yet.
+            {t("honduras.strategies.empty")}
           </NotEnoughData>
         </div>
       )}

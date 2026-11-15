@@ -18,14 +18,20 @@ import {
   CHIPS,
   LIMITS,
   MAX_WEIGHT,
-  WEIGHT_WORD,
+  chipLabel,
+  limitLabel,
+  limitShort,
+  weightWord,
   type ChipDef,
   type Choices,
 } from "@/components/compare/compareState";
 import { Icon } from "@/components/shared/Icon";
 import { BASELINE_SCENARIO } from "@/components/shared/nav";
 import { RotationName } from "@/components/shared/RotationName";
-import { NO_WHAT_IFS_NOTE, SCENARIOS } from "@/components/shared/scenarios";
+import { SCENARIOS, noWhatIfsNote, scenarioText } from "@/components/shared/scenarios";
+import { useLocale, useT } from "@/lib/i18n/client";
+import type { Locale } from "@/lib/i18n/locales";
+import type { TFunction } from "@/lib/i18n/translate";
 import type { LimitKey, PriorityKey } from "@/lib/types";
 
 export type PriorityPanelProps = {
@@ -50,29 +56,18 @@ const NBSP = " ";
 /** Keeps a figure and its unit on one line ("+2 °F", "-10 %"). Only the kind of space changes. */
 const keepUnits = (text: string) => text.replace(/ (?=[°%])/g, NBSP);
 
-const CLIMATE_HINT =
-  "Same rotations, different climate: pick a future and watch the ranking. These are what-ifs, not forecasts.";
-
-/** Short names for the farm switches, for the one-row summary of a closed panel. */
-const LIMIT_SHORT: Record<LimitKey, string> = {
-  irrigation: "Irrigation",
-  noTill: "No-till",
-  livestock: "Livestock",
-  specialtyMarket: "Specialty crops",
-};
-
 /**
  * What is set, in a few words: "Balanced on all six" or the sliders that are off 3 by name and value,
  * then the farm switches that are on, then the climate. Built from the current choices only.
  */
-function prioritySummary(choices: Choices, climateName: string | null): string {
+function prioritySummary(choices: Choices, climateName: string | null, t: TFunction): string {
   const moved = CHIPS.filter((chip) => choices.weights[chip.key] !== BALANCED_WEIGHT);
   const sliders =
     moved.length === 0
-      ? "Balanced on all six"
-      : moved.map((chip) => `${chip.label} ${choices.weights[chip.key]}`).join(", ");
-  const farm = LIMITS.filter((limit) => choices.limits[limit.key]).map((limit) => LIMIT_SHORT[limit.key]);
-  return [sliders, farm.length > 0 ? farm.join(", ") : "No farm options", climateName]
+      ? t("compare.panel.balanced")
+      : moved.map((chip) => `${chipLabel(t, chip.key)} ${choices.weights[chip.key]}`).join(", ");
+  const farm = LIMITS.filter((limit) => choices.limits[limit.key]).map((limit) => limitShort(t, limit.key));
+  return [sliders, farm.length > 0 ? farm.join(", ") : t("compare.panel.noFarm"), climateName]
     .filter((part): part is string => !!part)
     .join(" · ");
 }
@@ -112,15 +107,16 @@ function Mark({ on }: { on: boolean }) {
 }
 
 function PrioritySlider({ chip, value, onChange }: { chip: ChipDef; value: number; onChange: (weight: number) => void }) {
+  const t = useT();
   const id = useId();
-  const word = WEIGHT_WORD[value] ?? "";
+  const word = weightWord(t, value);
   const fill = `calc(10px + (100% - 20px) * ${value / MAX_WEIGHT})`;
   const raised = value > BALANCED_WEIGHT;
   return (
     <div className="min-w-0">
       <div className="flex items-baseline justify-between gap-3">
         <label htmlFor={id} className={`text-small ${raised ? "font-semibold" : "font-medium"} text-loam`}>
-          {chip.label}
+          {chipLabel(t, chip.key)}
         </label>
         <span aria-hidden="true" className="flex items-baseline gap-2 text-caption text-loam-2">
           {word}
@@ -137,7 +133,7 @@ function PrioritySlider({ chip, value, onChange }: { chip: ChipDef; value: numbe
         max={MAX_WEIGHT}
         step={1}
         value={value}
-        aria-valuetext={`${value} out of ${MAX_WEIGHT}, ${word.toLowerCase()}`}
+        aria-valuetext={t("compare.panel.valuetext", { value, max: MAX_WEIGHT, word: word.toLowerCase() })}
         onChange={(event) => onChange(Number(event.currentTarget.value))}
         className={RANGE}
         style={{ "--fill": fill } as CSSProperties}
@@ -157,6 +153,8 @@ export function PriorityPanel({
   onScenario,
   whatIfsAvailable = true,
 }: PriorityPanelProps) {
+  const t = useT();
+  const locale: Locale = useLocale();
   const uid = useId();
   const limitsLabelId = `${uid}-limits`;
   const climateLabelId = `${uid}-climate`;
@@ -173,7 +171,8 @@ export function PriorityPanel({
     });
   };
 
-  const climateName = onScenario ? (SCENARIOS.find((c) => c.key === shownKey)?.name ?? null) : null;
+  const shownDef = SCENARIOS.find((c) => c.key === shownKey);
+  const climateName = onScenario && shownDef ? scenarioText(shownDef, locale).name : null;
 
   return (
     <section aria-labelledby="priorities-title" className="rounded-card border border-line bg-paper shadow-card">
@@ -181,12 +180,12 @@ export function PriorityPanel({
       <details className="group">
         <summary className="flex cursor-pointer list-none items-center gap-x-5 gap-y-1 rounded-card px-6 py-3.5 transition-colors duration-150 hover:bg-cream/60 group-open:rounded-b-none motion-reduce:transition-none [&::-webkit-details-marker]:hidden">
           <h2 id="priorities-title" className="shrink-0 text-h4 text-loam">
-            Your priorities
+            {t("compare.panel.title")}
           </h2>
-          <span className="min-w-0 flex-1 text-small text-loam-2">{keepUnits(prioritySummary(choices, climateName))}</span>
+          <span className="min-w-0 flex-1 text-small text-loam-2">{keepUnits(prioritySummary(choices, climateName, t))}</span>
           <span className="inline-flex shrink-0 items-center gap-1.5 text-small font-medium text-teal">
-            <span className="group-open:hidden">Adjust</span>
-            <span className="hidden group-open:inline">Close</span>
+            <span className="group-open:hidden">{t("compare.panel.adjust")}</span>
+            <span className="hidden group-open:inline">{t("compare.panel.close")}</span>
             <Icon name="chevronDown" size={16} className="transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
           </span>
         </summary>
@@ -194,8 +193,7 @@ export function PriorityPanel({
         <div className="border-t border-line px-6 pb-5 pt-4">
           <div className="flex items-start justify-between gap-6">
             <p className="max-w-[40em] text-small text-loam-2">
-              What matters most to you? Slide each from 0 to {MAX_WEIGHT}. With all six at {BALANCED_WEIGHT}, they count
-              the same.
+              {t("compare.panel.intro", { max: MAX_WEIGHT, balanced: BALANCED_WEIGHT })}
             </p>
             <button
               type="button"
@@ -204,11 +202,11 @@ export function PriorityPanel({
               className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-1 text-small font-medium text-teal underline decoration-sage underline-offset-4 transition-colors duration-150 hover:text-loam disabled:cursor-default disabled:text-muted disabled:no-underline"
             >
               <Icon name="reset" size={16} />
-              Reset
+              {t("compare.panel.reset")}
             </button>
           </div>
 
-          <div role="group" aria-label="Your priorities" className="mt-4 grid grid-cols-3 gap-x-9 gap-y-3.5">
+          <div role="group" aria-label={t("compare.panel.title")} className="mt-4 grid grid-cols-3 gap-x-9 gap-y-3.5">
             {CHIPS.map((chip) => (
               <PrioritySlider
                 key={chip.key}
@@ -227,14 +225,14 @@ export function PriorityPanel({
                 <RotationName name={summary} />
               </span>
             ) : (
-              <span className="text-muted">Move a slider and the rotations below re-rank. Pests and climate fit always count a little, so the basics never drop out.</span>
+              <span className="text-muted">{t("compare.panel.placeholder")}</span>
             )}
           </p>
 
           <div className={`mt-3 grid gap-x-10 gap-y-4 border-t border-line pt-4 ${onScenario ? "grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]" : ""}`}>
             <div role="group" aria-labelledby={limitsLabelId} className="min-w-0">
               <p id={limitsLabelId} className="eyebrow">
-                Your farm
+                {t("compare.panel.farm")}
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {LIMITS.map((limit) => {
@@ -249,7 +247,7 @@ export function PriorityPanel({
                       className={`${CHIP} ${on ? CHIP_ON : CHIP_OFF}`}
                     >
                       <Mark on={on} />
-                      {limit.label}
+                      {limitLabel(t, limit.key)}
                     </button>
                   );
                 })}
@@ -260,7 +258,7 @@ export function PriorityPanel({
             {onScenario ? (
               <div className="min-w-0">
                 <p id={climateLabelId} className="eyebrow">
-                  Climate
+                  {t("compare.panel.climate")}
                 </p>
                 <div
                   role="radiogroup"
@@ -288,13 +286,13 @@ export function PriorityPanel({
                           className="sr-only"
                         />
                         <Mark on={on} />
-                        {keepUnits(scenario.name)}
+                        {keepUnits(scenarioText(scenario, locale).name)}
                       </label>
                     );
                   })}
                 </div>
                 <p id={climateHintId} className="mt-2 text-caption text-muted">
-                  {whatIfsAvailable ? CLIMATE_HINT : NO_WHAT_IFS_NOTE}
+                  {whatIfsAvailable ? t("compare.panel.climateHint") : noWhatIfsNote(locale)}
                 </p>
               </div>
             ) : null}

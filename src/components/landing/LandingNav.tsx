@@ -4,6 +4,9 @@
 
 import Link from "next/link";
 
+import { LanguageToggle } from "@/components/i18n/LanguageToggle";
+import { getT } from "@/lib/i18n/server";
+
 /** Visible focus on the dark hero: a white ring, offset so it clears the text. */
 const FOCUS = "rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-paper";
 const LINK = `text-[15px] font-medium text-paper/75 no-underline transition-colors duration-150 hover:text-paper ${FOCUS}`;
@@ -27,30 +30,32 @@ function WhiteWordmark() {
   );
 }
 
-export function LandingNav() {
+export async function LandingNav() {
+  const t = await getT();
   return (
     <header className="absolute inset-x-0 top-0 z-20">
       <div className="mx-auto flex h-20 w-full max-w-[1440px] items-center justify-between px-10">
-        <Link href="/" aria-label="Exo Crop, home" className={`no-underline ${FOCUS}`}>
+        <Link href="/" aria-label={t("landing.nav.homeLabel")} className={`no-underline ${FOCUS}`}>
           <WhiteWordmark />
         </Link>
 
-        <nav aria-label="Main" className="flex items-center gap-9">
+        <nav aria-label={t("landing.nav.mainLabel")} className="flex items-center gap-9">
           <a href="#how" className={LINK}>
-            How it works
+            {t("landing.nav.how")}
           </a>
           <a href="#honduras" className={LINK}>
-            Honduras sample case
+            {t("landing.nav.honduras")}
           </a>
           <Link href="/data" className={LINK}>
-            Our data
+            {t("landing.nav.data")}
           </Link>
           <a
             href="#find"
             className="inline-flex h-10 items-center rounded-control border border-paper/40 px-4 text-[15px] font-medium text-paper no-underline transition-colors duration-150 hover:border-paper hover:bg-paper/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-paper"
           >
-            Find your field
+            {t("landing.nav.find")}
           </a>
+          <LanguageToggle tone="light" />
         </nav>
       </div>
     </header>

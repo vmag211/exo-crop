@@ -1,5 +1,8 @@
 // Axis maths and number words for the finding charts. Pure, no I/O, no dates from the clock.
 
+import { intlTag, type Locale } from "@/lib/i18n/locales";
+import { translateDynamic } from "@/lib/i18n/translate";
+
 /** How many decimals a number carries, up to `cap` (14.3 -> 1, 1567 -> 0). */
 export function decimalsOf(value: number, cap = 2): number {
   for (let d = 0; d < cap; d++) {
@@ -9,13 +12,13 @@ export function decimalsOf(value: number, cap = 2): number {
 }
 
 /** "1,420", "11.8": fixed decimals, thousands separated. */
-export function formatNumber(value: number, decimals = 0): string {
-  return value.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+export function formatNumber(value: number, decimals = 0, locale: Locale = "en"): string {
+  return value.toLocaleString(intlTag(locale), { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }
 
 /** "+0.1", "−1.3": a signed number with a true minus sign. */
-export function formatSigned(value: number, decimals = 0): string {
-  const body = formatNumber(Math.abs(value), decimals);
+export function formatSigned(value: number, decimals = 0, locale: Locale = "en"): string {
+  const body = formatNumber(Math.abs(value), decimals, locale);
   if (value > 0) return `+${body}`;
   if (value < 0) return `−${body}`;
   return body;
@@ -75,8 +78,9 @@ export function pct(fraction: number): string {
 const UNIT_WORDS: Record<string, string> = { in: "inches", mm: "millimetres", cm: "centimetres" };
 
 /** "in" -> "inches" for subtitles; other units are shown as written in the data. */
-export function unitInWords(unit: string): string {
-  return UNIT_WORDS[unit] ?? unit;
+export function unitInWords(unit: string, locale: Locale = "en"): string {
+  const english = UNIT_WORDS[unit] ?? unit;
+  return locale === "en" || !(unit in UNIT_WORDS) ? english : translateDynamic(locale, `story.unit.${unit}`, english);
 }
 
 /** A value with its unit: "11.8 in", "44% of years". */

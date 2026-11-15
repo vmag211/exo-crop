@@ -1,6 +1,10 @@
 // The fixed crop colour map: every strip, season bar, legend and map uses these and nothing else.
 // Colours are the --color-crop-* tokens in src/app/globals.css.
 
+// Relative imports (not "@/"): src/lib/live scripts load this file outside Next.
+import type { Locale } from "../../lib/i18n/locales";
+import { translate, translateDynamic } from "../../lib/i18n/translate";
+
 export type CropKind =
   | "corn"
   | "soybean"
@@ -46,6 +50,11 @@ export const CROP_STYLES: Record<CropKind, CropStyle> = {
   beans: { kind: "beans", family: "Beans", color: "var(--color-teal-soft)", fillClass: "bg-teal-soft" },
   other: { kind: "other", family: "Other crop", color: "var(--color-sage)", fillClass: "bg-sage" },
 };
+
+/** The legend name of a colour family in the given language ("Corn" / "Maíz"). English by default. */
+export function cropFamily(kind: CropKind, locale: Locale = "en"): string {
+  return translate(locale, `shared.cropFamily.${kind}`);
+}
 
 /** Legend order. */
 export const CROP_KIND_ORDER: CropKind[] = [
@@ -113,10 +122,20 @@ export function cropKind(name: string): CropKind | null {
   return null;
 }
 
-/** "cereal rye" -> "Cereal rye". */
-export function cropLabel(name: string): string {
+/**
+ * A crop name as written in data/ ("cereal rye", "Corn") in the given language, lower case:
+ * "cereal rye" -> "centeno". A name with no translation comes back as written (trimmed).
+ */
+export function cropName(name: string, locale: Locale = "en"): string {
   const trimmed = name.trim();
-  return trimmed ? trimmed[0].toUpperCase() + trimmed.slice(1) : trimmed;
+  if (locale === "en" || !trimmed) return trimmed;
+  return translateDynamic(locale, `shared.cropName.${trimmed.toLowerCase()}`, trimmed);
+}
+
+/** "cereal rye" -> "Cereal rye" (English), "Centeno" (Spanish). */
+export function cropLabel(name: string, locale: Locale = "en"): string {
+  const text = cropName(name, locale);
+  return text ? text[0].toUpperCase() + text.slice(1) : text;
 }
 
 /**
@@ -133,8 +152,8 @@ export function historyParts(crop: string): { name: string; kind: CropKind | nul
 }
 
 /** ["corn", "wheat", "soybean"] -> "corn, then wheat, then soybean". */
-export function sequenceInWords(sequence: readonly string[]): string {
+export function sequenceInWords(sequence: readonly string[], locale: Locale = "en"): string {
   if (sequence.length === 0) return "";
-  if (sequence.length === 1) return `${sequence[0]} every year`;
-  return sequence.join(", then ");
+  if (sequence.length === 1) return translate(locale, "shared.crop.everyYear", { crop: cropName(sequence[0], locale) });
+  return sequence.map((name) => cropName(name, locale)).join(translate(locale, "shared.crop.then"));
 }

@@ -23,6 +23,7 @@ import { FieldLoading } from "@/components/shared/FieldLoading";
 import { ViewSwitch } from "@/components/shared/ViewSwitch";
 import { StoryView } from "@/components/story/StoryView";
 import { loadFieldIndex, loadFieldScenarios, loadGlossary, loadMapLayers } from "@/lib/content";
+import { getLocale, getT } from "@/lib/i18n/server";
 
 import { loadFieldOnce } from "../_lib/loadFieldOnce";
 
@@ -31,22 +32,23 @@ export async function generateStaticParams() {
   return index.map((f) => ({ id: f.id }));
 }
 
-export async function generateMetadata({ params }: PageProps<"/field/[id]">): Promise<Metadata> {
+export async function generateMetadata({ params }: PageProps<"/[lang]/field/[id]">): Promise<Metadata> {
   const { id } = await params;
+  const t = await getT();
   try {
     const field = await loadFieldOnce(id);
-    if (!field) return { title: "Field" };
+    if (!field) return { title: t("pages.field.title") };
     const info = fieldInfo(field);
     // A live field has no name worth a tab title, only a place.
     return { title: info.live ? info.place : field.name };
   } catch (error) {
     // A public data service failed: the page itself shows the error, the title stays plain.
     unstable_rethrow(error);
-    return { title: "Field" };
+    return { title: t("pages.field.title") };
   }
 }
 
-export default function FieldPage({ params }: PageProps<"/field/[id]">) {
+export default function FieldPage({ params }: PageProps<"/[lang]/field/[id]">) {
   // The field id is URL data: read it inside Suspense so navigation to a field is instant.
   return (
     <Suspense fallback={<FieldLoading />}>
@@ -55,14 +57,15 @@ export default function FieldPage({ params }: PageProps<"/field/[id]">) {
   );
 }
 
-async function FieldViews({ params }: Pick<PageProps<"/field/[id]">, "params">) {
+async function FieldViews({ params }: Pick<PageProps<"/[lang]/field/[id]">, "params">) {
   const { id } = await params;
+  const locale = await getLocale();
   const [field, index, glossary, scenarios, layers] = await Promise.all([
     loadFieldOnce(id),
-    loadFieldIndex(),
-    loadGlossary(),
+    loadFieldIndex(locale),
+    loadGlossary(locale),
     loadFieldScenarios(id),
-    loadMapLayers(),
+    loadMapLayers(locale),
   ]);
   if (!field) notFound();
 

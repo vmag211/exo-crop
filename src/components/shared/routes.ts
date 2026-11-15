@@ -11,6 +11,8 @@
 // "Sample result" wherever it shows one.
 
 import { approximateOutline, type LonLat } from "@/components/shared/geo/projection";
+import type { Locale } from "@/lib/i18n/locales";
+import { translate, type MessageKey } from "@/lib/i18n/translate";
 import type { FieldSummary, Source } from "@/lib/types";
 
 export const MOCK_WHEN_MISSING = true;
@@ -90,6 +92,29 @@ const FAIL: Record<RouteFailure["reason"], string> = {
   failed: "The search did not answer in time. Try again, or open an example field below.",
   "not-found": "We could not find that. Check the spelling, add a town or state, or open an example field below.",
 };
+
+const ASK_OFFLINE = "Live answers need internet. Try a suggested question.";
+const ASK_FAILED = "We could not get an answer just now. Try a suggested question.";
+
+/** The generic English sentences of this file, and the message that translates each one. */
+const GENERIC_MESSAGE: Record<string, MessageKey> = {
+  [FAIL.offline]: "shared.routes.offline",
+  [FAIL.missing]: "shared.routes.missing",
+  [FAIL.failed]: "shared.routes.failed",
+  [FAIL["not-found"]]: "shared.routes.notFound",
+  [ASK_OFFLINE]: "shared.routes.askOffline",
+  [ASK_FAILED]: "shared.routes.askFailed",
+};
+
+/**
+ * The words to show for a failed route call (a RouteFailure, or a failed AskResult) in the given
+ * language. The generic sentences are translated; a sentence the server wrote itself is shown as it came.
+ */
+export function failureMessage(failure: { message: string }, locale: Locale = "en"): string {
+  const key = GENERIC_MESSAGE[failure.message];
+  return key ? translate(locale, key) : failure.message;
+}
+
 const fail = (reason: RouteFailure["reason"], message?: string): RouteFailure => ({
   ok: false,
   reason,
@@ -169,7 +194,7 @@ const GEOCODE_STOPWORDS = new Set(["county", "north", "carolina", "road", "farm"
  * GET /api/geocode?q=<text> -> { matches: [{ label, lat, lon }] }.
  * A US street address (US Census), a place name anywhere (Open-Meteo), or "lat, lon".
  */
-export function geocode(q: string, demo: DemoFields): Promise<RouteResult<GeocodeMatch[]>> {
+export function geocode(q: string, demo: DemoFields, locale: Locale = "en"): Promise<RouteResult<GeocodeMatch[]>> {
   return call(
     `/api/geocode?q=${encodeURIComponent(q)}`,
     (b) => (Array.isArray(b.matches) ? (b.matches as GeocodeMatch[]) : null),
@@ -177,7 +202,7 @@ export function geocode(q: string, demo: DemoFields): Promise<RouteResult<Geocod
       const needle = q.trim().toLowerCase();
       const words = needle.split(/[\s,]+/).filter((w) => w.length > 2 && !GEOCODE_STOPWORDS.has(w));
       const hits = demo.filter((f) => words.some((w) => f.county.toLowerCase().includes(w)));
-      return (hits.length ? hits : demo).map((f) => ({ label: `Near ${f.county} (sample match)`, lat: f.lat, lon: f.lon }));
+      return (hits.length ? hits : demo).map((f) => ({ label: translate(locale, "shared.routes.nearSample", { county: f.county }), lat: f.lat, lon: f.lon }));
     },
   );
 }
@@ -235,14 +260,14 @@ export type AskAnswer = {
 };
 export type AskResult = { ok: true; data: AskAnswer } | { ok: false; reason: "offline" | "unavailable" | "failed"; message: string };
 
-/** POST /api/ask { fieldId, question, context? }. fieldId is a frozen slug or a live field id. */
-export async function ask(fieldId: string, question: string, context?: string): Promise<AskResult> {
-  const offline = { ok: false, reason: "offline", message: "Live answers need internet. Try a suggested question." } as const;
+/** POST /api/ask { fieldId, question, context?, lang? }. fieldId is a frozen slug or a live field id; lang is the answer language. */
+export async function ask(fieldId: string, question: string, context?: string, lang: "en" | "es" = "en"): Promise<AskResult> {
+  const offline = { ok: false, reason: "offline", message: ASK_OFFLINE } as const;
   try {
     const res = await fetch("/api/ask", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(context ? { fieldId, question, context } : { fieldId, question }),
+      body: JSON.stringify(context ? { fieldId, question, context, lang } : { fieldId, question, lang }),
       signal: AbortSignal.timeout(30_000),
     });
     const body = (await res.json().catch(() => null)) as (AskAnswer & { error?: { message?: string } }) | null;
@@ -251,7 +276,7 @@ export async function ask(fieldId: string, question: string, context?: string): 
     return {
       ok: false,
       reason: "failed",
-      message: body?.error?.message ?? "We could not get an answer just now. Try a suggested question.",
+      message: body?.error?.message ?? ASK_FAILED,
     };
   } catch {
     return offline;

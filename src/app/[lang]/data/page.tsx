@@ -7,7 +7,7 @@
 
 import type { Metadata } from "next";
 
-import { GROUP_COPY, GROUP_ORDER, LIVE_SERVICE_KEYS, type DatasetGroup } from "@/components/data-page/catalog";
+import { GROUP_ORDER, LIVE_SERVICE_KEYS, groupCopy, type DatasetGroup } from "@/components/data-page/catalog";
 import { DatasetList, ReferenceList } from "@/components/data-page/DatasetList";
 import { GlobePanel } from "@/components/data-page/GlobePanel";
 import { GlossaryList } from "@/components/data-page/GlossaryList";
@@ -16,20 +16,20 @@ import { HondurasShowcase } from "@/components/data-page/HondurasShowcase";
 import { Limits } from "@/components/data-page/Limits";
 import { LiveServices } from "@/components/data-page/LiveServices";
 import { DrySpellDefinition, PlantingMethod } from "@/components/data-page/PlantingMethod";
-import { buildRegistry, type ResolvedDataset } from "@/components/data-page/registry";
+import { buildRegistry, localizeFact, type ResolvedDataset } from "@/components/data-page/registry";
 import { ResolutionScale } from "@/components/data-page/ResolutionScale";
 import { Section } from "@/components/data-page/Section";
 import { chipClass } from "@/components/shared/Chip";
 import { Footer } from "@/components/shared/Footer";
 import { Header } from "@/components/shared/Header";
 import { loadField, loadFieldIndex, loadGlossary, type LoadedField } from "@/lib/content";
-import { REGIONS, REGION_LABEL, isRegion } from "@/lib/regions";
+import { getLocale, getT } from "@/lib/i18n/server";
+import { REGIONS, isRegion, regionLabel } from "@/lib/regions";
 
-export const metadata: Metadata = {
-  title: "Our data",
-  description:
-    "Every NASA and USDA dataset Exo Crop reads, every public service it asks live and where each one works, plus how the planting advice works and what the data cannot see.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("dataPage.meta.title"), description: t("dataPage.meta.description") };
+}
 
 /** The Honduras example field: loaded directly, and kept out of the Charlotte-area numbers. */
 const HONDURAS_ID = "choluteca";
@@ -56,9 +56,12 @@ function regionOf(summary: unknown): string | undefined {
 }
 
 export default async function DataPage() {
-  const [index, glossary] = await Promise.all([loadFieldIndex(), loadGlossary()]);
+  const locale = await getLocale();
+  const t = await getT();
+  const copy = groupCopy(locale);
+  const [index, glossary] = await Promise.all([loadFieldIndex(locale), loadGlossary(locale)]);
   const ids = [...new Set([...index.map((f) => f.id), HONDURAS_ID])];
-  const loaded = await Promise.all(ids.map((id) => loadField(id)));
+  const loaded = await Promise.all(ids.map((id) => loadField(id, locale)));
   const fields = loaded.filter(isField);
   const honduras = fields.find((f) => f.id === HONDURAS_ID);
 
@@ -68,7 +71,7 @@ export default async function DataPage() {
   );
   const charlotteFields = fields.filter((f) => charlotteIds.has(f.id));
 
-  const registry = buildRegistry(fields);
+  const registry = buildRegistry(fields, locale);
   const { all, groups } = registry;
   const sampleData = fields.some((f) => f._meta?.mock === true);
 
@@ -90,43 +93,52 @@ export default async function DataPage() {
   const markers = [...regionPoints]
     .sort(([a], [b]) => regionRank(a) - regionRank(b))
     .map(([region, points]) => {
-      const name = isRegion(region) ? REGION_LABEL[region] : region;
+      const name = isRegion(region) ? regionLabel(region, locale) : region;
       return {
         lat: points.reduce((sum, p) => sum + p.lat, 0) / points.length,
         lon: points.reduce((sum, p) => sum + p.lon, 0) / points.length,
-        label: `${name} (${points.length} ${points.length === 1 ? "field" : "fields"})`,
+        label: t(points.length === 1 ? "dataPage.marker.one" : "dataPage.marker.other", {
+          name,
+          count: points.length,
+        }),
       };
     });
 
   // The pictures (Blue Marble, GIBS) are listed with the NASA sets but no advice comes from them, so they are not counted as data.
   const nasaDatasets = groups.nasa.filter((d) => d.scope === "field").length;
   const liveServices = LIVE_SERVICE_KEYS.filter((key) => find(all, key)?.live !== undefined).length;
-  const nasaRecords = registry.axis
-    ? `NASA satellite and weather records back to ${registry.axis.min}`
-    : "decades of NASA satellite and weather records";
+  const lede = registry.axis
+    ? t("dataPage.page.lede.year", { year: String(registry.axis.min) })
+    : t("dataPage.page.lede.noYear");
   const facts: Fact[] = [
-    { label: "NASA datasets", value: String(nasaDatasets) },
-    ...(registry.axis ? [{ label: "Longest NASA record", value: `${registry.axis.min}–${registry.axis.max}` }] : []),
-    { label: "USDA records", value: String(groups.usda.length) },
-    { label: "Live services", value: String(liveServices) },
+    { label: t("dataPage.fact.nasa"), value: String(nasaDatasets) },
+    ...(registry.axis
+      ? [{ label: t("dataPage.fact.record"), value: `${registry.axis.min}–${registry.axis.max}` }]
+      : []),
+    { label: t("dataPage.fact.usda"), value: String(groups.usda.length) },
+    { label: t("dataPage.fact.live"), value: String(liveServices) },
   ];
 
   const visibleGroups = GROUP_ORDER.filter((g) => groups[g].length > 0);
   const jumps = [
-    ...visibleGroups.map((g) => ({ href: `#${GROUP_COPY[g].id}`, label: GROUP_COPY[g].jump })),
-    ...(liveServices > 0 ? [{ href: "#live", label: "What we read live" }] : []),
-    { href: "#scale", label: "How much ground a reading covers" },
-    { href: "#planting", label: "Planting advice" },
-    { href: "#limits", label: "What we can't see" },
-    { href: "#next", label: "Sample case: Honduras" },
-    { href: "#glossary", label: "Science words" },
+    ...visibleGroups.map((g) => ({ href: `#${copy[g].id}`, label: copy[g].jump })),
+    ...(liveServices > 0 ? [{ href: "#live", label: t("dataPage.jump.live") }] : []),
+    { href: "#scale", label: t("dataPage.jump.scale") },
+    { href: "#planting", label: t("dataPage.jump.planting") },
+    { href: "#limits", label: t("dataPage.jump.limits") },
+    { href: "#next", label: t("dataPage.jump.next") },
+    { href: "#glossary", label: t("dataPage.jump.glossary") },
   ];
 
+  const resolutionOf = (key: string) => {
+    const text = find(all, key)?.source.resolution;
+    return text ? localizeFact(text, locale) : undefined;
+  };
   const reading = {
-    smap: find(all, "smap")?.source.resolution,
-    imerg: find(all, "imerg")?.source.resolution,
-    grace: find(all, "grace")?.source.resolution,
-    gaez: find(all, "gaez")?.source.resolution,
+    smap: resolutionOf("smap"),
+    imerg: resolutionOf("imerg"),
+    grace: resolutionOf("grace"),
+    gaez: resolutionOf("gaez"),
   };
   const blueMarble = find(all, "blue-marble");
   const fieldAcres = charlotteFields.flatMap((f) => (typeof f.acres === "number" ? [f.acres] : []));
@@ -136,19 +148,9 @@ export default async function DataPage() {
       <Header />
       <main className="flex-1">
         <Hero
-          lede={
-            <>
-              Exo Crop reads {nasaRecords}, and USDA farm records, for one field, then turns them into plain sentences.
-              This page names every dataset and service it uses: what each measures, how finely it sees and which years
-              it covers.
-            </>
-          }
+          lede={`${lede} ${t("dataPage.page.lede.rest")}`}
           facts={facts}
-          sampleNote={
-            sampleData
-              ? "Dataset names and links are real. Years and resolutions are sample values until the final data run is confirmed."
-              : undefined
-          }
+          sampleNote={sampleData ? t("dataPage.page.sampleNote") : undefined}
           globe={
             <GlobePanel
               markers={markers}
@@ -158,8 +160,8 @@ export default async function DataPage() {
         />
 
         <div className="mx-auto w-full max-w-[1600px] px-8 pb-24">
-          <nav aria-label="On this page" className="flex flex-wrap items-center gap-2 py-9">
-            <span className="eyebrow mr-3">On this page</span>
+          <nav aria-label={t("dataPage.page.onThisPage")} className="flex flex-wrap items-center gap-2 py-9">
+            <span className="eyebrow mr-3">{t("dataPage.page.onThisPage")}</span>
             {jumps.map((jump) => (
               <a
                 key={jump.href}
@@ -179,18 +181,16 @@ export default async function DataPage() {
             {visibleGroups.map((group: DatasetGroup) => (
               <Section
                 key={group}
-                id={GROUP_COPY[group].id}
-                eyebrow={GROUP_COPY[group].eyebrow}
-                title={GROUP_COPY[group].title}
-                lede={GROUP_COPY[group].lede}
+                id={copy[group].id}
+                eyebrow={copy[group].eyebrow}
+                title={copy[group].title}
+                lede={copy[group].lede}
               >
-                <DatasetList items={groups[group]} axis={registry.axis} label={GROUP_COPY[group].title} />
+                <DatasetList items={groups[group]} axis={registry.axis} label={copy[group].title} />
                 {group === "other" && registry.references.length > 0 ? (
                   <div className="mt-12">
-                    <h3 className="text-h4">Guides the example fields also cite</h3>
-                    <p className="mb-4 mt-1 max-w-[60ch] text-body text-loam-2">
-                      Reference guides rather than data, used for the crop facts behind the rotation scores.
-                    </p>
+                    <h3 className="text-h4">{t("dataPage.refs.title")}</h3>
+                    <p className="mb-4 mt-1 max-w-[60ch] text-body text-loam-2">{t("dataPage.refs.lede")}</p>
                     <ReferenceList items={registry.references} />
                   </div>
                 ) : null}
@@ -201,9 +201,9 @@ export default async function DataPage() {
               <Section
                 id="live"
                 wide
-                eyebrow="Live"
-                title="What we read live, and where it works"
-                lede="Search any place on Earth and the app asks these public services about it, with no account or key. Each one is listed with the part of the world it answers for."
+                eyebrow={t("dataPage.live.eyebrow")}
+                title={t("dataPage.live.title")}
+                lede={t("dataPage.live.lede")}
               >
                 <LiveServices datasets={all} fieldCount={fields.length} />
               </Section>
@@ -211,18 +211,18 @@ export default async function DataPage() {
 
             <Section
               id="scale"
-              eyebrow="Scale"
-              title="How much ground one reading covers"
-              lede="One reading covers far more than one field. Here it is drawn to scale."
+              eyebrow={t("dataPage.scale.eyebrow")}
+              title={t("dataPage.scale.title")}
+              lede={t("dataPage.scale.lede")}
             >
               <ResolutionScale datasets={all} fieldAcres={fieldAcres} />
             </Section>
 
             <Section
               id="planting"
-              eyebrow="Method"
-              title="How the planting advice works"
-              lede="Two methods estimate the chance that a dry spell follows planting: a count of look-alike seasons, and a small neural network. Both are tested on years they never saw."
+              eyebrow={t("dataPage.planting.eyebrow")}
+              title={t("dataPage.planting.title")}
+              lede={t("dataPage.planting.lede")}
               aside={<DrySpellDefinition />}
             >
               <PlantingMethod
@@ -238,9 +238,9 @@ export default async function DataPage() {
 
             <Section
               id="limits"
-              eyebrow="Limits"
-              title="What we can't see"
-              lede="Where the data is blunt, and what we leave out. We would rather say so than hide it."
+              eyebrow={t("dataPage.limits.eyebrow")}
+              title={t("dataPage.limits.title")}
+              lede={t("dataPage.limits.lede")}
             >
               <Limits reading={reading} />
             </Section>
@@ -249,9 +249,9 @@ export default async function DataPage() {
 
             <Section
               id="glossary"
-              eyebrow="Glossary"
-              title="Science words in plain language"
-              lede="The terms you will meet on the field pages, as short as we can make them."
+              eyebrow={t("dataPage.glossary.eyebrow")}
+              title={t("dataPage.glossary.title")}
+              lede={t("dataPage.glossary.lede")}
             >
               <GlossaryList glossary={glossary} />
             </Section>

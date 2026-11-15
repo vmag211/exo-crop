@@ -22,8 +22,6 @@ import { LayerSwitcher, type LayerStatus } from "@/components/map/LayerSwitcher"
 import {
   cellAt,
   cellSizeInWords,
-  LAYER_IN_WORDS,
-  LAYER_LABEL,
   parseLayer,
   yearSpan,
   type ParsedLayer,
@@ -39,11 +37,14 @@ import { Chip } from "@/components/shared/Chip";
 import { fieldInfo } from "@/components/shared/fieldMeta";
 import { Icon } from "@/components/shared/Icon";
 import { fieldHref } from "@/components/shared/nav";
-import { isBaseline, scenarioFromParam } from "@/components/shared/scenarios";
+import { isBaseline, scenarioFromParam, scenarioText } from "@/components/shared/scenarios";
 import { EmptyState } from "@/components/shared/States";
 import { SourceCaption } from "@/components/shared/SourceCaption";
 import { WhatDoesThisMean } from "@/components/shared/WhatDoesThisMean";
 import type { LoadedField, LoadedMapLayer } from "@/lib/content";
+import { useLocale, useT } from "@/lib/i18n/client";
+import type { Locale } from "@/lib/i18n/locales";
+import type { MessageKey } from "@/lib/i18n/translate";
 import { MAP_LAYERS, type FieldIndex, type Glossary, type MapLayerId } from "@/lib/types";
 
 /** `fields`: the demo fields (clicking one opens its story). `layers`: data/maps/*.json by id. */
@@ -65,7 +66,7 @@ const GLOSSARY_KEY: Record<MapLayerId, string> = {
 
 type Prepared = { status: "ready"; layer: ParsedLayer } | { status: "missing" } | { status: "unreadable"; reason: string };
 
-function prepare(layers: MapViewProps["layers"]): Record<MapLayerId, Prepared> {
+function prepare(layers: MapViewProps["layers"], locale: Locale): Record<MapLayerId, Prepared> {
   const out = {} as Record<MapLayerId, Prepared>;
   for (const id of MAP_LAYERS) {
     const raw = layers[id];
@@ -73,7 +74,7 @@ function prepare(layers: MapViewProps["layers"]): Record<MapLayerId, Prepared> {
       out[id] = { status: "missing" };
       continue;
     }
-    const parsed = parseLayer(id, raw);
+    const parsed = parseLayer(id, raw, locale);
     out[id] = parsed.ok ? { status: "ready", layer: parsed.layer } : { status: "unreadable", reason: parsed.reason };
   }
   return out;
@@ -87,6 +88,8 @@ export function MapView(props: MapViewProps) {
 }
 
 function SixCountyMap({ field, fields, layers, glossary }: MapViewProps) {
+  const t = useT();
+  const locale = useLocale();
   const scenario = scenarioFromParam(useSearchParams().get("scenario"));
   const [layerId, setLayerId] = useState<MapLayerId>("water-stress");
   // The year is kept as a number, so changing layer keeps the same year where the new file has it.
@@ -97,7 +100,7 @@ function SixCountyMap({ field, fields, layers, glossary }: MapViewProps) {
   const mapTitleId = useId();
   const noteId = useId();
 
-  const prepared = useMemo(() => prepare(layers), [layers]);
+  const prepared = useMemo(() => prepare(layers, locale), [layers, locale]);
   const status = useMemo(() => {
     const s = {} as Record<MapLayerId, LayerStatus>;
     for (const id of MAP_LAYERS) s[id] = prepared[id].status === "ready" ? "ready" : prepared[id].status;
@@ -132,8 +135,8 @@ function SixCountyMap({ field, fields, layers, glossary }: MapViewProps) {
 
   return (
     <section aria-labelledby={headingId}>
-      <MapHeader id={headingId} title="Map and what-ifs">
-        Six counties around Charlotte, one layer at a time. Choose a layer, slide through the years, and find your field.
+      <MapHeader id={headingId} title={t("map.title")}>
+        {t("map.lede")}
       </MapHeader>
 
       <div className="mt-8 grid grid-cols-[minmax(0,1fr)_340px] items-start gap-6">
@@ -143,22 +146,21 @@ function SixCountyMap({ field, fields, layers, glossary }: MapViewProps) {
             {showScenario ? (
               <div className="mb-4 rounded-card border border-sage bg-teal-soft px-5 py-4">
                 <p className="text-h4">
-                  {scenario.showing}
-                  {scenario.detail ? `: ${scenario.detail}` : ""}
+                  {scenarioText(scenario, locale).showing}
+                  {scenario.detail ? `: ${scenarioText(scenario, locale).detail}` : ""}
                 </p>
                 <p className="mt-1 text-small text-loam">
                   {layer ? (
                     <>
-                      The map shows {layer.mock ? "the years on file" : "measured years"}, <span className="figure">{yearSpan(layer.years)}</span>, not this what-if: the map has no
-                      what-if values yet.
+                      {t("map.banner.showsBefore")} {layer.mock ? t("map.banner.onFile") : t("map.banner.measured")}, <span className="figure">{yearSpan(layer.years)}</span>{t("map.banner.showsAfter")}
                     </>
                   ) : (
-                    `The map shows ${allMeasured ? "measured years" : "the years on file"}, not this what-if: the map has no what-if values yet.`
+                    `${t("map.banner.showsBefore")} ${allMeasured ? t("map.banner.measured") : t("map.banner.onFile")}${t("map.banner.showsAfter")}`
                   )}{" "}
-                  Your rotation scores are where it shows up.
+                  {t("map.banner.scores")}
                 </p>
                 <Link href={fieldHref(field.id, { view: "compare", scenario: scenario.key })} className={buttonClass("primary", "md", "mt-3")}>
-                  See how the rotations compare
+                  {t("map.compare")}
                   <Icon name="arrowRight" />
                 </Link>
               </div>
@@ -187,7 +189,7 @@ function SixCountyMap({ field, fields, layers, glossary }: MapViewProps) {
           <Card padded={false} className="divide-y divide-line">
             <section aria-labelledby={layerHeadingId} className="px-5 py-4">
               <h3 id={layerHeadingId} className="text-h4">
-                Layer
+                {t("map.layerHeading")}
               </h3>
               <div className="mt-3">
                 <LayerSwitcher value={layerId} onChange={setLayerId} status={status} labelledBy={layerHeadingId} />
@@ -237,6 +239,7 @@ function LayerPanel({
   titleId: string;
   noteId: string;
 }) {
+  const t = useT();
   const year = layer.years[yearIndex];
   const onMap = isOnMap(field.lat, field.lon);
   const othersOnMap = others.some((o) => isOnMap(o.lat, o.lon));
@@ -246,13 +249,13 @@ function LayerPanel({
       <div className="flex items-start justify-between gap-4 px-5 pt-4 pb-3.5">
         <div className="min-w-0">
           <h3 id={titleId} className="text-h3">
-            {LAYER_LABEL[layer.id]} in <span className="tabular-nums">{year}</span>
+            {t("map.panel.title", { layer: t(`map.layer.${layer.id}`) })} <span className="tabular-nums">{year}</span>
           </h3>
           <p className="mt-1 text-small text-loam-2">{layer.title}</p>
         </div>
         {layer.mock ? (
           <Chip tone="wheat" icon="info">
-            Placeholder numbers, not measured
+            {t("map.panel.mock")}
           </Chip>
         ) : null}
       </div>
@@ -261,28 +264,28 @@ function LayerPanel({
 
       <div className="px-5 pt-3.5 pb-4">
         <p id={noteId} className="text-small text-loam-2">
-          About <span className="figure">{layer.cellKm}</span> km cells: satellites see kilometers, not your fence line.
+          {t("map.panel.cells1")} <span className="figure">{layer.cellKm}</span> {t("map.panel.cells2")}
         </p>
-        <p className="mt-1 text-caption text-muted">Point at a cell, or tab to the map and use the arrow keys, to read its value.</p>
+        <p className="mt-1 text-caption text-muted">{t("map.panel.howTo")}</p>
         {onMap || othersOnMap ? (
           <p className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-caption text-loam-2">
             {onMap ? (
               <span className="inline-flex items-center gap-2">
                 <span aria-hidden="true" className="size-3.5 rounded-full border-[3px] border-paper bg-teal ring-1 ring-loam/30" />
-                Your field
+                {t("map.yourField")}
               </span>
             ) : null}
             {othersOnMap ? (
               <span className="inline-flex items-center gap-2">
                 <span aria-hidden="true" className="size-3.5 rounded-full border-[3px] border-paper bg-loam-2 ring-1 ring-loam/30" />
-                Other example fields (open one to see its story)
+                {t("map.panel.others")}
               </span>
             ) : null}
           </p>
         ) : null}
-        {!onMap ? <p className="mt-1 text-caption text-muted">Your field lies outside the area drawn here, so it is not marked.</p> : null}
+        {!onMap ? <p className="mt-1 text-caption text-muted">{t("map.panel.outside")}</p> : null}
         {onMap && !fieldCell ? (
-          <p className="mt-1 text-caption text-muted">No grid cell covers your field, so no value is outlined for it.</p>
+          <p className="mt-1 text-caption text-muted">{t("map.panel.noCell")}</p>
         ) : null}
       </div>
     </Card>
@@ -291,16 +294,18 @@ function LayerPanel({
 
 /** A layer with no file, or one we cannot read: say which, and why. */
 function MissingLayer({ id, prepared, titleId }: { id: MapLayerId; prepared: Prepared; titleId: string }) {
+  const t = useT();
+  const words = t(`map.layerIn.${id}`);
   return (
     <Card className="min-h-[320px]">
       <h3 id={titleId} className="sr-only">
-        {LAYER_LABEL[id]}
+        {t(`map.layer.${id}`)}
       </h3>
-      <EmptyState title={`Not enough data for ${LAYER_IN_WORDS[id]}`}>
+      <EmptyState title={t("map.missing.title", { layer: words })}>
         {prepared.status === "unreadable" ? (
-          <>We could not use the {LAYER_IN_WORDS[id]} map data: {prepared.reason}. Choose another layer.</>
+          <>{t("map.missing.unreadable", { layer: words, reason: prepared.reason })}</>
         ) : (
-          <>We do not have map data for {LAYER_IN_WORDS[id]} yet, so there is nothing to draw. Choose another layer.</>
+          <>{t("map.missing.none", { layer: words })}</>
         )}
       </EmptyState>
     </Card>
@@ -311,25 +316,26 @@ function MissingLayer({ id, prepared, titleId }: { id: MapLayerId; prepared: Pre
  * Plain names for the datasets a placeholder layer is meant to be built from. Same order as
  * DOCUMENTED_SOURCES[id].sources, which gives each name its link (see layerSources.ts).
  */
-const BUILT_FROM: Record<MapLayerId, readonly string[]> = {
-  "water-stress": ["NASA GPM IMERG daily precipitation"],
-  erosion: ["NASA SRTM elevation", "USDA SSURGO soils", "NASA GPM IMERG daily precipitation"],
-  frost: ["NASA POWER daily weather"],
-  "bare-months": ["NASA MODIS vegetation index (NDVI)"],
+const BUILT_FROM: Record<MapLayerId, readonly MessageKey[]> = {
+  "water-stress": ["map.built.imerg"],
+  erosion: ["map.built.srtm", "map.built.ssurgo", "map.built.imerg"],
+  frost: ["map.built.power"],
+  "bare-months": ["map.built.modis"],
 };
 
 /** "a", "a and b", "a, b, and c". */
-function joinNames(parts: readonly ReactNode[]): ReactNode[] {
+function joinNames(parts: readonly ReactNode[], and2: string, andLast: string): ReactNode[] {
   return parts.flatMap((part, i) => {
     const last = i === parts.length - 1;
-    const sep = i === 0 ? "" : last ? (parts.length === 2 ? " and " : ", and ") : ", ";
+    const sep = i === 0 ? "" : last ? (parts.length === 2 ? and2 : andLast) : ", ";
     return sep ? [sep, part] : [part];
   });
 }
 
 /** Under a placeholder layer: not a measurement, and what it is meant to come from. */
 function MockLayerNote({ id }: { id: MapLayerId }) {
-  const names = BUILT_FROM[id];
+  const t = useT();
+  const names = BUILT_FROM[id].map((key) => t(key));
   const sources = DOCUMENTED_SOURCES[id].sources;
   const parts = names.map((name, i) => {
     const url = sources[i]?.url;
@@ -349,7 +355,7 @@ function MockLayerNote({ id }: { id: MapLayerId }) {
   });
   return (
     <p className="mt-3 text-caption text-muted">
-      Illustrative grid, not a measurement. This layer is meant to be built from {joinNames(parts)}.
+      {t("map.mock.before")} {joinNames(parts, t("map.join.and2"), t("map.join.andLast"))}{t("map.mock.after")}
     </p>
   );
 }
@@ -359,23 +365,25 @@ function MockLayerNote({ id }: { id: MapLayerId }) {
  * documents tie to each layer (see layerSources.ts); the cell size and years come from the file.
  */
 function LayerSource({ layer }: { layer: ParsedLayer }) {
+  const t = useT();
+  const locale = useLocale();
   const documented = DOCUMENTED_SOURCES[layer.id];
   // Placeholder numbers are not a NASA measurement, so no "Source:" line, no years and no cell size:
   // say they are illustrative and name the dataset the layer is meant to be built from.
   if (layer.mock) return <MockLayerNote id={layer.id} />;
   const own = layer.sources;
   const sources = own ?? documented.sources;
-  const grid = `The grid is ${cellSizeInWords(layer)}, ${yearSpan(layer.years)}.`;
+  const grid = t("map.source.grid", { cells: cellSizeInWords(layer, locale), years: yearSpan(layer.years) });
 
   if (sources.length === 0) {
-    return <p className="mt-3 text-caption text-muted">Source not recorded in the layer file. {grid}</p>;
+    return <p className="mt-3 text-caption text-muted">{t("map.source.none")} {grid}</p>;
   }
-  const note = [grid, own ? null : documented.gap].filter(Boolean).join(" ");
+  const note = [grid, own || !documented.gap ? null : t(documented.gap)].filter(Boolean).join(" ");
   return (
     <div className="mt-3">
       <SourceCaption sources={sources} note={note} />
       {own ? null : (
-        <p className="mt-1 text-caption text-muted">The map data does not list its sources; these are the datasets documented for this layer.</p>
+        <p className="mt-1 text-caption text-muted">{t("map.source.documented")}</p>
       )}
     </div>
   );

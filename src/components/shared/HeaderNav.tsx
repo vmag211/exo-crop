@@ -7,7 +7,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { LanguageToggle } from "@/components/i18n/LanguageToggle";
 import { Chip } from "@/components/shared/Chip";
+import { useT } from "@/lib/i18n/client";
 
 type Item = { href: string; label: string; chip?: string };
 
@@ -22,13 +24,14 @@ function isCurrent(pathname: string | null, href: string): boolean {
 
 /** Also used as the Suspense fallback (no current page until the URL is known). */
 export function HeaderNavList({ changeField, pathname }: { changeField: boolean; pathname: string | null }) {
+  const t = useT();
   const items: Item[] = [
-    ...(changeField ? [{ href: "/#find", label: "Change field" }] : []),
-    { href: "/data", label: "Our data" },
-    { href: "/honduras", label: "Honduras sample case", chip: "Sample" },
+    ...(changeField ? [{ href: "/#find", label: t("shared.nav.changeField") }] : []),
+    { href: "/data", label: t("shared.nav.data") },
+    { href: "/honduras", label: t("shared.nav.honduras"), chip: t("shared.nav.sample") },
   ];
   return (
-    <nav aria-label="Site" className="flex items-center gap-1 text-[15px] font-medium tracking-[-0.01em]">
+    <nav aria-label={t("shared.nav.site")} className="flex items-center gap-1 text-[15px] font-medium tracking-[-0.01em]">
       {items.map((item) => {
         const current = isCurrent(pathname, item.href);
         return (
@@ -47,6 +50,7 @@ export function HeaderNavList({ changeField, pathname }: { changeField: boolean;
           </Link>
         );
       })}
+      <LanguageToggle tone="light" className="ml-2" />
     </nav>
   );
 }

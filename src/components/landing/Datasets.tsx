@@ -15,13 +15,15 @@ import { buildRegistry, tidyYears, type ResolvedDataset, type YearSpan } from "@
 import { CARD_CLASS } from "@/components/shared/Card";
 import { Icon } from "@/components/shared/Icon";
 import type { LoadedField } from "@/lib/content";
+import { intlTag } from "@/lib/i18n/locales";
+import { getLocale } from "@/lib/i18n/server";
+import { makeT, type TFunction } from "@/lib/i18n/translate";
 
 type YearAxis = { min: number; max: number };
 
 /** Catalogue entries the site itself uses (the globe picture, address search): no number comes from them. */
 const SITE_ONLY: ReadonlySet<string> = new Set(CATALOG.filter((entry) => entry.scope === "site").map((entry) => entry.key));
 
-const LIST = new Intl.ListFormat("en", { style: "long", type: "conjunction" });
 
 /** Years a record covers on the grid's shared scale. Decorative: the years are printed under it. */
 function CoverageBar({ span, axis }: { span: YearSpan; axis: YearAxis }) {
@@ -47,7 +49,17 @@ function MetaItem({ label, value }: { label: string; value: string }) {
   );
 }
 
-function DatasetCard({ item, axis, lead }: { item: ResolvedDataset; axis: YearAxis | null; lead: boolean }) {
+function DatasetCard({
+  item,
+  axis,
+  lead,
+  t,
+}: {
+  item: ResolvedDataset;
+  axis: YearAxis | null;
+  lead: boolean;
+  t: TFunction;
+}) {
   // Years and resolution come only from a Source object cited in a field file, never from the catalogue.
   const years = item.fromData && item.source.years ? tidyYears(item.source.years) : null;
   const resolution = item.fromData && item.source.resolution ? item.source.resolution : null;
@@ -57,8 +69,8 @@ function DatasetCard({ item, axis, lead }: { item: ResolvedDataset; axis: YearAx
       <>
         {bar}
         <dl className={`flex flex-wrap gap-x-8 gap-y-2 ${bar ? "mt-3" : ""}`}>
-          {years ? <MetaItem label="Years" value={years} /> : null}
-          {resolution ? <MetaItem label="Resolution" value={resolution} /> : null}
+          {years ? <MetaItem label={t("landing.datasets.years")} value={years} /> : null}
+          {resolution ? <MetaItem label={t("landing.datasets.resolution")} value={resolution} /> : null}
         </dl>
       </>
     ) : null;
@@ -87,8 +99,11 @@ function DatasetCard({ item, axis, lead }: { item: ResolvedDataset; axis: YearAx
   );
 }
 
-export function DatasetsSection({ fields }: { fields: readonly LoadedField[] }) {
-  const registry = buildRegistry(fields);
+export async function DatasetsSection({ fields }: { fields: readonly LoadedField[] }) {
+  const locale = await getLocale();
+  const t = makeT(locale);
+  const list = new Intl.ListFormat(intlTag(locale), { style: "long", type: "conjunction" });
+  const registry = buildRegistry(fields, locale);
 
   // The NASA grid is the evidence behind the numbers. The globe picture is NASA too, but no number comes from it.
   const nasa = registry.groups.nasa.filter((d) => !SITE_ONLY.has(d.key));
@@ -108,22 +123,21 @@ export function DatasetsSection({ fields }: { fields: readonly LoadedField[] }) 
   return (
     <section id="datasets" aria-labelledby="datasets-heading" className="scroll-mt-20 py-20">
       <div className="mx-auto w-full max-w-[1280px] px-10">
-        <p className="text-[14px] font-medium text-teal">The data</p>
+        <p className="text-[14px] font-medium text-teal">{t("landing.datasets.eyebrow")}</p>
         <h2
           id="datasets-heading"
           className="mt-3 max-w-[22ch] font-display text-[40px] font-semibold leading-[1.06] tracking-[-0.03em] text-loam"
         >
-          The NASA data behind the numbers
+          {t("landing.datasets.heading")}
         </h2>
         <p className="mt-4 max-w-[34em] text-[18px] leading-relaxed text-loam-2">
-          Each figure on the site names its dataset, the years it covers and how much ground one reading covers, so you
-          can see how far to trust it for your field.
+          {t("landing.datasets.lede")}
         </p>
 
         {cited.length > 0 ? (
-          <ul aria-label="NASA datasets used in the example fields" className="mt-12 grid grid-cols-2 gap-6">
+          <ul aria-label={t("landing.datasets.citedLabel")} className="mt-12 grid grid-cols-2 gap-6">
             {cited.map((item) => (
-              <DatasetCard key={item.key} item={item} axis={axis} lead={cited.length === 1} />
+              <DatasetCard key={item.key} item={item} axis={axis} lead={cited.length === 1} t={t} />
             ))}
           </ul>
         ) : null}
@@ -132,16 +146,15 @@ export function DatasetsSection({ fields }: { fields: readonly LoadedField[] }) 
           <div className="mt-5 space-y-2 text-[13px] leading-snug text-muted">
             {barsShown && axis ? (
               <p>
-                The bars show the years each record covers, on one scale from <span className="figure">{axis.min}</span>{" "}
-                to <span className="figure">{axis.max}</span>.
+                {t("landing.datasets.scale.before")} <span className="figure">{axis.min}</span>{" "}
+                {t("landing.datasets.scale.middle")} <span className="figure">{axis.max}</span>{t("landing.datasets.scale.after")}
               </p>
             ) : null}
             {sampleData ? (
               <p className="flex items-start gap-2">
                 <Icon name="info" size={16} className="mt-px" />
                 <span>
-                  Dataset names are real. Years and resolutions are sample values until the final data run is
-                  confirmed.
+                  {t("landing.datasets.sampleNote")}
                 </span>
               </p>
             ) : null}
@@ -151,7 +164,7 @@ export function DatasetsSection({ fields }: { fields: readonly LoadedField[] }) 
         {planned.length > 0 ? (
           <div className={cited.length > 0 ? "mt-12" : "mt-10"}>
             <h3 id="datasets-planned-heading" className="text-[16px] font-medium text-loam">
-              {cited.length > 0 ? "Also catalogued" : "Catalogued"}, not yet used in the example fields
+              {cited.length > 0 ? t("landing.datasets.plannedAlso") : t("landing.datasets.planned")}
             </h3>
             <ul
               aria-labelledby="datasets-planned-heading"
@@ -169,8 +182,8 @@ export function DatasetsSection({ fields }: { fields: readonly LoadedField[] }) 
 
         {others.length > 0 ? (
           <p className="mt-10 max-w-[40em] border-t border-line pt-6 text-[16px] leading-relaxed text-loam-2">
-            <span className="font-medium text-loam">USDA and other sources:</span> {LIST.format(others)}.
-            {picture ? ` The globe is NASA's ${picture.short} picture: no number comes from it.` : null}
+            <span className="font-medium text-loam">{t("landing.datasets.others")}</span> {list.format(others)}.
+            {picture ? ` ${t("landing.datasets.globeNote", { name: picture.short })}` : null}
           </p>
         ) : null}
 
@@ -178,7 +191,7 @@ export function DatasetsSection({ fields }: { fields: readonly LoadedField[] }) 
           href="/data"
           className="group mt-8 inline-flex items-center gap-2 rounded-sm text-[16px] font-medium text-teal underline decoration-teal/40 underline-offset-4 transition-colors duration-150 hover:decoration-teal"
         >
-          See every dataset and its limits
+          {t("landing.datasets.allLink")}
           <Icon name="arrowRight" className="transition-transform duration-150 group-hover:translate-x-0.5" />
         </Link>
       </div>

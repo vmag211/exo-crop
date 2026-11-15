@@ -6,6 +6,9 @@ import type { Projection } from "@/components/shared/geo/projection";
 import type { DemoFields } from "@/components/shared/routes";
 import { formatAcres } from "@/components/shared/format";
 import { rectsTouch, type Rect, type Size } from "@/components/welcome/map/view";
+import { useT } from "@/lib/i18n/client";
+import type { Locale } from "@/lib/i18n/locales";
+import { makeT, type TFunction } from "@/lib/i18n/translate";
 
 const PILL_H = 36;
 /** A point whose label would cover another example's label is drawn as a bare dot this big. */
@@ -46,6 +49,8 @@ export function placeDemoMarkers(
   size: Size,
   demos: DemoFields,
   outlineRects?: ReadonlyMap<string, Rect>,
+  t: TFunction = makeT("en"),
+  locale: Locale = "en",
 ): DemoPlacement[] {
   const placements: DemoPlacement[] = [];
   const labelled: Rect[] = [];
@@ -76,11 +81,14 @@ export function placeDemoMarkers(
     if (compact) rect = { x: px - DOT_SIZE / 2, y: py - DOT_SIZE / 2, w: DOT_SIZE, h: DOT_SIZE };
     else labelled.push(rect);
 
-    const acres = formatAcres(demo.acres);
+    const acres = formatAcres(demo.acres, locale);
     placements.push({
       id: demo.id,
       name: demo.name,
-      aria: `Choose example field: ${demo.name}, ${demo.rotationLabel.replace(/→/g, "then")}${acres ? `, ${acres}` : ""}`,
+      aria: t("welcome.marker.choose", {
+        name: demo.name,
+        rotation: `${demo.rotationLabel.replace(/→/g, t("welcome.examples.thenShort").trim())}${acres ? `, ${acres}` : ""}`,
+      }),
       x,
       y,
       side,
@@ -170,11 +178,12 @@ export function FocusMarker({
   showLabel: boolean;
   frameWidth: number;
 }) {
+  const t = useT();
   if (x < -20 || y < -20 || x > frameWidth + 20) return null;
   const half = 150;
   const shift = Math.min(Math.max(x, half), Math.max(half, frameWidth - half)) - x;
   return (
-    <div role="img" aria-label={`Your search: ${label}`} className="pointer-events-none absolute left-0 top-0" style={{ transform: `translate(${x}px, ${y}px)` }}>
+    <div role="img" aria-label={t("welcome.marker.yourSearch", { label })} className="pointer-events-none absolute left-0 top-0" style={{ transform: `translate(${x}px, ${y}px)` }}>
       <span
         aria-hidden="true"
         className={`absolute left-0 top-0 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-[3px] border-loam bg-paper shadow-card ${showLabel ? "size-[22px]" : "size-4"}`}

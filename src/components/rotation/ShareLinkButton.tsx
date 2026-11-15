@@ -8,6 +8,7 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import { buttonClass } from "@/components/shared/Button";
 import { Icon } from "@/components/shared/Icon";
+import { useT } from "@/lib/i18n/client";
 
 type State = "idle" | "copied" | "manual";
 
@@ -16,7 +17,8 @@ const SWAP = "transition-[opacity,scale,filter] duration-300 ease-[cubic-bezier(
 const HIDDEN = "scale-[0.25] opacity-0 blur-[4px]";
 const SHOWN = "scale-[1] opacity-100 blur-[0px]";
 
-export function ShareLinkButton({ label = "Share with your extension agent" }: { label?: string }) {
+export function ShareLinkButton({ label }: { label?: string }) {
+  const t = useT();
   const [state, setState] = useState<State>("idle");
   const [link, setLink] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -60,25 +62,25 @@ export function ShareLinkButton({ label = "Share with your extension agent" }: {
         </span>
         <span className="grid">
           <span className={`col-start-1 row-start-1 ${SWAP} ${copied ? "opacity-0 blur-[4px]" : "opacity-100 blur-[0px]"}`}>
-            {label}
+            {label ?? t("rotation.share.label")}
           </span>
           <span
             aria-hidden="true"
             className={`col-start-1 row-start-1 text-center text-teal ${SWAP} ${copied ? "opacity-100 blur-[0px]" : "opacity-0 blur-[4px]"}`}
           >
-            Link copied
+            {t("rotation.share.copied")}
           </span>
         </span>
       </button>
 
       <span role="status" aria-live="polite" className="sr-only">
-        {copied ? "Link copied" : state === "manual" ? "We could not copy the link. It is shown below so you can copy it by hand." : ""}
+        {copied ? t("rotation.share.copied") : state === "manual" ? t("rotation.share.manualStatus") : ""}
       </span>
 
       {state === "manual" ? (
         <div className="w-full rounded-control border border-line bg-cream p-4">
           <label htmlFor={inputId} className="text-[15px] font-medium text-loam">
-            Copy this link by hand
+            {t("rotation.share.manualLabel")}
           </label>
           <input
             id={inputId}
@@ -89,7 +91,7 @@ export function ShareLinkButton({ label = "Share with your extension agent" }: {
             className="figure mt-2 h-11 w-full rounded-control border border-line bg-paper px-3 text-[14px] text-loam"
           />
           <p className="mt-2 text-[14px] text-loam-2">
-            Your browser would not copy it for you. The link is selected: press Ctrl+C (Cmd+C on a Mac), then paste it into your message.
+            {t("rotation.share.manualHelp")}
           </p>
         </div>
       ) : null}

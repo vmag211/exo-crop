@@ -39,6 +39,7 @@ import {
   SKY_BACKGROUND,
   prefersReducedMotion,
 } from "@/components/globe/sky";
+import { useT } from "@/lib/i18n/client";
 
 export type { GlobeMarker } from "@/components/globe/markers";
 
@@ -199,6 +200,7 @@ export function Globe({
   autoTurn = "intro",
   initialDist,
 }: GlobeProps) {
+  const t = useT();
   const dark = tone === "dark";
   const startDist = clampDist(initialDist ?? (dark ? DIST_DARK : DIST_LIGHT));
   const [mode, setMode] = useState<"loading" | "live" | "still">("loading");
@@ -1075,7 +1077,7 @@ export function Globe({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={EARTH_SRC}
-              alt="A flat map of the whole Earth from NASA Blue Marble imagery"
+              alt={t("globe.flatAlt")}
               width={5400}
               height={2700}
               className="block h-auto w-full"
@@ -1087,7 +1089,7 @@ export function Globe({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={EARTH_SRC}
-              alt="A flat map of the whole Earth from NASA Blue Marble imagery"
+              alt={t("globe.flatAlt")}
               width={5400}
               height={2700}
               className="block h-auto w-full"
@@ -1095,7 +1097,7 @@ export function Globe({
           </div>
         )}
         <figcaption className={dark ? "mt-3 text-[13px] leading-[1.45] text-paper/70" : "mt-3 text-sm text-muted"}>
-          A still view of Earth: the turning globe could not start in this browser. {EARTH_CREDIT}.
+          {t("globe.still")} {EARTH_CREDIT}.
         </figcaption>
       </figure>
     );
@@ -1106,17 +1108,17 @@ export function Globe({
     markers.length === 0
       ? ""
       : markers.length <= 6
-        ? ` Marked: ${markers.map((mk) => mk.label).join(", ")}.`
-        : ` ${markers.length} places are marked: use the list of places that follows the globe.`;
+        ? ` ${t("globe.marked", { names: markers.map((mk) => mk.label).join(", ") })}`
+        : ` ${t("globe.markedMany", { count: markers.length })}`;
   const haloRatio = dark ? HALO_DARK_RATIO : HALO_RATIO;
   const haloSize = `${(diskRadius({ lon: 0, lat: 0, dist: startDist, fovY: FOV }, 1) * 2 * haloRatio * 100).toFixed(2)}%`;
   const hint =
     markers.length > 0 && pickSpots
-      ? "Click a dot to open a field, or any land to analyze that spot."
+      ? t("globe.hint.both")
       : markers.length > 0
-        ? "Click a dot to open a field."
+        ? t("globe.hint.dots")
         : pickSpots
-          ? "Click any land to analyze that spot."
+          ? t("globe.hint.land")
           : "";
   const control =
     "inline-flex size-8 items-center justify-center rounded-control border transition-colors disabled:cursor-not-allowed disabled:opacity-40 " +
@@ -1144,7 +1146,7 @@ export function Globe({
           className="absolute inset-0 transition-opacity duration-[250ms] motion-reduce:transition-none"
           style={{ opacity: live ? 1 : 0 }}
         />
-        {mode === "loading" ? <span className="sr-only">Loading the globe</span> : null}
+        {mode === "loading" ? <span className="sr-only">{t("globe.loading")}</span> : null}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0">
           {markers.map((mk, i) => (
             <div
@@ -1190,8 +1192,8 @@ export function Globe({
           ref={surfaceRef}
           tabIndex={0}
           role="application"
-          aria-roledescription="interactive globe"
-          aria-label={`Globe of the Earth from NASA Blue Marble imagery. Drag it, or use the arrow keys, to turn it. Plus and minus zoom. Enter opens the spot at the centre.${markerNames}`}
+          aria-roledescription={t("globe.roledescription")}
+          aria-label={`${t("globe.surfaceLabel")}${markerNames}`}
           className={`absolute inset-0 cursor-grab touch-none active:cursor-grabbing focus-visible:-outline-offset-4 ${
             dark ? "rounded-full focus-visible:outline-paper" : "rounded-card"
           }`}
@@ -1210,7 +1212,7 @@ export function Globe({
           <div ref={controlsRef} className="absolute bottom-3 right-3 z-10 flex flex-col gap-1.5">
             <button
               type="button"
-              aria-label="Zoom in"
+              aria-label={t("globe.zoomIn")}
               disabled={!zoomLimits.canIn}
               onClick={() => apiRef.current?.zoomBy(ZOOM_STEP)}
               className={control}
@@ -1219,7 +1221,7 @@ export function Globe({
             </button>
             <button
               type="button"
-              aria-label="Zoom out"
+              aria-label={t("globe.zoomOut")}
               disabled={!zoomLimits.canOut}
               onClick={() => apiRef.current?.zoomBy(1 / ZOOM_STEP)}
               className={control}
@@ -1230,7 +1232,7 @@ export function Globe({
         ) : null}
       </div>
       {listed.length > 0 ? (
-        <ul className="sr-only" aria-label="Places marked on the globe">
+        <ul className="sr-only" aria-label={t("globe.placesLabel")}>
           {listed.map(({ mk, index }) => (
             <li key={index}>
               <button
@@ -1250,8 +1252,8 @@ export function Globe({
       {caption ? (
         <figcaption className={dark ? "mt-3 text-[13px] leading-[1.45] text-paper/60" : "mt-3 text-sm text-muted"}>
           {dark
-            ? `${EARTH_CREDIT}. Drag to turn, pinch or use + and − to zoom.${hint ? ` ${hint}` : ""}`
-            : `${EARTH_CREDIT}. Drag the globe, or focus it and use the arrow keys, to turn it.`}
+            ? `${EARTH_CREDIT}. ${t("globe.captionDark")}${hint ? ` ${hint}` : ""}`
+            : `${EARTH_CREDIT}. ${t("globe.captionLight")}`}
         </figcaption>
       ) : null}
     </figure>

@@ -15,7 +15,6 @@ import {
   type ParsedLayer,
   formatLatLon,
   formatValue,
-  LAYER_LABEL,
   stepIndexOf,
   unitAfter,
   valueWithUnit,
@@ -24,6 +23,7 @@ import { CountyBase } from "@/components/shared/geo/CountyBase";
 import { CORE_COUNTIES } from "@/components/shared/geo/counties";
 import { makeProjection, SIX_COUNTY_BBOX } from "@/components/shared/geo/projection";
 import { Icon } from "@/components/shared/Icon";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 const MAP_W = 640;
 const MAP_H = 520;
@@ -161,6 +161,8 @@ export type LayerMapProps = {
 
 export function LayerMap({ layer, yearIndex, field, others, fieldCell, titleId, noteId }: LayerMapProps) {
   const router = useRouter();
+  const t = useT();
+  const locale = useLocale();
   const hatchId = useId();
   const cellRefs = useRef<(SVGRectElement | null)[]>([]);
   const [hovered, setHovered] = useState<number | null>(null);
@@ -262,10 +264,16 @@ export function LayerMap({ layer, yearIndex, field, others, fieldCell, titleId, 
 
   function cellLabel(cell: Cell): string {
     const value = cell.values[yearIndex];
-    const where = formatLatLon(cell.lat, cell.lon);
-    const yours = fieldCell?.index === cell.index ? " Your field is in this cell." : "";
-    if (value === null || value === undefined) return `${where}: no data in ${year}.${yours}`;
-    return `${where}: ${valueWithUnit(layer, value)} in ${year}, colour band ${layer.steps[stepIndexOf(layer, value)].label}.${yours}`;
+    const where = formatLatLon(cell.lat, cell.lon, locale);
+    const yours = fieldCell?.index === cell.index ? t("map.cell.yours") : "";
+    if (value === null || value === undefined) return t("map.cell.noData", { where, year: String(year), yours });
+    return t("map.cell.value", {
+      where,
+      value: valueWithUnit(layer, value, locale),
+      year: String(year),
+      band: layer.steps[stepIndexOf(layer, value)].label,
+      yours,
+    });
   }
 
   const scaleBar = SCALE_BAR_KM * PROJECTION.pxPerKm;
@@ -283,7 +291,7 @@ export function LayerMap({ layer, yearIndex, field, others, fieldCell, titleId, 
         {/* The data: one square per cell. */}
         <g
           role="grid"
-          aria-label={`${LAYER_LABEL[layer.id]} in ${year}: ${layer.cells.length} cells of about ${layer.cellKm} km. Use the arrow keys to move between cells.`}
+          aria-label={t("map.grid.aria", { layer: t(`map.layer.${layer.id}`), year: String(year), count: layer.cells.length, km: layer.cellKm })}
           aria-describedby={noteId}
           aria-rowcount={layer.rows}
           aria-colcount={layer.cols}
@@ -451,7 +459,7 @@ export function LayerMap({ layer, yearIndex, field, others, fieldCell, titleId, 
           if (m.current || !m.href) {
             return (
               <p key={m.id} className={frame} style={position}>
-                <span className="block text-[12px] text-muted">Your field</span>
+                <span className="block text-[12px] text-muted">{t("map.yourField")}</span>
                 <span className="block font-semibold text-loam">{m.name}</span>
               </p>
             );
@@ -469,7 +477,7 @@ export function LayerMap({ layer, yearIndex, field, others, fieldCell, titleId, 
               onFocus={() => setHotMarker(m.id)}
               onBlur={() => setHotMarker(null)}
             >
-              <span className="sr-only">Open the field story for </span>
+              <span className="sr-only">{t("map.openStory")}</span>
               {m.name}
               <Icon name="arrowRight" size={16} className="ml-1 inline-block align-[-3px]" />
             </Link>
@@ -486,6 +494,8 @@ export function LayerMap({ layer, yearIndex, field, others, fieldCell, titleId, 
 
 /** The value of the hovered or focused cell. Screen readers get the same words from the cell itself. */
 function CellCard({ layer, cell, box, yearIndex, isFieldCell }: { layer: ParsedLayer; cell: Cell; box: Box; yearIndex: number; isFieldCell: boolean }) {
+  const t = useT();
+  const locale = useLocale();
   const value = cell.values[yearIndex];
   const year = layer.years[yearIndex];
   // Near the top of the map the card drops below the cell so it never leaves the map.
@@ -509,23 +519,23 @@ function CellCard({ layer, cell, box, yearIndex, isFieldCell }: { layer: ParsedL
             <span className="size-3.5 shrink-0 rounded-[4px] border border-loam/15" style={{ background: layer.steps[step].color }} />
             <span className="figure text-[22px] font-medium leading-none text-loam">{formatValue(layer, value)}</span>
           </p>
-          <p className="mt-1.5 text-[13px] leading-snug text-loam-2">{layer.unit ? unitAfter(value, layer.unit) : "Unit not recorded"}</p>
+          <p className="mt-1.5 text-[13px] leading-snug text-loam-2">{layer.unit ? unitAfter(value, layer.unit, locale) : t("map.legend.noUnit")}</p>
           <p className="mt-1 text-[13px] leading-snug text-loam-2">
-            {LAYER_LABEL[layer.id]}, <span className="figure">{year}</span>
+            {t(`map.layer.${layer.id}`)}, <span className="figure">{year}</span>
           </p>
           <p className="mt-0.5 text-[13px] leading-snug text-loam-2">
-            Colour band: <span className="figure">{layer.steps[step].label}</span>
+            {t("map.card.colourBand")} <span className="figure">{layer.steps[step].label}</span>
           </p>
         </>
       ) : (
         <p className="font-medium leading-snug text-loam">
-          No data for this cell in <span className="figure">{year}</span>
+          {t("map.card.noData")} <span className="figure">{year}</span>
         </p>
       )}
-      <p className="figure mt-0.5 text-[12px] text-muted">{formatLatLon(cell.lat, cell.lon)}</p>
-      {isFieldCell ? <p className="mt-1 text-[13px] font-medium text-teal">Your field is in this cell.</p> : null}
+      <p className="figure mt-0.5 text-[12px] text-muted">{formatLatLon(cell.lat, cell.lon, locale)}</p>
+      {isFieldCell ? <p className="mt-1 text-[13px] font-medium text-teal">{t("map.card.yours")}</p> : null}
       <p className="mt-2 border-t border-line pt-2 text-[12px] leading-snug text-muted">
-        About {layer.cellKm} km cells: satellites see kilometres, not your fence line.
+        {t("map.panel.cells1")} {layer.cellKm} {t("map.panel.cells2")}
       </p>
     </div>
   );

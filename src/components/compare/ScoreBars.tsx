@@ -10,7 +10,8 @@
 // "Low": colour is never the only signal.
 
 import { scoreWord } from "@/components/shared/format";
-import { SCORE_ROWS } from "@/components/compare/compareState";
+import { SCORE_ROWS, scoreLabel } from "@/components/compare/compareState";
+import { useLocale, useT } from "@/lib/i18n/client";
 import type { ScoreKey, StrategyScores } from "@/lib/types";
 
 export type ScoreBarsProps = {
@@ -34,6 +35,8 @@ const COLUMNS_TODAY = "grid-cols-[92px_minmax(0,1fr)_26px_36px]";
 const COLUMNS_SCENARIO = "grid-cols-[92px_minmax(0,1fr)_26px_36px_32px]";
 
 export function ScoreBars({ scores, today, focus = [], faded = false, scenarioActive }: ScoreBarsProps) {
+  const t = useT();
+  const locale = useLocale();
   const withChange = scenarioActive ?? !!today;
   return (
     <dl className={`m-0 grid ${withChange ? COLUMNS_SCENARIO : COLUMNS_TODAY} items-center gap-x-2.5 gap-y-[9px] text-small`}>
@@ -43,8 +46,8 @@ export function ScoreBars({ scores, today, focus = [], faded = false, scenarioAc
         if (!valid(raw)) {
           return (
             <div key={row.key} className="contents">
-              <dt className="text-loam-2">{row.label}</dt>
-              <dd className="col-[2/-1] m-0 text-caption text-muted">Not enough data</dd>
+              <dt className="text-loam-2">{scoreLabel(t, row.key)}</dt>
+              <dd className="col-[2/-1] m-0 text-caption text-muted">{t("compare.bars.noData")}</dd>
             </div>
           );
         }
@@ -55,9 +58,9 @@ export function ScoreBars({ scores, today, focus = [], faded = false, scenarioAc
         return (
           <div key={row.key} className="contents">
             <dt className={`flex items-center gap-1.5 ${on ? "font-semibold text-loam" : "text-loam-2"}`}>
-              {row.label}
+              {scoreLabel(t, row.key)}
               {on ? <span aria-hidden="true" className="size-1.5 rounded-full bg-teal" /> : null}
-              {on ? <span className="sr-only">(your priority)</span> : null}
+              {on ? <span className="sr-only">{t("compare.bars.priority")}</span> : null}
             </dt>
             <dd className="m-0">
               <span
@@ -79,16 +82,16 @@ export function ScoreBars({ scores, today, focus = [], faded = false, scenarioAc
             </dd>
             <dd className="figure m-0 text-right font-medium text-loam">
               {n}
-              <span className="sr-only"> out of 100</span>
+              <span className="sr-only">{t("compare.bars.outOf")}</span>
             </dd>
-            <dd className="m-0 text-caption text-muted">{scoreWord(n)}</dd>
+            <dd className="m-0 text-caption text-muted">{scoreWord(n, locale)}</dd>
             {withChange ? (
               <dd className={`figure m-0 text-right text-caption ${delta < 0 ? "text-clay" : "text-teal"}`}>
                 {delta !== 0 ? (
                   <>
                     <span aria-hidden="true">{delta > 0 ? `+${delta}` : `−${Math.abs(delta)}`}</span>
                     <span className="sr-only">
-                      , {Math.abs(delta)} {delta > 0 ? "higher" : "lower"} than today ({was})
+                      {t(delta > 0 ? "compare.bars.higher" : "compare.bars.lower", { n: Math.abs(delta), was: was ?? "" })}
                     </span>
                   </>
                 ) : null}

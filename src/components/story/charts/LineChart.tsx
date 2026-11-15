@@ -16,15 +16,19 @@ import {
 } from "@/components/story/charts/parts";
 import { parseLine, type TrendDirection } from "@/components/story/charts/guards";
 import { along, decimalsOf, formatNumber, niceAxis, pct, snap, unitInWords } from "@/components/story/charts/scale";
+import type { Locale } from "@/lib/i18n/locales";
+import { getLocale } from "@/lib/i18n/server";
+import { makeT } from "@/lib/i18n/translate";
 
 const PLOT = 176;
 const PLOT_H = "h-[176px]";
 
 /** "2 inches", "51 millimetres", "1.4 percentage points": the unit a change is written in. */
-function changeUnit(unit: string, amount: number): string {
-  if (unit.startsWith("%")) return "percentage points";
-  if (unit === "in") return amount === 1 ? "inch" : "inches";
-  return unitInWords(unit);
+function changeUnit(unit: string, amount: number, locale: Locale): string {
+  const t = makeT(locale);
+  if (unit.startsWith("%")) return t("story.chart.line.points");
+  if (unit === "in") return t(amount === 1 ? "story.chart.line.inch" : "story.chart.line.inches");
+  return unitInWords(unit, locale);
 }
 
 /** A short unit that can sit beside a number on the chart: "11.8 in", "27.2%". Long units stay on the axis. */
@@ -42,10 +46,16 @@ function TrendArrow({ direction }: { direction: TrendDirection }) {
   );
 }
 
-const DIRECTION_WORD: Record<TrendDirection, string> = { up: "Rising", down: "Falling", flat: "Roughly steady" };
-
-export function LineChart({ data }: { data: unknown }) {
-  const parsed = parseLine(data);
+// Async Server Component (it reads the page's language): render it from Server Components only.
+export async function LineChart({ data }: { data: unknown }) {
+  const locale = await getLocale();
+  const t = makeT(locale);
+  const DIRECTION_WORD: Record<TrendDirection, string> = {
+    up: t("story.chart.line.rising"),
+    down: t("story.chart.line.falling"),
+    flat: t("story.chart.line.steady"),
+  };
+  const parsed = parseLine(data, locale);
   if (!parsed.ok) return <ChartEmpty reason={parsed.reason} />;
   const { metric, unit, points, trend } = parsed.data;
 
@@ -56,8 +66,8 @@ export function LineChart({ data }: { data: unknown }) {
   const lowest = points.reduce((a, b) => (b.value < a.value ? b : a));
   const highest = points.reduce((a, b) => (b.value > a.value ? b : a));
   const axis = niceAxis(Math.min(...values), Math.max(...values), 5);
-  const fmt = (v: number) => formatNumber(v, decimalsOf(v, 2));
-  const tick = (v: number) => formatNumber(v, axis.decimals);
+  const fmt = (v: number) => formatNumber(v, decimalsOf(v, 2), locale);
+  const tick = (v: number) => formatNumber(v, axis.decimals, locale);
   // An axis that starts above zero exaggerates a drop, so the chart says where it starts.
   const cut = axis.lo > 0;
 
@@ -85,33 +95,40 @@ export function LineChart({ data }: { data: unknown }) {
 
   const amount = trend ? Math.abs(trend.perDecade) : 0;
   const summary =
-    `${metric}, ${unitInWords(unit)}, ${first.year} to ${last.year}. ` +
-    `Lowest ${fmt(lowest.value)} in ${lowest.year}, highest ${fmt(highest.value)} in ${highest.year}, ` +
-    `latest ${fmt(last.value)} in ${last.year}.` +
-    (cut ? ` The vertical axis starts at ${tick(axis.lo)}, not at zero.` : "");
+    t("story.chart.line.summary", {
+      metric,
+      unit: unitInWords(unit, locale),
+      first: String(first.year),
+      last: String(last.year),
+      low: fmt(lowest.value),
+      lowYear: String(lowest.year),
+      high: fmt(highest.value),
+      highYear: String(highest.year),
+      latest: fmt(last.value),
+    }) + (cut ? ` ${t("story.chart.line.axisStarts", { start: tick(axis.lo) })}` : "");
 
   return (
     <div>
       <ChartSubtitle>
-        {metric}, in {unitInWords(unit)}, {first.year} to {last.year}
+        {t("story.chart.line.subtitle", { metric, unit: unitInWords(unit, locale), first: String(first.year), last: String(last.year) })}
       </ChartSubtitle>
 
       <div className="mt-3 grid grid-cols-[2.75rem_1fr_4.25rem] gap-x-2">
         <p aria-hidden="true" className={`${AXIS_TEXT} col-span-3 mb-3`}>
-          {cut ? `${unit} · axis starts at ${tick(axis.lo)}` : unit}
+          {cut ? `${unit} · ${t("story.chart.line.axisNote", { start: tick(axis.lo) })}` : unit}
         </p>
 
         <div aria-hidden="true" className={`relative ${PLOT_H}`}>
-          {axis.ticks.map((t) => (
-            <YTick key={t} fromBottom={snap(y(t), PLOT)}>
-              {tick(t)}
+          {axis.ticks.map((tk) => (
+            <YTick key={tk} fromBottom={snap(y(tk), PLOT)}>
+              {tick(tk)}
             </YTick>
           ))}
         </div>
 
         <div role="img" aria-label={summary} className={`relative ${PLOT_H}`}>
-          {axis.ticks.map((t) => (
-            <GridLine key={t} fromBottom={snap(y(t), PLOT)} strong={t === axis.lo && axis.lo === 0} dashed={t === axis.lo && cut} />
+          {axis.ticks.map((tk) => (
+            <GridLine key={tk} fromBottom={snap(y(tk), PLOT)} strong={tk === axis.lo && axis.lo === 0} dashed={tk === axis.lo && cut} />
           ))}
           {/* Year ticks hang below the baseline. */}
           {years.map((yr) => (
@@ -190,21 +207,21 @@ export function LineChart({ data }: { data: unknown }) {
           <TrendArrow direction={trend.direction} />
           <span>
             <span className="font-medium">{DIRECTION_WORD[trend.direction]}</span>
-            {trend.direction === "flat" ? ": it changes by only about " : ", by about "}
+            {trend.direction === "flat" ? t("story.chart.line.changesOnly") : t("story.chart.line.byAbout")}
             <span className="figure">
-              {formatNumber(amount, decimalsOf(amount, 2))} {changeUnit(unit, amount)}
+              {formatNumber(amount, decimalsOf(amount, 2), locale)} {changeUnit(unit, amount, locale)}
             </span>{" "}
-            per decade, {first.year} to {last.year}.
+            {t("story.chart.line.perDecade", { first: String(first.year), last: String(last.year) })}
             {trendPath ? (
               <span className="ml-2 inline-flex translate-y-[2px] items-center gap-1.5 text-[13px] text-muted">
                 <LineKey color={INK.rule} dashed />
-                trend line
+                {t("story.chart.line.trendLine")}
               </span>
             ) : null}
           </span>
         </p>
       ) : (
-        <p className="mt-4 text-[14px] text-muted">No trend is stated for this record, so only the yearly values are shown.</p>
+        <p className="mt-4 text-[14px] text-muted">{t("story.chart.line.noTrend")}</p>
       )}
     </div>
   );

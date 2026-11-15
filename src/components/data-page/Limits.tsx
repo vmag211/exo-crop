@@ -3,6 +3,9 @@
 
 import type { ReactNode } from "react";
 
+import { getT } from "@/lib/i18n/server";
+import type { TFunction } from "@/lib/i18n/translate";
+
 export type Readings = {
   /** Resolution strings as listed for each dataset, e.g. "9 km, 3-hourly (daily mean)". */
   smap?: string;
@@ -17,40 +20,39 @@ function Fig({ children }: { children: ReactNode }) {
   return <span className="figure whitespace-nowrap text-[0.94em] text-loam">{children}</span>;
 }
 
-function limits(reading: Readings): Limit[] {
+function limits(reading: Readings, t: TFunction): Limit[] {
   const sizes = [
     reading.smap ? (
       <span key="smap">
-        SMAP soil moisture <Fig>{reading.smap}</Fig>
+        {t("dataPage.limits.size.smap")} <Fig>{reading.smap}</Fig>
       </span>
     ) : null,
     reading.imerg ? (
       <span key="imerg">
-        IMERG rain <Fig>{reading.imerg}</Fig>
+        {t("dataPage.limits.size.imerg")} <Fig>{reading.imerg}</Fig>
       </span>
     ) : null,
     reading.grace ? (
       <span key="grace">
-        GRACE-FO water storage <Fig>{reading.grace}</Fig>
+        {t("dataPage.limits.size.grace")} <Fig>{reading.grace}</Fig>
       </span>
     ) : null,
   ].filter((node): node is NonNullable<typeof node> => node !== null);
 
   return [
     {
-      lead: "Gross revenue, not profit.",
-      body: "The income score is the five-year average price times yield for each crop. It leaves out what you spend on seed, fertilizer, fuel, labor and machinery, so a high score is not a promise of money in your pocket.",
+      lead: t("dataPage.limits.revenue.lead"),
+      body: t("dataPage.limits.revenue.body"),
     },
     {
-      lead: "Satellites see kilometers, not your fence line: check locally.",
+      lead: t("dataPage.limits.satellites.lead"),
       body: (
         <>
-          A single field is far smaller than one satellite reading, so the numbers describe the land around you, not your
-          exact ground.
+          {t("dataPage.limits.satellites.a")}
           {sizes.length > 0 ? (
             <>
               {" "}
-              One reading covers:{" "}
+              {t("dataPage.limits.satellites.covers")}{" "}
               {sizes.map((node, i) => (
                 <span key={i}>
                   {i > 0 ? "; " : ""}
@@ -60,40 +62,39 @@ function limits(reading: Readings): Limit[] {
               .
             </>
           ) : null}{" "}
-          Walk the field, and ask your extension agent before you act.
+          {t("dataPage.limits.satellites.b")}
         </>
       ),
     },
     {
-      lead: "Your crop history is a satellite estimate.",
-      body: "Each year's crop comes from the USDA Cropland Data Layer, which labels crops by how they look from space. A year can be mislabelled, and what you actually grew may differ. If it does, the rotation we name for you will too.",
+      lead: t("dataPage.limits.history.lead"),
+      body: t("dataPage.limits.history.body"),
     },
     {
-      lead: "Some instruments only glance.",
-      body: "ECOSTRESS passes are days to weeks apart and many are cloudy, so it points to hot spots but never gives a daily record. GRACE-FO describes a region, not a field, and it has no readings from July 2017 to May 2018, when the first pair of satellites ended and the next pair began.",
+      lead: t("dataPage.limits.glance.lead"),
+      body: t("dataPage.limits.glance.body"),
     },
     {
-      lead: "The planting model leaves things out.",
-      body: "It does not model soil temperature, seed depth or crop variety. Good sowing days cluster in the same wet week, so it has seen fewer separate seasons than the number of days suggests. The forecast reaches 16 days, so risk further out leans on past seasons alone.",
+      lead: t("dataPage.limits.model.lead"),
+      body: t("dataPage.limits.model.body"),
     },
     {
-      lead: "A score ranks your options. It does not forecast your yield.",
-      body: "Each rotation is scored against the others for your field using NASA and USDA evidence and a table of crop facts. The scores help you compare. They say nothing certain about next season.",
+      lead: t("dataPage.limits.score.lead"),
+      body: t("dataPage.limits.score.body"),
     },
     {
-      lead: "Outside the United States, parts of your field page are blank.",
-      body: "The USDA Cropland Data Layer and the SSURGO soil survey cover the United States only, and the live field outlines cover little beyond Minnesota. For a place elsewhere, crop history and the soil survey say \u201cNot enough data\u201d rather than a guess. Rain, temperature, greenness, slope and the forecast still come from services that work worldwide.",
+      lead: t("dataPage.limits.outside.lead"),
+      body: t("dataPage.limits.outside.body"),
     },
     {
-      lead: "Honduras is a coarser estimate.",
+      lead: t("dataPage.limits.honduras.lead"),
       body: (
         <>
-          The USDA Cropland Data Layer does not cover Honduras, so there is no field-level crop history there: the
-          Honduras page assumes maize every year.
+          {t("dataPage.limits.honduras.a")}
           {reading.gaez ? (
             <>
               {" "}
-              Crop suitability comes from FAO GAEZ maps, which see <Fig>{reading.gaez}</Fig>.
+              {t("dataPage.limits.honduras.gaez")} <Fig>{reading.gaez}</Fig>.
             </>
           ) : null}
         </>
@@ -102,8 +103,9 @@ function limits(reading: Readings): Limit[] {
   ];
 }
 
-export function Limits({ reading }: { reading: Readings }) {
-  const items = limits(reading);
+export async function Limits({ reading }: { reading: Readings }) {
+  const t = await getT();
+  const items = limits(reading, t);
   return (
     <ul className="space-y-9">
       {items.map((item) => (

@@ -4,8 +4,10 @@ import { buttonClass } from "@/components/shared/Button";
 import { Footer } from "@/components/shared/Footer";
 import { Header } from "@/components/shared/Header";
 import { PlanetArt } from "@/components/shared/Wordmark";
+import { getT } from "@/lib/i18n/server";
 
-export default function NotFound() {
+export default async function NotFound() {
+  const t = await getT();
   return (
     <>
       <Header />
@@ -13,17 +15,15 @@ export default function NotFound() {
         <PlanetArt className="pointer-events-none absolute right-8 top-1/2 size-[600px] -translate-y-1/2" />
         <div className="relative mx-auto w-full max-w-[1600px] px-8 py-28">
           <div className="max-w-2xl">
-            <p className="eyebrow">Page not found</p>
-            <h1 className="mt-5 text-h1">We could not find that page.</h1>
-            <p className="mt-5 max-w-xl text-lede text-loam-2">
-              The page may have moved, or that field has not been analysed yet.
-            </p>
+            <p className="eyebrow">{t("pages.notFound.eyebrow")}</p>
+            <h1 className="mt-5 text-h1">{t("pages.notFound.title")}</h1>
+            <p className="mt-5 max-w-xl text-lede text-loam-2">{t("pages.notFound.body")}</p>
             <div className="mt-10 flex flex-wrap items-center gap-3">
               <Link href="/" className={buttonClass("primary", "lg")}>
-                Find your field
+                {t("pages.notFound.findField")}
               </Link>
               <Link href="/honduras" className={buttonClass("secondary", "lg")}>
-                See the Honduras sample case
+                {t("pages.notFound.honduras")}
               </Link>
             </div>
           </div>

@@ -101,10 +101,10 @@ export function greatCircleDeg(aLat: number, aLon: number, bLat: number, bLon: n
 }
 
 /** "13.30° N, 87.19° W": two decimals and hemisphere letters. */
-export function formatLatLon(lat: number, lon: number): string {
+export function formatLatLon(lat: number, lon: number, westLetter = "W"): string {
   const la = Math.round(lat * 100) / 100;
   const lo = Math.round(normLon(lon) * 100) / 100;
-  return `${Math.abs(la).toFixed(2)}° ${la < 0 ? "S" : "N"}, ${Math.abs(lo).toFixed(2)}° ${lo < 0 ? "W" : "E"}`;
+  return `${Math.abs(la).toFixed(2)}° ${la < 0 ? "S" : "N"}, ${Math.abs(lo).toFixed(2)}° ${lo < 0 ? westLetter : "E"}`;
 }
 
 /**

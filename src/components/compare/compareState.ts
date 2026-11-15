@@ -8,6 +8,8 @@
 
 import { scoreWord } from "@/components/shared/format";
 import { DEFAULT_PRIORITIES, forageScore, strategyTraits, type RankedStrategy } from "@/lib/ranking";
+import type { Locale } from "@/lib/i18n/locales";
+import { makeT, type MessageKey, type TFunction } from "@/lib/i18n/translate";
 import type { LimitKey, Priorities, PriorityKey, ScoreKey } from "@/lib/types";
 
 /** The top of every priority scale (rankStrategies clamps to 0 to 5). */
@@ -15,37 +17,82 @@ export const MAX_WEIGHT = 5;
 /** Where every priority starts: all six equal, so no priority is favoured. */
 export const BALANCED_WEIGHT = 3;
 
-/** One word for each weight, shown beside its slider. */
-export const WEIGHT_WORD: readonly string[] = ["Ignore", "A little", "Some", "Balanced", "A lot", "Most"];
+const WEIGHT_KEYS = [
+  "compare.weight.0",
+  "compare.weight.1",
+  "compare.weight.2",
+  "compare.weight.3",
+  "compare.weight.4",
+  "compare.weight.5",
+] as const;
 
-export type ChipDef = { key: PriorityKey; label: string; score: ScoreKey | null; topic: string };
+/** One word for each weight, shown beside its slider. */
+export function weightWord(t: TFunction, weight: number): string {
+  const key = WEIGHT_KEYS[weight];
+  return key ? t(key) : "";
+}
+
+export type ChipDef = { key: PriorityKey; score: ScoreKey | null };
 
 export const CHIPS: ChipDef[] = [
-  { key: "water", label: "Save water", score: "water", topic: "water" },
-  { key: "soil", label: "Build soil", score: "soil", topic: "soil" },
-  { key: "erosion", label: "Stop erosion", score: "erosion", topic: "erosion" },
-  { key: "nitrogen", label: "Add nitrogen", score: "nitrogen", topic: "nitrogen" },
-  { key: "forage", label: "Feed livestock", score: null, topic: "forage" },
-  { key: "income", label: "Earn more", score: "market", topic: "income" },
+  { key: "water", score: "water" },
+  { key: "soil", score: "soil" },
+  { key: "erosion", score: "erosion" },
+  { key: "nitrogen", score: "nitrogen" },
+  { key: "forage", score: null },
+  { key: "income", score: "market" },
 ];
 
-export const LIMITS: { key: LimitKey; label: string }[] = [
-  { key: "irrigation", label: "I can irrigate" },
-  { key: "noTill", label: "I have no-till equipment" },
-  { key: "livestock", label: "I keep livestock" },
-  { key: "specialtyMarket", label: "I can sell specialty crops" },
+/** A priority's name ("Save water"). */
+export const chipLabel = (t: TFunction, key: PriorityKey): string => t(`compare.chip.${key}`);
+
+export const LIMITS: { key: LimitKey }[] = [
+  { key: "irrigation" },
+  { key: "noTill" },
+  { key: "livestock" },
+  { key: "specialtyMarket" },
 ];
+
+/** A farm switch's label ("I can irrigate"). */
+export const limitLabel = (t: TFunction, key: LimitKey): string => t(`compare.limit.${key}`);
+
+/** Short names for the farm switches, for the one-row summary of a closed panel. */
+export const limitShort = (t: TFunction, key: LimitKey): string => t(`compare.limitShort.${key}`);
+
+/** "you can irrigate" / "you can't irrigate". */
+export function limitSaid(t: TFunction, key: LimitKey, on: boolean): string {
+  return t(`compare.said.${key}.${on ? "on" : "off"}`);
+}
 
 /** Score bars, in this fixed order on every card. */
-export const SCORE_ROWS: { key: ScoreKey; label: string }[] = [
-  { key: "water", label: "Water" },
-  { key: "soil", label: "Soil" },
-  { key: "erosion", label: "Erosion" },
-  { key: "nitrogen", label: "Nitrogen" },
-  { key: "pests", label: "Pests" },
-  { key: "climateFit", label: "Climate fit" },
-  { key: "market", label: "Income" },
+export const SCORE_ROWS: { key: ScoreKey }[] = [
+  { key: "water" },
+  { key: "soil" },
+  { key: "erosion" },
+  { key: "nitrogen" },
+  { key: "pests" },
+  { key: "climateFit" },
+  { key: "market" },
 ];
+
+/** A score's name ("Climate fit"). */
+export const scoreLabel = (t: TFunction, key: ScoreKey): string => t(`compare.score.${key}`);
+
+/** The English reasons ranking.ts gives a fit adjustment, and the message that says each one. */
+const ADJUSTMENT_KEYS: Record<string, MessageKey> = {
+  "Needs irrigation, which you don't have": "compare.adj.irrigation",
+  "Needs a nearby market for specialty crops": "compare.adj.specialty",
+  "Grazing needs livestock on the farm": "compare.adj.grazing",
+  "Hay is worth less without your own livestock": "compare.adj.hay",
+  "Feeds your livestock": "compare.adj.feeds",
+  "Needs no-till equipment": "compare.adj.noTill",
+};
+
+/** A fit adjustment's reason in the page language; a reason it does not know is shown as it came. */
+export function adjustmentReason(reason: string, t: TFunction): string {
+  const key = ADJUSTMENT_KEYS[reason];
+  return key ? t(key) : reason;
+}
 
 export type Choices = { weights: Record<PriorityKey, number>; limits: Record<LimitKey, boolean> };
 
@@ -156,25 +203,18 @@ export type Change =
   | { type: "limit"; key: LimitKey; on: boolean }
   | { type: "reset" };
 
-function forageWords(s: RankedStrategy): string {
+function forageWords(s: RankedStrategy, t: TFunction): string {
   const f = forageScore(strategyTraits(s));
-  if (f >= 100) return "grows hay or pasture";
-  if (f >= 60) return "has a cover crop livestock can graze";
-  return "grows no forage";
+  if (f >= 100) return t("compare.reason.hay");
+  if (f >= 60) return t("compare.reason.cover");
+  return t("compare.reason.noForage");
 }
 
-function scorePhrase(s: RankedStrategy, chip: ChipDef): string {
-  if (!chip.score) return forageWords(s);
+function scorePhrase(s: RankedStrategy, chip: ChipDef, t: TFunction, locale: Locale): string {
+  if (!chip.score) return forageWords(s, t);
   const n = Math.round(s.effectiveScores[chip.score]);
-  return `scores ${scoreWord(n)} on ${chip.topic} (${n})`;
+  return t("compare.reason.score", { word: scoreWord(n, locale), topic: t(`compare.topic.${chip.key}`), n });
 }
-
-const LIMIT_SAID: Record<LimitKey, [on: string, off: string]> = {
-  irrigation: ["you can irrigate", "you can't irrigate"],
-  noTill: ["you have no-till equipment", "you don't have no-till equipment"],
-  livestock: ["you keep livestock", "you don't keep livestock"],
-  specialtyMarket: ["you can sell specialty crops", "you can't sell specialty crops"],
-};
 
 const sumPoints = (s: RankedStrategy) => s.adjustments.reduce((sum, a) => sum + a.points, 0);
 
@@ -187,20 +227,23 @@ function reasonFor(
   change: Change,
   beforeAll: RankedStrategy[],
   afterAll: RankedStrategy[],
+  locale: Locale,
 ): string {
+  const t = makeT(locale);
   const up = after.rank < before.rank;
-  const lead = up ? "Moved up" : "Moved down";
+  const lead = t(up ? "compare.move.up" : "compare.move.down");
   const others = afterAll.filter((x) => x.id !== after.id);
 
-  if (change.type === "reset") return `${lead}: your choices are back to balanced, so every priority counts the same.`;
+  if (change.type === "reset") return t("compare.move.reset", { lead });
 
   if (change.type === "weight") {
     const chip = CHIPS.find((c) => c.key === change.key)!;
+    const name = chipLabel(t, chip.key);
     if (change.to < change.from) {
-      const counts = change.to === 0 ? "no longer counts" : "counts less now";
-      return `${lead}: ${chip.label} ${counts}, and this rotation ${scorePhrase(after, chip)}.`;
+      const counts = t(change.to === 0 ? "compare.move.noLonger" : "compare.move.countsLess");
+      return t("compare.move.lessCounts", { lead, chip: name, counts, phrase: scorePhrase(after, chip, t, locale) });
     }
-    if (up) return `${lead}: you raised ${chip.label}, and this rotation ${scorePhrase(after, chip)}.`;
+    if (up) return t("compare.move.raisedUp", { lead, chip: name, phrase: scorePhrase(after, chip, t, locale) });
     // Moved down: only say another rotation does better when one really does on what was raised.
     const score = chip.score;
     const mine = forageScore(strategyTraits(after));
@@ -208,26 +251,49 @@ function reasonFor(
       score !== null
         ? others.some((o) => o.effectiveScores[score] > after.effectiveScores[score])
         : others.some((o) => forageScore(strategyTraits(o)) > mine);
-    if (!better) return `${lead}: you raised ${chip.label}, and other rotations gained more from it.`;
+    if (!better) return t("compare.move.raisedNoBetter", { lead, chip: name });
     return score !== null
-      ? `${lead}: you raised ${chip.label}, and other rotations score higher on ${chip.topic}; this one ${scorePhrase(after, chip)}.`
-      : `${lead}: you raised ${chip.label}, and other rotations feed livestock better; this one ${forageWords(after)}.`;
+      ? t("compare.move.raisedScore", {
+          lead,
+          chip: name,
+          topic: t(`compare.topic.${chip.key}`),
+          phrase: scorePhrase(after, chip, t, locale),
+        })
+      : t("compare.move.raisedForage", { lead, chip: name, forage: forageWords(after, t) });
   }
 
   // A limit switch: quote an adjustment only when it points the same way as the move.
-  const said = LIMIT_SAID[change.key][change.on ? 0 : 1];
+  const said = limitSaid(t, change.key, change.on);
   const added = after.adjustments.filter((a) => !before.adjustments.some((b) => b.reason === a.reason));
   const removed = before.adjustments.filter((b) => !after.adjustments.some((a) => a.reason === b.reason));
   if (up) {
     const gained = added.find((a) => a.points > 0);
-    if (gained) return `${lead}: ${said}. ${gained.reason} (${pointsText(gained.points)} points).`;
+    if (gained) {
+      return t("compare.move.limitAdded", {
+        lead,
+        said,
+        reason: adjustmentReason(gained.reason, t),
+        points: pointsText(gained.points),
+      });
+    }
     const freed = removed.find((b) => b.points < 0);
-    if (freed) return `${lead}: ${said}, so "${freed.reason.toLowerCase()}" no longer takes points off.`;
+    if (freed) {
+      return t("compare.move.limitFreed", { lead, said, reason: adjustmentReason(freed.reason, t).toLowerCase() });
+    }
   } else {
     const lost = added.find((a) => a.points < 0);
-    if (lost) return `${lead}: ${said}. ${lost.reason} (${pointsText(lost.points)} points).`;
+    if (lost) {
+      return t("compare.move.limitAdded", {
+        lead,
+        said,
+        reason: adjustmentReason(lost.reason, t),
+        points: pointsText(lost.points),
+      });
+    }
     const dropped = removed.find((b) => b.points > 0);
-    if (dropped) return `${lead}: ${said}, so "${dropped.reason.toLowerCase()}" no longer adds points.`;
+    if (dropped) {
+      return t("compare.move.limitDropped", { lead, said, reason: adjustmentReason(dropped.reason, t).toLowerCase() });
+    }
   }
   // This rotation's own points do not explain the move, so it came from a rotation that passed it
   // (or one it passed): name that one when its points moved the right way.
@@ -239,44 +305,48 @@ function reasonFor(
   const mover = up
     ? others.find((x) => x.rank > after.rank && rankBefore(x) < before.rank && delta(x) < 0)
     : others.find((x) => x.rank < after.rank && rankBefore(x) > before.rank && delta(x) > 0);
-  if (mover) {
-    return up
-      ? `${lead}: ${said}, and ${mover.name} lost points for it.`
-      : `${lead}: ${said}, and ${mover.name} gained points from it.`;
-  }
-  return up
-    ? `${lead}: ${said}, and another rotation lost points for it.`
-    : `${lead}: ${said}, and another rotation gained points from it.`;
+  if (mover) return t(up ? "compare.move.moverUp" : "compare.move.moverDown", { lead, said, name: mover.name });
+  return t(up ? "compare.move.otherUp" : "compare.move.otherDown", { lead, said });
 }
 
 /** One sentence for every rotation whose place changed. */
-export function moveReasons(before: RankedStrategy[], after: RankedStrategy[], change: Change): Record<string, string> {
+export function moveReasons(
+  before: RankedStrategy[],
+  after: RankedStrategy[],
+  change: Change,
+  locale: Locale = "en",
+): Record<string, string> {
   const out: Record<string, string> = {};
   for (const a of after) {
     const b = before.find((x) => x.id === a.id);
     if (!b || b.rank === a.rank) continue;
-    out[a.id] = reasonFor(b, a, change, before, after);
+    out[a.id] = reasonFor(b, a, change, before, after, locale);
   }
   return out;
 }
 
 /** The short line under the controls, also read out by screen readers. */
-export function changeSummary(before: RankedStrategy[], after: RankedStrategy[], change: Change): string {
+export function changeSummary(
+  before: RankedStrategy[],
+  after: RankedStrategy[],
+  change: Change,
+  locale: Locale = "en",
+): string {
+  const t = makeT(locale);
   const top = after[0];
   let what: string;
-  if (change.type === "reset") what = "Back to balanced priorities.";
+  if (change.type === "reset") what = t("compare.summary.reset");
   else if (change.type === "weight") {
     const chip = CHIPS.find((c) => c.key === change.key)!;
+    const name = chipLabel(t, chip.key);
     what =
       change.to === 0
-        ? `${chip.label} no longer counts.`
-        : `${chip.label} is now ${change.to} out of ${MAX_WEIGHT} (was ${change.from}).`;
-  } else what = `Noted: ${LIMIT_SAID[change.key][change.on ? 0 : 1]}.`;
+        ? t("compare.summary.zero", { chip: name })
+        : t("compare.summary.weight", { chip: name, to: change.to, max: MAX_WEIGHT, from: change.from });
+  } else what = t("compare.summary.limit", { said: limitSaid(t, change.key, change.on) });
   const moved = after.some((a) => before.find((b) => b.id === a.id)?.rank !== a.rank);
   const fitsChanged = after.some((a) => before.find((b) => b.id === a.id)?.fit !== a.fit);
   if (!top) return what;
-  if (moved) return `${what} The order changed. Best fit for you is now ${top.name} (fit ${top.fit} out of 100).`;
-  return fitsChanged
-    ? `${what} The order stays the same; the fit numbers are updated.`
-    : `${what} None of these rotations are affected, so nothing changes.`;
+  if (moved) return t("compare.summary.moved", { what, name: top.name, fit: top.fit });
+  return fitsChanged ? t("compare.summary.sameOrder", { what }) : t("compare.summary.none", { what });
 }

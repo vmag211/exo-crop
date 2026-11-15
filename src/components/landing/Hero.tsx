@@ -10,6 +10,8 @@ import type { CSSProperties, ReactNode } from "react";
 import { Globe, type GlobeMarker } from "@/components/globe/Globe";
 import { buttonClass } from "@/components/shared/Button";
 import { Icon } from "@/components/shared/Icon";
+import { getT } from "@/lib/i18n/server";
+import type { TFunction } from "@/lib/i18n/translate";
 
 /** Both Americas, so the Carolinas and Choluteca start in view. The globe drifts west from here. */
 const HERO_FOCUS = { lat: 22, lon: -58 };
@@ -63,25 +65,25 @@ function Orbits() {
  * of the field index, the start year is the first year of the NASA records the field files cite, and a
  * fact with nothing behind it (0 fields, no year) is left out rather than shown as "0" or a guess.
  */
-function Facts({ fieldCount, recordsSince }: { fieldCount: number; recordsSince: number | null }) {
+function Facts({ fieldCount, recordsSince, t }: { fieldCount: number; recordsSince: number | null; t: TFunction }) {
   const items: ReactNode[] = [];
   if (fieldCount > 0) {
     items.push(
       <span key="fields">
         <span className="figure text-[15px] font-medium text-paper">{fieldCount}</span>{" "}
-        {fieldCount === 1 ? "example field" : "example fields"}
+        {fieldCount === 1 ? t("landing.hero.exampleField.one") : t("landing.hero.exampleField.other")}
       </span>,
     );
   }
   if (typeof recordsSince === "number") {
     items.push(
       <span key="since">
-        NASA records since <span className="figure text-[15px] font-medium text-paper">{recordsSince}</span>
+        {t("landing.hero.recordsSince")} <span className="figure text-[15px] font-medium text-paper">{recordsSince}</span>
       </span>,
     );
   }
   // Any point on land can be a field, so the examples are not the limit. Plain text: no number to cite.
-  items.push(<span key="any">Any spot on land</span>);
+  items.push(<span key="any">{t("landing.hero.anySpot")}</span>);
   return (
     <ul className="mt-10 flex items-center gap-5 text-[14px] text-paper/70">
       {items.map((item, i) => (
@@ -94,7 +96,7 @@ function Facts({ fieldCount, recordsSince }: { fieldCount: number; recordsSince:
   );
 }
 
-export function Hero({
+export async function Hero({
   markers,
   exampleHref,
   fieldCount,
@@ -108,6 +110,7 @@ export function Hero({
   /** First year of the NASA records the field files cite, or null when none could be read (the fact is left out). */
   recordsSince: number | null;
 }) {
+  const t = await getT();
   return (
     <section
       id="top"
@@ -121,7 +124,7 @@ export function Hero({
         {/* Left: the promise. */}
         <div className="relative z-10 col-span-5 flex flex-col">
           <p className="text-[14px] font-medium text-teal-soft">
-            25 years of NASA satellite data, read for one field
+            {t("landing.hero.eyebrow")}
           </p>
           {/*
             Three set lines. text-wrap: balance cannot make line 1 "Choose a better": it shrinks the box to the
@@ -134,31 +137,30 @@ export function Hero({
             id="hero-heading"
             className="mt-6 whitespace-nowrap font-display text-[72px] font-semibold leading-[1.02] tracking-[-0.035em] text-paper"
           >
-            Choose a better <br />
-            rotation for <br />
-            your field.
+            {t("landing.hero.line1")} <br />
+            {t("landing.hero.line2")} <br />
+            {t("landing.hero.line3")}
           </h1>
           <p className="mt-7 max-w-[30em] text-[20px] leading-[1.5] text-paper/80">
-            Exo Crop compares your rotation with better ones, explains each with evidence, and finds the best days to
-            plant.
+            {t("landing.hero.lede")}
           </p>
           <p className="mt-8 font-display text-[22px] font-semibold leading-snug tracking-[-0.015em] text-paper">
-            Same field. Same rotation. <span className="text-wheat">Different climate.</span>
+            {t("landing.hero.tagline")} <span className="text-wheat">{t("landing.hero.taglineAccent")}</span>
           </p>
 
           <div className="mt-9 flex flex-wrap items-center gap-3">
             <a href="#find" className={buttonClass("inverse", "lg")}>
-              Find your field
+              {t("landing.nav.find")}
               <Icon name="arrowRight" />
             </a>
             {exampleHref ? (
               <Link href={exampleHref} className={buttonClass("ghost-inverse", "lg")}>
-                Fly to an example field
+                {t("landing.hero.flyExample")}
               </Link>
             ) : null}
           </div>
 
-          <Facts fieldCount={fieldCount} recordsSince={recordsSince} />
+          <Facts fieldCount={fieldCount} recordsSince={recordsSince} t={t} />
         </div>
 
         {/* Right: the Earth, on a soft teal glow, a little past the content edge. */}
@@ -191,14 +193,13 @@ export function Hero({
             href="#how"
             className={`pointer-events-auto flex flex-col items-center gap-1 rounded-sm text-[14px] text-paper/85 no-underline transition-colors duration-150 hover:text-paper ${RING}`}
           >
-            See how it works
+            {t("landing.hero.seeHow")}
             <span className="exo-bob">
               <Icon name="chevronDown" />
             </span>
           </a>
           <p className="justify-self-end pr-14 text-right text-[13px] leading-[1.45] text-paper/80 [text-wrap:balance]">
-            Drag to turn the Earth. Click a dot to open a field, or any land to analyze that spot. Image: NASA Blue
-            Marble.
+            {t("landing.hero.globeHint")}
           </p>
         </div>
       </div>

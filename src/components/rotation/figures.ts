@@ -16,14 +16,17 @@ const SP = "[ \\u00a0\\u202f]?";
 const END = "(?![A-Za-z0-9])";
 
 // bu/acre · lb N/acre · t/ha · mm/yr
-const PER = "(?:acre|ac|hectare|ha|year|yr|month|week|day|hour|hr|decade|bu|lb|ton|kg)";
+const PER = "(?:acre|ac|hectare|ha|year|yr|month|week|day|hour|hr|decade|bu|lb|ton|kg|a\u00f1o|mes|d[i\u00ed]a|hect[a\u00e1]rea)";
 const BASE = "(?:bushels?|bu|lbs?|pounds?|tons?|kg|t|g|mm|cm|km|m|inch(?:es)?|in|feet|ft|gallons?|gal|L|acres?|ac|ha)";
 const COMPOUND = `${BASE}(?: [NPK])?\\/${PER}`;
 // Units that may stand alone after a number. "in" is left out on purpose: it is usually a word.
 const WORD =
-  "(?:inch(?:es)?|feet|foot|ft|mm|cm|km|m|acres?|hectares?|ha|lbs?|pounds?|tons?|kg|bushels?|bu|months?|years?|weeks?|days?|hours?|percent|degrees?)";
+  "(?:inch(?:es)?|feet|foot|ft|mm|cm|km|m|acres?|hectares?|ha|lbs?|pounds?|tons?|kg|bushels?|bu|months?|years?|weeks?|days?|hours?|percent|degrees?" +
+  "|pulgadas?|pies|libras?|toneladas?|hect[a\u00e1]reas?|meses|mes|a\u00f1os?|semanas?|d[i\u00ed]as?|horas?|por ciento|grados?)";
 // "6 months a year" · "12 days a year"
-const RATE = "(?: (?:a|per|each) (?:year|month|week|day|decade|acre|hectare))?";
+const RATE =
+  "(?: (?:a|per|each) (?:year|month|week|day|decade|acre|hectare)" +
+  "| (?:al|por|cada) (?:a\u00f1o|mes|semana|d[i\u00ed]a|d[e\u00e9]cada|acre|hect[a\u00e1]rea))?";
 
 const UNIT =
   "(?:" +
@@ -35,7 +38,7 @@ const UNIT =
   ")";
 
 // "10 of 11 years" · "6 of the last 10 years"
-const X_OF_Y = `${NUM} (?:out )?of (?:the (?:last|past|next) )?${NUM}(?:${SP}${WORD}${END})?`;
+const X_OF_Y = `${NUM} (?:(?:out )?of (?:the (?:last|past|next) )?|de (?:los (?:[u\u00fa]ltimos|pasados|pr[o\u00f3]ximos) )?)${NUM}(?:${SP}${WORD}${END})?`;
 
 const TOKEN = new RegExp(`${X_OF_Y}|${VALUE}(?:${UNIT})?`, "g");
 

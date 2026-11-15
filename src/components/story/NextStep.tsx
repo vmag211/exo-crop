@@ -12,6 +12,9 @@ import { Icon } from "@/components/shared/Icon";
 import { CompareLink, CompareLinkStatic } from "@/components/story/CompareLink";
 import { countWord, sequenceKinds, strategiesOf } from "@/components/story/story-data";
 import type { LoadedField } from "@/lib/content";
+import type { Locale } from "@/lib/i18n/locales";
+import { getLocale } from "@/lib/i18n/server";
+import { makeT } from "@/lib/i18n/translate";
 
 const HEADING_ID = "story-next";
 
@@ -29,17 +32,20 @@ function SequenceBar({ sequence }: { sequence: readonly string[] }) {
 }
 
 /** One sentence on what Compare holds for this field, counted from the field file. */
-function lead(total: number, others: number, hasCurrent: boolean): string {
-  if (total === 0) return "We have no rotations for this field yet. The compare screen says what is missing.";
+function lead(total: number, others: number, hasCurrent: boolean, locale: Locale): string {
+  const t = makeT(locale);
+  if (total === 0) return t("story.next.leadNone");
   if (hasCurrent && others > 0) {
-    const noun = others === 1 ? "rotation" : "rotations";
-    return `Compare what you grow now with ${countWord(others)} other ${noun} for your field, ranked by what matters most to you.`;
+    if (others === 1) return t("story.next.leadCurrentOne");
+    return t("story.next.leadCurrentMany", { count: countWord(others, false, locale) });
   }
-  if (total === 1) return "One rotation is ready for your field.";
-  return `${countWord(total, true)} rotations are ready for your field, ranked by what matters most to you.`;
+  if (total === 1) return t("story.next.leadSingle");
+  return t("story.next.leadMany", { count: countWord(total, true, locale) });
 }
 
-export function NextStep({ field }: { field: LoadedField }) {
+export async function NextStep({ field }: { field: LoadedField }) {
+  const locale = await getLocale();
+  const t = makeT(locale);
   const strategies = strategiesOf(field);
   const current = strategies.filter((s) => s.isCurrent === true);
   const others = strategies.filter((s) => s.isCurrent !== true);
@@ -54,11 +60,11 @@ export function NextStep({ field }: { field: LoadedField }) {
       }`}
     >
       <div className="min-w-0">
-        <p className="eyebrow">Next step</p>
+        <p className="eyebrow">{t("story.next.eyebrow")}</p>
         <h2 id={HEADING_ID} className="mt-3 text-h2 text-on-dark">
-          Now compare rotations for your field
+          {t("story.next.heading")}
         </h2>
-        <p className="mt-3 max-w-[48ch] text-body text-on-dark-muted">{lead(strategies.length, others.length, current.length > 0)}</p>
+        <p className="mt-3 max-w-[48ch] text-body text-on-dark-muted">{lead(strategies.length, others.length, current.length > 0, locale)}</p>
 
         <div className="mt-7 flex flex-wrap items-center gap-3">
           <Suspense fallback={<CompareLinkStatic fieldId={field.id} variant="inverse" />}>
@@ -68,9 +74,9 @@ export function NextStep({ field }: { field: LoadedField }) {
 
         {isHonduras ? (
           <p className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-paper/15 pt-5 text-small text-on-dark-muted">
-            <span>This field is our worked example for the dry corridor of Honduras.</span>
+            <span>{t("story.next.honduras")}</span>
             <Link href="/honduras" className={buttonClass("ghost-inverse", "sm", "gap-1.5")}>
-              Read the Honduras story
+              {t("story.next.readHonduras")}
               <Icon name="arrowUpRight" size={16} />
             </Link>
           </p>
@@ -84,7 +90,7 @@ export function NextStep({ field }: { field: LoadedField }) {
               <SequenceBar sequence={s.sequence} />
               <div className="min-w-0 flex-1 leading-snug">
                 <p className="text-[17px] font-medium text-on-dark">{s.name}</p>
-                {s.isCurrent === true ? <p className="eyebrow mt-1">What you grow now</p> : null}
+                {s.isCurrent === true ? <p className="eyebrow mt-1">{t("story.next.growNow")}</p> : null}
               </div>
             </li>
           ))}

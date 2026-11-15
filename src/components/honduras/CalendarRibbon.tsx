@@ -3,7 +3,8 @@
 // (see findingMonths.ts): a step with no month in its chart or headline is simply not marked.
 // Server-safe. Dots link to their step further down the page.
 
-import { MONTH_LONG, MONTH_SHORT } from "@/components/honduras/findingMonths";
+import { monthLong, monthShort } from "@/components/shared/seasons";
+import { getLocale, getT } from "@/lib/i18n/server";
 
 export type RibbonStep = {
   step: number;
@@ -19,10 +20,14 @@ export type RibbonStep = {
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-export function CalendarRibbon({ steps }: { steps: RibbonStep[] }) {
+export async function CalendarRibbon({ steps }: { steps: RibbonStep[] }) {
+  const locale = await getLocale();
+  const t = await getT();
+  const MONTH_SHORT = monthShort(locale);
+  const MONTH_LONG = monthLong(locale);
   return (
     <figure className="m-0">
-      <ol aria-label="The year, January to December" className="m-0 grid list-none grid-cols-12 gap-1.5 p-0">
+      <ol aria-label={t("honduras.ribbon.aria")} className="m-0 grid list-none grid-cols-12 gap-1.5 p-0">
         {MONTH_SHORT.map((short, month) => {
           const here = steps.filter((s) => s.months.includes(month));
           return (
@@ -30,8 +35,11 @@ export function CalendarRibbon({ steps }: { steps: RibbonStep[] }) {
               key={short}
               aria-label={
                 here.length > 0
-                  ? `${MONTH_LONG[month]}: ${here.map((s) => `step ${s.step}`).join(", ")}`
-                  : `${MONTH_LONG[month]}: no step`
+                  ? t("honduras.ribbon.month", {
+                      month: MONTH_LONG[month],
+                      steps: here.map((s) => t("honduras.ribbon.step", { n: s.step })).join(", "),
+                    })
+                  : t("honduras.ribbon.none", { month: MONTH_LONG[month] })
               }
               className={`flex min-h-[72px] flex-col justify-between rounded-control border px-2.5 pb-2.5 pt-2 ${
                 here.length > 0 ? "border-sage bg-teal-soft" : "border-line bg-paper/60"
@@ -46,7 +54,7 @@ export function CalendarRibbon({ steps }: { steps: RibbonStep[] }) {
                     key={s.step}
                     href={`#${s.anchor}`}
                     title={s.headline}
-                    aria-label={`Step ${s.step}: ${s.headline}`}
+                    aria-label={t("honduras.ribbon.stepLabel", { n: s.step, headline: s.headline })}
                     className="figure grid h-6 min-w-6 place-items-center rounded-full border border-teal bg-teal px-1 text-[11px] font-medium leading-none text-paper no-underline hover:bg-teal-deep"
                   >
                     {pad(s.step)}
@@ -58,7 +66,7 @@ export function CalendarRibbon({ steps }: { steps: RibbonStep[] }) {
         })}
       </ol>
       <figcaption className="mt-3 max-w-3xl text-caption text-muted">
-        Numbered dots mark the months each step is about.
+        {t("honduras.ribbon.caption")}
       </figcaption>
     </figure>
   );

@@ -17,6 +17,10 @@ import {
 } from "@/components/story/charts/parts";
 import { parseMonthlyBars, type BarSeries } from "@/components/story/charts/guards";
 import { along, niceAxis, pct, snap, withUnit } from "@/components/story/charts/scale";
+import { monthLong, monthShort } from "@/components/shared/seasons";
+import { intlTag, type Locale } from "@/lib/i18n/locales";
+import { getLocale } from "@/lib/i18n/server";
+import { makeT, type TFunction } from "@/lib/i18n/translate";
 
 type Look = { fill: string; edge?: string };
 
@@ -39,10 +43,10 @@ function Swatch({ look, className = "" }: { look: Look; className?: string }) {
 }
 
 /** Names every month that shares the highest value: "May", "May and Jun", "4 months, including Jun". */
-function peakLabel(peakAt: readonly number[], months: readonly string[]): string {
+function peakLabel(peakAt: readonly number[], months: readonly string[], t: TFunction): string {
   if (peakAt.length === 1) return months[peakAt[0]];
-  if (peakAt.length === 2) return `${months[peakAt[0]]} and ${months[peakAt[1]]}`;
-  return `${peakAt.length} months, including ${months[peakAt[0]]}`;
+  if (peakAt.length === 2) return t("story.chart.twoMonths", { a: months[peakAt[0]], b: months[peakAt[1]] });
+  return t("story.chart.manyMonths", { count: peakAt.length, first: months[peakAt[0]] });
 }
 
 /**
@@ -68,32 +72,37 @@ function KeyValue({ value, unit }: { value: number; unit: string }) {
 const PLOT = 156;
 const PLOT_H = "h-[156px]";
 
-export function MonthlyBarsChart({ data }: { data: unknown }) {
-  const parsed = parseMonthlyBars(data);
+// Async Server Component (it reads the page's language): render it from Server Components only.
+export async function MonthlyBarsChart({ data }: { data: unknown }) {
+  const locale: Locale = await getLocale();
+  const t = makeT(locale);
+  const parsed = parseMonthlyBars(data, locale);
   if (!parsed.ok) return <ChartEmpty reason={parsed.reason} />;
-  const { months, unit, series } = parsed.data;
+  const { unit, series } = parsed.data;
+  // The data's month names are English; in another language the months are named from their position.
+  const months = locale === "en" ? parsed.data.months : monthShort(locale);
 
   const axis = niceAxis(0, Math.max(1, ...series.flatMap((s) => s.values)), 5);
   const looks = series.map(lookFor);
 
   return (
     <div>
-      <ChartSubtitle>By month, in {unit}. Bars start at zero.</ChartSubtitle>
+      <ChartSubtitle>{t("story.chart.bars.subtitle", { unit })}</ChartSubtitle>
 
       <div aria-hidden="true" className="mt-3 grid grid-cols-[2.25rem_1fr] gap-x-2">
         <p className={`${AXIS_TEXT} col-span-2 mb-3`}>{unit}</p>
 
         <div className={`relative ${PLOT_H}`}>
-          {axis.ticks.map((t) => (
-            <YTick key={t} fromBottom={snap(along(axis, t), PLOT)}>
-              {t.toLocaleString("en-US", { maximumFractionDigits: axis.decimals })}
+          {axis.ticks.map((tick) => (
+            <YTick key={tick} fromBottom={snap(along(axis, tick), PLOT)}>
+              {tick.toLocaleString(intlTag(locale), { maximumFractionDigits: axis.decimals })}
             </YTick>
           ))}
         </div>
 
         <div className={`relative ${PLOT_H}`}>
-          {axis.ticks.map((t) => (
-            <GridLine key={t} fromBottom={snap(along(axis, t), PLOT)} strong={t === axis.lo} />
+          {axis.ticks.map((tick) => (
+            <GridLine key={tick} fromBottom={snap(along(axis, tick), PLOT)} strong={tick === axis.lo} />
           ))}
           <ol className="absolute inset-0 grid grid-cols-12">
             {months.map((m, i) => (
@@ -149,11 +158,12 @@ export function MonthlyBarsChart({ data }: { data: unknown }) {
                 <span className="text-pretty text-right text-[13px] text-muted @max-[26rem]:text-left">
                   {peak > 0 ? (
                     <>
-                      Highest in {peakLabel(peakAt, months)}: <KeyValue value={peak} unit={unit} />
+                      {t("story.chart.bars.highestIn", { months: peakLabel(peakAt, locale === "en" ? months : monthLong(locale), t) })}
+                      <KeyValue value={peak} unit={unit} />
                     </>
                   ) : (
                     <>
-                      <KeyValue value={0} unit={unit} /> in every month
+                      <KeyValue value={0} unit={unit} /> {t("story.chart.bars.everyMonth")}
                     </>
                   )}
                 </span>
@@ -165,10 +175,10 @@ export function MonthlyBarsChart({ data }: { data: unknown }) {
 
       <div className="sr-only">
         <table>
-          <caption>Share of years with each event, by month, in {unit}</caption>
+          <caption>{t("story.chart.bars.caption", { unit })}</caption>
           <thead>
             <tr>
-              <th scope="col">Month</th>
+              <th scope="col">{t("story.chart.bars.month")}</th>
               {series.map((s) => (
                 <th key={s.key} scope="col">
                   {s.label}

@@ -5,6 +5,8 @@
 // point, not agricultural zone maps: the result is always shown as "typical", never as a measurement.
 // Nothing here has a '@/' import so the file also compiles to plain CommonJS for smoke tests.
 
+import type { Locale } from "./i18n/locales";
+
 export const REGIONS = [
   "piedmont",
   "choluteca",
@@ -36,6 +38,26 @@ export const REGION_LABEL: Record<Region, string> = {
   temperate: "Temperate latitudes",
   tropical: "Tropical latitudes",
 };
+
+// Spanish names for the same regions. Kept here, with no import, so this file still compiles on its own;
+// the type-only import below is erased at build time.
+const REGION_LABEL_ES: Record<Region, string> = {
+  piedmont: "Piedmont de Carolina del Norte",
+  choluteca: "Choluteca, Honduras",
+  southeast: "Sureste de EE. UU.",
+  cornbelt: "Cinturón del Maíz",
+  plains: "Grandes Llanuras",
+  delta: "Delta del Misisipi",
+  california: "Valle Central de California",
+  "dry-corridor": "Corredor Seco Centroamericano",
+  temperate: "Latitudes templadas",
+  tropical: "Latitudes tropicales",
+};
+
+/** The name of a region in the given language ("Corn Belt" / "Cinturón del Maíz"). REGION_LABEL is the English one. */
+export function regionLabel(region: Region, locale: Locale = "en"): string {
+  return locale === "es" ? REGION_LABEL_ES[region] : REGION_LABEL[region];
+}
 
 /** The regions that lie in the United States (their numbers read in inches and pounds). */
 const US_REGIONS: readonly Region[] = ["piedmont", "southeast", "cornbelt", "plains", "delta", "california"];

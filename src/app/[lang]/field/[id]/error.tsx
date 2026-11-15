@@ -13,6 +13,7 @@ import { useTransition } from "react";
 
 import { Button, buttonClass } from "@/components/shared/Button";
 import { Icon } from "@/components/shared/Icon";
+import { useT } from "@/lib/i18n/client";
 
 /** The server-log reference for a server error; an error from a Client Component has none. */
 function digestOf(error: unknown): string | null {
@@ -24,6 +25,7 @@ function digestOf(error: unknown): string | null {
 }
 
 export default function FieldError({ error, retry }: { error: unknown; retry: () => void }) {
+  const t = useT();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const digest = digestOf(error);
@@ -37,13 +39,11 @@ export default function FieldError({ error, retry }: { error: unknown; retry: ()
       <span className="flex size-12 items-center justify-center rounded-full bg-cream text-clay">
         <Icon name="alert" size={24} />
       </span>
-      <p className="eyebrow mt-6">Data services</p>
+      <p className="eyebrow mt-6">{t("pages.fieldError.eyebrow")}</p>
       <h1 id="field-error-heading" className="mt-3 max-w-[22em] text-h2">
-        We could not read the data for this spot
+        {t("pages.fieldError.title")}
       </h1>
-      <p className="mt-4 max-w-[34em] text-lede text-loam-2">
-        One of the public data services did not answer. Your field is fine: try again in a moment.
-      </p>
+      <p className="mt-4 max-w-[34em] text-lede text-loam-2">{t("pages.fieldError.body")}</p>
 
       <div className="mt-8 flex flex-wrap items-center gap-3">
         <Button
@@ -58,19 +58,19 @@ export default function FieldError({ error, retry }: { error: unknown; retry: ()
           }}
         >
           <Icon name="reset" size={20} />
-          {pending ? "Trying again" : "Try again"}
+          {pending ? t("pages.fieldError.retrying") : t("pages.fieldError.retry")}
         </Button>
         <Link href="/" className={buttonClass("secondary")}>
-          Pick another spot
+          {t("pages.fieldError.pickAnother")}
         </Link>
         <Link href="/honduras" className={buttonClass("secondary")}>
-          See the Honduras sample case
+          {t("pages.fieldError.honduras")}
         </Link>
       </div>
 
       {digest ? (
         <p className="mt-8 border-t border-line pt-4 text-caption text-muted">
-          Reference for the team: <span className="figure text-loam-2">{digest}</span>
+          {t("pages.fieldError.reference")} <span className="figure text-loam-2">{digest}</span>
         </p>
       ) : null}
     </section>

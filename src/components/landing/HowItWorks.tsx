@@ -7,6 +7,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Icon } from "@/components/shared/Icon";
+import { getT } from "@/lib/i18n/server";
+import type { MessageKey } from "@/lib/i18n/translate";
 
 /** One 56 px pictogram frame: 1.5 px round strokes in the accent colour. Decorative, so hidden from screen readers. */
 function Pictogram({ children }: { children: ReactNode }) {
@@ -90,44 +92,44 @@ function PlantPicture() {
   );
 }
 
-const STEPS: { title: string; body: string; picture: ReactNode }[] = [
+const STEPS: { title: MessageKey; body: MessageKey; picture: ReactNode }[] = [
   {
-    title: "Find your field",
-    body: "Search an address, a USDA field ID or your location, or click any spot on the globe.",
+    title: "landing.how.step1.title",
+    body: "landing.how.step1.body",
     picture: <FindPicture />,
   },
   {
-    title: "Read its 25 years",
-    body: "Rain, soil moisture, plant cover, heat and frost from NASA missions, plus the USDA crop history where it exists.",
+    title: "landing.how.step2.title",
+    body: "landing.how.step2.body",
     picture: <ReadPicture />,
   },
   {
-    title: "Compare rotations",
-    body: "Your current rotation against alternatives, ranked by what matters to you, each with evidence and caveats.",
+    title: "landing.how.step3.title",
+    body: "landing.how.step3.body",
     picture: <ComparePicture />,
   },
   {
-    title: "Pick planting days",
-    body: "The next 14 days, each scored for dry-spell risk.",
+    title: "landing.how.step4.title",
+    body: "landing.how.step4.body",
     picture: <PlantPicture />,
   },
 ];
 
-export function HowItWorks() {
+export async function HowItWorks() {
+  const t = await getT();
   const last = STEPS.length - 1;
   return (
     <section id="how" aria-labelledby="how-heading" className="scroll-mt-20 py-20">
       <div className="mx-auto w-full max-w-[1280px] px-10">
-        <p className="text-[14px] font-medium text-teal">How it works</p>
+        <p className="text-[14px] font-medium text-teal">{t("landing.nav.how")}</p>
         <h2
           id="how-heading"
           className="mt-3 max-w-[22ch] font-display text-[40px] font-semibold leading-[1.06] tracking-[-0.03em] text-loam"
         >
-          From orbit to the furrow
+          {t("landing.how.heading")}
         </h2>
         <p className="mt-4 max-w-[34em] text-[18px] leading-relaxed text-loam-2">
-          Exo Crop reads 25 years of NASA satellite records and USDA field records for one field, then compares the
-          rotations you could grow on it.
+          {t("landing.how.lede")}
         </p>
 
         <ol className="mt-14 grid grid-cols-4 gap-x-10">
@@ -142,9 +144,9 @@ export function HowItWorks() {
               </div>
               <div className="mt-8">{step.picture}</div>
               <h3 className="mt-6 font-display text-[22px] font-semibold leading-tight tracking-[-0.02em] text-loam">
-                {step.title}
+                {t(step.title)}
               </h3>
-              <p className="mt-3 text-[16px] leading-relaxed text-loam-2">{step.body}</p>
+              <p className="mt-3 text-[16px] leading-relaxed text-loam-2">{t(step.body)}</p>
             </li>
           ))}
         </ol>
@@ -153,7 +155,7 @@ export function HowItWorks() {
           href="/data"
           className="group mt-14 inline-flex items-center gap-2 rounded-sm text-[16px] font-medium text-teal underline decoration-teal/40 underline-offset-4 transition-colors duration-150 hover:decoration-teal"
         >
-          How we read the data
+          {t("landing.how.dataLink")}
           <Icon name="arrowRight" className="transition-transform duration-150 group-hover:translate-x-0.5" />
         </Link>
       </div>

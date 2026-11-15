@@ -28,6 +28,7 @@ import { HowSure } from "@/components/plant/HowSure";
 import { MethodNote } from "@/components/plant/MethodNote";
 import {
   countsInWords,
+  cropName,
   percentLabel,
   plantingAnswer,
   readPlanting,
@@ -37,7 +38,7 @@ import {
   supportedCrops,
 } from "@/components/plant/planting";
 import { SoilBucket } from "@/components/plant/SoilBucket";
-import { OPEN_METEO_FALLBACK, plantingSources } from "@/components/plant/sources";
+import { openMeteoFallback, plantingSources } from "@/components/plant/sources";
 import { Button, buttonClass } from "@/components/shared/Button";
 import { CARD_CLASS } from "@/components/shared/Card";
 import { fetchedOn, fieldInfo, missingSources, notEnoughDataReason } from "@/components/shared/fieldMeta";
@@ -48,10 +49,12 @@ import { fieldHref } from "@/components/shared/nav";
 import { NotEnoughData } from "@/components/shared/NotEnoughData";
 import { RiskLevel } from "@/components/shared/RiskLevel";
 import { forecast, type Forecast } from "@/components/shared/routes";
-import { isBaseline, scenarioFromParam } from "@/components/shared/scenarios";
+import { isBaseline, scenarioFromParam, scenarioText } from "@/components/shared/scenarios";
 import { SourceCaption } from "@/components/shared/SourceCaption";
 import { EmptyState, LoadingState } from "@/components/shared/States";
 import type { LoadedField } from "@/lib/content";
+import { useLocale, useT } from "@/lib/i18n/client";
+import type { MessageKey, TFunction } from "@/lib/i18n/translate";
 import type { Glossary, Source } from "@/lib/types";
 
 export type PlantViewProps = { field: LoadedField; glossary: Glossary };
@@ -62,12 +65,12 @@ type ForecastStatus =
   | { kind: "none" }
   | { kind: "live" | "snapshot"; source: Source | null; fetched: string | null; read: ForecastRead };
 
-const STATUS_WORD = {
-  loading: "Checking for a live forecast",
-  live: "Live forecast",
-  snapshot: "Saved forecast",
-  none: "No forecast",
-} as const;
+const STATUS_WORD: Record<ForecastStatus["kind"], MessageKey> = {
+  loading: "plant.status.loading",
+  live: "plant.status.live",
+  snapshot: "plant.status.snapshot",
+  none: "plant.status.none",
+};
 
 const STATUS_DOT = {
   live: "bg-teal",
@@ -75,16 +78,17 @@ const STATUS_DOT = {
   none: "border border-muted bg-paper",
 } as const;
 
-function statusSentence(status: ForecastStatus): string {
-  if (status.kind === "loading") return "Checking for a live forecast.";
+function statusSentence(status: ForecastStatus, t: TFunction): string {
+  if (status.kind === "loading") return t("plant.sentence.loading");
   if (status.kind === "none") {
-    return "No live or saved day-by-day forecast was available, so the risk on every day comes from past seasons only.";
+    return t("plant.sentence.none");
   }
-  const name = status.source ? sourceLine(status.source) : "the forecast service";
+  const name = status.source ? sourceLine(status.source) : t("plant.sentence.service");
   // When the forecast misses the planting days, the note under the calendar says so (once).
-  return status.kind === "live"
-    ? `Live forecast from ${name}${status.fetched ? `, fetched ${status.fetched}` : ""}.`
-    : `Saved forecast from ${name}${status.fetched ? `, saved ${status.fetched}` : ", with no save time recorded"}. A live forecast was not available.`;
+  if (status.kind === "live") {
+    return status.fetched ? t("plant.sentence.liveAt", { name, at: status.fetched }) : t("plant.sentence.live", { name });
+  }
+  return status.fetched ? t("plant.sentence.savedAt", { name, at: status.fetched }) : t("plant.sentence.saved", { name });
 }
 
 const LINK_BUTTON = buttonClass("secondary", "sm");
@@ -97,6 +101,8 @@ function localToday(): string {
 }
 
 export function PlantView({ field, glossary }: PlantViewProps) {
+  const t = useT();
+  const locale = useLocale();
   const info = fieldInfo(field);
   const units = info.units;
   const params = useSearchParams();
@@ -110,7 +116,10 @@ export function PlantView({ field, glossary }: PlantViewProps) {
   // A crop other than the forecast crop was asked for (a link or the address bar): say so plainly.
   const asksOtherCrop = !!requestedCrop && plan.crop !== "" && !sameCrop(requestedCrop, plan.crop);
   // The data may not name the crop at all; the days are still real, so they are shown without a name.
-  const cropName = plan.crop || "your crop";
+  // Crop codes from the data ("corn") are shown in the reader's language ("maíz").
+  const planCrop = plan.crop ? cropName(locale, plan.crop) : "";
+  const cropText = planCrop || t("plant.yourCrop");
+  const requestedText = requestedCrop ? cropName(locale, requestedCrop) : "";
 
   const [picked, setPicked] = useState<string | null>(null);
   const [loaded, setLoaded] = useState<{ fieldId: string; result: Forecast | null } | null>(null);
@@ -154,8 +163,8 @@ export function PlantView({ field, glossary }: PlantViewProps) {
       : {
           kind: answer.result.mode === "live" ? "live" : "snapshot",
           source: forecastSource(answer.result),
-          fetched: formatFetched(answer.result.fetchedAt),
-          read: readForecast(answer.result, dates, units),
+          fetched: formatFetched(answer.result.fetchedAt, locale),
+          read: readForecast(answer.result, dates, units, locale),
         };
   const read = status.kind === "live" || status.kind === "snapshot" ? status.read : null;
   const weatherState: WeatherState = status.kind === "loading" ? "loading" : read && read.covered > 0 ? "ready" : "none";
@@ -169,13 +178,13 @@ export function PlantView({ field, glossary }: PlantViewProps) {
 
   const actions = (
     <div className="flex flex-wrap gap-2">
-      <Link href={askHref(savedAnswer?.question ?? `When should I sow ${cropName === "your crop" ? "my crop" : cropName}?`)} className={LINK_BUTTON}>
+      <Link href={askHref(savedAnswer?.question ?? (planCrop ? t("plant.askSow", { crop: planCrop }) : t("plant.askSowMine")))} className={LINK_BUTTON}>
         <Icon name="chat" />
-        Ask about this
+        {t("plant.action.ask")}
       </Link>
       <Link href={compareHref} className={LINK_BUTTON}>
         <Icon name="compare" />
-        Compare rotations
+        {t("plant.action.compare")}
       </Link>
     </div>
   );
@@ -185,15 +194,15 @@ export function PlantView({ field, glossary }: PlantViewProps) {
     return (
       <div className="space-y-8">
         <header>
-          <p className="eyebrow">Best days to plant</p>
-          <h1 className="mt-3 text-h1">When to plant</h1>
+          <p className="eyebrow">{t("plant.eyebrow")}</p>
+          <h1 className="mt-3 text-h1">{t("plant.title")}</h1>
           <FieldTag info={info} className="mt-4" />
         </header>
         <NotEnoughData field={field} part="planting" className="max-w-[44rem]">
           <p>
             {plan.dropped > 0
-              ? `The planting days in the data for ${field.name} are not in the shape we expect (a date, a risk from 0 to 1, a level and reasons), so we are not drawing them.`
-              : "We do not make up sowing days: they appear here once the planting model has run for this spot."}
+              ? t("plant.empty.badShape", { name: field.name })
+              : t("plant.empty.noDays")}
           </p>
         </NotEnoughData>
         {actions}
@@ -206,31 +215,29 @@ export function PlantView({ field, glossary }: PlantViewProps) {
     return (
       <div className="space-y-8">
         <header>
-          <p className="eyebrow">Best days to plant</p>
-          <h1 className="mt-3 text-h1">When to sow {requestedCrop}</h1>
+          <p className="eyebrow">{t("plant.eyebrow")}</p>
+          <h1 className="mt-3 text-h1">{t("plant.titleSow", { crop: requestedText })}</h1>
           <p className="mt-4 max-w-[46ch] text-lede text-loam-2">
-            No sowing dates for {requestedCrop} yet. The field data holds one planting forecast per field, and for{" "}
-            {field.name} that crop is {plan.crop}.
+            {t("plant.other.lede", { crop: requestedText, field: field.name, planted: planCrop })}
           </p>
         </header>
         <CropSelector crops={crops} selected="" onSelect={selectCrop} />
-        <EmptyState title={`We only have a planting forecast for ${plan.crop} on this field so far`} className="max-w-[44rem] px-5 py-4">
+        <EmptyState title={t("plant.other.emptyTitle", { crop: planCrop })} className="max-w-[44rem] px-5 py-4">
           <p>
-            Best days, risk levels and soil water are worked out for {plan.crop} only. We do not reuse those numbers for{" "}
-            {requestedCrop}: the right sowing days differ from crop to crop.
+            {t("plant.other.emptyBody", { crop: planCrop, other: requestedText })}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button variant="secondary" size="sm" onClick={() => selectCrop(plan.crop)}>
               <Icon name="calendar" />
-              See the {plan.crop} forecast
+              {t("plant.other.see", { crop: planCrop })}
             </Button>
-            <Link href={askHref(`When should I sow ${requestedCrop}?`)} className={LINK_BUTTON}>
+            <Link href={askHref(t("plant.askSow", { crop: requestedText }))} className={LINK_BUTTON}>
               <Icon name="chat" />
-              Ask about sowing {requestedCrop}
+              {t("plant.other.ask", { crop: requestedText })}
             </Link>
             <Link href={compareHref} className={LINK_BUTTON}>
               <Icon name="compare" />
-              Compare rotations
+              {t("plant.action.compare")}
             </Link>
           </div>
         </EmptyState>
@@ -248,25 +255,27 @@ export function PlantView({ field, glossary }: PlantViewProps) {
   const forecastRainMm = read?.totalMm ?? null;
   const forecastLabel =
     status.kind === "live" || status.kind === "snapshot"
-      ? `${STATUS_WORD[status.kind]}${status.source ? `: ${status.source.dataset}` : ""}`
+      ? `${t(STATUS_WORD[status.kind])}${status.source ? `: ${status.source.dataset}` : ""}`
       : null;
 
   // ---- Sources, as the field data says, minus the services that had nothing for this spot.
   // Rain history (NASA POWER) feeds the risk levels and the water in the soil; the USDA soil survey
   // sizes the bucket, and it covers the United States only.
-  const cited = plantingSources(field);
-  const powerOk = missingSources(info, "risky-seasons").length === 0;
-  const ssurgoOk = missingSources(info, "soil").length === 0 && units === "us";
+  const cited = plantingSources(field, locale);
+  const powerOk = missingSources(info, "risky-seasons", locale).length === 0;
+  const ssurgoOk = missingSources(info, "soil", locale).length === 0 && units === "us";
   const forecastSrc: Source | null =
-    status.kind === "live" || status.kind === "snapshot" ? (status.source ?? OPEN_METEO_FALLBACK) : null;
-  const sampleNote = isSample ? "Placeholder numbers for this sample field, not measurements: the sources are what the real analysis reads." : "";
-  const analysedOn = info.live ? fetchedOn(info) : null;
+    status.kind === "live" || status.kind === "snapshot" ? (status.source ?? openMeteoFallback(locale)) : null;
+  const sampleNote = isSample ? t("plant.sampleNote") : "";
+  const analysedOn = info.live ? fetchedOn(info, locale) : null;
   const riskSources: Source[] = [...(savedAnswer?.sources ?? []), ...(powerOk ? [cited.power] : []), ...(forecastSrc ? [forecastSrc] : [])];
   const riskNote = [
     info.live
-      ? `Risk levels from the Exo Crop planting model, worked out for this spot${analysedOn ? ` on ${analysedOn}` : ""}.`
-      : `Risk levels from the Exo Crop planting model, saved with the data for ${field.name}.`,
-    powerOk ? "" : notEnoughDataReason(info, "risky-seasons"),
+      ? analysedOn
+        ? t("plant.riskNote.liveOn", { date: analysedOn })
+        : t("plant.riskNote.live")
+      : t("plant.riskNote.saved", { name: field.name }),
+    powerOk ? "" : notEnoughDataReason(info, "risky-seasons", locale),
     sampleNote,
   ]
     .filter(Boolean)
@@ -277,8 +286,8 @@ export function PlantView({ field, glossary }: PlantViewProps) {
     ...(forecastRainMm !== null && forecastSrc ? [forecastSrc] : []),
   ];
   const bucketNote = [
-    ssurgoOk ? "" : notEnoughDataReason(info, "soil"),
-    powerOk ? "" : notEnoughDataReason(info, "water-trend"),
+    ssurgoOk ? "" : notEnoughDataReason(info, "soil", locale),
+    powerOk ? "" : notEnoughDataReason(info, "water-trend", locale),
     sampleNote,
   ]
     .filter(Boolean)
@@ -286,7 +295,7 @@ export function PlantView({ field, glossary }: PlantViewProps) {
 
   // The forecast is missing for these days: say so once, next to the tiles, with the reason when a source is listed as down.
   const forecastGone = weatherState === "none";
-  const forecastReason = missingSources(info, "forecast").length > 0 ? notEnoughDataReason(info, "forecast") : null;
+  const forecastReason = missingSources(info, "forecast", locale).length > 0 ? notEnoughDataReason(info, "forecast", locale) : null;
 
   return (
     <div className="space-y-8">
@@ -294,21 +303,20 @@ export function PlantView({ field, glossary }: PlantViewProps) {
       <header className="space-y-5">
         {best ? (
           <div>
-            <p className="eyebrow">Best days to plant</p>
+            <p className="eyebrow">{t("plant.eyebrow")}</p>
             <h1 className="mt-3 text-h1">
-              <span className="sr-only">Best day to sow {cropName}: </span>
-              {formatDay(best.date)}
+              <span className="sr-only">{t("plant.hero.srBest", { crop: cropText })}</span>
+              {formatDay(best.date, locale)}
               <span aria-hidden="true" className="ms-4 align-[0.18em] text-h3 font-medium text-muted">
-                sow {cropName}
+                {t("plant.hero.sow", { crop: cropText })}
               </span>
             </h1>
             <p className="mt-4 max-w-[52ch] text-lede text-loam-2">
-              Sowing {cropName} that day carries a <span className="figure font-medium text-loam">{percentLabel(riskPercent(best.risk))}</span>{" "}
-              chance of a damaging dry spell{plan.bestIsLowest ? `, the lowest of these ${n} days` : ""}.
+              {t("plant.hero.chanceBefore", { crop: cropText })} <span className="figure font-medium text-loam">{percentLabel(riskPercent(best.risk))}</span>{" "}
+              {t("plant.hero.chanceAfter")}{plan.bestIsLowest ? t("plant.hero.lowest", { n }) : ""}.
               {plan.counts.low === 0 ? (
                 <span className="mt-2 block text-small">
-                  None of these {n} days is rated low risk, so even the best day carries real risk. It may be worth waiting, or
-                  talking it over with your extension agent.
+                  {t("plant.hero.noneLow", { n })}
                 </span>
               ) : null}
             </p>
@@ -319,13 +327,13 @@ export function PlantView({ field, glossary }: PlantViewProps) {
           </div>
         ) : (
           <div>
-            <p className="eyebrow">Best days to plant</p>
-            <h1 className="mt-3 text-h1">When to sow {plan.crop || "your crop"}</h1>
+            <p className="eyebrow">{t("plant.eyebrow")}</p>
+            <h1 className="mt-3 text-h1">{t("plant.titleSow", { crop: cropText })}</h1>
             <FieldTag info={info} className="mt-4" />
             <EmptyState className="mt-4 max-w-[44rem]">
               {plan.bestDate
-                ? `The field data names ${plan.bestDate} as the best day, but that date is not one of the ${n} days below, so we are not naming a best day.`
-                : "The field data does not name a best day, so we are not naming one. The risk for each day is below."}
+                ? t("plant.hero.bestNotListed", { date: plan.bestDate, n })
+                : t("plant.hero.noBest")}
             </EmptyState>
           </div>
         )}
@@ -339,28 +347,30 @@ export function PlantView({ field, glossary }: PlantViewProps) {
             <div className="flex items-start justify-between gap-6">
               <div className="min-w-0">
                 <h2 id={`${detailId}-title`} className="text-h4">
-                  Sowing risk{plan.crop ? ` for ${plan.crop}` : ""}, {shortDay(first)} to {shortDay(last)}
+                  {plan.crop
+                    ? t("plant.cal.headingCrop", { crop: planCrop, first: shortDay(first, locale), last: shortDay(last, locale) })
+                    : t("plant.cal.heading", { first: shortDay(first, locale), last: shortDay(last, locale) })}
                 </h2>
                 <p className="mt-1 text-small text-loam-2">
-                  {countsInWords(plan.counts)}. Pick a day to see why.
-                  {weatherState === "ready" && read?.showRain ? " The blue row under each risk is forecast rain." : ""}
+                  {countsInWords(plan.counts, t)}. {t("plant.cal.pick")}
+                  {weatherState === "ready" && read?.showRain ? t("plant.cal.rainRow") : ""}
                 </p>
               </div>
 
               <div aria-live="polite" className="shrink-0 text-right">
                 {status.kind === "loading" ? (
-                  <LoadingState label={STATUS_WORD.loading} className="justify-end text-[14px]" />
+                  <LoadingState label={t(STATUS_WORD.loading)} className="justify-end text-[14px]" />
                 ) : (
                   <>
                     <p className="flex items-center justify-end gap-2 text-[14px] font-medium text-loam">
                       <span aria-hidden="true" className={`size-2 rounded-full ${STATUS_DOT[status.kind]}`} />
-                      {STATUS_WORD[status.kind]}
+                      {t(STATUS_WORD[status.kind])}
                     </p>
                     <p className="mt-0.5 text-caption text-muted">
                       {status.kind === "none"
-                        ? "Risk from past seasons only"
-                        : `${status.source?.dataset ?? "Forecast"}${
-                            status.fetched ? `, ${status.kind === "live" ? "fetched" : "saved"} ${status.fetched}` : ""
+                        ? t("plant.status.pastOnly")
+                        : `${status.source?.dataset ?? t("plant.status.forecast")}${
+                            status.fetched ? t(status.kind === "live" ? "plant.status.fetchedAt" : "plant.status.savedAt", { at: status.fetched }) : ""
                           }`}
                     </p>
                   </>
@@ -372,10 +382,8 @@ export function PlantView({ field, glossary }: PlantViewProps) {
               <p className="mt-4 flex items-start gap-2.5 rounded-control border border-wheat bg-paper px-3.5 py-2.5 text-[14px] text-loam">
                 <Icon name="alert" size={16} className="mt-0.5 text-clay" />
                 <span>
-                  {passed === n ? `All ${n} of these days have passed.` : `${passed} of these ${n} days have already passed.`} This
-                  window was saved with your field data and has not been worked out again since
-                  {bestPassed && best ? `, and the best day (${formatDay(best.date)}) is behind you` : ""}. Read it as a record,
-                  not as advice for today.
+                  {passed === n ? t("plant.passed.all", { n }) : t("plant.passed.some", { passed, n })} {t("plant.passed.body")}
+                  {bestPassed && best ? t("plant.passed.bestBehind", { date: formatDay(best.date, locale) }) : ""}{t("plant.passed.end")}
                 </span>
               </p>
             ) : null}
@@ -390,7 +398,7 @@ export function PlantView({ field, glossary }: PlantViewProps) {
                 weatherState={weatherState}
                 showRain={read?.showRain ?? false}
                 today={today}
-                label={`Sowing risk${plan.crop ? ` for ${plan.crop}` : ""}, day by day. Pick a day to see why.`}
+                label={plan.crop ? t("plant.cal.labelCrop", { crop: planCrop }) : t("plant.cal.label")}
                 controls={detailId}
               />
             </div>
@@ -399,7 +407,7 @@ export function PlantView({ field, glossary }: PlantViewProps) {
               <p className="mt-4 flex items-start gap-2 text-caption text-muted">
                 <Icon name="cloud" size={16} className="mt-px text-muted" />
                 <span>
-                  Forecast not available: risk is from past seasons only.
+                  {t("plant.forecastGone")}
                   {forecastReason ? ` ${forecastReason}` : ""}
                 </span>
               </p>
@@ -410,7 +418,7 @@ export function PlantView({ field, glossary }: PlantViewProps) {
               day={selected}
               isBest={selected.date === best?.date}
               isPast={!!today && selected.date < today}
-              crop={cropName}
+              crop={cropText}
               glossary={glossary}
               weather={read?.byDate[selected.date]}
               weatherState={weatherState}
@@ -421,22 +429,19 @@ export function PlantView({ field, glossary }: PlantViewProps) {
             <div className="mt-6 space-y-2 border-t border-line pt-4">
               <div className="max-w-[46em] space-y-1.5 text-small text-loam-2">
                 <p>
-                  Risk is the chance of a damaging dry spell after planting, worked out from past seasons’ rain records. It does
-                  not change with the live forecast, which only fills in each day’s weather. You decide when to sow.
+                  {t("plant.note.risk")}
                 </p>
                 {read !== null && read.covered === 0 ? (
-                  <p>The forecast we got does not cover these {n} days, so the tiles show risk from past seasons only.</p>
+                  <p>{t("plant.note.notCovered", { n })}</p>
                 ) : null}
                 {read !== null && read.covered > 0 && forecastRainMm === null ? (
                   <p>
-                    The forecast has rain for {read.rainDays} of these {n} days, so the soil water gauge keeps the rain total
-                    saved with your field data.
+                    {t("plant.note.partialRain", { rain: read.rainDays, n })}
                   </p>
                 ) : null}
                 {plan.dropped > 0 ? (
                   <p>
-                    {plan.dropped} {plan.dropped === 1 ? "day" : "days"} in the field data could not be read and{" "}
-                    {plan.dropped === 1 ? "is" : "are"} left out.
+                    {t(plan.dropped === 1 ? "plant.note.dropped.one" : "plant.note.dropped.other", { count: plan.dropped })}
                   </p>
                 ) : null}
               </div>
@@ -453,7 +458,7 @@ export function PlantView({ field, glossary }: PlantViewProps) {
         </div>
 
         {/* ---- Side column: the soil water bucket and how sure we are. */}
-        <aside aria-label="Soil water and confidence" className="min-w-0 space-y-6">
+        <aside aria-label={t("plant.aside.label")} className="min-w-0 space-y-6">
           <div className={`${CARD_CLASS} p-5`}>
             {plan.bucket ? (
               <SoilBucket
@@ -464,18 +469,17 @@ export function PlantView({ field, glossary }: PlantViewProps) {
                 bestDate={best?.date ?? selected.date}
                 forecastMm={forecastRainMm}
                 forecastSource={forecastRainMm !== null && status.kind === "live" ? "live" : "saved"}
-                forecastWindow={{ first: shortDay(first), last: shortDay(last), days: n }}
+                forecastWindow={{ first: shortDay(first, locale), last: shortDay(last, locale), days: n }}
                 glossary={glossary}
                 sources={bucketSources}
                 sourceNote={bucketNote}
               />
             ) : (
-              <section aria-label="Soil water bucket">
-                <p className="eyebrow">Soil water</p>
-                <h2 className="mt-1.5 text-h4">Soil water bucket</h2>
+              <section aria-label={t("plant.bucket.label")}>
+                <p className="eyebrow">{t("plant.bucket.eyebrow")}</p>
+                <h2 className="mt-1.5 text-h4">{t("plant.bucket.title")}</h2>
                 <NotEnoughData field={field} part="planting" className="mt-4">
-                  The soil water gauge needs how much water your root zone can hold and how much is in it now. The field data
-                  has neither, so the gauge is not drawn.
+                  {t("plant.bucket.noData")}
                 </NotEnoughData>
               </section>
             )}
@@ -485,7 +489,7 @@ export function PlantView({ field, glossary }: PlantViewProps) {
             modelNote={plan.modelNote}
             isSample={isSample}
             day={selected}
-            forecastSentence={statusSentence(status)}
+            forecastSentence={statusSentence(status, t)}
             glossary={glossary}
           />
         </aside>
@@ -493,8 +497,7 @@ export function PlantView({ field, glossary }: PlantViewProps) {
 
       {!isBaseline(scenario) ? (
         <p className="px-1 text-small text-muted">
-          The what-if you picked ({scenario.name}) changes the rotation scores in Compare. It does not change this {n}-day
-          planting forecast.
+          {t("plant.scenarioNote", { name: scenarioText(scenario, locale).name, n })}
         </p>
       ) : null}
 

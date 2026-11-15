@@ -20,6 +20,8 @@ import { SatelliteTile } from "@/components/shared/SatelliteTile";
 import { formatArea } from "@/components/shared/units";
 import type { LoadedField } from "@/lib/content";
 import { parseLiveFieldId } from "@/lib/fieldId";
+import { getLocale, getT } from "@/lib/i18n/server";
+import type { TFunction } from "@/lib/i18n/translate";
 
 import { loadFieldOnce } from "../_lib/loadFieldOnce";
 
@@ -38,10 +40,10 @@ const tileDate = (lat: number) => (lat > 30 ? "2025-08-15" : undefined);
  * ("MODIS/Terra Vegetation Indices 16-Day 250 m (MOD13Q1) via ORNL DAAC"), so the greenness one
  * becomes plain words with what happens instead; any other name stays as given.
  */
-const plainSourceLabel = (label: string) =>
-  /modis|mod13/i.test(label) ? "Satellite greenness (NASA MODIS); bare months use the crop calendar instead" : label;
+const plainSourceLabel = (label: string, t: TFunction) =>
+  /modis|mod13/i.test(label) ? t("pages.rail.modis") : label;
 
-export default function FieldLayout({ children, params }: LayoutProps<"/field/[id]">) {
+export default function FieldLayout({ children, params }: LayoutProps<"/[lang]/field/[id]">) {
   return (
     <>
       <Header />
@@ -61,8 +63,10 @@ export default function FieldLayout({ children, params }: LayoutProps<"/field/[i
   );
 }
 
-async function Rail({ params }: Pick<LayoutProps<"/field/[id]">, "params">) {
+async function Rail({ params }: Pick<LayoutProps<"/[lang]/field/[id]">, "params">) {
   const { id } = await params;
+  const locale = await getLocale();
+  const t = await getT();
 
   let field: LoadedField | null;
   try {
@@ -75,16 +79,16 @@ async function Rail({ params }: Pick<LayoutProps<"/field/[id]">, "params">) {
   }
   if (!field) notFound();
 
-  const info = fieldInfo(field);
-  const area = formatArea(field.acres, info.units);
-  const readOn = info.live ? fetchedOn(info) : null;
-  const missing = [...new Set(info.sourcesUnavailable.map((name) => plainSourceLabel(sourceLabel(name))))];
+  const info = fieldInfo(field, locale);
+  const area = formatArea(field.acres, info.units, locale);
+  const readOn = info.live ? fetchedOn(info, locale) : null;
+  const missing = [...new Set(info.sourcesUnavailable.map((name) => plainSourceLabel(sourceLabel(name, locale), t)))];
   const isHonduras = field.id === HONDURAS_FIELD_ID;
 
   return (
     <>
       <div className="px-1">
-        <p className="eyebrow">Your field</p>
+        <p className="eyebrow">{t("pages.rail.yourField")}</p>
         <p className="mt-1.5 text-h4">{field.name}</p>
         <p className="mt-1.5 text-small text-loam-2">{info.place}</p>
         <p className="text-caption text-muted">{info.regionLabel}</p>
@@ -99,13 +103,13 @@ async function Rail({ params }: Pick<LayoutProps<"/field/[id]">, "params">) {
       <div>
         {info.inSixCounties ? (
           <div className="w-fit overflow-hidden rounded-control border border-line bg-cream">
-            <FieldLocator lat={field.lat} lon={field.lon} label={`${field.name}, located in ${info.place}`} size={150} />
+            <FieldLocator lat={field.lat} lon={field.lon} label={t("pages.rail.locatorLabel", { name: field.name, place: info.place })} size={150} />
           </div>
         ) : (
           <SatelliteTile
             lat={field.lat}
             lon={field.lon}
-            label={`Satellite view around ${field.name}`}
+            label={t("pages.rail.satelliteLabel", { name: field.name })}
             halfWidthKm={5}
             size={150}
             layer="truecolor"
@@ -116,7 +120,7 @@ async function Rail({ params }: Pick<LayoutProps<"/field/[id]">, "params">) {
         {readOn ? (
           <p className="mt-3 px-1 text-caption text-muted">
             {/* USDA covers the United States only; elsewhere the weather and elevation come from NASA and Open-Meteo. */}
-            {info.units === "us" ? "Read from NASA and USDA on" : "Read from NASA and Open-Meteo on"} {readOn}
+            {t(info.units === "us" ? "pages.rail.readUs" : "pages.rail.readOther", { date: readOn })}
           </p>
         ) : null}
       </div>
@@ -124,7 +128,7 @@ async function Rail({ params }: Pick<LayoutProps<"/field/[id]">, "params">) {
       {missing.length > 0 ? (
         <details className="group px-1">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-md text-caption font-medium text-loam-2 hover:text-loam [&::-webkit-details-marker]:hidden">
-            No data for this spot ({missing.length})
+            {t("pages.rail.noData", { count: missing.length })}
             <Icon name="chevronDown" size={16} className="transition-transform duration-150 group-open:rotate-180" />
           </summary>
           <ul className="mt-1.5 space-y-1 text-caption text-muted">
@@ -138,7 +142,7 @@ async function Rail({ params }: Pick<LayoutProps<"/field/[id]">, "params">) {
       <div className="mt-auto flex flex-col gap-3">
         {info.sample ? (
           <p className="rounded-control border border-dashed border-wheat bg-paper/70 px-3 py-2.5 text-caption leading-snug text-loam-2">
-            Sample values: the numbers for this field are placeholders until the real satellite figures are added.
+            {t("pages.rail.sample")}
           </p>
         ) : null}
         <HondurasCard here={isHonduras} />
@@ -151,16 +155,18 @@ async function Rail({ params }: Pick<LayoutProps<"/field/[id]">, "params">) {
  * The rail when the field could not be read: the coordinates of a live id (nothing else is known)
  * and the way back. The error itself is shown beside it.
  */
-function RailUnavailable({ id }: { id: string }) {
+async function RailUnavailable({ id }: { id: string }) {
+  const locale = await getLocale();
+  const t = await getT();
   const point = parseLiveFieldId(id);
-  const where = point ? formatCoordinates(point.lat, point.lon) : null;
+  const where = point ? formatCoordinates(point.lat, point.lon, locale) : null;
   return (
     <>
       <div className="px-1">
-        <p className="eyebrow">Your field</p>
-        <p className="mt-1.5 text-h4">{point ? "A spot on the map" : "This field"}</p>
+        <p className="eyebrow">{t("pages.rail.yourField")}</p>
+        <p className="mt-1.5 text-h4">{point ? t("pages.rail.spot") : t("pages.rail.thisField")}</p>
         {where ? <p className="figure mt-1.5 text-small text-loam-2">{where}</p> : null}
-        <p className="mt-2 text-caption text-muted">We could not read its data just now.</p>
+        <p className="mt-2 text-caption text-muted">{t("pages.rail.unreadable")}</p>
       </div>
       <div className="mt-auto flex flex-col gap-3">
         <HondurasCard here={false} />
@@ -173,7 +179,8 @@ function RailUnavailable({ id }: { id: string }) {
  * A pointer to the Honduras sample case: a small dark teal card with white text. On the Honduras
  * field itself it just says where to read the story. The whole card is the link.
  */
-function HondurasCard({ here }: { here: boolean }) {
+async function HondurasCard({ here }: { here: boolean }) {
+  const t = await getT();
   return (
     <div
       className={
@@ -181,11 +188,11 @@ function HondurasCard({ here }: { here: boolean }) {
         "has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-teal"
       }
     >
-      <p className="eyebrow">Honduras sample case</p>
-      {here ? null : <p className="mt-1.5 text-small font-medium leading-snug">Choluteca, in the Dry Corridor</p>}
+      <p className="eyebrow">{t("pages.rail.honduras.eyebrow")}</p>
+      {here ? null : <p className="mt-1.5 text-small font-medium leading-snug">{t("pages.rail.honduras.place")}</p>}
       <p className={`${here ? "mt-1.5" : "mt-2"} text-small`}>
         <Link href="/honduras" className="font-medium after:absolute after:inset-0 after:rounded-control focus-visible:outline-none">
-          {here ? "Read the Honduras story" : "Open the Honduras sample case"}
+          {here ? t("pages.rail.honduras.read") : t("pages.rail.honduras.open")}
         </Link>
       </p>
     </div>

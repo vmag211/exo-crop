@@ -12,6 +12,7 @@ import { useSearchParams } from "next/navigation";
 import { buttonClass, type ButtonVariant } from "@/components/shared/Button";
 import { Icon } from "@/components/shared/Icon";
 import { fieldHref } from "@/components/shared/nav";
+import { useT } from "@/lib/i18n/client";
 
 type CompareVariant = Extract<ButtonVariant, "primary" | "inverse">;
 
@@ -30,9 +31,10 @@ export function CompareLinkStatic({
   scenario?: string | null;
   variant?: CompareVariant;
 }) {
+  const t = useT();
   return (
     <Link href={fieldHref(fieldId, { view: "compare", scenario })} className={buttonClass(variant, "lg", "pe-5")}>
-      Compare rotations
+      {t("story.compareRotations")}
       <Icon name="arrowRight" />
     </Link>
   );

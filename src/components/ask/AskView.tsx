@@ -20,8 +20,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { OrbitMark } from "@/components/ask/AskIcons";
 import { Composer } from "@/components/ask/Composer";
 import {
-  GENERIC_QUESTIONS,
   MAX_QUESTION,
+  genericQuestions,
   addTurn,
   clearConversation,
   findSavedAnswer,
@@ -39,20 +39,23 @@ import { Button } from "@/components/shared/Button";
 import { fieldInfo } from "@/components/shared/fieldMeta";
 import { Icon } from "@/components/shared/Icon";
 import { ask } from "@/components/shared/routes";
+import { useLocale, useT } from "@/lib/i18n/client";
 import type { LoadedField } from "@/lib/content";
 import type { SavedAnswer } from "@/lib/types";
 
 export type AskViewProps = { field: LoadedField };
 
 export function AskView({ field }: AskViewProps) {
+  const t = useT();
+  const locale = useLocale();
   const fieldId = field.id;
   const turns = useConversation(fieldId);
   const online = useOnline();
   const saved = useMemo(() => usableSavedAnswers(field.savedAnswers), [field.savedAnswers]);
-  const info = useMemo(() => fieldInfo(field), [field]);
+  const info = useMemo(() => fieldInfo(field, locale), [field, locale]);
   // Saved answers are written for the example fields. Without any, offer questions that fit the place.
   const placeAware = saved.length === 0;
-  const liveQuestions = useMemo(() => (placeAware ? placeQuestions(info) : GENERIC_QUESTIONS), [placeAware, info]);
+  const liveQuestions = useMemo(() => (placeAware ? placeQuestions(info, t) : genericQuestions(t)), [placeAware, info, t]);
 
   const busy = turns.some((turn) => turn.status === "pending");
   const turnKeys = useMemo(
@@ -106,7 +109,7 @@ export function AskView({ field }: AskViewProps) {
 
     if (typed) setDraft("");
     const id = addTurn(fieldId, { question, status: "pending" });
-    const result = await ask(fieldId, question);
+    const result = await ask(fieldId, question, undefined, locale);
     const settled = settleTurn(fieldId, id, result);
     if (settled === "failed" && typed) setDraft((current) => (current.trim() ? current : question));
   }
@@ -130,19 +133,17 @@ export function AskView({ field }: AskViewProps) {
       <header>
         <p className="eyebrow">{info.place}</p>
         <h1 id="ask-heading" className="mt-3 text-h1">
-          Ask Exo Crop
+          {t("ask.heading")}
         </h1>
         <p className="mt-3 max-w-[34em] text-lede text-loam-2">
-          {info.live
-            ? "Questions about this spot, answered in plain words from the NASA and USDA data Exo Crop read for it."
-            : `Questions about ${field.name}, answered in plain words from the NASA and USDA data Exo Crop holds for it.`}
+          {info.live ? t("ask.lede.live") : t("ask.lede.field", { name: field.name })}
         </p>
       </header>
 
       <div className="mt-8 grid grid-cols-[17.5rem_minmax(0,1fr)] gap-8">
         <aside aria-labelledby="ask-suggested-heading" className="sticky top-24 -mx-1 max-h-[calc(100vh-7rem)] self-start overflow-y-auto px-1 pb-2">
           <h2 id="ask-suggested-heading" className="sr-only">
-            Suggested questions
+            {t("ask.suggested.heading")}
           </h2>
           <Suggestions
             saved={saved}
@@ -158,11 +159,11 @@ export function AskView({ field }: AskViewProps) {
 
         <div className="flex min-h-[34rem] min-w-0 flex-col">
           <div className="flex min-h-10 items-center justify-between gap-4">
-            <h2 className="text-h4">Conversation</h2>
+            <h2 className="text-h4">{t("ask.conversation")}</h2>
             {turns.length > 0 ? (
               <Button variant="secondary" size="sm" onClick={clear}>
                 <Icon name="close" size={16} />
-                Clear
+                {t("ask.clear")}
               </Button>
             ) : null}
           </div>
@@ -173,8 +174,8 @@ export function AskView({ field }: AskViewProps) {
                 <span className="flex size-11 items-center justify-center rounded-full bg-teal-soft text-teal">
                   <OrbitMark size={24} />
                 </span>
-                <p className="text-h3">{info.live ? "Ask about this spot" : `Ask about ${field.name}`}</p>
-                <p className="max-w-[30em] text-body text-loam-2">Pick a suggested question, or type your own below.</p>
+                <p className="text-h3">{info.live ? t("ask.empty.live") : t("ask.empty.field", { name: field.name })}</p>
+                <p className="max-w-[30em] text-body text-loam-2">{t("ask.empty.hint")}</p>
               </div>
             ) : null}
             <ol aria-live="polite" aria-relevant="additions text" className="space-y-6">
@@ -202,8 +203,10 @@ export function AskView({ field }: AskViewProps) {
               inputRef={inputRef}
             />
             <p className="mt-3 text-caption text-muted">
-              Answers use only Exo Crop&rsquo;s numbers for this {info.live ? "spot" : "field"}. Advice only: you and your{" "}
-              {info.units === "us" ? "extension agent" : "local agronomist"} make the call.
+              {t("ask.note.main", {
+                place: info.live ? t("ask.note.spot") : t("ask.note.field"),
+                agent: info.units === "us" ? t("ask.agent.extension") : t("ask.agent.agronomist"),
+              })}
             </p>
           </div>
         </div>

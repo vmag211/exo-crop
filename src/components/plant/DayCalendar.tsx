@@ -12,8 +12,11 @@ import { useId, type KeyboardEvent } from "react";
 import type { DayWeather } from "@/components/plant/forecastDays";
 import { percentLabel, riskPercent, shortDay } from "@/components/plant/planting";
 import { Chip } from "@/components/shared/Chip";
-import { formatDay, parseDay, RISK_WORD } from "@/components/shared/format";
+import { formatDay, parseDay } from "@/components/shared/format";
 import { RISK_FILL } from "@/components/shared/RiskLevel";
+import { useLocale, useT } from "@/lib/i18n/client";
+import { intlTag, type Locale } from "@/lib/i18n/locales";
+import type { TFunction } from "@/lib/i18n/translate";
 import type { PlantingDay } from "@/lib/types";
 
 /** loading: the forecast call is in flight. ready: it answered. none: no forecast to show. */
@@ -39,19 +42,19 @@ export type DayCalendarProps = {
 /** Tiles per row. */
 const COLUMNS = 7;
 
-function tileLabel(day: PlantingDay, isBest: boolean, weather: DayWeather | undefined, isPast: boolean): string {
-  const parts = [formatDay(day.date)];
-  if (isBest) parts.push("best day");
-  parts.push(`${RISK_WORD[day.level]} risk, ${riskPercent(day.risk)} % chance of a damaging dry spell`);
+function tileLabel(t: TFunction, locale: Locale, day: PlantingDay, isBest: boolean, weather: DayWeather | undefined, isPast: boolean): string {
+  const parts = [formatDay(day.date, locale)];
+  if (isBest) parts.push(t("plant.tile.best"));
+  parts.push(t("plant.tile.risk", { level: t(`plant.risk.${day.level}`), pct: riskPercent(day.risk) }));
   if (weather) {
     const forecast = [
-      weather.rain ? `${weather.rain} of rain` : null,
-      weather.high ? `high ${weather.high}` : null,
-      weather.low ? `low ${weather.low}` : null,
+      weather.rain ? t("plant.tile.rain", { rain: weather.rain }) : null,
+      weather.high ? t("plant.tile.high", { value: weather.high }) : null,
+      weather.low ? t("plant.tile.low", { value: weather.low }) : null,
     ].filter(Boolean);
-    if (forecast.length > 0) parts.push(`forecast ${forecast.join(", ")}`);
+    if (forecast.length > 0) parts.push(t("plant.tile.forecast", { list: forecast.join(", ") }));
   }
-  if (isPast) parts.push("already past");
+  if (isPast) parts.push(t("plant.tile.past"));
   return parts.join(". ");
 }
 
@@ -81,6 +84,8 @@ export function DayCalendar({
   controls,
 }: DayCalendarProps) {
   const idBase = useId();
+  const t = useT();
+  const locale = useLocale();
   // The rain row opens only once a forecast is in. While it loads, and when none comes (offline, or
   // a place the forecast service has nothing for), it stays closed, so the layout never shifts.
   const rainOpen = weatherState === "ready" && showRain;
@@ -118,7 +123,7 @@ export function DayCalendar({
             role="radio"
             aria-checked={isSelected}
             aria-controls={controls}
-            aria-label={tileLabel(day, isBest, w, isPast)}
+            aria-label={tileLabel(t, locale, day, isBest, w, isPast)}
             tabIndex={isSelected ? 0 : -1}
             onClick={() => onSelect(day.date)}
             onKeyDown={(event) => onKeyDown(event, i)}
@@ -126,15 +131,15 @@ export function DayCalendar({
           >
             {isBest ? (
               <Chip tone="teal" size="sm" className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2">
-                Best day
+                {t("plant.bestDay")}
               </Chip>
             ) : null}
 
-            <span className="text-caption leading-none text-muted">{date.toLocaleDateString("en-US", { weekday: "short" })}</span>
-            <span className="figure mt-1.5 text-[15px] font-medium leading-none text-loam min-[1440px]:text-[19px]">{shortDay(day.date)}</span>
+            <span className="text-caption leading-none text-muted">{date.toLocaleDateString(intlTag(locale), { weekday: "short" })}</span>
+            <span className="figure mt-1.5 text-[15px] font-medium leading-none text-loam min-[1440px]:text-[19px]">{shortDay(day.date, locale)}</span>
 
             <span className={`mt-2.5 flex flex-col rounded-md px-1.5 py-1.5 min-[1440px]:px-2 ${RISK_FILL[day.level]}`}>
-              <span className="text-[12px] font-medium leading-4 min-[1440px]:text-[13px]">{RISK_WORD[day.level]}</span>
+              <span className="text-[12px] font-medium leading-4 min-[1440px]:text-[13px]">{t(`plant.risk.${day.level}`)}</span>
               <span className="figure text-[12px] leading-4">{percentLabel(riskPercent(day.risk))}</span>
             </span>
 

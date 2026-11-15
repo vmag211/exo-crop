@@ -3,11 +3,15 @@
 // shapes". Each parser returns the checked data, or a plain reason the card shows under
 // "Not enough data". Pure, no I/O.
 
+import { monthShort } from "@/components/shared/seasons";
+import type { Locale } from "@/lib/i18n/locales";
+import { translate, type MessageKey } from "@/lib/i18n/translate";
 import type { RiskLevel } from "@/lib/types";
 
 export type Parsed<T> = { ok: true; data: T } | { ok: false; reason: string };
 
-const fail = (reason: string): { ok: false; reason: string } => ({ ok: false, reason });
+/** A failed parse: the plain reason the card shows under "Not enough data", in the reader's language. */
+const failure = (locale: Locale, key: MessageKey): { ok: false; reason: string } => ({ ok: false, reason: translate(locale, key) });
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
@@ -35,14 +39,15 @@ export type MonthsData = {
   bareCount: number;
 };
 
-export function parseMonths(data: unknown): Parsed<MonthsData> {
-  if (!isRecord(data)) return fail("The month-by-month cover record is missing from this field's file.");
-  if (!isTwelve(data.months, isText)) return fail("The record does not list all 12 months.");
+export function parseMonths(data: unknown, locale: Locale = "en"): Parsed<MonthsData> {
+  const fail = (key: MessageKey) => failure(locale, key);
+  if (!isRecord(data)) return fail("story.guard.monthsMissing");
+  if (!isTwelve(data.months, isText)) return fail("story.guard.twelveMonths");
   if (!isTwelve(data.cover, isCover)) {
-    return fail("Each month should be marked bare, partial or crop, and this record is not.");
+    return fail("story.guard.coverState");
   }
   const bareCount = isNum(data.bareCount) && data.bareCount >= 0 && data.bareCount <= 12 ? data.bareCount : null;
-  if (bareCount === null) return fail("The count of bare months is missing or is not between 0 and 12.");
+  if (bareCount === null) return fail("story.guard.bareCount");
   // Greenness over farmland runs from about 0 (bare) to 1 (dense crop). Anything else is not drawn.
   const ndviOk = isTwelve(data.ndvi, isNum) && data.ndvi.every((v) => v >= 0 && v <= 1);
   return {
@@ -52,17 +57,20 @@ export function parseMonths(data: unknown): Parsed<MonthsData> {
 }
 
 /** "Nov to Apr": the runs of bare months, read round the year end ("Dec, Jan" is one run). "All year" when every month is bare. */
-export function bareRuns(cover: readonly CoverState[], months: readonly string[]): string {
+export function bareRuns(cover: readonly CoverState[], months: readonly string[], locale: Locale = "en"): string {
   const bare = cover.map((c) => c === "bare");
-  if (bare.every(Boolean)) return "All year";
+  if (bare.every(Boolean)) return translate(locale, "story.allYear");
   const runs: string[] = [];
   for (let i = 0; i < 12; i++) {
     if (!bare[i] || bare[(i + 11) % 12]) continue;
     let end = i;
     while (bare[(end + 1) % 12]) end = (end + 1) % 12;
-    runs.push(end === i ? months[i] : `${months[i]} to ${months[end]}`);
+    // Spanish month names are written in lower case inside a phrase ("nov a abr"); the phrase starts with a capital.
+    const name = (m: number) => (locale === "en" ? months[m] : months[m].toLowerCase());
+    runs.push(end === i ? name(i) : translate(locale, "story.range", { from: name(i), to: name(end) }));
   }
-  return runs.join(", ");
+  const text = runs.join(", ");
+  return locale === "en" || !text ? text : text[0].toUpperCase() + text.slice(1);
 }
 
 // --- monthlyBars (risky-seasons) --------------------------------------------------------------
@@ -72,15 +80,16 @@ export type MonthlyBarsData = { months: string[]; unit: string; series: BarSerie
 
 const isBarValue = (v: unknown): v is number => isNum(v) && v >= 0;
 
-export function parseMonthlyBars(data: unknown): Parsed<MonthlyBarsData> {
-  if (!isRecord(data)) return fail("The month-by-month risk record is missing from this field's file.");
-  if (!isTwelve(data.months, isText)) return fail("The record does not list all 12 months.");
-  if (!isText(data.unit)) return fail("The record does not say what unit its numbers are in.");
-  if (!Array.isArray(data.series) || data.series.length === 0) return fail("The record holds no series to draw.");
+export function parseMonthlyBars(data: unknown, locale: Locale = "en"): Parsed<MonthlyBarsData> {
+  const fail = (key: MessageKey) => failure(locale, key);
+  if (!isRecord(data)) return fail("story.guard.riskMissing");
+  if (!isTwelve(data.months, isText)) return fail("story.guard.twelveMonths");
+  if (!isText(data.unit)) return fail("story.guard.noUnit");
+  if (!Array.isArray(data.series) || data.series.length === 0) return fail("story.guard.noSeries");
   const series: BarSeries[] = [];
   for (const s of data.series) {
     if (!isRecord(s) || !isText(s.label) || !isTwelve(s.values, isBarValue)) {
-      return fail("One series is missing its name or does not have 12 monthly values of zero or more.");
+      return fail("story.guard.badSeries");
     }
     series.push({ key: isText(s.key) ? s.key : s.label, label: s.label, values: s.values });
   }
@@ -100,19 +109,20 @@ export type LineData = {
   trend: { direction: TrendDirection; perDecade: number } | null;
 };
 
-export function parseLine(data: unknown): Parsed<LineData> {
-  if (!isRecord(data)) return fail("The year-by-year record is missing from this field's file.");
-  if (!isText(data.metric)) return fail("The record does not say what was measured.");
-  if (!isText(data.unit)) return fail("The record does not say what unit its numbers are in.");
-  if (!Array.isArray(data.points)) return fail("The record holds no yearly values.");
+export function parseLine(data: unknown, locale: Locale = "en"): Parsed<LineData> {
+  const fail = (key: MessageKey) => failure(locale, key);
+  if (!isRecord(data)) return fail("story.guard.lineMissing");
+  if (!isText(data.metric)) return fail("story.guard.noMetric");
+  if (!isText(data.unit)) return fail("story.guard.noUnit");
+  if (!Array.isArray(data.points)) return fail("story.guard.noPoints");
   const byYear = new Map<number, number>();
   for (const p of data.points) {
     if (!isRecord(p) || !isNum(p.year) || !Number.isInteger(p.year) || !isNum(p.value)) {
-      return fail("A yearly value is missing its year or its number.");
+      return fail("story.guard.badPoint");
     }
     byYear.set(p.year, p.value);
   }
-  if (byYear.size < 3) return fail("Fewer than three years are on file, which is too few to show a trend.");
+  if (byYear.size < 3) return fail("story.guard.fewYears");
   const points = [...byYear].map(([year, value]) => ({ year, value })).sort((a, b) => a.year - b.year);
 
   const t = data.trend;
@@ -127,11 +137,12 @@ export function parseLine(data: unknown): Parsed<LineData> {
 
 export type LevelData = { level: RiskLevel; reasons: { label: string; value: string }[] };
 
-export function parseLevel(data: unknown): Parsed<LevelData> {
-  if (!isRecord(data)) return fail("The risk level record is missing from this field's file.");
+export function parseLevel(data: unknown, locale: Locale = "en"): Parsed<LevelData> {
+  const fail = (key: MessageKey) => failure(locale, key);
+  if (!isRecord(data)) return fail("story.guard.levelMissing");
   const level = data.level;
   if (level !== "low" && level !== "medium" && level !== "high") {
-    return fail("The record does not give a level of low, medium or high.");
+    return fail("story.guard.noLevel");
   }
   const reasons: LevelData["reasons"] = [];
   if (Array.isArray(data.reasons)) {
@@ -168,6 +179,12 @@ export function parseMonthDay(v: unknown): MonthDay | null {
   return { month, day, doy: before + Math.min(day, DAYS_IN_MONTH[month]) - 1 };
 }
 
+/** A frost date as people write it: "Apr 6" in English, "6 abr" in Spanish. */
+export function monthDayText(d: { month: number; day: number }, locale: Locale = "en"): string {
+  const month = monthShort(locale)[d.month];
+  return locale === "en" ? `${month} ${d.day}` : `${d.day} ${month.toLowerCase()}`;
+}
+
 export type FrostDate = { median: MonthDay; early: MonthDay; late: MonthDay };
 export type DateRangeData = {
   lastSpringFrost: FrostDate | null;
@@ -189,22 +206,23 @@ function parseFrostDate(v: unknown): FrostDate | null | "bad" {
   return { median, early, late };
 }
 
-export function parseDateRange(data: unknown): Parsed<DateRangeData> {
-  if (!isRecord(data)) return fail("The frost date record is missing from this field's file.");
+export function parseDateRange(data: unknown, locale: Locale = "en"): Parsed<DateRangeData> {
+  const fail = (key: MessageKey) => failure(locale, key);
+  if (!isRecord(data)) return fail("story.guard.frostMissing");
   const spring = parseFrostDate(data.lastSpringFrost);
   const fall = parseFrostDate(data.firstFallFrost);
   if (spring === "bad" || fall === "bad") {
-    return fail("A frost date is not a readable month and day, or its early and late dates are out of order.");
+    return fail("story.guard.badFrostDate");
   }
   const note = isText(data.note) ? data.note.trim() : null;
   if ((spring === null) !== (fall === null)) {
-    return fail("Only one of the two frost dates is on file, so the frost-free window cannot be drawn.");
+    return fail("story.guard.oneFrostDate");
   }
   if (spring && fall && spring.median.doy >= fall.median.doy) {
-    return fail("The last spring frost falls after the first fall frost in this record.");
+    return fail("story.guard.frostOrder");
   }
   const frostFreeDays = isNum(data.frostFreeDays) && data.frostFreeDays >= 0 ? data.frostFreeDays : null;
-  if (!spring && !fall && !note && frostFreeDays === null) return fail("No frost dates are on file for this field.");
+  if (!spring && !fall && !note && frostFreeDays === null) return fail("story.guard.noFrost");
   return {
     ok: true,
     data: {

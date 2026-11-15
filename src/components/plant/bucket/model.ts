@@ -7,6 +7,8 @@
 import type { PlantingBucket } from "@/components/plant/planting";
 import type { UnitSystem } from "@/components/shared/fieldMeta";
 import { convertRain, formatRain } from "@/components/shared/units";
+import type { Locale } from "@/lib/i18n/locales";
+import { translate } from "@/lib/i18n/translate";
 
 export type BucketVerdict = "ready" | "wait" | "dry";
 
@@ -61,9 +63,10 @@ export function buildBucketModel(
   units: UnitSystem,
   forecastMm?: number | null,
   forecastSource?: "live" | "saved",
+  locale: Locale = "en",
 ): BucketResult {
   if (!bucket || typeof bucket !== "object") {
-    return { ok: false, reason: "This field has no soil water numbers yet, so the bucket cannot be drawn." };
+    return { ok: false, reason: translate(locale, "plant.model.noNumbers") };
   }
   const raw: Record<string, unknown> = bucket;
   const { capacityMm, currentPct, plantLinePct } = raw;
@@ -71,19 +74,19 @@ export function buildBucketModel(
   if (!isNumber(capacityMm) || capacityMm <= 0) {
     return {
       ok: false,
-      reason: "The data does not say how much water this field's root zone can hold, so the bucket has no scale.",
+      reason: translate(locale, "plant.model.noCapacity"),
     };
   }
   if (!isPercent(currentPct)) {
     return {
       ok: false,
-      reason: "The soil water level for this field is missing or is not between 0 and 100%.",
+      reason: translate(locale, "plant.model.noCurrent"),
     };
   }
   if (!isPercent(plantLinePct)) {
     return {
       ok: false,
-      reason: "The enough-to-plant level for this crop is missing or is not between 0 and 100%.",
+      reason: translate(locale, "plant.model.noLine"),
     };
   }
 
@@ -125,8 +128,8 @@ const NBSP = " ";
  * 58 -> "58%", 13.8 -> "14%". A share too small to round to 1 says so instead of "0%".
  * No space before the sign: these labels are set in the mono face, where a space is a full letter wide.
  */
-export function formatPct(pct: number): string {
-  if (pct > 0 && pct < 0.5) return `under${NBSP}1%`;
+export function formatPct(pct: number, locale: Locale = "en"): string {
+  if (isTracePct(pct)) return translate(locale, "plant.model.under", { value: "1%" }).replace(/ /g, NBSP);
   return `${Math.round(pct)}%`;
 }
 
@@ -136,10 +139,22 @@ export function formatPct(pct: number): string {
  * US inches take one decimal, two for a trace; millimetres are whole, which is as fine as the
  * gauge's 5 % ticks can be read.
  */
-export function formatDepth(mm: number, units: UnitSystem): string {
+export function formatDepth(mm: number, units: UnitSystem, locale: Locale = "en"): string {
+  if (isTraceDepth(mm, units)) {
+    return translate(locale, "plant.model.under", { value: units === "us" ? `0.01${NBSP}in` : `1${NBSP}mm` });
+  }
+  return units === "us" ? formatRain(mm, "us", undefined, locale) : formatRain(mm, "metric", 0, locale);
+}
+
+/** A depth too small to print as a figure ("under 0.01 in"). */
+export function isTraceDepth(mm: number, units: UnitSystem): boolean {
   const text = units === "us" ? formatRain(mm, "us") : formatRain(mm, "metric", 0);
-  if (mm > 0 && Number.parseFloat(text) === 0) return units === "us" ? `under 0.01${NBSP}in` : `under 1${NBSP}mm`;
-  return text;
+  return mm > 0 && Number.parseFloat(text) === 0;
+}
+
+/** A share too small to round to 1 % ("under 1%"). */
+export function isTracePct(pct: number): boolean {
+  return pct > 0 && pct < 0.5;
 }
 
 /** Millimetres in one printed step: 0.1 in for US fields, 1 mm for the rest. */
@@ -155,7 +170,7 @@ export function depthSteps(mm: number, units: UnitSystem): number {
 }
 
 /** 2 steps -> "0.2 in" or "2 mm"; 0 or less -> "less than 0.1 in" or "less than 1 mm". */
-export function formatSteps(steps: number, units: UnitSystem): string {
-  if (steps < 1) return units === "us" ? `less than 0.1${NBSP}in` : `less than 1${NBSP}mm`;
-  return formatRain(steps * STEP_MM[units], units, units === "us" ? 1 : 0);
+export function formatSteps(steps: number, units: UnitSystem, locale: Locale = "en"): string {
+  if (steps < 1) return translate(locale, "plant.model.lessThan", { value: units === "us" ? `0.1${NBSP}in` : `1${NBSP}mm` });
+  return formatRain(steps * STEP_MM[units], units, units === "us" ? 1 : 0, locale);
 }

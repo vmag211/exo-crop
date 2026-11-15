@@ -154,7 +154,11 @@ const GRID_STEPS = [2, 1, 0.5, 0.25, 0.1, 0.05, 0.02, 0.01, 0.005];
 export type GridLine = { at: number; label: string };
 
 /** Latitude and longitude lines at a round spacing of at least `minGapPx` pixels. */
-export function graticule(projection: Projection, minGapPx = 150): { lats: (GridLine & { y: number })[]; lons: (GridLine & { x: number })[] } {
+export function graticule(
+  projection: Projection,
+  minGapPx = 150,
+  westLetter = "W",
+): { lats: (GridLine & { y: number })[]; lons: (GridLine & { x: number })[] } {
   const perDegree = pxPerDegree(projection);
   let step = GRID_STEPS[0];
   for (const s of GRID_STEPS) if (s * perDegree >= minGapPx) step = s;
@@ -169,7 +173,7 @@ export function graticule(projection: Projection, minGapPx = 150): { lats: (Grid
   const lons: (GridLine & { x: number })[] = [];
   for (let i = Math.ceil(west / step); i <= Math.floor(east / step); i++) {
     const at = i * step;
-    lons.push({ at, x: projection.project([at, south])[0], label: `${Math.abs(at).toFixed(digits)}° ${at >= 0 ? "E" : "W"}` });
+    lons.push({ at, x: projection.project([at, south])[0], label: `${Math.abs(at).toFixed(digits)}° ${at >= 0 ? "E" : westLetter}` });
   }
   return { lats, lons };
 }

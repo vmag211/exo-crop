@@ -12,22 +12,24 @@ import { ShareLinkButton } from "@/components/rotation/ShareLinkButton";
 import { buttonClass } from "@/components/shared/Button";
 import { Icon } from "@/components/shared/Icon";
 import { fieldHref } from "@/components/shared/nav";
+import { useT } from "@/lib/i18n/client";
 
 type ActionProps = { fieldId: string; strategyName: string };
 
 function Actions({ fieldId, strategyName, scenario }: ActionProps & { scenario: string | null }) {
+  const t = useT();
   return (
     <div className="flex flex-wrap items-center gap-3">
       <Link href={fieldHref(fieldId, { view: "plant", scenario })} className={buttonClass("primary", "md")}>
         <Icon name="calendar" />
-        Plan the planting
+        {t("rotation.actions.plan")}
       </Link>
       <Link
-        href={fieldHref(fieldId, { view: "ask", scenario, q: `What should I know about ${strategyName} on my field?` })}
+        href={fieldHref(fieldId, { view: "ask", scenario, q: t("rotation.actions.question", { name: strategyName }) })}
         className={buttonClass("secondary", "md")}
       >
         <Icon name="chat" />
-        Ask about this
+        {t("rotation.actions.ask")}
       </Link>
       <ShareLinkButton />
     </div>
@@ -49,10 +51,11 @@ export function RotationActions(props: ActionProps) {
 // "Back to compare" sits in the teal-deep hero of the sheet, so it is the inverse button (white fill,
 // teal-deep text).
 function Back({ fieldId, scenario }: { fieldId: string; scenario: string | null }) {
+  const t = useT();
   return (
     <Link href={fieldHref(fieldId, { view: "compare", scenario })} className={buttonClass("inverse", "sm")}>
       <Icon name="arrowLeft" size={16} />
-      Back to compare
+      {t("rotation.back")}
     </Link>
   );
 }

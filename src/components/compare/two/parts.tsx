@@ -7,6 +7,8 @@ import type { ReactNode } from "react";
 import { Icon } from "@/components/shared/Icon";
 import { EmptyState } from "@/components/shared/States";
 import { scoreWord } from "@/components/shared/format";
+import { useLocale, useT } from "@/lib/i18n/client";
+import type { MessageKey } from "@/lib/i18n/translate";
 
 import {
   CLOSE_CALL_POINTS,
@@ -26,6 +28,7 @@ import {
  * A is filled and B is outlined, so the two differ by letter and by shape, not by colour.
  */
 export function SideChip({ side, className = "" }: { side: Side; className?: string }) {
+  const t = useT();
   const letter = side === "a" ? "A" : "B";
   return (
     <span
@@ -34,7 +37,7 @@ export function SideChip({ side, className = "" }: { side: Side; className?: str
       } ${className}`}
     >
       <span aria-hidden="true">{letter}</span>
-      <span className="sr-only">Rotation {letter}:</span>
+      <span className="sr-only">{t("compare.two.side", { letter })}</span>
     </span>
   );
 }
@@ -88,11 +91,12 @@ export function BetterMark({ children }: { children: ReactNode }) {
   );
 }
 
-export function SameMark({ children = "Same" }: { children?: ReactNode }) {
+export function SameMark({ children }: { children?: ReactNode }) {
+  const t = useT();
   return (
     <span className="inline-flex h-6 items-center gap-1 whitespace-nowrap text-base leading-none text-muted">
       <Glyph name="equals" />
-      {children}
+      {children ?? t("compare.two.same")}
     </span>
   );
 }
@@ -103,6 +107,7 @@ export function SameMark({ children = "Same" }: { children?: ReactNode }) {
  * stays quiet: one statement per row.
  */
 function Outcome({ gap, side, children }: { gap: Gap; side: Side; children: ReactNode }) {
+  const t = useT();
   return (
     <div className="mt-1 flex h-6 items-center">
       {gap.better === side ? (
@@ -110,7 +115,7 @@ function Outcome({ gap, side, children }: { gap: Gap; side: Side; children: Reac
       ) : gap.better === "same" ? (
         <SameMark />
       ) : gap.better === null ? (
-        <span className="text-base leading-none text-muted">Not enough data to compare</span>
+        <span className="text-base leading-none text-muted">{t("compare.two.noCompare")}</span>
       ) : null}
     </div>
   );
@@ -177,9 +182,11 @@ export function ScoreAxis({ side }: { side: Side }) {
 }
 
 export function ScoreCell({ row, side }: { row: ScoreRow; side: Side }) {
+  const t = useT();
+  const locale = useLocale();
   const value = row[side];
   if (value === null) {
-    return <p className="text-[15px] leading-6 text-muted">No {row.noun} score in the data for this rotation.</p>;
+    return <p className="text-[15px] leading-6 text-muted">{t("compare.two.noScore", { noun: row.noun })}</p>;
   }
   const lead = row.better === side;
   return (
@@ -187,12 +194,12 @@ export function ScoreCell({ row, side }: { row: ScoreRow; side: Side }) {
       <div className="flex h-6 items-center gap-3">
         <span className={VALUE_BLOCK}>
           <span className={`${NUMBER} ${lead ? "font-semibold" : "font-normal"}`}>{value}</span>
-          <span className="whitespace-nowrap text-base leading-none text-loam-2">{scoreWord(value)}</span>
+          <span className="whitespace-nowrap text-base leading-none text-loam-2">{scoreWord(value, locale)}</span>
         </span>
         <ScoreBar value={value} lead={lead ? row.by : 0} />
       </div>
       <Outcome gap={row} side={side}>
-        {pointsWord(row.by)} better on {row.noun}
+        {t("compare.two.better", { points: pointsWord(row.by, t), noun: row.noun })}
       </Outcome>
     </>
   );
@@ -201,9 +208,10 @@ export function ScoreCell({ row, side }: { row: ScoreRow; side: Side }) {
 // --- fit -------------------------------------------------------------------------------------
 
 export function FitCell({ fit, gap, side }: { fit: number | null; gap: Gap; side: Side }) {
+  const t = useT();
   if (fit === null) {
     return (
-      <EmptyState>The fit for this rotation is missing, so it cannot be compared.</EmptyState>
+      <EmptyState>{t("compare.two.fitMissing")}</EmptyState>
     );
   }
   const lead = gap.better === side;
@@ -216,12 +224,12 @@ export function FitCell({ fit, gap, side }: { fit: number | null; gap: Gap; side
         <span className={`figure text-[40px] leading-none tracking-[-0.03em] text-loam ${lead && !close ? "font-semibold" : "font-medium"}`}>
           {fit}
         </span>
-        <span className="text-[14px] text-muted">out of 100</span>
+        <span className="text-[14px] text-muted">{t("compare.two.outOf")}</span>
       </p>
       {close ? (
-        <SameMark>Too close to call</SameMark>
+        <SameMark>{t("compare.two.tooClose")}</SameMark>
       ) : lead ? (
-        <BetterMark>{pointsWord(gap.by)} better fit</BetterMark>
+        <BetterMark>{t("compare.two.betterFit", { points: pointsWord(gap.by, t) })}</BetterMark>
       ) : gap.better === "same" ? (
         <SameMark />
       ) : null}
@@ -251,22 +259,24 @@ function BareShareBar({ months }: { months: number }) {
 }
 
 export function BareCell({ info, gap, side }: { info: BareMonths; gap: Gap; side: Side }) {
+  const t = useT();
+  const locale = useLocale();
   if (info.months === null) return <EmptyState>{info.why}</EmptyState>;
   const lead = gap.better === side;
   return (
     <>
       <div className="flex h-6 items-center gap-3">
         <span className={VALUE_BLOCK}>
-          <span className={`${NUMBER} ${lead ? "font-semibold" : "font-normal"}`}>{formatMonths(info.months)}</span>
+          <span className={`${NUMBER} ${lead ? "font-semibold" : "font-normal"}`}>{formatMonths(info.months, locale)}</span>
           <span className="whitespace-nowrap text-base leading-none text-loam-2">
-            {monthWord(info.months)}
-            <span className="sr-only"> of bare soil a year, from typical planting windows</span>
+            {monthWord(info.months, t)}
+            <span className="sr-only">{t("compare.two.bareSr")}</span>
           </span>
         </span>
         <BareShareBar months={info.months} />
       </div>
       <Outcome gap={gap} side={side}>
-        {formatMonths(gap.by)} fewer bare {monthWord(gap.by)} a year
+        {t("compare.two.fewerBare", { n: formatMonths(gap.by, locale), unit: monthWord(gap.by, t) })}
       </Outcome>
     </>
   );
@@ -276,15 +286,16 @@ export function BareCell({ info, gap, side }: { info: BareMonths; gap: Gap; side
 
 export type WordsKind = "gain" | "gap" | "check";
 
-const WORDS: Record<WordsKind, { glyph: keyof typeof GLYPHS; tone: string; empty: string }> = {
-  gain: { glyph: "plus", tone: "text-teal", empty: "No benefits are listed for this rotation in the data." },
-  gap: { glyph: "question", tone: "text-muted", empty: "No open questions are listed for this rotation in the data." },
-  check: { glyph: "pin", tone: "text-clay", empty: "Nothing to check locally is listed for this rotation in the data." },
+const WORDS: Record<WordsKind, { glyph: keyof typeof GLYPHS; tone: string; empty: MessageKey }> = {
+  gain: { glyph: "plus", tone: "text-teal", empty: "compare.two.words.emptyGain" },
+  gap: { glyph: "question", tone: "text-muted", empty: "compare.two.words.emptyGap" },
+  check: { glyph: "pin", tone: "text-clay", empty: "compare.two.words.emptyCheck" },
 };
 
 export function WordsList({ items, kind }: { items: readonly string[]; kind: WordsKind }) {
+  const t = useT();
   const style = WORDS[kind];
-  if (items.length === 0) return <EmptyState>{style.empty}</EmptyState>;
+  if (items.length === 0) return <EmptyState>{t(style.empty)}</EmptyState>;
   return (
     <ul role="list" className="space-y-2">
       {items.map((text, i) => (

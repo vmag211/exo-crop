@@ -9,9 +9,14 @@ import path from "node:path";
 
 import { cacheLife } from "next/cache";
 
+import type { Locale } from "@/lib/i18n/locales";
+import { translate } from "@/lib/i18n/translate";
+
 /** Where the browser finds the picture (served from public/). */
 export const TRUECOLOR_SRC = "/showcase/choluteca-truecolor.jpg";
-export const TRUECOLOR_CAPTION = "NASA GIBS · MODIS Terra true color · Feb 10, 2026";
+export function trueColourCaption(locale: Locale): string {
+  return translate(locale, "honduras.hero.truecolor");
+}
 
 /** True when the picture file exists. Behind "use cache": the check runs when the page is built, not per visit. */
 export async function hasTrueColourPicture(): Promise<boolean> {

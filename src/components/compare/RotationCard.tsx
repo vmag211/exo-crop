@@ -17,9 +17,13 @@ import type { DrySpellRisk } from "@/components/shared/riskStrip";
 import { SeasonBars } from "@/components/shared/SeasonBars";
 import { layoutSeasons, type Region } from "@/components/shared/seasons";
 import { BaselineBlock } from "@/components/compare/BaselineBlock";
-import { countOf, type RotationBaseline } from "@/components/compare/baseline";
+import { countText, type RotationBaseline } from "@/components/compare/baseline";
+import { adjustmentReason } from "@/components/compare/compareState";
+import { fillNodes } from "@/components/compare/richText";
 import { RotationName } from "@/components/shared/RotationName";
 import { ScoreBars } from "@/components/compare/ScoreBars";
+import { useLocale, useT } from "@/lib/i18n/client";
+import { intlTag } from "@/lib/i18n/locales";
 import type { RankedStrategy } from "@/lib/ranking";
 import type { ScoreKey } from "@/lib/types";
 
@@ -69,6 +73,10 @@ export function RotationCard({
   canPick = true,
   cardRef,
 }: RotationCardProps) {
+  const t = useT();
+  const locale = useLocale();
+  const num = (n: number) => n.toLocaleString(intlTag(locale));
+  const monthUnit = (n: number) => t(n === 1 ? "compare.unit.month" : "compare.unit.months");
   const penalties = s.adjustments.filter((a) => a.points < 0);
   const bonuses = s.adjustments.filter((a) => a.points > 0);
   // A rotation the grower's limits take points off is drawn quieter, but the top card never is.
@@ -77,8 +85,8 @@ export function RotationCard({
   const layout = layoutSeasons(s.sequence, region, 24, seasonShift);
   const plantCrop = s.sequence.find((c) => c.trim().toLowerCase() === plantingCrop.trim().toLowerCase());
   const question = s.isCurrent
-    ? `Why does ${s.name} score the way it does on my field?`
-    : `What would change on my field if I switched to ${s.name}?`;
+    ? t("compare.card.question.current", { name: s.name })
+    : t("compare.card.question.other", { name: s.name });
   const titleId = `rotation-${s.id}-title`;
   // The short summary is the one "why" sentence; the longer why only fills in when it is missing.
   const why = s.summary || s.why;
@@ -90,7 +98,7 @@ export function RotationCard({
   // The same three counts "See why" opens in full; each is left out when the data has no such list.
   const counts =
     Array.isArray(s.evidence) && Array.isArray(s.gaps) && Array.isArray(s.checkLocally)
-      ? `${countOf(s.evidence.length, "sourced fact", "sourced facts")}, ${countOf(s.gaps.length, "unknown", "unknowns")}, ${countOf(s.checkLocally.length, "thing to check", "things to check")}.`
+      ? `${countText(t, s.evidence.length, "fact")}, ${countText(t, s.gaps.length, "unknown")}, ${countText(t, s.checkLocally.length, "check")}.`
       : null;
 
   return (
@@ -114,18 +122,18 @@ export function RotationCard({
         }`}
       >
         <span className={`figure w-7 shrink-0 text-[15px] font-medium ${band ? "text-on-dark-muted" : "text-muted"}`}>
-          <span className="sr-only">Rank </span>
+          <span className="sr-only">{t("compare.card.rank")}</span>
           {pad(s.rank)}
         </span>
         <div className="min-w-0 flex-1">
-          {band ? <p className="eyebrow">Best fit for your priorities</p> : null}
+          {band ? <p className="eyebrow">{t("compare.card.bestBand")}</p> : null}
           <h3 id={titleId} className={`text-h4 ${band ? "mt-0.5 text-paper" : "text-loam"}`}>
             <RotationName name={s.name} />
           </h3>
         </div>
         {s.isCurrent ? (
           <Chip tone="soft" icon="field">
-            Your current rotation
+            {t("compare.card.current")}
           </Chip>
         ) : null}
         <p className="flex shrink-0 items-baseline gap-1.5">
@@ -136,8 +144,8 @@ export function RotationCard({
           >
             {s.fit}
           </span>
-          <span className={`figure text-[13px] ${band ? "text-on-dark-muted" : "text-muted"}`}>/ 100 fit</span>
-          <span className={`ml-1 text-small ${band ? "text-on-dark-muted" : "text-loam-2"}`}>{scoreWord(s.fit)}</span>
+          <span className={`figure text-[13px] ${band ? "text-on-dark-muted" : "text-muted"}`}>{t("compare.card.fitOf")}</span>
+          <span className={`ml-1 text-small ${band ? "text-on-dark-muted" : "text-loam-2"}`}>{scoreWord(s.fit, locale)}</span>
         </p>
       </div>
 
@@ -151,24 +159,23 @@ export function RotationCard({
             <p className="mt-3 flex items-start gap-2 text-small leading-snug text-loam-2">
               <span aria-hidden="true" className="fill-bare-hatch mt-0.5 size-3.5 shrink-0 rounded-[4px] border border-loam/20" />
               <span>
-                About <span className="figure font-medium text-loam">{bare}</span> {bare === 1 ? "month" : "months"} of
-                bare soil a year, from typical planting windows
-                {longCycle
-                  ? `, averaged over the full ${layout.cycleMonths / 12}-year rotation; the bar shows the first 2 years`
-                  : ""}
+                {fillNodes(t("compare.card.bare.lead", { unit: monthUnit(bare) }), {
+                  n: <span className="figure font-medium text-loam">{num(bare)}</span>,
+                })}
+                {longCycle ? t("compare.card.bare.longCycle", { years: layout.cycleMonths / 12 }) : ""}
                 {s.isCurrent ? (
                   satelliteBare !== null ? (
-                    <>
-                      ; satellites measured <span className="figure font-medium text-loam">{satelliteBare}</span>{" "}
-                      {satelliteBare === 1 ? "month" : "months"} bare on your field (see{" "}
-                      <Link href={fieldHref(fieldId, { view: "story", scenario })} className="font-medium">
-                        Field story
-                      </Link>
-                      )
-                    </>
+                    fillNodes(t("compare.card.bare.satellites", { unit: monthUnit(satelliteBare) }), {
+                      n: <span className="figure font-medium text-loam">{num(satelliteBare)}</span>,
+                      link: (
+                        <Link href={fieldHref(fieldId, { view: "story", scenario })} className="font-medium">
+                          {t("compare.card.storyLink")}
+                        </Link>
+                      ),
+                    })
                   ) : null
                 ) : (
-                  "; an estimate, not measured"
+                  t("compare.card.bare.estimate")
                 )}
                 .
               </span>
@@ -181,10 +188,10 @@ export function RotationCard({
                 {counts}{" "}
                 <Link
                   href={rotationHref(fieldId, s.id, scenario)}
-                  aria-label={`See why: sourced facts and unknowns for ${s.name}`}
+                  aria-label={t("compare.card.seeWhyFactsAria", { name: s.name })}
                   className="font-medium"
                 >
-                  See why
+                  {t("compare.card.seeWhy")}
                 </Link>
                 .
               </p>
@@ -193,7 +200,7 @@ export function RotationCard({
 
           {/* Right: the seven scores */}
           <div className="min-w-0 border-l border-line pl-8">
-            <p className="mb-3 text-caption text-muted">Scores out of 100. Higher is better.</p>
+            <p className="mb-3 text-caption text-muted">{t("compare.card.scoresNote")}</p>
             <ScoreBars
               scores={s.effectiveScores}
               today={showScenarioChange ? s.scores : null}
@@ -217,8 +224,8 @@ export function RotationCard({
             <p key={p.reason} className="inline-flex items-start gap-2 rounded-lg border border-clay/40 bg-paper px-3 py-1.5 text-small text-loam">
               <Icon name="alert" size={16} className="mt-0.5 shrink-0 text-clay" />
               <span>
-                {p.reason}
-                <span className="figure ml-1.5 text-clay">{p.points} points</span>
+                {adjustmentReason(p.reason, t)}
+                <span className="figure ml-1.5 text-clay">{t("compare.card.points", { points: String(p.points) })}</span>
               </span>
             </p>
           ))}
@@ -226,8 +233,8 @@ export function RotationCard({
             <p key={p.reason} className="inline-flex items-start gap-2 rounded-lg border border-line px-3 py-1.5 text-small text-loam">
               <Icon name="check" size={16} className="mt-0.5 shrink-0 text-teal" />
               <span>
-                {p.reason}
-                <span className="figure ml-1.5 text-teal">+{p.points} points</span>
+                {adjustmentReason(p.reason, t)}
+                <span className="figure ml-1.5 text-teal">{t("compare.card.pointsPlus", { points: String(p.points) })}</span>
               </span>
             </p>
           ))}
@@ -244,37 +251,37 @@ export function RotationCard({
               checked={picked}
               disabled={pickDisabled}
               onChange={onPick}
-              aria-label={`Add to compare: ${s.name}${pickDisabled ? " (two already picked)" : ""}`}
+              aria-label={`${t("compare.card.addAria", { name: s.name })}${pickDisabled ? ` ${t("compare.card.twoPicked")}` : ""}`}
               className="size-[18px] cursor-pointer accent-teal disabled:cursor-not-allowed"
             />
-            Add to compare
-            {pickDisabled ? <span className="text-caption">(two already picked)</span> : null}
+            {t("compare.card.add")}
+            {pickDisabled ? <span className="text-caption">{t("compare.card.twoPicked")}</span> : null}
           </label>
         ) : (
           <span className="mr-auto" />
         )}
         <Link
           href={fieldHref(fieldId, { view: "ask", scenario, q: question })}
-          aria-label={`Ask about this: ${s.name}`}
+          aria-label={t("compare.card.askAria", { name: s.name })}
           className={buttonClass("secondary", "sm")}
         >
           <Icon name="chat" size={16} />
-          Ask about this
+          {t("compare.card.ask")}
         </Link>
         <Link
           href={fieldHref(fieldId, { view: "plant", scenario, ...(plantCrop ? { crop: plantCrop } : {}) })}
-          aria-label={`Plan the planting: ${s.name}`}
+          aria-label={t("compare.card.planAria", { name: s.name })}
           className={buttonClass("secondary", "sm")}
         >
           <Icon name="calendar" size={16} />
-          Plan the planting
+          {t("compare.card.plan")}
         </Link>
         <Link
           href={rotationHref(fieldId, s.id, scenario)}
-          aria-label={`See why: ${s.name}`}
+          aria-label={t("compare.card.seeWhyAria", { name: s.name })}
           className={buttonClass("primary", "sm")}
         >
-          See why
+          {t("compare.card.seeWhy")}
           <Icon name="arrowRight" size={16} />
         </Link>
       </div>

@@ -3,6 +3,7 @@
 // Every number is read from the file: the scale runs from the lowest to the highest value in it.
 
 import { type ParsedLayer, formatValue, indexRange, yearSpan, yearStats } from "@/components/map/layerModel";
+import { useT } from "@/lib/i18n/client";
 
 const BAR_MAX_PX = 26;
 
@@ -14,13 +15,18 @@ function splitTitle(title: string): { main: string; note: string | null } {
 }
 
 export function LayerLegend({ layer, yearIndex }: { layer: ParsedLayer; yearIndex: number }) {
+  const t = useT();
   const stats = yearStats(layer, yearIndex);
   const year = layer.years[yearIndex];
   const count = layer.steps.length;
   const { main: titleMain, note: titleNote } = splitTitle(layer.title);
   // A unit written "index 0–1" is a score on that scale; any other unit is shown as the file gives it.
   const range = indexRange(layer.unit);
-  const scaleLine = range ? `A score from ${range.lo} to ${range.hi}` : layer.unit ? `Unit: ${layer.unit}` : "Unit not recorded";
+  const scaleLine = range
+    ? t("map.legend.score", { lo: range.lo, hi: range.hi })
+    : layer.unit
+      ? t("map.legend.unit", { unit: layer.unit })
+      : t("map.legend.noUnit");
   const peak = stats ? Math.max(1, ...stats.counts) : 1;
   const edges = layer.edges;
   // Cells drawn hatched on the map: no number that year (every cell, when none has one).
@@ -38,7 +44,7 @@ export function LayerLegend({ layer, yearIndex }: { layer: ParsedLayer; yearInde
       <p className="mt-1 text-caption leading-snug text-muted">{scaleLine}</p>
 
       <p className="mt-3.5 text-caption leading-snug text-muted">
-        How many <span className="figure">{layer.cellKm}</span> km cells fall in each color band, <span className="figure">{year}</span>
+        {t("map.legend.howMany1")} <span className="figure">{layer.cellKm}</span> {t("map.legend.howMany2")} <span className="figure">{year}</span>
       </p>
       <ol className="mt-1.5 grid gap-x-0.5" style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}>
         {layer.steps.map((step, i) => {
@@ -63,8 +69,12 @@ export function LayerLegend({ layer, yearIndex }: { layer: ParsedLayer; yearInde
                 </span>
               )}
               <span className="sr-only">
-                Color band {step.label}
-                {layer.unit && !range ? ` ${layer.unit}` : ""}: {cells} {cells === 1 ? "cell" : "cells"} in {year}.
+                {t(cells === 1 ? "map.legend.band.one" : "map.legend.band.other", {
+                  label: step.label,
+                  unit: layer.unit && !range ? ` ${layer.unit}` : "",
+                  count: cells,
+                  year: String(year),
+                })}
               </span>
             </li>
           );
@@ -87,8 +97,8 @@ export function LayerLegend({ layer, yearIndex }: { layer: ParsedLayer; yearInde
       ) : null}
 
       <div className="mt-2.5 flex justify-between gap-3 text-caption leading-snug text-loam-2">
-        <span>{layer.legendLow ?? "Lower"}</span>
-        <span className="text-right">{layer.legendHigh ?? "Higher"}</span>
+        <span>{layer.legendLow ?? t("map.legend.lower")}</span>
+        <span className="text-right">{layer.legendHigh ?? t("map.legend.higher")}</span>
       </div>
 
       {/* Key for the hatched cells the map draws where a cell has no number that year. */}
@@ -96,7 +106,7 @@ export function LayerLegend({ layer, yearIndex }: { layer: ParsedLayer; yearInde
         <p className="mt-2.5 flex items-center gap-2 text-small leading-snug text-loam-2">
           <span aria-hidden="true" className="fill-bare-hatch h-3.5 w-6 shrink-0 rounded-[3px] border border-loam/10" />
           <span>
-            No data: <span className="figure">{noData}</span> {noData === 1 ? "cell" : "cells"} in <span className="figure">{year}</span>
+            {t("map.legend.noData")} <span className="figure">{noData}</span> {t(noData === 1 ? "map.legend.cellsIn.one" : "map.legend.cellsIn.other")} <span className="figure">{year}</span>
           </span>
         </p>
       ) : null}
@@ -105,22 +115,22 @@ export function LayerLegend({ layer, yearIndex }: { layer: ParsedLayer; yearInde
         {stats ? (
           stats.min === stats.max ? (
             <>
-              In <span className="figure">{year}</span> every cell is <span className="figure">{formatValue(layer, stats.min)}</span>.{" "}
+              {t("map.legend.in")} <span className="figure">{year}</span> {t("map.legend.every")} <span className="figure">{formatValue(layer, stats.min)}</span>.{" "}
             </>
           ) : (
             <>
-              In <span className="figure">{year}</span> the cells run from <span className="figure">{formatValue(layer, stats.min)}</span> to{" "}
+              {t("map.legend.in")} <span className="figure">{year}</span> {t("map.legend.run")} <span className="figure">{formatValue(layer, stats.min)}</span> {t("map.legend.to")}{" "}
               <span className="figure">{formatValue(layer, stats.max)}</span>.{" "}
             </>
           )
         ) : (
           <>
-            No cell has a number in <span className="figure">{year}</span>.{" "}
+            {t("map.legend.none")} <span className="figure">{year}</span>.{" "}
           </>
         )}
         {layer.years.length > 1 ? (
           <>
-            The colors cover every year, <span className="figure">{yearSpan(layer.years)}</span>, from <span className="figure">{formatValue(layer, layer.min)}</span> to{" "}
+            {t("map.legend.cover")} <span className="figure">{yearSpan(layer.years)}</span>{t("map.legend.from")} <span className="figure">{formatValue(layer, layer.min)}</span> {t("map.legend.to")}{" "}
             <span className="figure">{formatValue(layer, layer.max)}</span>.
           </>
         ) : null}

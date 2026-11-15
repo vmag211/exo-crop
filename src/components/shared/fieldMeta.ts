@@ -6,7 +6,9 @@
 // live analysis on the server) and its type in src/lib/content.ts may lag behind them, so it is read
 // here defensively through `unknown`: every key is type-checked and a wrong shape means "not given".
 
-import { seasonShiftOfField } from "@/components/shared/seasons";
+import { monthShort, seasonShiftOfField } from "@/components/shared/seasons";
+import type { Locale } from "@/lib/i18n/locales";
+import { translate, translateDynamic } from "@/lib/i18n/translate";
 import { REGION_LABEL as REGION_NAMES, regionOfField } from "@/lib/regions";
 import type { LoadedField } from "@/lib/content";
 import { formatCoordinates } from "@/components/shared/format";
@@ -103,9 +105,14 @@ const REGION_LABEL: Record<string, string> = {
   choluteca: "Dry Corridor, Honduras",
 };
 
-function regionLabelOf(region: string): string {
+/** The plain-words name of a region ("Corn Belt" / "Cinturón del maíz") in the given language. */
+export function regionName(region: string, locale: Locale = "en"): string {
+  return regionLabelOf(region, locale);
+}
+
+function regionLabelOf(region: string, locale: Locale = "en"): string {
   const known = Object.prototype.hasOwnProperty.call(REGION_LABEL, region) ? REGION_LABEL[region] : null;
-  if (known) return known;
+  if (known) return locale === "en" ? known : translateDynamic(locale, `shared.region.${region}`, known);
   return region
     .replace(/[-_]+/g, " ")
     .trim()
@@ -119,7 +126,7 @@ function regionLabelOf(region: string): string {
  * country, unit system, services without data. Reads `_meta` defensively, so it is safe on any
  * field, including ones written before the live-field keys existed. Pure.
  */
-export function fieldInfo(field: LoadedField): FieldInfo {
+export function fieldInfo(field: LoadedField, locale: Locale = "en"): FieldInfo {
   const meta = readMeta(field);
   const county = text(field.county);
 
@@ -136,8 +143,12 @@ export function fieldInfo(field: LoadedField): FieldInfo {
 
   const units: UnitSystem = country ? (isUsCountry(country) ? "us" : "metric") : region === "piedmont" ? "us" : "metric";
 
-  const adminAndCountry = [admin, country].filter(Boolean).join(", ");
-  const place = county ?? (adminAndCountry || (formatCoordinates(field.lat, field.lon) ?? text(field.name) ?? "This field"));
+  // `country` stays as written (the unit system is decided from it); only the words shown are translated.
+  const countryShown = country && locale !== "en" ? translateDynamic(locale, `shared.country.${country}`, country) : country;
+  const adminAndCountry = [admin, countryShown].filter(Boolean).join(", ");
+  const place =
+    county ??
+    (adminAndCountry || (formatCoordinates(field.lat, field.lon, locale) ?? text(field.name) ?? translate(locale, "shared.field.thisField")));
 
   const inSixCounties =
     Number.isFinite(field.lat) &&
@@ -151,8 +162,8 @@ export function fieldInfo(field: LoadedField): FieldInfo {
   // Piedmont: the "piedmont" region is only the season-window default, so never name it as the place.
   const regionLabel =
     metaRegion === null && live && region === "piedmont" && !inSixCounties
-      ? adminAndCountry || "Region not identified"
-      : regionLabelOf(region);
+      ? adminAndCountry || translate(locale, "shared.field.regionUnknown")
+      : regionLabelOf(region, locale);
 
   const unavailable = Array.isArray(meta.sourcesUnavailable)
     ? (meta.sourcesUnavailable as unknown[]).filter((s): s is string => typeof s === "string" && s.trim() !== "")
@@ -195,12 +206,17 @@ export const SOURCE_LABEL: Record<SourceKey, string> = {
  * The label for a source key ("power" -> "NASA POWER (daily weather)"), matched without regard to
  * case. A name that is not a known key comes back as given.
  */
-export function sourceLabel(keyOrName: string): string {
+export function sourceLabel(keyOrName: string, locale: Locale = "en"): string {
   const key = keyOrName.trim().toLowerCase();
-  if (Object.prototype.hasOwnProperty.call(SOURCE_LABEL, key)) return SOURCE_LABEL[key as SourceKey];
+  if (Object.prototype.hasOwnProperty.call(SOURCE_LABEL, key)) return labelOfSource(key as SourceKey, locale);
   // A full dataset name from the analysis (e.g. the MODIS product string) maps to its short label too.
   const matched = keyOfName(keyOrName);
-  return matched ? SOURCE_LABEL[matched] : keyOrName;
+  return matched ? labelOfSource(matched, locale) : keyOrName;
+}
+
+/** The label of a known service in the given language (dataset names stay as they are; only the bracketed words change). */
+function labelOfSource(key: SourceKey, locale: Locale): string {
+  return locale === "en" ? SOURCE_LABEL[key] : translateDynamic(locale, `shared.sourceLabel.${key}`, SOURCE_LABEL[key]);
 }
 
 /** Which services feed which part of the field pages. */
@@ -238,46 +254,43 @@ function keyOfName(name: string): SourceKey | null {
  * The labels of the services that feed this part and had nothing for this spot, in the order the
  * part uses them. Empty when none is known to be missing (including for every frozen field).
  */
-export function missingSources(info: FieldInfo, part: FieldPart): string[] {
+export function missingSources(info: FieldInfo, part: FieldPart, locale: Locale = "en"): string[] {
   const unavailable = new Set<SourceKey>();
   for (const name of info.sourcesUnavailable) {
     const key = keyOfName(name);
     if (key) unavailable.add(key);
   }
-  return PART_SOURCES[part].filter((key) => unavailable.has(key)).map((key) => SOURCE_LABEL[key]);
+  return PART_SOURCES[part].filter((key) => unavailable.has(key)).map((key) => labelOfSource(key, locale));
 }
 
 /** "A", "A and B", "A, B and C". */
-function joinWithAnd(items: readonly string[]): string {
+function joinWithAnd(items: readonly string[], locale: Locale): string {
   if (items.length <= 1) return items[0] ?? "";
-  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+  return `${items.slice(0, -1).join(", ")}${translate(locale, "shared.listAnd")}${items[items.length - 1]}`;
 }
 
 /**
  * One plain reason for a "Not enough data" block: which services had nothing, plus the known
  * coverage limit when the field is outside the United States. Never claims more than is known.
  */
-export function notEnoughDataReason(info: FieldInfo, part: FieldPart): string {
+export function notEnoughDataReason(info: FieldInfo, part: FieldPart, locale: Locale = "en"): string {
   const sentences: string[] = [];
 
-  const missing = missingSources(info, part);
-  if (missing.length > 0) sentences.push(`${joinWithAnd(missing)} had no data for this spot when we asked.`);
+  const missing = missingSources(info, part, locale);
+  if (missing.length > 0) sentences.push(translate(locale, "shared.reason.noData", { sources: joinWithAnd(missing, locale) }));
 
   const outsideUs = info.country !== null && !isUsCountry(info.country);
-  if (part === "cropHistory" && outsideUs) {
-    sentences.push("The USDA Cropland Data Layer covers the United States only, so we cannot see what was grown here.");
-  }
-  if (part === "soil" && outsideUs) sentences.push("The USDA soil survey covers the United States only.");
+  if (part === "cropHistory" && outsideUs) sentences.push(translate(locale, "shared.reason.cdlUsOnly"));
+  if (part === "soil" && outsideUs) sentences.push(translate(locale, "shared.reason.soilUsOnly"));
 
-  return sentences.length > 0 ? sentences.join(" ") : "This part of the analysis is not available for this field yet.";
+  return sentences.length > 0 ? sentences.join(" ") : translate(locale, "shared.reason.unavailable");
 }
 
-const MONTH_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
-
-/** When a live analysis was made, as "14 Nov 2026" (UTC); null when there is no usable timestamp. */
-export function fetchedOn(info: FieldInfo): string | null {
+/** When a live analysis was made, as "14 Nov 2026" / "14 nov 2026" (UTC); null when there is no usable timestamp. */
+export function fetchedOn(info: FieldInfo, locale: Locale = "en"): string | null {
   if (!info.fetchedAt) return null;
   const at = new Date(info.fetchedAt); // parses the given string: not the current time
   if (Number.isNaN(at.getTime())) return null;
-  return `${at.getUTCDate()} ${MONTH_ABBR[at.getUTCMonth()]} ${at.getUTCFullYear()}`;
+  const month = monthShort(locale)[at.getUTCMonth()];
+  return `${at.getUTCDate()} ${locale === "en" ? month : month.toLowerCase()} ${at.getUTCFullYear()}`;
 }

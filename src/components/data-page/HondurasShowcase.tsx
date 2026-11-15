@@ -9,10 +9,13 @@ import { Chip } from "@/components/shared/Chip";
 import { formatCoordinates } from "@/components/shared/format";
 import { Icon } from "@/components/shared/Icon";
 import type { LoadedField } from "@/lib/content";
+import { getLocale, getT } from "@/lib/i18n/server";
 
-export function HondurasShowcase({ field }: { field: LoadedField | null }) {
+export async function HondurasShowcase({ field }: { field: LoadedField | null }) {
+  const locale = await getLocale();
+  const t = await getT();
   const strategies = field?.strategies ?? [];
-  const where = field ? formatCoordinates(field.lat, field.lon) : null;
+  const where = field ? formatCoordinates(field.lat, field.lon, locale) : null;
   const acres = field && typeof field.acres === "number" && field.acres > 0 ? field.acres : null;
   const cropNote = field?._meta?.cropHistoryNote;
   const sample = field?._meta?.mock === true;
@@ -25,21 +28,17 @@ export function HondurasShowcase({ field }: { field: LoadedField | null }) {
     >
       <div className="grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-x-16 p-12">
         <div>
-          <p className="eyebrow">Sample case</p>
+          <p className="eyebrow">{t("dataPage.showcase.eyebrow")}</p>
           <h2 id="next-heading" className="mt-4 text-h1">
-            Maize growers in Choluteca, Honduras
+            {t("dataPage.showcase.title")}
           </h2>
-          <p className="mt-5 max-w-[52ch] text-lede text-on-dark-muted">
-            The same method, pointed at a place with far less data. Exo Crop has an early look at a maize farm near
-            Choluteca. It uses the same NASA data and gives each strategy the same five-part explanation: why it was
-            suggested, the evidence, the benefits, the gaps and what to check locally.
-          </p>
+          <p className="mt-5 max-w-[52ch] text-lede text-on-dark-muted">{t("dataPage.showcase.lede")}</p>
           <div className="mt-6 flex flex-wrap gap-2">
-            <Chip tone="inverse">Coarser estimate: no field-level crop history here</Chip>
-            {sample ? <Chip tone="inverse">Sample values for now</Chip> : null}
+            <Chip tone="inverse">{t("dataPage.showcase.chip.coarse")}</Chip>
+            {sample ? <Chip tone="inverse">{t("dataPage.showcase.chip.sample")}</Chip> : null}
           </div>
           <Link href="/honduras" className={buttonClass("inverse", "lg", "mt-9")}>
-            See the Honduras page
+            {t("dataPage.showcase.button")}
             <Icon name="arrowRight" size={20} />
           </Link>
         </div>
@@ -48,7 +47,9 @@ export function HondurasShowcase({ field }: { field: LoadedField | null }) {
           {strategies.length > 0 ? (
             <>
               <p className="eyebrow">
-                {strategies.length === 1 ? "The strategy it covers" : `${strategies.length} strategies it compares`}
+                {strategies.length === 1
+                  ? t("dataPage.showcase.strategies.one")
+                  : t("dataPage.showcase.strategies.other", { count: strategies.length })}
               </p>
               <ol className="mt-4 divide-y divide-paper/15 border-y border-paper/15">
                 {strategies.map((s, i) => (
@@ -62,23 +63,21 @@ export function HondurasShowcase({ field }: { field: LoadedField | null }) {
               </ol>
             </>
           ) : (
-            <p className="text-body text-on-dark-muted">
-              The Honduras file lists no strategies yet, so there is nothing to compare here.
-            </p>
+            <p className="text-body text-on-dark-muted">{t("dataPage.showcase.none")}</p>
           )}
 
           {where || acres !== null ? (
             <dl className="mt-6 grid grid-cols-2 gap-x-8 text-small">
               {where ? (
                 <div>
-                  <dt className="text-caption font-medium text-on-dark-muted">Where</dt>
+                  <dt className="text-caption font-medium text-on-dark-muted">{t("dataPage.showcase.where")}</dt>
                   <dd className="mt-1.5 text-body">{where}</dd>
                 </div>
               ) : null}
               {acres !== null ? (
                 <div>
-                  <dt className="text-caption font-medium text-on-dark-muted">Size</dt>
-                  <dd className="figure mt-1.5 text-body">{acres.toLocaleString("en-US")} acres</dd>
+                  <dt className="text-caption font-medium text-on-dark-muted">{t("dataPage.showcase.size")}</dt>
+                  <dd className="figure mt-1.5 text-body">{t("dataPage.showcase.acres", { count: acres })}</dd>
                 </div>
               ) : null}
             </dl>

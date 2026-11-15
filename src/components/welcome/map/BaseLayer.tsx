@@ -9,6 +9,7 @@ import { CONTEXT_COUNTIES, CORE_COUNTIES, type CountyShape } from "@/components/
 import { CountyBase } from "@/components/shared/geo/CountyBase";
 import type { Projection } from "@/components/shared/geo/projection";
 import { graticule, rectAround, rectsTouch, ringBounds, ringCentroid, type Rect, type Size } from "@/components/welcome/map/view";
+import { useT } from "@/lib/i18n/client";
 
 /** Side of the repeating texture tile, in pixels. */
 const TILE = 480;
@@ -33,7 +34,8 @@ export const BaseLayer = memo(function BaseLayer({
   reserved: readonly Rect[];
 }) {
   const core = CORE_COUNTIES.map((county) => projection.path(county.rings)).join("");
-  const grid = graticule(projection, 170);
+  const t = useT();
+  const grid = graticule(projection, 170, t("welcome.geo.west"));
   const { width, height } = projection;
   const grainId = `${uid}-grain`;
   const washId = `${uid}-wash`;
