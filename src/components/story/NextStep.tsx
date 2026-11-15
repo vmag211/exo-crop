@@ -12,12 +12,12 @@ import type { LoadedField } from "@/lib/content";
 
 const HEADING_ID = "story-next";
 
-/** The crops of one rotation as a small bar of their colours, in order. Decoration beside the name. */
+/** The crops of one rotation as a small calendar chip of their colours, in order. Decoration beside the name. */
 function SequenceBar({ sequence }: { sequence: readonly string[] }) {
   const kinds = sequenceKinds(sequence);
-  if (kinds.length === 0) return <span aria-hidden="true" className="w-14 shrink-0" />;
+  if (kinds.length === 0) return <span aria-hidden="true" className="w-24 shrink-0" />;
   return (
-    <span aria-hidden="true" className="mt-[5px] flex h-3 w-14 shrink-0 gap-px overflow-hidden rounded-[4px] border border-loam/15 bg-paper">
+    <span aria-hidden="true" className="flex h-5 w-24 shrink-0 gap-px overflow-hidden rounded-[5px] border border-loam/15 bg-paper">
       {kinds.map((kind, i) => (
         <span key={i} className={`flex-1 ${kind ? CROP_STYLES[kind].fillClass : "bg-paper"}`} />
       ))}
@@ -54,12 +54,14 @@ export function NextStep({ field }: { field: LoadedField }) {
       <p className="mt-2 text-loam-2">{lead(strategies.length, others.length, current.length > 0)}</p>
 
       {ordered.length > 0 ? (
-        <ul className="mt-5 divide-y divide-sage/70 border-y border-sage/70">
+        // The rows share whatever height the grid gives this panel (it matches the card beside it),
+        // so the list fills the panel and the button stays at the bottom.
+        <ul className="mt-5 flex flex-1 flex-col divide-y divide-sage/70 border-y border-sage/70">
           {ordered.map((s) => (
-            <li key={s.id} className="flex items-start gap-3 py-2.5">
+            <li key={s.id} className="flex flex-1 items-center gap-3 py-2.5">
               <SequenceBar sequence={s.sequence} />
               <div className="min-w-0 flex-1 leading-snug">
-                <p className="font-medium text-loam">{s.name}</p>
+                <p className="text-[17px] font-medium text-loam">{s.name}</p>
                 {s.isCurrent === true ? <p className="mt-0.5 text-[13px] text-loam-2">What you grow now</p> : null}
               </div>
             </li>
