@@ -92,7 +92,7 @@ export function BaselineBlock({
 
   return (
     <div className="mt-4 border-t border-line pt-3">
-      <h4 className="font-sans text-[14px] font-medium tracking-normal text-loam">Compared with what you grow now</h4>
+      <h4 className="text-small font-medium tracking-normal text-loam">Compared with what you grow now</h4>
       <ul role="list" className="mt-2 flex flex-col gap-1.5 text-[14px] leading-snug">
         {bare ? (
           <Row

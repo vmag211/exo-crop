@@ -6,9 +6,9 @@ import { Icon } from "@/components/shared/Icon";
 
 export function LoadingState({ label = "Loading", className = "" }: { label?: string; className?: string }) {
   return (
-    <div role="status" aria-live="polite" className={`flex items-center gap-3 text-loam-2 ${className}`}>
-      <span className="relative flex size-2.5">
-        <span className="absolute inline-flex size-full animate-ping rounded-full bg-sage" />
+    <div role="status" aria-live="polite" className={`flex items-center gap-3 text-small text-loam-2 ${className}`}>
+      <span aria-hidden="true" className="relative flex size-2.5">
+        <span className="absolute inline-flex size-full animate-ping rounded-full bg-teal/40" />
         <span className="relative inline-flex size-2.5 rounded-full bg-teal" />
       </span>
       <span>{label}…</span>
@@ -16,7 +16,7 @@ export function LoadingState({ label = "Loading", className = "" }: { label?: st
   );
 }
 
-/** A quiet block for "Not enough data" and the reason why. */
+/** A quiet block for "Not enough data" and the reason why: a dashed outline, so it reads as a gap, not a result. */
 export function EmptyState({
   title = "Not enough data",
   children,
@@ -28,9 +28,12 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div className={`rounded-control border border-dashed border-line bg-cream px-4 py-3.5 ${className}`}>
-      <p className="font-medium text-loam">{title}</p>
-      {children ? <div className="mt-1 text-base text-loam-2">{children}</div> : null}
+    <div className={`flex items-start gap-3 rounded-control border border-dashed border-line bg-paper/70 px-4 py-3.5 ${className}`}>
+      <Icon name="info" size={20} className="mt-0.5 text-muted" />
+      <div className="min-w-0 flex-1">
+        <p className="font-medium tracking-[-0.01em] text-loam">{title}</p>
+        {children ? <div className="mt-1 text-base text-loam-2">{children}</div> : null}
+      </div>
     </div>
   );
 }
@@ -51,7 +54,7 @@ export function ErrorState({
     <div role="alert" className={`flex items-start gap-3 rounded-control border border-clay bg-paper px-4 py-3.5 ${className}`}>
       <Icon name="alert" className="mt-0.5 text-clay" />
       <div className="min-w-0 flex-1">
-        <p className="font-medium text-loam">{title}</p>
+        <p className="font-medium tracking-[-0.01em] text-loam">{title}</p>
         {children ? <div className="mt-1 text-base text-loam-2">{children}</div> : null}
         {action ? <div className="mt-3">{action}</div> : null}
       </div>

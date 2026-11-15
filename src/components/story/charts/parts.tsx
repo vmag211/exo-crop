@@ -1,30 +1,36 @@
 // Small pieces every finding chart shares: the ink (colours mixed from the design tokens), the
-// units subtitle, legend keys and the hover readout. Server-safe: no hooks, no state.
+// units subtitle, keys and the hover readout. Server-safe: no hooks, no state.
+//
+// House style for the charts: a 1 px hairline grid in `line`, a 1.75 px data stroke, axis text in
+// muted Geist Mono at 12 px, figures tabular, and a direct label on the mark wherever it fits (a key
+// only where a mark needs explaining). Data is teal. A comparison, a trend or a secondary series is
+// sky or loam-2. Risk colours (RISK_COLOR) are never used here except beside the risk word.
 
 import type { CSSProperties, ReactNode } from "react";
 
 import { EmptyState } from "@/components/shared/States";
 
-/**
- * Chart colours, all mixed from the tokens in src/app/globals.css (no literals).
- * Sky is water and rain, clay is heat and erosion, sage and teal are cover.
- * The two sky steps and clay were checked for colour-blind separation as light / dark / warm.
- */
+/** Chart colours, all mixed from the tokens in src/app/globals.css (no literals). */
 export const INK = {
-  /** Lighter sky: the earlier period of a before-and-after pair. */
-  skyPale: "color-mix(in srgb, var(--color-sky) 80%, var(--color-paper))",
-  /** Darker sky: lines, points and the recent period. Passes 3:1 on paper. */
-  skyDeep: "color-mix(in srgb, var(--color-sky) 75%, var(--color-loam))",
-  /** A wash of sky for the frost season. */
+  /** The data: lines, points, the recent period, the frost-free window. */
+  data: "var(--color-teal)",
+  /** A faint teal wash for an area under a line that starts at zero. */
+  dataWash: "color-mix(in srgb, var(--color-teal) 10%, transparent)",
+  /** The earlier period of a before-and-after pair: pale sky, with `compareEdge` as its outline. */
+  comparePale: "color-mix(in srgb, var(--color-sky) 55%, var(--color-paper))",
+  /** Darker sky: edges and a secondary series. Passes 3:1 on paper. */
+  compareEdge: "color-mix(in srgb, var(--color-sky) 75%, var(--color-loam))",
+  /** A wash of sky for the part of the year when frost is possible. */
   skyWash: "color-mix(in srgb, var(--color-sky) 26%, var(--color-paper))",
-  clay: "var(--color-clay)",
-  /** Between bare soil and full cover. */
-  sagePale: "color-mix(in srgb, var(--color-sage) 42%, var(--color-paper))",
-  /** A darker edge for sage fills, so cover reads against white (3:1 for graphics). */
-  sageEdge: "color-mix(in srgb, var(--color-sage) 55%, var(--color-loam))",
+  /** A second kind of event on the same axis (heat): loam-2 stripes, so it differs from solid fills without relying on hue. */
+  stripe:
+    "repeating-linear-gradient(135deg, var(--color-loam-2) 0 1.5px, var(--color-paper) 1.5px 4px)",
   /** Quiet ink for whiskers, trend lines and axis furniture. */
   rule: "color-mix(in srgb, var(--color-loam-2) 70%, var(--color-paper))",
 } as const;
+
+/** Axis, tick and month text: muted Geist Mono, 12 px. */
+export const AXIS_TEXT = "font-mono text-[12px] leading-none tracking-normal text-muted";
 
 /** "Not enough data" with the plain reason a chart could not be drawn. */
 export function ChartEmpty({ reason }: { reason: string }) {
@@ -33,7 +39,7 @@ export function ChartEmpty({ reason }: { reason: string }) {
 
 /** One line under the card headline saying what is drawn and in which unit. */
 export function ChartSubtitle({ children }: { children: ReactNode }) {
-  return <p className="text-[13px] leading-snug text-loam-2">{children}</p>;
+  return <p className="text-caption text-loam-2">{children}</p>;
 }
 
 /** A filled key for bars and fills. Pass a class (hatch, token fill) or a style (mixed ink). */
@@ -49,7 +55,7 @@ export function LineKey({ color, dashed = false, point = false }: { color: strin
         d="M1 5h20"
         fill="none"
         stroke={color}
-        strokeWidth={dashed ? 1.5 : 2}
+        strokeWidth={1.75}
         strokeLinecap="round"
         strokeDasharray={dashed ? "4 4" : undefined}
       />
@@ -62,9 +68,9 @@ export function Legend({ children, className = "" }: { children: ReactNode; clas
   return <ul className={`flex flex-wrap items-center gap-x-4 gap-y-1 ${className}`}>{children}</ul>;
 }
 
-export function LegendItem({ swatch, children }: { swatch: ReactNode; children: ReactNode }) {
+export function LegendItem({ swatch, children, className = "" }: { swatch: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <li className="inline-flex items-center gap-1.5 text-[13px] leading-5 text-loam-2">
+    <li className={`inline-flex items-center gap-1.5 text-[13px] leading-5 text-loam-2 ${className}`}>
       {swatch}
       {children}
     </li>
@@ -87,8 +93,9 @@ export function readoutAlign(index: number, count: number, edge = 2): string {
 }
 
 /**
- * Faint horizontal grid line at `fromBottom` (a CSS percentage) of the plot. `dashed` marks the
- * bottom line of an axis that does not start at zero, so it reads as a cut rather than a floor.
+ * Hairline horizontal grid line at `fromBottom` (a CSS length: pass whole pixels from `snap` so it
+ * stays 1 px sharp). `dashed` marks the bottom line of an axis that does not start at zero, so it
+ * reads as a cut rather than a floor.
  */
 export function GridLine({
   fromBottom,
@@ -112,10 +119,7 @@ export function GridLine({
 /** Tick label in the left gutter, centred on its grid line. */
 export function YTick({ fromBottom, children }: { fromBottom: string; children: ReactNode }) {
   return (
-    <span
-      className="figure absolute right-0 translate-y-1/2 whitespace-nowrap text-[12px] leading-none text-muted"
-      style={{ bottom: fromBottom }}
-    >
+    <span className="figure absolute right-0 translate-y-1/2 whitespace-nowrap text-[12px] leading-none text-muted" style={{ bottom: fromBottom }}>
       {children}
     </span>
   );

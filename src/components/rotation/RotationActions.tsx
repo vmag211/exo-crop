@@ -18,13 +18,13 @@ type ActionProps = { fieldId: string; strategyName: string };
 function Actions({ fieldId, strategyName, scenario }: ActionProps & { scenario: string | null }) {
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <Link href={fieldHref(fieldId, { view: "plant", scenario })} className={buttonClass("primary", "md", "text-paper!")}>
+      <Link href={fieldHref(fieldId, { view: "plant", scenario })} className={buttonClass("primary", "md")}>
         <Icon name="calendar" />
         Plan the planting
       </Link>
       <Link
         href={fieldHref(fieldId, { view: "ask", scenario, q: `What should I know about ${strategyName} on my field?` })}
-        className={buttonClass("secondary", "md", "text-loam!")}
+        className={buttonClass("secondary", "md")}
       >
         <Icon name="chat" />
         Ask about this
@@ -46,13 +46,12 @@ export function RotationActions(props: ActionProps) {
   );
 }
 
+// "Back to compare" sits in the teal-deep hero of the sheet, so it is the inverse button (white fill,
+// teal-deep text).
 function Back({ fieldId, scenario }: { fieldId: string; scenario: string | null }) {
   return (
-    <Link
-      href={fieldHref(fieldId, { view: "compare", scenario })}
-      className="inline-flex h-10 items-center gap-1.5 rounded-control pr-3 text-[15px] font-medium text-teal no-underline transition-colors duration-150 hover:text-loam!"
-    >
-      <Icon name="arrowLeft" />
+    <Link href={fieldHref(fieldId, { view: "compare", scenario })} className={buttonClass("inverse", "sm")}>
+      <Icon name="arrowLeft" size={16} />
       Back to compare
     </Link>
   );
@@ -62,7 +61,7 @@ function BackWithScenario({ fieldId }: { fieldId: string }) {
   return <Back fieldId={fieldId} scenario={useSearchParams().get("scenario")} />;
 }
 
-/** "Back to compare", above the sheet. */
+/** "Back to compare", in the sheet's hero. */
 export function BackToCompare({ fieldId }: { fieldId: string }) {
   return (
     <Suspense fallback={<Back fieldId={fieldId} scenario={null} />}>

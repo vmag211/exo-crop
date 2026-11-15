@@ -14,6 +14,18 @@ export function formatAcres(acres: number | undefined): string | null {
   return `${acres.toLocaleString("en-US")} acres`;
 }
 
+/**
+ * A point as people read it on a map: 34.98, -80.47 -> "34.98° N, 80.47° W". Two decimals is about
+ * 1 km, which is as exact as the place name for a field needs. Null when the point is not a valid
+ * latitude and longitude.
+ */
+export function formatCoordinates(lat: number, lon: number): string | null {
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+  const ns = lat < 0 ? "S" : "N";
+  const ew = lon < 0 ? "W" : "E";
+  return `${Math.abs(lat).toFixed(2)}° ${ns}, ${Math.abs(lon).toFixed(2)}° ${ew}`;
+}
+
 /** Parse "2026-11-23" as a local calendar date (never shifted by the time zone). */
 export function parseDay(iso: string): Date {
   const [y, m, d] = iso.split("-").map(Number);

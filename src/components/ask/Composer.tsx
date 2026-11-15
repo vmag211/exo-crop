@@ -36,13 +36,13 @@ export function Composer({
         event.preventDefault();
         onSubmit();
       }}
-      className="rounded-card border border-line bg-paper p-4 shadow-lift"
+      className="rounded-card border border-line bg-paper p-4 shadow-lift focus-within:border-sage"
     >
       <div className="flex items-baseline justify-between gap-4">
-        <label htmlFor={id} className="text-[16px] font-medium text-loam">
+        <label htmlFor={id} className="text-small font-medium tracking-[-0.005em] text-loam">
           Ask your own question
         </label>
-        <span className={`figure text-[13px] ${nearLimit ? "text-clay" : "text-muted"}`}>
+        <span className={`figure text-caption ${nearLimit ? "text-clay" : "text-muted"}`}>
           {value.length} / {MAX_QUESTION}
           <span className="sr-only"> characters</span>
         </span>
@@ -64,20 +64,20 @@ export function Composer({
               onSubmit();
             }
           }}
-          className="max-h-40 min-h-[4.5rem] w-full resize-none rounded-control border border-line bg-paper px-4 py-3 text-[16px] leading-6 text-loam [field-sizing:content] placeholder:text-muted hover:border-sage"
+          className="max-h-40 min-h-[4.5rem] w-full resize-none rounded-control border border-line bg-cream/60 px-4 py-3 text-body leading-6 text-loam [field-sizing:content] placeholder:text-muted hover:border-sage focus-visible:bg-paper"
         />
         <Button type="submit" aria-disabled={busy || empty || undefined} className="shrink-0">
           {busy ? "Answering" : "Ask"}
           <Icon name="arrowRight" />
         </Button>
       </div>
-      <p id={hintId} className="mt-2.5 flex items-start gap-1.5 text-[14px] leading-snug text-muted">
+      <p id={hintId} className="mt-2.5 flex items-start gap-1.5 text-caption leading-snug text-muted">
         {online ? (
           "Enter sends, Shift and Enter start a new line."
         ) : (
           <>
             <SignalOffIcon size={16} className="mt-px text-clay" />
-            <span>You are offline. Typed questions need internet; the saved questions on the left still work.</span>
+            <span>You are offline. Typed questions need internet; any saved questions on the left still work.</span>
           </>
         )}
       </p>

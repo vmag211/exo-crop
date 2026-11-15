@@ -6,8 +6,10 @@
 // - A saved question is answered straight from field.savedAnswers in the browser: no network call,
 //   so it works fully offline. A typed question that is word for word a saved one is answered the
 //   same way (the route would return that saved answer anyway).
-// - Any other typed question, and the generic suggestions, call ask() (POST /api/ask) and need
+// - Any other typed question, and the live suggestions, call ask() (POST /api/ask) and need
 //   internet. A failed question keeps its text in the box so it can be sent again.
+// - A live field (any point on Earth) has no saved answers: its suggestions are built from what is
+//   known about the place (placeQuestions), and every answer comes from the live route.
 // - ?q= (from "Ask about this") fills the box and focuses it; it never sends by itself.
 // - The conversation lives in memory (conversation.ts), so it survives a switch between views and
 //   is lost on reload.
@@ -24,6 +26,7 @@ import {
   clearConversation,
   findSavedAnswer,
   normaliseQuestion,
+  placeQuestions,
   savedAsAnswer,
   settleTurn,
   useConversation,
@@ -33,6 +36,7 @@ import {
 import { Suggestions } from "@/components/ask/Suggestions";
 import { TurnView } from "@/components/ask/TurnView";
 import { Button } from "@/components/shared/Button";
+import { fieldInfo } from "@/components/shared/fieldMeta";
 import { Icon } from "@/components/shared/Icon";
 import { ask } from "@/components/shared/routes";
 import type { LoadedField } from "@/lib/content";
@@ -45,6 +49,10 @@ export function AskView({ field }: AskViewProps) {
   const turns = useConversation(fieldId);
   const online = useOnline();
   const saved = useMemo(() => usableSavedAnswers(field.savedAnswers), [field.savedAnswers]);
+  const info = useMemo(() => fieldInfo(field), [field]);
+  // Saved answers are written for the example fields. Without any, offer questions that fit the place.
+  const placeAware = saved.length === 0;
+  const liveQuestions = useMemo(() => (placeAware ? placeQuestions(info) : GENERIC_QUESTIONS), [placeAware, info]);
 
   const busy = turns.some((turn) => turn.status === "pending");
   const turnKeys = useMemo(
@@ -120,11 +128,14 @@ export function AskView({ field }: AskViewProps) {
   return (
     <section aria-labelledby="ask-heading">
       <header>
-        <h1 id="ask-heading" className="font-display text-[34px] font-semibold leading-tight tracking-tight">
+        <p className="eyebrow">{info.place}</p>
+        <h1 id="ask-heading" className="mt-3 text-h2">
           Ask Exo Crop
         </h1>
-        <p className="mt-2 max-w-[30em] text-[17px] leading-relaxed text-loam-2">
-          Questions about {field.name}, answered in plain words from the NASA and USDA data Exo Crop holds for it.
+        <p className="mt-3 max-w-[34em] text-lede text-loam-2">
+          {info.live
+            ? "Questions about this spot, answered in plain words from the NASA and USDA data Exo Crop read for it."
+            : `Questions about ${field.name}, answered in plain words from the NASA and USDA data Exo Crop holds for it.`}
         </p>
       </header>
 
@@ -135,7 +146,8 @@ export function AskView({ field }: AskViewProps) {
           </h2>
           <Suggestions
             saved={saved}
-            generic={GENERIC_QUESTIONS}
+            generic={liveQuestions}
+            placeAware={placeAware}
             turnKeys={turnKeys}
             online={online}
             busy={busy}
@@ -146,7 +158,7 @@ export function AskView({ field }: AskViewProps) {
 
         <div className="flex min-h-[34rem] min-w-0 flex-col">
           <div className="flex min-h-10 items-center justify-between gap-4">
-            <h2 className="font-display text-[18px] font-semibold tracking-tight">Conversation</h2>
+            <h2 className="text-h4">Conversation</h2>
             {turns.length > 0 ? (
               <Button variant="secondary" size="sm" onClick={clear}>
                 <Icon name="close" size={16} />
@@ -161,17 +173,20 @@ export function AskView({ field }: AskViewProps) {
                 <span className="flex size-11 items-center justify-center rounded-full bg-teal-soft text-teal">
                   <OrbitMark size={24} />
                 </span>
-                <p className="font-display text-[22px] font-semibold leading-snug tracking-tight">
-                  Ask about {field.name}
-                </p>
-                <p className="max-w-[30em] text-[16px] leading-relaxed text-loam-2">
-                  Pick a suggested question, or type your own below.
-                </p>
+                <p className="text-h3">{info.live ? "Ask about this spot" : `Ask about ${field.name}`}</p>
+                <p className="max-w-[30em] text-body text-loam-2">Pick a suggested question, or type your own below.</p>
               </div>
             ) : null}
             <ol aria-live="polite" aria-relevant="additions text" className="space-y-6">
               {turns.map((turn) => (
-                <TurnView key={turn.id} turn={turn} onRetry={retry} busy={busy} ref={turn === last ? lastRef : undefined} />
+                <TurnView
+                  key={turn.id}
+                  turn={turn}
+                  onRetry={retry}
+                  busy={busy}
+                  live={info.live}
+                  ref={turn === last ? lastRef : undefined}
+                />
               ))}
             </ol>
           </div>
@@ -186,9 +201,9 @@ export function AskView({ field }: AskViewProps) {
               online={online}
               inputRef={inputRef}
             />
-            <p className="mt-3 text-[13px] leading-snug text-muted">
-              Answers use only Exo Crop&rsquo;s numbers for this field. Advice only: you and your extension agent make the
-              call.
+            <p className="mt-3 text-caption text-muted">
+              Answers use only Exo Crop&rsquo;s numbers for this {info.live ? "spot" : "field"}. Advice only: you and your{" "}
+              {info.units === "us" ? "extension agent" : "local agronomist"} make the call.
             </p>
           </div>
         </div>

@@ -9,15 +9,16 @@ import { SourceCaption } from "@/components/shared/SourceCaption";
 import { EmptyState } from "@/components/shared/States";
 
 const SQ_M_PER_ACRE = 4046.86;
-const GRID = "grid grid-cols-[148px_minmax(0,1fr)] gap-x-4";
+const GRID = "grid grid-cols-[176px_minmax(0,1fr)] gap-x-4";
 
 type Mark = "finer" | "similar" | "coarser" | "plain";
 
+// Teal for the data, wheat for the example fields (they are samples), clay for a warning: wider than one field.
 const DOT: Record<Mark, string> = {
-  finer: "bg-teal",
-  similar: "bg-wheat ring-1 ring-loam-2",
-  coarser: "bg-paper ring-2 ring-inset ring-clay",
-  plain: "bg-loam-2",
+  finer: "bg-teal ring-2 ring-paper",
+  similar: "bg-wheat ring-2 ring-loam",
+  coarser: "bg-paper ring-2 ring-clay",
+  plain: "bg-loam-2 ring-2 ring-paper",
 };
 
 const MARK_WORDS: Record<Exclude<Mark, "plain">, string> = {
@@ -98,8 +99,8 @@ export function ResolutionScale({
     <Card>
       <figure>
         <figcaption>
-          <h3 className="text-[19px]">{title}</h3>
-          <p className="mt-1 text-[14px] text-muted">
+          <h3 className="text-h4">{title}</h3>
+          <p className="mt-1 text-small text-muted">
             Size of one reading on the ground. Each step along the scale is 10 times larger.
           </p>
           {band ? (
@@ -108,7 +109,7 @@ export function ResolutionScale({
                 .filter((m) => counts[m] > 0)
                 .map((m) => (
                   <li key={m} className="inline-flex items-center gap-2">
-                    <span aria-hidden="true" className={`size-2.5 rounded-full ${DOT[m]}`} />
+                    <span aria-hidden="true" className={`size-3 rounded-full ${DOT[m]}`} />
                     {MARK_WORDS[m]}
                   </li>
                 ))}
@@ -143,7 +144,7 @@ export function ResolutionScale({
                 ))}
                 {band ? (
                   <span
-                    className="absolute inset-y-0 min-w-1.5 rounded-sm bg-sage"
+                    className="absolute inset-y-0 min-w-1.5 rounded-sm border-x border-wheat bg-wheat/25"
                     style={{ left: `${x(band.min)}%`, width: `${x(band.max) - x(band.min)}%` }}
                   />
                 ) : null}
@@ -157,23 +158,28 @@ export function ResolutionScale({
                 const labelLeft = at > 64;
                 return (
                   <li key={p.key} className={`${GRID} h-7 items-center`}>
-                    <span className="truncate text-[14px] text-loam">{p.name}</span>
+                    <span className="truncate font-mono text-[12px] text-loam">{p.name}</span>
                     <span className="relative block h-full">
+                      {/* A track in line colour, filled teal up to the size of one reading. */}
                       <span
                         aria-hidden="true"
-                        className="absolute top-1/2 border-t border-dotted border-muted/50"
+                        className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-line"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-teal"
                         style={{ left: 0, width: `${at}%` }}
                       />
                       <span
                         aria-hidden="true"
-                        className={`absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ${DOT[mark]}`}
+                        className={`absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full ${DOT[mark]}`}
                         style={{ left: `${at}%` }}
                       />
                       <span
-                        className={`figure absolute top-1/2 -translate-y-1/2 whitespace-nowrap px-1 text-[13px] leading-none text-loam ${
+                        className={`figure absolute top-1/2 -translate-y-1/2 whitespace-nowrap rounded-sm px-1 text-[12px] leading-none text-loam ${
                           labelLeft ? "bg-paper" : ""
                         }`}
-                        style={labelLeft ? { right: `calc(${100 - at}% + 7px)` } : { left: `calc(${at}% + 7px)` }}
+                        style={labelLeft ? { right: `calc(${100 - at}% + 10px)` } : { left: `calc(${at}% + 10px)` }}
                       >
                         {p.fromDegrees ? "about " : ""}
                         {formatMetres(p.metres)}
@@ -188,7 +194,7 @@ export function ResolutionScale({
 
           {/* The scale, in metric and in feet and miles. */}
           <div aria-hidden="true" className={`${GRID} mt-1 border-t border-loam-2/40 pt-1.5`}>
-            <span className="text-[13px] text-muted">One reading covers</span>
+            <span className="font-mono text-[12px] uppercase tracking-[0.08em] text-muted">One reading covers</span>
             <span className="relative block h-9">
               {ticks.map((t, i) => (
                 <span

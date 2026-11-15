@@ -1,14 +1,22 @@
-// Compare view state: priority chips and limit switches, how they map onto rankStrategies, where
-// they are kept (sessionStorage, per field), and the plain "why it moved" sentences.
-// Pure helpers plus a tiny external store; safe to import from client components.
+// Compare view state: the six priority weights (0 to 5) and the limit switches, how they map onto
+// rankStrategies, where they are kept (sessionStorage, per field), and the plain "why it moved"
+// sentences. Pure helpers plus a tiny external store; safe to import from client components.
+//
+// Every priority is one 0 to 5 weight, the same scale rankStrategies reads. All six at 3 is the
+// balanced start (every priority counts the same). A choice saved by the earlier chip version
+// ({ chips: [...] }) is read as 5 for a picked chip and 1 for the rest, which ranks the same.
 
 import { scoreWord } from "@/components/shared/format";
 import { DEFAULT_PRIORITIES, forageScore, strategyTraits, type RankedStrategy } from "@/lib/ranking";
 import type { LimitKey, Priorities, PriorityKey, ScoreKey } from "@/lib/types";
 
-/** A chosen chip weighs this much on its rankStrategies slider; one left off weighs UNCHOSEN. */
-export const CHOSEN_WEIGHT = 5;
-export const UNCHOSEN_WEIGHT = 1;
+/** The top of every priority scale (rankStrategies clamps to 0 to 5). */
+export const MAX_WEIGHT = 5;
+/** Where every priority starts: all six equal, so no priority is favoured. */
+export const BALANCED_WEIGHT = 3;
+
+/** One word for each weight, shown beside its slider. */
+export const WEIGHT_WORD: readonly string[] = ["Ignore", "A little", "Some", "Balanced", "A lot", "Most"];
 
 export type ChipDef = { key: PriorityKey; label: string; score: ScoreKey | null; topic: string };
 
@@ -39,26 +47,35 @@ export const SCORE_ROWS: { key: ScoreKey; label: string }[] = [
   { key: "market", label: "Income" },
 ];
 
-export type Choices = { chips: PriorityKey[]; limits: Record<LimitKey, boolean> };
+export type Choices = { weights: Record<PriorityKey, number>; limits: Record<LimitKey, boolean> };
 
-export const DEFAULT_CHOICES: Choices = { chips: [], limits: { ...DEFAULT_PRIORITIES.limits } };
+export const DEFAULT_CHOICES: Choices = {
+  weights: {
+    water: DEFAULT_PRIORITIES.water,
+    soil: DEFAULT_PRIORITIES.soil,
+    erosion: DEFAULT_PRIORITIES.erosion,
+    nitrogen: DEFAULT_PRIORITIES.nitrogen,
+    forage: DEFAULT_PRIORITIES.forage,
+    income: DEFAULT_PRIORITIES.income,
+  },
+  limits: { ...DEFAULT_PRIORITIES.limits },
+};
 
 export function toPriorities(choices: Choices): Priorities {
-  if (choices.chips.length === 0) return { ...DEFAULT_PRIORITIES, limits: { ...choices.limits } };
-  const w = (k: PriorityKey) => (choices.chips.includes(k) ? CHOSEN_WEIGHT : UNCHOSEN_WEIGHT);
-  return {
-    water: w("water"),
-    soil: w("soil"),
-    erosion: w("erosion"),
-    nitrogen: w("nitrogen"),
-    forage: w("forage"),
-    income: w("income"),
-    limits: { ...choices.limits },
-  };
+  return { ...choices.weights, limits: { ...choices.limits } };
 }
 
 export function isDefaultChoices(c: Choices): boolean {
-  return c.chips.length === 0 && LIMITS.every((l) => c.limits[l.key] === DEFAULT_CHOICES.limits[l.key]);
+  return (
+    CHIPS.every((chip) => c.weights[chip.key] === DEFAULT_CHOICES.weights[chip.key]) &&
+    LIMITS.every((l) => c.limits[l.key] === DEFAULT_CHOICES.limits[l.key])
+  );
+}
+
+/** A whole number from 0 to MAX_WEIGHT, or null when the value is not a number. */
+function toWeight(value: unknown): number | null {
+  if (typeof value !== "number" || !Number.isFinite(value)) return null;
+  return Math.min(MAX_WEIGHT, Math.max(0, Math.round(value)));
 }
 
 /** Validates whatever is in storage; anything unexpected falls back to the defaults. */
@@ -67,11 +84,19 @@ export function parseChoices(raw: string | null): Choices {
   try {
     const v: unknown = JSON.parse(raw);
     if (!v || typeof v !== "object") return DEFAULT_CHOICES;
-    const o = v as { chips?: unknown; limits?: unknown };
-    const keys = CHIPS.map((c) => c.key);
-    const chips = Array.isArray(o.chips)
-      ? keys.filter((k) => (o.chips as unknown[]).includes(k))
-      : [];
+    const o = v as { weights?: unknown; chips?: unknown; limits?: unknown };
+
+    const weights = { ...DEFAULT_CHOICES.weights };
+    if (o.weights && typeof o.weights === "object") {
+      for (const chip of CHIPS) {
+        const w = toWeight((o.weights as Record<string, unknown>)[chip.key]);
+        if (w !== null) weights[chip.key] = w;
+      }
+    } else if (Array.isArray(o.chips) && o.chips.length > 0) {
+      // The chip version: a picked chip counted 5 times, the rest once.
+      for (const chip of CHIPS) weights[chip.key] = (o.chips as unknown[]).includes(chip.key) ? MAX_WEIGHT : 1;
+    }
+
     const limits = { ...DEFAULT_CHOICES.limits };
     if (o.limits && typeof o.limits === "object") {
       for (const l of LIMITS) {
@@ -79,7 +104,7 @@ export function parseChoices(raw: string | null): Choices {
         if (typeof val === "boolean") limits[l.key] = val;
       }
     }
-    return { chips, limits };
+    return { weights, limits };
   } catch {
     return DEFAULT_CHOICES;
   }
@@ -127,7 +152,7 @@ export function writeChoices(fieldId: string, choices: Choices): void {
 // Why it moved
 
 export type Change =
-  | { type: "chip"; key: PriorityKey; on: boolean }
+  | { type: "weight"; key: PriorityKey; from: number; to: number }
   | { type: "limit"; key: LimitKey; on: boolean }
   | { type: "reset" };
 
@@ -169,21 +194,24 @@ function reasonFor(
 
   if (change.type === "reset") return `${lead}: your choices are back to balanced, so every priority counts the same.`;
 
-  if (change.type === "chip") {
+  if (change.type === "weight") {
     const chip = CHIPS.find((c) => c.key === change.key)!;
-    if (!change.on) return `${lead}: ${chip.label} no longer counts extra, and this rotation ${scorePhrase(after, chip)}.`;
-    if (up) return `${lead}: you chose ${chip.label}, and this rotation ${scorePhrase(after, chip)}.`;
-    // Moved down: only say another rotation does better when one really does on what was chosen.
+    if (change.to < change.from) {
+      const counts = change.to === 0 ? "no longer counts" : "counts less now";
+      return `${lead}: ${chip.label} ${counts}, and this rotation ${scorePhrase(after, chip)}.`;
+    }
+    if (up) return `${lead}: you raised ${chip.label}, and this rotation ${scorePhrase(after, chip)}.`;
+    // Moved down: only say another rotation does better when one really does on what was raised.
     const score = chip.score;
     const mine = forageScore(strategyTraits(after));
     const better =
       score !== null
         ? others.some((o) => o.effectiveScores[score] > after.effectiveScores[score])
         : others.some((o) => forageScore(strategyTraits(o)) > mine);
-    if (!better) return `${lead}: you chose ${chip.label}, and other rotations gained more from it.`;
+    if (!better) return `${lead}: you raised ${chip.label}, and other rotations gained more from it.`;
     return score !== null
-      ? `${lead}: you chose ${chip.label}, and other rotations score higher on ${chip.topic}; this one ${scorePhrase(after, chip)}.`
-      : `${lead}: you chose ${chip.label}, and other rotations feed livestock better; this one ${forageWords(after)}.`;
+      ? `${lead}: you raised ${chip.label}, and other rotations score higher on ${chip.topic}; this one ${scorePhrase(after, chip)}.`
+      : `${lead}: you raised ${chip.label}, and other rotations feed livestock better; this one ${forageWords(after)}.`;
   }
 
   // A limit switch: quote an adjustment only when it points the same way as the move.
@@ -237,9 +265,12 @@ export function changeSummary(before: RankedStrategy[], after: RankedStrategy[],
   const top = after[0];
   let what: string;
   if (change.type === "reset") what = "Back to balanced priorities.";
-  else if (change.type === "chip") {
+  else if (change.type === "weight") {
     const chip = CHIPS.find((c) => c.key === change.key)!;
-    what = change.on ? `${chip.label} now counts five times as much.` : `${chip.label} no longer counts extra.`;
+    what =
+      change.to === 0
+        ? `${chip.label} no longer counts.`
+        : `${chip.label} is now ${change.to} out of ${MAX_WEIGHT} (was ${change.from}).`;
   } else what = `Noted: ${LIMIT_SAID[change.key][change.on ? 0 : 1]}.`;
   const moved = after.some((a) => before.find((b) => b.id === a.id)?.rank !== a.rank);
   const fitsChanged = after.some((a) => before.find((b) => b.id === a.id)?.fit !== a.fit);

@@ -1,6 +1,7 @@
-// The seven strategy scores for one card: label, number out of 100 and a word (never colour
-// alone), with a bar underneath. On the non-current strategies a thin line on each bar marks the
-// score of what you grow now, and the change from it is written as a signed number.
+// The seven strategy scores for one card: label, a word (Low, Fair, Good, Best) and the mono number
+// out of 100, with a teal bar on a teal-soft track underneath. Never colour alone: the word and
+// the number carry the score. On the options that are not what you grow now, a thin line on each
+// track marks the score of what you grow now and the change from it is written as a signed number.
 // Server-safe. Scores come straight from the strategy in data/fields/choluteca.json.
 
 import { scoreWord } from "@/components/shared/format";
@@ -29,18 +30,18 @@ export function ScoreRows({
   baselineName,
 }: {
   scores: Partial<StrategyScores> | undefined;
-  /** Scores of what you grow now; omit on the current strategy itself. */
+  /** Scores of what you grow now; leave out on the current strategy itself. */
   baseline?: Partial<StrategyScores>;
   baselineName?: string;
 }) {
   return (
-    <ul className="m-0 flex list-none flex-col gap-3.5 p-0">
+    <ul className="m-0 flex list-none flex-col gap-3 p-0">
       {SCORE_ROWS.map(({ key, label }) => {
         const value = scores?.[key];
         const base = baseline?.[key];
         if (!valid(value)) {
           return (
-            <li key={key} className="flex items-baseline justify-between gap-3 text-[15px]">
+            <li key={key} className="flex items-baseline justify-between gap-3 text-small">
               <span className="font-medium text-loam">{label}</span>
               <span className="text-muted">No score on file</span>
             </li>
@@ -51,18 +52,16 @@ export function ScoreRows({
         return (
           <li key={key}>
             <div className="flex items-baseline justify-between gap-3">
-              <span className="text-[15px] font-medium text-loam">{label}</span>
+              <span className="text-small font-medium text-loam">{label}</span>
               <span className="flex items-baseline gap-2">
-                <span className="figure text-[15px] font-medium text-loam">
+                <span className="text-small text-loam-2">{scoreWord(rounded)}</span>
+                <span className="figure w-6 text-right text-small font-medium text-loam">
                   {rounded}
                   <span className="sr-only"> out of 100</span>
                 </span>
-                <span className="w-9 text-[14px] text-loam-2">{scoreWord(rounded)}</span>
                 {baseline ? (
-                  <span className="figure w-9 text-right text-[13px] text-muted">
-                    {delta === null ? (
-                      ""
-                    ) : delta === 0 ? (
+                  <span className="figure w-8 text-right text-caption text-muted">
+                    {delta === null ? null : delta === 0 ? (
                       "same"
                     ) : (
                       <>
@@ -79,10 +78,7 @@ export function ScoreRows({
               </span>
             </div>
             <div aria-hidden="true" className="relative mt-1.5 h-2 rounded-full bg-teal-soft">
-              <div
-                className={`h-full rounded-full ${scoreWord(rounded) === "Low" ? "bg-clay" : "bg-teal"}`}
-                style={{ width: `${clamp(value)}%` }}
-              />
+              <div className="h-full rounded-full bg-teal" style={{ width: `${clamp(value)}%` }} />
               {baseline && valid(base) ? (
                 <span
                   className="absolute -top-[3px] h-[14px] w-[2px] rounded-full bg-loam"

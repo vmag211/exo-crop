@@ -3,19 +3,31 @@ import Link from "next/link";
 import { buttonClass } from "@/components/shared/Button";
 import { Footer } from "@/components/shared/Footer";
 import { Header } from "@/components/shared/Header";
+import { PlanetArt } from "@/components/shared/Wordmark";
 
 export default function NotFound() {
   return (
     <>
       <Header />
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-start justify-center gap-4 px-8 py-20">
-        <h1 className="text-4xl">We could not find that page.</h1>
-        <p className="text-loam-2">
-          The field or page may not have been analysed yet. The example fields show everything Exo Crop does.
-        </p>
-        <Link href="/" className={buttonClass("primary")}>
-          Find your field
-        </Link>
+      <main className="relative flex min-h-[640px] flex-1 items-center overflow-hidden">
+        <PlanetArt className="pointer-events-none absolute right-8 top-1/2 size-[600px] -translate-y-1/2" />
+        <div className="relative mx-auto w-full max-w-[1600px] px-8 py-28">
+          <div className="max-w-2xl">
+            <p className="eyebrow">Page not found</p>
+            <h1 className="mt-5 text-h1">We could not find that page.</h1>
+            <p className="mt-5 max-w-xl text-lede text-loam-2">
+              The page may have moved, or that field has not been analysed yet.
+            </p>
+            <div className="mt-10 flex flex-wrap items-center gap-3">
+              <Link href="/" className={buttonClass("primary", "lg")}>
+                Find your field
+              </Link>
+              <Link href="/honduras" className={buttonClass("secondary", "lg")}>
+                See the Honduras sample case
+              </Link>
+            </div>
+          </div>
+        </div>
       </main>
       <Footer />
     </>

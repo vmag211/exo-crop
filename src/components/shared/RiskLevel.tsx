@@ -1,19 +1,19 @@
-// Risk is always a word with its colour: low / medium / high = teal / wheat / clay.
-// Never colour alone.
+// Risk is always a word with its colour: low / medium / high = risk-low (green-teal) / wheat / clay.
+// Low risk is deliberately not the accent teal, so it never reads as "selected". Never colour alone.
 
 import { RISK_WORD } from "@/components/shared/format";
 import type { RiskLevel as Level } from "@/lib/types";
 
-/** Background + text classes that pass 4.5:1 (white on teal and clay, loam on wheat). */
+/** Background + text classes that pass 4.5:1 (white on risk-low 6.3, white on clay 5.0, loam on wheat 8.2). */
 export const RISK_FILL: Record<Level, string> = {
-  low: "bg-teal text-paper",
-  medium: "bg-wheat text-loam",
-  high: "bg-clay text-paper",
+  low: "bg-risk-low text-paper",
+  medium: "bg-risk-medium text-loam",
+  high: "bg-risk-high text-paper",
 };
 export const RISK_COLOR: Record<Level, string> = {
-  low: "var(--color-teal)",
-  medium: "var(--color-wheat)",
-  high: "var(--color-clay)",
+  low: "var(--color-risk-low)",
+  medium: "var(--color-risk-medium)",
+  high: "var(--color-risk-high)",
 };
 
 export function RiskLevel({

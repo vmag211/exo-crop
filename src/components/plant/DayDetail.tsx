@@ -1,17 +1,16 @@
 // The selected day, read out in full: its risk as a plain figure, the reasons the field data gives
 // for it (quoted as written), and that day's forecast rain and temperature when a forecast is in.
+// The forecast figures arrive already in the field's units (see forecastDays.ts).
 
 import type { DayWeather } from "@/components/plant/forecastDays";
 import type { WeatherState } from "@/components/plant/DayCalendar";
 import { percentLabel, riskPercent } from "@/components/plant/planting";
+import { Chip } from "@/components/shared/Chip";
 import { formatDay, RISK_WORD } from "@/components/shared/format";
-import { Icon } from "@/components/shared/Icon";
 import { RiskLevel } from "@/components/shared/RiskLevel";
 import { EmptyState } from "@/components/shared/States";
 import { WhatDoesThisMean } from "@/components/shared/WhatDoesThisMean";
 import type { Glossary, PlantingDay } from "@/lib/types";
-
-const SUBHEAD = "font-display text-[15px] font-semibold tracking-tight text-loam";
 
 export function DayDetail({
   id,
@@ -52,75 +51,71 @@ export function DayDetail({
     <section
       id={id}
       aria-label={`${formatDay(day.date)} in detail`}
-      className="mt-4 grid grid-cols-[minmax(0,14.5rem)_minmax(0,1fr)_minmax(0,13.5rem)] gap-x-8 border-t border-line pt-5"
+      className="mt-6 grid grid-cols-[13rem_minmax(0,1fr)] gap-x-8 border-t border-line pt-6"
     >
       <div>
-        <h3 className="text-[22px]">{formatDay(day.date)}</h3>
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        <p className="eyebrow">Selected day</p>
+        <h3 className="mt-1.5 text-h3">{formatDay(day.date)}</h3>
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
           {isBest ? (
-            <span className="inline-flex h-7 items-center gap-1 rounded-full border border-teal bg-paper ps-2 pe-3 text-[13px] font-medium text-teal">
-              <Icon name="check" size={16} />
+            <Chip tone="teal" icon="check">
               Best day
-            </span>
+            </Chip>
           ) : null}
           <RiskLevel level={day.level} />
-          {isPast ? (
-            <span className="inline-flex h-7 items-center rounded-full border border-dashed border-line px-3 text-[13px] text-loam-2">
-              Already past
-            </span>
-          ) : null}
+          {isPast ? <Chip tone="outline">Already past</Chip> : null}
         </div>
-        <p className="mt-4">
+        <p className="mt-5">
           <span className="figure block text-[44px] font-medium leading-none text-loam">{percentLabel(riskPercent(day.risk))}</span>
-          <span className="mt-1.5 block text-[15px] leading-snug text-loam-2">
-            chance of a damaging dry spell if you sow {crop} on this day
-          </span>
+          <span className="mt-2 block text-small text-loam-2">chance of a damaging dry spell if you sow {crop} on this day</span>
         </p>
       </div>
 
-      <div className="min-w-0">
-        <h4 className={SUBHEAD}>Why it is rated {RISK_WORD[day.level].toLowerCase()} risk</h4>
-        {day.reasons.length > 0 ? (
-          <ul className="mt-2 space-y-1.5 text-[15px] leading-snug text-loam">
-            {day.reasons.map((reason) => (
-              <li key={reason} className="flex gap-2.5">
-                <span aria-hidden="true" className="mt-[8px] size-1.5 shrink-0 rounded-full bg-sage" />
-                <span>{reason}</span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <EmptyState className="mt-2">The field data gives no reasons for this day.</EmptyState>
-        )}
-        <WhatDoesThisMean glossary={glossary} glossaryKey="dry-spell" className="mt-3" />
-      </div>
-
-      <div className="min-w-0">
-        <h4 className={SUBHEAD}>Weather forecast for this day</h4>
-        {weatherState === "loading" ? (
-          // The header above the calendar already shows the one loading cue; this is plain text.
-          <p className="mt-2 text-[15px] leading-snug text-muted">Checking for a live forecast…</p>
-        ) : shown.length > 0 ? (
-          <>
-            <dl className="mt-2 divide-y divide-line border-y border-line text-[14px]">
-              {shown.map(([name, value]) => (
-                <div key={name} className="flex items-baseline justify-between gap-3 py-1.5">
-                  <dt className="text-loam-2">{name}</dt>
-                  <dd className="figure text-loam">{value}</dd>
-                </div>
+      <div className="min-w-0 space-y-6">
+        <div>
+          <h4 className="text-h4">Why it is rated {RISK_WORD[day.level].toLowerCase()} risk</h4>
+          {day.reasons.length > 0 ? (
+            <ul className="mt-2.5 space-y-2 text-[15px] leading-snug text-loam">
+              {day.reasons.map((reason) => (
+                <li key={reason} className="flex gap-2.5">
+                  <span aria-hidden="true" className="mt-[8px] size-1.5 shrink-0 rounded-full bg-teal" />
+                  <span>{reason}</span>
+                </li>
               ))}
-            </dl>
-            {forecastLabel ? <p className="mt-2 text-[13px] leading-snug text-muted">{forecastLabel}</p> : null}
-          </>
-        ) : (
-          <p className="mt-2 text-[15px] leading-snug text-loam-2">
-            {weatherState !== "none"
-              ? "The forecast we have does not cover this day."
-              : forecastAnswered
-                ? "The forecast we got does not cover this day. The risk here is the one saved with your field data."
-                : "No day-by-day forecast is available right now. The risk here is the one saved with your field data."}
-          </p>
-        )}
+            </ul>
+          ) : (
+            <EmptyState className="mt-2.5">The field data gives no reasons for this day.</EmptyState>
+          )}
+          <WhatDoesThisMean glossary={glossary} glossaryKey="dry-spell" className="mt-3" />
+        </div>
+
+        <div>
+          <h4 className="text-h4">Weather forecast for this day</h4>
+          {weatherState === "loading" ? (
+            // The header above the calendar already shows the one loading cue; this is plain text.
+            <p className="mt-2 text-[15px] leading-snug text-muted">Checking for a live forecast…</p>
+          ) : shown.length > 0 ? (
+            <>
+              <dl className="mt-2.5 grid grid-cols-2 gap-2.5 min-[1440px]:grid-cols-4">
+                {shown.map(([name, value]) => (
+                  <div key={name} className="min-w-0 rounded-control bg-cream px-3 py-2.5">
+                    <dt className="text-caption text-muted">{name}</dt>
+                    <dd className="figure mt-0.5 text-[16px] font-medium text-loam">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              {forecastLabel ? <p className="mt-2 text-caption text-muted">{forecastLabel}</p> : null}
+            </>
+          ) : (
+            <p className="mt-2 text-[15px] leading-snug text-loam-2">
+              {weatherState !== "none"
+                ? "The forecast we have does not cover this day."
+                : forecastAnswered
+                  ? "The forecast we got does not cover this day. The risk here comes from past seasons only."
+                  : "No day-by-day forecast is available for this day. The risk here comes from past seasons only."}
+            </p>
+          )}
+        </div>
       </div>
     </section>
   );

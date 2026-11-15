@@ -1,15 +1,19 @@
-// The five-part explanation of one rotation, in this order:
-//   1 Why we suggest it          2 The evidence (ruled table: fact, source with years)
-//   3 What you gain              4 What we don't know
-//   5 Check with your extension agent (clay-tinted box, says calmly that this is advice)
-// Server-safe and self-contained: used by the rotation sheet and by /honduras. An empty section
-// says "Nothing recorded" instead of disappearing. Nothing here changes a value from the data:
-// figures in the evidence sentences are only set in mono (see figures.ts).
+// The five-part explanation of one rotation, as numbered sections (mono 01 to 05), in this order:
+//   01 Why we suggest it          02 The evidence (ruled table: fact, source with years)
+//   03 What you gain              04 What we don't know
+//   05 Check with your extension agent (clay-tinted box, says calmly that this is advice)
+// Server-safe and self-contained: used by the rotation sheet and by /honduras. A part with nothing in
+// the data says "Not enough data" and why, instead of disappearing or showing a made-up line (a live
+// field's rotation can have empty evidence, benefits, gaps and checks). Every part ends with a small
+// caption, and the evidence part with the datasets it draws on. Nothing here changes a value from the
+// data: figures in the evidence sentences are only set in mono (see figures.ts).
 
 import { Fragment, type ReactNode } from "react";
 
 import { splitFigures } from "@/components/rotation/figures";
 import { Icon } from "@/components/shared/Icon";
+import { SourceCaption } from "@/components/shared/SourceCaption";
+import { EmptyState } from "@/components/shared/States";
 import type { Glossary, Source, Strategy } from "@/lib/types";
 
 export type FivePartProps = {
@@ -102,7 +106,7 @@ function SourceCell({ source }: { source: Source }) {
           name
         )}
       </p>
-      <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 text-[13px] leading-snug text-muted">
+      <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 text-caption text-muted">
         <span>
           Years <span className="figure text-loam-2">{source.years ?? "not stated"}</span>
         </span>
@@ -116,9 +120,11 @@ function SourceCell({ source }: { source: Source }) {
   );
 }
 
+const TH = "py-2 text-left font-mono text-[12px] font-medium uppercase tracking-[0.08em] text-muted";
+
 function EvidenceTable({ id, rows, strategyName }: { id: string; rows: Evidence[]; strategyName: string }) {
   return (
-    <table className="w-full table-fixed border-collapse border-y border-loam/50 text-left">
+    <table className="w-full table-fixed border-collapse border-y border-loam/40 text-left">
       <caption className="sr-only">
         Evidence for {strategyName}: each fact, with the dataset, years and resolution it comes from
       </caption>
@@ -128,10 +134,10 @@ function EvidenceTable({ id, rows, strategyName }: { id: string; rows: Evidence[
       </colgroup>
       <thead>
         <tr className="border-b border-line">
-          <th scope="col" className="py-2 pr-6 text-[13px] font-medium text-muted">
+          <th scope="col" className={`${TH} pr-6`}>
             Fact
           </th>
-          <th scope="col" className="py-2 text-[13px] font-medium text-muted">
+          <th scope="col" className={TH}>
             Source
           </th>
         </tr>
@@ -157,14 +163,14 @@ function Terms({ glossary, keys }: { glossary: Glossary; keys: string[] }) {
   const entries = keys.map((k) => glossary[k]).filter((e) => !!e && typeof e.term === "string" && typeof e.plain === "string");
   if (entries.length === 0) return null;
   return (
-    <details className="group mt-4 text-[15px]">
+    <details className="group mt-4 text-small">
       <summary className="inline-flex cursor-pointer list-none flex-wrap items-center gap-x-1.5 rounded-md font-medium text-teal hover:underline [&::-webkit-details-marker]:hidden">
         <Icon name="info" size={16} />
         What does this mean?
         <Icon name="chevronDown" size={16} className="transition-transform duration-150 group-open:rotate-180" />
-        <span className="font-normal text-muted">{entries.map((e) => e.term).join(" \u00b7 ")}</span>
+        <span className="font-normal text-muted">{entries.map((e) => e.term).join(" · ")}</span>
       </summary>
-      <dl className="m-0 mt-2 flex flex-col gap-3 rounded-lg bg-teal-soft px-4 py-3.5 text-loam">
+      <dl className="m-0 mt-2 flex flex-col gap-3 rounded-control border-l-2 border-teal bg-teal-soft px-4 py-3.5 text-loam">
         {entries.map((e) => (
           <div key={e.term}>
             <dt className="font-medium">{e.term}</dt>
@@ -176,12 +182,12 @@ function Terms({ glossary, keys }: { glossary: Glossary; keys: string[] }) {
   );
 }
 
-function Nothing() {
-  return <p className="text-[16px] text-muted">Nothing recorded</p>;
+/** "Not enough data", with the reason, for a part the data leaves empty. */
+function Nothing({ children }: { children: ReactNode }) {
+  return <EmptyState>{children}</EmptyState>;
 }
 
 function Bullets({ items, icon, iconClass }: { items: string[]; icon: "check" | "info"; iconClass: string }) {
-  if (items.length === 0) return <Nothing />;
   return (
     <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
       {items.map((item, i) => (
@@ -194,6 +200,8 @@ function Bullets({ items, icon, iconClass }: { items: string[]; icon: "check" | 
   );
 }
 
+const pad = (n: number) => String(n).padStart(2, "0");
+
 function Part({
   n,
   id,
@@ -201,6 +209,7 @@ function Part({
   level,
   last = false,
   tone = "default",
+  caption,
   children,
 }: {
   n: number;
@@ -209,24 +218,26 @@ function Part({
   level: 2 | 3;
   last?: boolean;
   tone?: "default" | "clay";
+  /** A small line under the part: where it comes from, or how far to trust it. */
+  caption?: ReactNode;
   children: ReactNode;
 }) {
   const Heading = level === 3 ? "h3" : "h2";
   return (
-    <section aria-labelledby={`${id}-title`} className={`relative pl-14 ${last ? "" : "pb-10"}`}>
-      <span
-        aria-hidden="true"
-        className={`figure absolute left-0 top-0 grid size-8 place-items-center rounded-full border bg-paper text-[13px] font-medium text-loam ${
-          tone === "clay" ? "border-clay" : "border-line"
-        }`}
-      >
-        {n}
+    <section
+      aria-labelledby={`${id}-title`}
+      className={`grid grid-cols-[40px_minmax(0,1fr)] items-baseline gap-x-3 ${last ? "" : "mb-8 border-b border-line pb-8"}`}
+    >
+      <span aria-hidden="true" className={`figure text-[13px] font-medium ${tone === "clay" ? "text-clay" : "text-teal"}`}>
+        {pad(n)}
       </span>
-      {last ? null : <span aria-hidden="true" className="absolute bottom-3 left-[15px] top-11 w-px bg-line" />}
-      <Heading id={`${id}-title`} className="flex min-h-8 items-center font-display text-[22px] font-semibold text-loam">
-        {title}
-      </Heading>
-      <div className="mt-3">{children}</div>
+      <div className="min-w-0">
+        <Heading id={`${id}-title`} className={`${level === 3 ? "text-h4" : "text-h3"} text-loam`}>
+          {title}
+        </Heading>
+        <div className="mt-3.5">{children}</div>
+        {caption ? <div className="mt-3.5 text-caption text-muted">{caption}</div> : null}
+      </div>
     </section>
   );
 }
@@ -242,35 +253,77 @@ export function FivePart({ strategy, headingLevel = 2, expertLabel = "your exten
 
   return (
     <div>
-      <Part n={1} id={`${id}-why`} title="Why we suggest it" level={headingLevel}>
-        {why ? <p className="max-w-[30em] text-[17px] leading-[1.6] text-loam">{why}</p> : <Nothing />}
+      <Part
+        n={1}
+        id={`${id}-why`}
+        title="Why we suggest it"
+        level={headingLevel}
+        caption={why ? "Exo Crop's reading of the evidence below, not a measurement on your field." : null}
+      >
+        {why ? (
+          <p className="max-w-[34em] text-[17px] leading-[1.6] text-loam">{why}</p>
+        ) : (
+          <Nothing>No plain-language reason is on file for this rotation, so none is shown rather than a guess.</Nothing>
+        )}
       </Part>
 
-      <Part n={2} id={`${id}-evidence`} title="The evidence" level={headingLevel}>
+      <Part
+        n={2}
+        id={`${id}-evidence`}
+        title="The evidence"
+        level={headingLevel}
+        caption={
+          evidence.length > 0 ? (
+            <SourceCaption
+              sources={evidence.map((e) => e.source)}
+              note="Each fact above names its dataset, years and resolution."
+            />
+          ) : null
+        }
+      >
         {evidence.length > 0 ? (
           <EvidenceTable id={id} rows={evidence} strategyName={strategy.name} />
         ) : (
-          <Nothing />
+          <Nothing>
+            No sourced facts are on file for this rotation, so there is no evidence to list. Treat its scores as
+            unchecked until there is.
+          </Nothing>
         )}
         {glossary && terms.length > 0 ? <Terms glossary={glossary} keys={terms} /> : null}
       </Part>
 
-      <Part n={3} id={`${id}-gain`} title="What you gain" level={headingLevel}>
-        <Bullets items={benefits} icon="check" iconClass="text-teal" />
-      </Part>
-
-      <Part n={4} id={`${id}-unknown`} title="What we don't know" level={headingLevel}>
-        <Bullets items={gaps} icon="info" iconClass="text-muted" />
+      <Part
+        n={3}
+        id={`${id}-gain`}
+        title="What you gain"
+        level={headingLevel}
+        caption={benefits.length > 0 ? "Estimates from the evidence above, not promises." : null}
+      >
+        {benefits.length > 0 ? (
+          <Bullets items={benefits} icon="check" iconClass="text-teal" />
+        ) : (
+          <Nothing>No benefits are listed for this rotation in the data.</Nothing>
+        )}
       </Part>
 
       <Part
-        n={5}
-        id={`${id}-check`}
-        title={`Check with ${expertLabel}`}
+        n={4}
+        id={`${id}-unknown`}
+        title="What we don't know"
         level={headingLevel}
-        tone="clay"
-        last
+        caption={gaps.length > 0 ? "Things the data cannot tell us yet. Naming them is part of the advice." : null}
       >
+        {gaps.length > 0 ? (
+          <Bullets items={gaps} icon="info" iconClass="text-muted" />
+        ) : (
+          <Nothing>
+            No open questions are listed for this rotation. That does not mean there are none: ask {expertLabel} what
+            we may have missed.
+          </Nothing>
+        )}
+      </Part>
+
+      <Part n={5} id={`${id}-check`} title={`Check with ${expertLabel}`} level={headingLevel} tone="clay" last>
         <div className="rounded-control border border-clay bg-[color-mix(in_oklab,var(--color-clay)_7%,var(--color-paper))] p-5 text-loam">
           <p className="max-w-[32em] text-[15px] leading-[1.55] text-loam-2">
             Satellites see kilometres, not your fence line, so these are worth confirming with {expertLabel} before you change anything.
@@ -286,7 +339,10 @@ export function FivePart({ strategy, headingLevel = 2, expertLabel = "your exten
             </ul>
           ) : (
             <div className="mt-3.5">
-              <Nothing />
+              <Nothing>
+                No local checks are listed for this rotation. Still confirm it with {expertLabel} before you change
+                anything.
+              </Nothing>
             </div>
           )}
           <p className="mt-4 border-t border-clay/30 pt-3.5 text-[15px] leading-[1.55] text-loam">

@@ -1,10 +1,11 @@
 // Soil water bucket (When to plant, docs/fable-build-prompt.md section 5.6).
-// A card across the page: on the left a plain verdict, then the root-zone explanation; on the right
-// the gauge it comes from (bucket/BucketGauge.tsx, drawn to scale) with where the forecast rain
-// comes from and what the striped part assumes. `framed={false}` (for use inside another card) keeps
-// one narrow column of up to 340 px.
-// Every figure is taken from Planting["bucket"] (percentages, depths in mm shown as inches) or
-// from the forecast rain passed in; the sums are in bucket/model.ts. Nothing is estimated here.
+// A card: a plain verdict, then the gauge it comes from (bucket/BucketGauge.tsx, drawn to scale)
+// with where the forecast rain comes from and what the striped part assumes, then the root-zone
+// explanation. `framed` (the default) draws the white card itself; `framed={false}` is for use
+// inside another card, such as the side column of the plant view.
+// Every figure is taken from the planting bucket (percentages, and depths in mm shown in the field's
+// own units: inches for US fields, mm for the rest) or from the forecast rain passed in; the sums
+// are in bucket/model.ts. Nothing is estimated here.
 // Server-safe: no hooks, no dates read from the clock.
 
 import type { ReactNode } from "react";
@@ -12,19 +13,21 @@ import type { ReactNode } from "react";
 import { BucketGauge } from "@/components/plant/bucket/BucketGauge";
 import {
   buildBucketModel,
-  depthTenths,
+  depthSteps,
   formatDepth,
-  formatTenths,
+  formatSteps,
   type BucketModel,
   type BucketVerdict,
 } from "@/components/plant/bucket/model";
+import type { PlantingBucket } from "@/components/plant/planting";
 import { CARD_CLASS } from "@/components/shared/Card";
+import type { UnitSystem } from "@/components/shared/fieldMeta";
 import { formatDay, parseDay } from "@/components/shared/format";
 import { Icon, type IconName } from "@/components/shared/Icon";
 import { SourceCaption } from "@/components/shared/SourceCaption";
 import { EmptyState } from "@/components/shared/States";
 import { WhatDoesThisMean } from "@/components/shared/WhatDoesThisMean";
-import type { Glossary, Planting, Source } from "@/lib/types";
+import type { Glossary, Source } from "@/lib/types";
 
 /** The days the forecast rain is summed over, as the grower reads them: "Nov 15", "Nov 28", 14. */
 export type ForecastWindow = { first: string; last: string; days: number };
@@ -36,7 +39,9 @@ export type ForecastWindow = { first: string; last: string; days: number };
  * `forecastSource` says which: shown in the caption.
  */
 export type SoilBucketProps = {
-  bucket: Planting["bucket"];
+  bucket: PlantingBucket;
+  /** Inches for "us" fields, millimetres for "metric" ones. */
+  units: UnitSystem;
   crop: string;
   bestDate: string;
   forecastMm?: number | null;
@@ -49,6 +54,8 @@ export type SoilBucketProps = {
    * moisture source(s). When none are given, the card says the source is not recorded.
    */
   sources?: readonly Source[];
+  /** Plain words added to the caption, for example which service had no data. */
+  sourceNote?: string;
   /** Heading level of the card title. Default 2. */
   headingLevel?: 2 | 3 | 4;
   /** false drops the card frame and padding, for use inside another card. Default true. */
@@ -56,6 +63,7 @@ export type SoilBucketProps = {
   className?: string;
 };
 
+// The water colour stays sky and the ink loam: no green on this card, so "ready" is not read as "low risk".
 const VERDICTS: Record<BucketVerdict, { title: string; icon: IconName; tint: string; iconClass: string }> = {
   ready: { title: "Ready to plant", icon: "check", tint: "bg-teal-soft", iconClass: "text-teal" },
   wait: { title: "Wait for the rain", icon: "droplet", tint: "bg-sky/15", iconClass: "text-loam-2" },
@@ -85,13 +93,14 @@ function VerdictText({
   day: string | null;
   range?: ForecastWindow;
 }) {
+  const u = model.units;
   const cropName = typeof crop === "string" ? crop.trim() : "";
   const enough = cropName ? `enough to plant ${cropName}` : "enough to plant";
-  const now = <Fig>{formatDepth(model.currentMm)}</Fig>;
-  const line = <Fig>{formatDepth(model.plantLineMm)}</Fig>;
-  const rain = model.rainMm !== null && model.rainMm > 0 ? <Fig>{formatDepth(model.rainMm)}</Fig> : null;
+  const now = <Fig>{formatDepth(model.currentMm, u)}</Fig>;
+  const line = <Fig>{formatDepth(model.plantLineMm, u)}</Fig>;
+  const rain = model.rainMm !== null && model.rainMm > 0 ? <Fig>{formatDepth(model.rainMm, u)}</Fig> : null;
   // A trace too small to print as a depth reads as "a trace of rain", not "the under 0.01 in of rain".
-  const trace = model.rainMm !== null && model.rainMm > 0 && formatDepth(model.rainMm).startsWith("under");
+  const trace = model.rainMm !== null && model.rainMm > 0 && formatDepth(model.rainMm, u).startsWith("under");
   const rainOf = trace ? "trace of rain" : <>{rain} of rain</>;
   // The forecast rain is a sum over the calendar days, so say which days. The total saved with the
   // field data has no recorded period, so then it is only "the forecast".
@@ -102,15 +111,15 @@ function VerdictText({
         for <span className="whitespace-nowrap">{range.first} to {range.last}</span>
       </>
     ) : null;
-  // Gaps are worked out in tenths of an inch from the figures as printed, so they add up.
-  const nowTenths = depthTenths(model.currentMm);
-  const lineTenths = depthTenths(model.plantLineMm);
-  const rainTenths = depthTenths(model.rainMm ?? 0);
+  // Gaps are worked out in printed steps (0.1 in, or 1 mm) from the figures as printed, so they add up.
+  const nowSteps = depthSteps(model.currentMm, u);
+  const lineSteps = depthSteps(model.plantLineMm, u);
+  const rainSteps = depthSteps(model.rainMm ?? 0, u);
 
   if (model.verdict === "ready") {
     return (
       <>
-        The root zone holds {now} of water. That {nowTenths > lineTenths ? "is more than" : "meets"} the {line} that
+        The root zone holds {now} of water. That {nowSteps > lineSteps ? "is more than" : "meets"} the {line} that
         is {enough}.{rain ? <> The forecast{when} would add {rain}.</> : null}
       </>
     );
@@ -119,7 +128,7 @@ function VerdictText({
   if (model.verdict === "wait") {
     return (
       <>
-        The root zone holds {now} of water, <Fig>{formatTenths(lineTenths - nowTenths)}</Fig> short of the {line} that
+        The root zone holds {now} of water, <Fig>{formatSteps(lineSteps - nowSteps, u)}</Fig> short of the {line} that
         is {enough}. The {rainOf} in the forecast{when} would be enough to reach it.
         {day ? (
           <>
@@ -135,13 +144,13 @@ function VerdictText({
     return (
       <>
         The root zone holds {now} of water. Even with the {rainOf} in the forecast{when}, it would be{" "}
-        <Fig>{formatTenths(lineTenths - nowTenths - rainTenths)}</Fig> short of the {line} that is {enough}.
+        <Fig>{formatSteps(lineSteps - nowSteps - rainSteps, u)}</Fig> short of the {line} that is {enough}.
       </>
     );
   }
   return (
     <>
-      The root zone holds {now} of water, <Fig>{formatTenths(lineTenths - nowTenths)}</Fig> short of the {line} that
+      The root zone holds {now} of water, <Fig>{formatSteps(lineSteps - nowSteps, u)}</Fig> short of the {line} that
       is {enough}, and {model.rainMm === null ? "there is no forecast rain figure to add" : "no rain is in the forecast"}.
     </>
   );
@@ -169,6 +178,7 @@ function forecastNote(model: BucketModel, range?: ForecastWindow): string {
 
 export function SoilBucket({
   bucket,
+  units,
   crop,
   bestDate,
   forecastMm,
@@ -176,21 +186,21 @@ export function SoilBucket({
   forecastWindow,
   glossary,
   sources,
+  sourceNote,
   headingLevel = 2,
   framed = true,
   className = "",
 }: SoilBucketProps) {
-  const result = buildBucketModel(bucket, forecastMm, forecastSource);
+  const result = buildBucketModel(bucket, units, forecastMm, forecastSource);
   const Heading = `h${headingLevel}` as const;
-  // Framed: a full-width card with two columns inside. Unframed: one narrow column for another card.
-  const frame = framed
-    ? `w-full ${CARD_CLASS} p-5 ${className}`
-    : `w-full min-w-[280px] max-w-[340px] ${className}`;
+  // Framed: a white card of its own. Unframed: one column that fills the card it sits in.
+  const frame = framed ? `w-full ${CARD_CLASS} p-5 ${className}` : `w-full min-w-0 ${className}`;
 
   const header = (
     <header>
-      <Heading className="text-[19px]">Soil water bucket</Heading>
-      <p className="mt-1 text-[14px] leading-snug text-loam-2">
+      <p className="eyebrow">Soil water</p>
+      <Heading className="mt-1.5 text-h4">Soil water bucket</Heading>
+      <p className="mt-1 text-small text-loam-2">
         How much water your field{"'"}s root zone holds now, and what the forecast rain would add.
       </p>
     </header>
@@ -210,54 +220,29 @@ export function SoilBucket({
   const verdict = VERDICTS[model.verdict];
   // The soil water numbers must never appear without a source or a plain statement that it is missing.
   const hasSources = (sources ?? []).length > 0;
-  const captionNote = hasSources
-    ? forecastNote(model, forecastWindow)
-    : `We don’t have a source for these soil water numbers. ${forecastNote(model, forecastWindow)}`;
-
-  const verdictBox = (
-    <div aria-live="polite" className={`mt-4 rounded-lg px-4 py-3.5 ${verdict.tint}`}>
-      <p className="flex items-center gap-2 font-display text-[21px] font-semibold leading-tight tracking-tight text-loam">
-        <Icon name={verdict.icon} size={24} className={verdict.iconClass} />
-        {verdict.title}
-      </p>
-      <p className="mt-1.5 text-[16px] leading-normal text-loam">
-        <VerdictText model={model} crop={crop} day={dayInWords(bestDate)} range={forecastWindow} />
-      </p>
-    </div>
-  );
-  const gauge = (
-    <figure aria-label="Root-zone water gauge, drawn to scale" className="m-0">
-      <BucketGauge model={model} />
-    </figure>
-  );
-  const whatItMeans = <WhatDoesThisMean glossary={glossary} glossaryKey="root-zone" className="mt-4" />;
-  const caption = <SourceCaption sources={sources ?? []} note={captionNote} className="mt-3" />;
-
-  if (!framed) {
-    return (
-      <section aria-label="Soil water bucket" className={frame}>
-        {header}
-        {verdictBox}
-        <div className="mt-5">{gauge}</div>
-        {whatItMeans}
-        {caption}
-      </section>
-    );
-  }
+  const note = [sourceNote, forecastNote(model, forecastWindow)].filter(Boolean).join(" ");
+  const captionNote = hasSources ? note : `We don’t have a source for these soil water numbers. ${note}`;
 
   return (
     <section aria-label="Soil water bucket" className={frame}>
-      <div className="grid grid-cols-[minmax(0,1fr)_17rem] items-start gap-x-14">
-        <div className="min-w-0 max-w-[38rem]">
-          {header}
-          {verdictBox}
-          {whatItMeans}
-        </div>
-        <div className="min-w-0">
-          {gauge}
-          {caption}
-        </div>
+      {header}
+
+      <div aria-live="polite" className={`mt-4 rounded-control px-4 py-3.5 ${verdict.tint}`}>
+        <p className="flex items-center gap-2 font-display text-h4 text-loam">
+          <Icon name={verdict.icon} size={24} className={verdict.iconClass} />
+          {verdict.title}
+        </p>
+        <p className="mt-1.5 text-[15px] leading-normal text-loam">
+          <VerdictText model={model} crop={crop} day={dayInWords(bestDate)} range={forecastWindow} />
+        </p>
       </div>
+
+      <figure aria-label="Root-zone water gauge, drawn to scale" className="m-0 mt-5">
+        <BucketGauge model={model} />
+      </figure>
+
+      <SourceCaption sources={sources ?? []} note={captionNote} className="mt-3" />
+      <WhatDoesThisMean glossary={glossary} glossaryKey="root-zone" className="mt-3" />
     </section>
   );
 }

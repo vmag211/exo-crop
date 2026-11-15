@@ -1,14 +1,17 @@
 "use client";
 
-// Best-day calendar: the planting days as one row of tiles. Each tile carries the weekday, the
-// date, the risk word on its risk colour and the risk as a figure; when a forecast is in it also
-// carries that day's rain and high / low temperature. The best day is outlined and named.
-// The row is a radio group: click a tile, or move with the arrow keys, Home and End.
+// Best-day calendar: the planting days as a grid of crisp tiles, seven to a row (so 14 days make two
+// weeks). Each tile carries the weekday, the date in mono, the risk as a word on its risk colour
+// with the risk as a figure, and, once a forecast is in, that day's rain. The best day has a teal
+// ring and a "Best day" chip; the selected day has a separate teal-deep ring set off by a white gap.
+// The grid is a radio group: click a tile, or move with the arrow keys (left and right by one day,
+// up and down by a week), Home and End.
 
 import { useId, type KeyboardEvent } from "react";
 
 import type { DayWeather } from "@/components/plant/forecastDays";
-import { percentLabel, riskPercent } from "@/components/plant/planting";
+import { percentLabel, riskPercent, shortDay } from "@/components/plant/planting";
+import { Chip } from "@/components/shared/Chip";
 import { formatDay, parseDay, RISK_WORD } from "@/components/shared/format";
 import { RISK_FILL } from "@/components/shared/RiskLevel";
 import type { PlantingDay } from "@/lib/types";
@@ -23,8 +26,8 @@ export type DayCalendarProps = {
   onSelect: (date: string) => void;
   weather: Record<string, DayWeather>;
   weatherState: WeatherState;
+  /** Some day has a rain figure, so the rain row opens under the risk. */
   showRain: boolean;
-  showTemps: boolean;
   /** Today as "YYYY-MM-DD", once known on the client; days before it are marked as past. */
   today: string | null;
   /** Name of the group for screen readers. */
@@ -33,18 +36,8 @@ export type DayCalendarProps = {
   controls: string;
 };
 
-type MonthRun = { key: string; label: string; span: number };
-
-function monthRuns(days: readonly PlantingDay[]): MonthRun[] {
-  const runs: MonthRun[] = [];
-  for (const d of days) {
-    const key = d.date.slice(0, 7);
-    const last = runs[runs.length - 1];
-    if (last && last.key === key) last.span += 1;
-    else runs.push({ key, label: parseDay(d.date).toLocaleDateString("en-US", { month: "long", year: "numeric" }), span: 1 });
-  }
-  return runs;
-}
+/** Tiles per row. */
+const COLUMNS = 7;
 
 function tileLabel(day: PlantingDay, isBest: boolean, weather: DayWeather | undefined, isPast: boolean): string {
   const parts = [formatDay(day.date)];
@@ -62,9 +55,18 @@ function tileLabel(day: PlantingDay, isBest: boolean, weather: DayWeather | unde
   return parts.join(". ");
 }
 
-// 12 px is the floor on a 1280 px screen (a tile is about 60 px wide there, and "0.31 in" in 12 px
-// mono is about 50 px); 13 px only from 1440 px up.
-const FIGURE_ROW = "figure whitespace-nowrap text-[12px] leading-4 min-[1440px]:text-[13px]";
+/**
+ * The ring around a tile. Best day: a teal border and ring. Selected day: a teal-deep ring set off
+ * by a white gap, so it is distinct from the best-day ring even when a tile is both.
+ */
+function frameClass(isBest: boolean, isSelected: boolean, isPast: boolean): string {
+  if (isBest && isSelected) {
+    return "border-teal shadow-[0_0_0_1.5px_var(--color-teal),0_0_0_3.5px_var(--color-paper),0_0_0_5.5px_var(--color-teal-deep)]";
+  }
+  if (isBest) return "border-teal shadow-[0_0_0_1.5px_var(--color-teal)]";
+  if (isSelected) return "border-line shadow-[0_0_0_2px_var(--color-paper),0_0_0_4px_var(--color-teal-deep)]";
+  return `${isPast ? "border-dashed" : ""} border-line hover:border-sage`;
+}
 
 export function DayCalendar({
   days,
@@ -74,22 +76,21 @@ export function DayCalendar({
   weather,
   weatherState,
   showRain,
-  showTemps,
   today,
   label,
   controls,
 }: DayCalendarProps) {
   const idBase = useId();
-  const columns = { gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` };
-  const months = monthRuns(days);
-  // The forecast rows open only once a forecast is in. While it loads, and when none comes (the
-  // offline demo), they stay closed, so the layout below the tiles never shifts.
-  const weatherOpen = weatherState === "ready" && (showRain || showTemps);
+  // The rain row opens only once a forecast is in. While it loads, and when none comes (offline, or
+  // a place the forecast service has nothing for), it stays closed, so the layout never shifts.
+  const rainOpen = weatherState === "ready" && showRain;
 
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>, i: number) {
     let next = i;
-    if (event.key === "ArrowRight" || event.key === "ArrowDown") next = Math.min(days.length - 1, i + 1);
-    else if (event.key === "ArrowLeft" || event.key === "ArrowUp") next = Math.max(0, i - 1);
+    if (event.key === "ArrowRight") next = Math.min(days.length - 1, i + 1);
+    else if (event.key === "ArrowLeft") next = Math.max(0, i - 1);
+    else if (event.key === "ArrowDown") next = Math.min(days.length - 1, i + COLUMNS);
+    else if (event.key === "ArrowUp") next = Math.max(0, i - COLUMNS);
     else if (event.key === "Home") next = 0;
     else if (event.key === "End") next = days.length - 1;
     else return;
@@ -100,93 +101,56 @@ export function DayCalendar({
   }
 
   return (
-    <div>
-      {months.length > 1 ? (
-        <div aria-hidden="true" className="grid gap-1.5" style={columns}>
-          {months.map((m) => (
-            <span
-              key={m.key}
-              className="truncate border-b border-line pb-1 text-[12px] text-muted"
-              style={{ gridColumn: `span ${m.span}` }}
-            >
-              {m.label}
+    // pt-3 leaves room for the "Best day" chip that sits on the top edge of the first row.
+    <div role="radiogroup" aria-label={label} className="grid grid-cols-7 gap-x-2 gap-y-4 pt-3 min-[1440px]:gap-x-2.5">
+      {days.map((day, i) => {
+        const date = parseDay(day.date);
+        const isBest = day.date === bestDate;
+        const isSelected = day.date === selectedDate;
+        const isPast = today !== null && day.date < today;
+        const w = weather[day.date];
+        const ground = isSelected ? "bg-teal-soft" : isPast ? "bg-cream" : "bg-paper hover:bg-cream/70";
+        return (
+          <button
+            key={day.date}
+            id={`${idBase}-${i}`}
+            type="button"
+            role="radio"
+            aria-checked={isSelected}
+            aria-controls={controls}
+            aria-label={tileLabel(day, isBest, w, isPast)}
+            tabIndex={isSelected ? 0 : -1}
+            onClick={() => onSelect(day.date)}
+            onKeyDown={(event) => onKeyDown(event, i)}
+            className={`relative flex min-w-0 flex-col rounded-control border px-1.5 pb-2 pt-3 text-left min-[1440px]:px-2 transition-[background-color,border-color,box-shadow] duration-150 ${frameClass(isBest, isSelected, isPast)} ${ground}`}
+          >
+            {isBest ? (
+              <Chip tone="teal" size="sm" className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2">
+                Best day
+              </Chip>
+            ) : null}
+
+            <span className="text-caption leading-none text-muted">{date.toLocaleDateString("en-US", { weekday: "short" })}</span>
+            <span className="figure mt-1.5 text-[15px] font-medium leading-none text-loam min-[1440px]:text-[19px]">{shortDay(day.date)}</span>
+
+            <span className={`mt-2.5 flex flex-col rounded-md px-1.5 py-1.5 min-[1440px]:px-2 ${RISK_FILL[day.level]}`}>
+              <span className="text-[12px] font-medium leading-4 min-[1440px]:text-[13px]">{RISK_WORD[day.level]}</span>
+              <span className="figure text-[12px] leading-4">{percentLabel(riskPercent(day.risk))}</span>
             </span>
-          ))}
-        </div>
-      ) : null}
 
-      {/* pt-3 leaves room for the "Best day" tag that sits on the tile's top edge. */}
-      <div role="radiogroup" aria-label={label} className="grid gap-1.5 pt-3" style={columns}>
-        {days.map((day, i) => {
-          const date = parseDay(day.date);
-          const isBest = day.date === bestDate;
-          const isSelected = day.date === selectedDate;
-          const isPast = today !== null && day.date < today;
-          const w = weather[day.date];
-          const frame = isBest
-            ? "border-teal shadow-[inset_0_0_0_1.5px_var(--color-teal)]"
-            : isSelected
-              ? "border-loam"
-              : `${isPast ? "border-dashed" : ""} border-line hover:border-sage`;
-          const ground = isSelected ? "bg-teal-soft" : isPast ? "bg-cream" : "bg-paper hover:bg-cream/70";
-          return (
-            <button
-              key={day.date}
-              id={`${idBase}-${i}`}
-              type="button"
-              role="radio"
-              aria-checked={isSelected}
-              aria-controls={controls}
-              aria-label={tileLabel(day, isBest, w, isPast)}
-              tabIndex={isSelected ? 0 : -1}
-              onClick={() => onSelect(day.date)}
-              onKeyDown={(event) => onKeyDown(event, i)}
-              className={`relative flex min-w-0 cursor-pointer flex-col items-center rounded-[10px]! border px-0.5 pb-1.5 pt-2.5 text-center transition-[background-color,border-color] duration-150 ${frame} ${ground}`}
+            {/* Forecast rain: closed until a forecast is in, then it eases open. */}
+            <span
+              className={`grid transition-[grid-template-rows] duration-200 ease-out ${rainOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
             >
-              {isBest ? (
-                <span className="absolute left-1/2 top-0 z-10 flex h-[22px] -translate-x-1/2 -translate-y-1/2 items-center whitespace-nowrap rounded-full bg-teal px-2 text-[12px] font-medium leading-none text-paper">
-                  Best day
-                </span>
-              ) : null}
-
-              <span className="text-[12px] leading-4 text-muted">{date.toLocaleDateString("en-US", { weekday: "short" })}</span>
-              <span className="font-display text-[21px] font-semibold leading-7 tracking-tight text-loam">{date.getDate()}</span>
-
-              <span className={`mt-1.5 flex h-11 w-full flex-col items-center justify-center rounded-md ${RISK_FILL[day.level]}`}>
-                <span className="text-[12px] font-medium leading-4">{RISK_WORD[day.level]}</span>
-                <span className={FIGURE_ROW}>{percentLabel(riskPercent(day.risk))}</span>
-              </span>
-
-              {/* Forecast rows: closed until a forecast is in, then they ease open. */}
-              <span
-                className={`grid w-full transition-[grid-template-rows] duration-200 ease-out ${weatherOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
-              >
-                <span className="min-h-0 overflow-hidden">
-                  <span className="flex flex-col items-center pt-1.5">
-                    {showRain ? (
-                      <span className={`${FIGURE_ROW} w-full rounded-[5px] bg-sky/15 py-px text-loam`}>{w?.rain ?? "–"}</span>
-                    ) : null}
-                    {showTemps ? (
-                      <>
-                        <span className={`${FIGURE_ROW} text-loam`}>{w?.high ?? "–"}</span>
-                        <span className={`${FIGURE_ROW} text-muted`}>{w?.low ?? "–"}</span>
-                      </>
-                    ) : null}
-                  </span>
+              <span className="min-h-0 overflow-hidden">
+                <span className="mt-1.5 block whitespace-nowrap rounded-[5px] bg-sky/15 px-0.5 py-0.5 text-center">
+                  <span className="figure text-[12px] leading-4 text-loam">{w?.rain ?? "–"}</span>
                 </span>
               </span>
-
-              {/* Notch on the rule below, pointing at the selected day. */}
-              {isSelected ? (
-                <span
-                  aria-hidden="true"
-                  className="absolute left-1/2 top-[calc(100%+12px)] size-2.5 -translate-x-1/2 rotate-45 border-l border-t border-line bg-paper"
-                />
-              ) : null}
-            </button>
-          );
-        })}
-      </div>
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 }

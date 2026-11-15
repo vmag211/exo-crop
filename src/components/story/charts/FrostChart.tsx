@@ -1,9 +1,11 @@
 // Frost window: one January-to-December bar. Between the median last spring frost and the median
-// first fall frost the bar is the frost-free window; either side of it frost is possible. Under the
-// bar, whiskers show each frost date's early-to-late range around its median. Dates are written out
-// below ("Apr 6"). With no frost dates (Choluteca) the file's own note is shown instead.
+// first fall frost the bar is the frost-free window (teal, labelled on the bar); either side of it
+// frost is possible (pale sky, labelled where there is room). Under the bar, whiskers show each
+// frost date's early-to-late range around its median. Dates are written out below ("Apr 6").
+// With no frost dates (Choluteca) the file's own note is shown instead.
+// The frost threshold is stored in °F; `units` says how to show it (°C for a metric field).
 
-import { ChartEmpty, ChartSubtitle, FillKey, INK, Legend, LegendItem } from "@/components/story/charts/parts";
+import { AXIS_TEXT, ChartEmpty, ChartSubtitle, FillKey, INK, Legend, LegendItem } from "@/components/story/charts/parts";
 import {
   DAYS_IN_MONTH,
   DAYS_IN_YEAR,
@@ -11,14 +13,14 @@ import {
   type FrostDate,
   type MonthDay,
 } from "@/components/story/charts/guards";
-import { pct, plural } from "@/components/story/charts/scale";
+import { formatNumber, pct, plural } from "@/components/story/charts/scale";
+import type { UnitSystem } from "@/components/shared/fieldMeta";
 import { MONTH_SHORT } from "@/components/shared/seasons";
+import { formatTempF } from "@/components/shared/units";
 
 const dayText = (d: MonthDay) => `${MONTH_SHORT[d.month]} ${d.day}`;
 /** Position of a calendar day along the bar, 0 to 1 (centre of that day). */
 const at = (d: MonthDay) => (d.doy + 0.5) / DAYS_IN_YEAR;
-
-const WINDOW_FILL = "var(--color-teal)";
 
 function Whisker({ date }: { date: FrostDate }) {
   const early = at(date.early);
@@ -55,7 +57,10 @@ function DateColumn({ title, date, last = false }: { title: string; date: FrostD
   );
 }
 
-export function FrostChart({ data }: { data: unknown }) {
+/** A word set on the bar itself: mono, centred, never wrapped or spilling over its segment. */
+const BAR_LABEL = "absolute inset-0 flex items-center justify-center overflow-hidden whitespace-nowrap font-mono text-[12px] leading-none";
+
+export function FrostChart({ data, units = "us" }: { data: unknown; units?: UnitSystem }) {
   const parsed = parseDateRange(data);
   if (!parsed.ok) return <ChartEmpty reason={parsed.reason} />;
   const { lastSpringFrost: spring, firstFallFrost: fall, frostFreeDays, thresholdF, note } = parsed.data;
@@ -73,7 +78,7 @@ export function FrostChart({ data }: { data: unknown }) {
   );
 
   return (
-    <div>
+    <div className="@container">
       <ChartSubtitle>
         {hasDates
           ? "The usual frost-free window: median last spring frost to median first fall frost"
@@ -83,7 +88,7 @@ export function FrostChart({ data }: { data: unknown }) {
       <div className="mt-3 flex items-end justify-between gap-4">
         {frostFreeDays !== null ? (
           <p className="flex items-baseline gap-2">
-            <span className="figure text-[36px] font-medium leading-none text-loam">{frostFreeDays}</span>
+            <span className="figure text-[40px] font-medium leading-none tracking-[-0.03em] text-loam">{formatNumber(frostFreeDays)}</span>
             <span className="text-[16px] text-loam-2">{plural(frostFreeDays, "frost-free day", "frost-free days")}</span>
           </p>
         ) : (
@@ -91,7 +96,7 @@ export function FrostChart({ data }: { data: unknown }) {
         )}
         {thresholdF !== null ? (
           <p className="pb-0.5 text-right text-[13px] leading-snug text-muted">
-            Frost here means <span className="figure text-loam-2">{thresholdF} °F</span> or colder
+            Frost here means <span className="figure text-loam-2">{formatTempF(thresholdF, units)}</span> or colder
           </p>
         ) : null}
       </div>
@@ -100,23 +105,38 @@ export function FrostChart({ data }: { data: unknown }) {
         <div aria-hidden="true" className="mt-4">
           <div className="flex">
             {DAYS_IN_MONTH.map((d, i) => (
-              <span
-                key={i}
-                className="text-center text-[12px] leading-none text-muted"
-                style={{ flex: `${d} 1 0%` }}
-              >
+              <span key={i} className={`${AXIS_TEXT} text-center`} style={{ flex: `${d} 1 0%` }}>
                 {MONTH_SHORT[i]}
               </span>
             ))}
           </div>
 
-          <div className="relative mt-1.5 h-9 overflow-hidden rounded-[6px] border border-line bg-cream">
-            <span className="absolute inset-y-0 left-0" style={{ width: pct(from), background: INK.skyWash }} />
-            <span className="absolute inset-y-0 right-0" style={{ width: pct(1 - to), background: INK.skyWash }} />
-            <span className="absolute inset-y-0" style={{ left: pct(from), width: pct(to - from), background: WINDOW_FILL }} />
+          <div className="relative mt-2 h-10 overflow-hidden rounded-[6px] border border-line bg-cream">
+            {hasDates ? (
+              <>
+                <span className="absolute inset-y-0 left-0" style={{ width: pct(from), background: INK.skyWash }} />
+                <span className="absolute inset-y-0 right-0" style={{ width: pct(1 - to), background: INK.skyWash }} />
+              </>
+            ) : null}
+            <span className="absolute inset-y-0 bg-teal" style={{ left: pct(from), width: pct(to - from) }} />
             {separators.map((p) => (
-              <span key={p} className="absolute inset-y-0 w-px bg-paper/55" style={{ left: pct(p) }} />
+              <span key={p} className="absolute inset-y-0 w-px bg-paper/45" style={{ left: pct(p) }} />
             ))}
+
+            {/* Direct labels. The window is always wide enough; the two pale ends only in a wide card. */}
+            <span className={`${BAR_LABEL} text-paper`} style={{ left: pct(from), width: pct(to - from), right: "auto" }}>
+              {hasDates ? "Frost-free window" : "Frost-free all year"}
+            </span>
+            {hasDates && from >= 0.15 ? (
+              <span className={`${BAR_LABEL} text-loam-2 @max-[30rem]:hidden`} style={{ left: 0, width: pct(from), right: "auto" }}>
+                {from >= 0.22 ? "Frost possible" : "Frost"}
+              </span>
+            ) : null}
+            {hasDates && 1 - to >= 0.15 ? (
+              <span className={`${BAR_LABEL} text-loam-2 @max-[30rem]:hidden`} style={{ left: pct(to), width: pct(1 - to), right: "auto" }}>
+                {1 - to >= 0.22 ? "Frost possible" : "Frost"}
+              </span>
+            ) : null}
           </div>
 
           {hasDates ? (
@@ -131,19 +151,20 @@ export function FrostChart({ data }: { data: unknown }) {
       {hasDates ? (
         <>
           <Legend className="mt-3">
-            <LegendItem swatch={<FillKey className="border border-line" style={{ background: INK.skyWash }} />}>
+            {/* The pale ends are labelled on the bar in a wide card; in a narrow one this key stands in. */}
+            <LegendItem
+              className="@min-[30rem]:hidden"
+              swatch={<FillKey className="border border-line" style={{ background: INK.skyWash }} />}
+            >
               Frost possible
             </LegendItem>
-            <LegendItem swatch={<FillKey style={{ background: WINDOW_FILL }} />}>Frost-free window</LegendItem>
-            <LegendItem
-              swatch={<span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-loam" />}
-            >
+            <LegendItem swatch={<span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-loam" />}>
               Median date
             </LegendItem>
             <LegendItem
               swatch={
                 <svg aria-hidden="true" width={22} height={10} viewBox="0 0 22 10" className="shrink-0">
-                  <path d="M1.5 1.5v7M20.5 1.5v7M1.5 5h19" fill="none" stroke={INK.rule} strokeWidth={2} strokeLinecap="round" />
+                  <path d="M1.5 1.5v7M20.5 1.5v7M1.5 5h19" fill="none" stroke={INK.rule} strokeWidth={1.75} strokeLinecap="round" />
                 </svg>
               }
             >
@@ -156,18 +177,9 @@ export function FrostChart({ data }: { data: unknown }) {
             <DateColumn title="First fall frost" date={fall} last />
           </dl>
         </>
-      ) : (
-        <>
-          {frostFreeAllYear ? (
-            <Legend className="mt-3">
-              <LegendItem swatch={<FillKey style={{ background: WINDOW_FILL }} />}>Frost-free all year</LegendItem>
-            </Legend>
-          ) : null}
-          {note ? (
-            <p className="mt-4 rounded-lg bg-teal-soft px-3.5 py-3 text-[15px] leading-snug text-loam">{note}</p>
-          ) : null}
-        </>
-      )}
+      ) : note ? (
+        <p className="mt-4 rounded-lg bg-teal-soft px-3.5 py-3 text-[15px] leading-snug text-loam">{note}</p>
+      ) : null}
     </div>
   );
 }

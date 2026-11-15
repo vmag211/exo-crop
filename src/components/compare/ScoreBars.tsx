@@ -1,11 +1,12 @@
 // Seven labelled score bars in a fixed order (Water, Soil, Erosion, Nitrogen, Pests, Climate fit,
-// Income), each with its number and a word. The rows the grower chose as priorities are marked.
-// When a what-if scenario is active, each row also shows the change from today's score.
+// Income), each with its number (mono) and a word. A teal fill on a teal-soft track; the rows the grower
+// raised as priorities are marked with a dot and a heavier label. When a what-if scenario is active,
+// each row also shows the change from today's score.
 //
 // Every bar is drawn to the same scale on every card: the label, number, word and change columns
 // are fixed widths that depend only on whether a what-if is active, so the track (and with it the
 // length of a given score) never varies from one card to the next.
-// A Low score (under 40) is filled in clay, not green, and always carries the number and the word
+// A Low score (under 40) is filled in clay, not teal, and always carries the number and the word
 // "Low": colour is never the only signal.
 
 import { scoreWord } from "@/components/shared/format";
@@ -29,15 +30,13 @@ export type ScoreBarsProps = {
 const valid = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
 
 // label | track | number | word [| change]. Whole class names, so Tailwind can see them.
-const COLUMNS_TODAY = "grid-cols-[80px_minmax(0,1fr)_24px_36px]";
-const COLUMNS_SCENARIO = "grid-cols-[80px_minmax(0,1fr)_24px_36px_32px]";
+const COLUMNS_TODAY = "grid-cols-[92px_minmax(0,1fr)_26px_36px]";
+const COLUMNS_SCENARIO = "grid-cols-[92px_minmax(0,1fr)_26px_36px_32px]";
 
 export function ScoreBars({ scores, today, focus = [], faded = false, scenarioActive }: ScoreBarsProps) {
   const withChange = scenarioActive ?? !!today;
   return (
-    <dl
-      className={`grid ${withChange ? COLUMNS_SCENARIO : COLUMNS_TODAY} items-center gap-x-2 gap-y-[7px] text-[14px]`}
-    >
+    <dl className={`m-0 grid ${withChange ? COLUMNS_SCENARIO : COLUMNS_TODAY} items-center gap-x-2.5 gap-y-[9px] text-small`}>
       {SCORE_ROWS.map((row) => {
         const raw = scores[row.key];
         const on = focus.includes(row.key);
@@ -45,17 +44,17 @@ export function ScoreBars({ scores, today, focus = [], faded = false, scenarioAc
           return (
             <div key={row.key} className="contents">
               <dt className="text-loam-2">{row.label}</dt>
-              <dd className="col-[2/-1] m-0 text-[13px] text-muted">No score on file</dd>
+              <dd className="col-[2/-1] m-0 text-caption text-muted">Not enough data</dd>
             </div>
           );
         }
         const n = Math.round(Math.min(100, Math.max(0, raw)));
         const was = today && valid(today[row.key]) ? Math.round(today[row.key]) : null;
         const delta = was === null ? 0 : n - was;
-        const fill = scoreWord(n) === "Low" ? "bg-clay" : on ? "bg-teal" : "bg-teal/60";
+        const fill = scoreWord(n) === "Low" ? "bg-clay" : "bg-teal";
         return (
           <div key={row.key} className="contents">
-            <dt className={`flex items-center gap-1.5 ${on ? "font-medium text-loam" : "text-loam-2"}`}>
+            <dt className={`flex items-center gap-1.5 ${on ? "font-semibold text-loam" : "text-loam-2"}`}>
               {row.label}
               {on ? <span aria-hidden="true" className="size-1.5 rounded-full bg-teal" /> : null}
               {on ? <span className="sr-only">(your priority)</span> : null}
@@ -63,7 +62,7 @@ export function ScoreBars({ scores, today, focus = [], faded = false, scenarioAc
             <dd className="m-0">
               <span
                 aria-hidden="true"
-                className={`relative block h-2 overflow-hidden rounded-full bg-line/60 transition-opacity duration-200 ${faded ? "opacity-55" : ""}`}
+                className={`relative block h-2 overflow-hidden rounded-full bg-teal-soft transition-opacity duration-200 ${faded ? "opacity-55" : ""}`}
               >
                 <span
                   className={`absolute inset-y-0 left-0 rounded-full transition-[width] duration-250 motion-reduce:transition-none ${fill}`}
@@ -82,9 +81,9 @@ export function ScoreBars({ scores, today, focus = [], faded = false, scenarioAc
               {n}
               <span className="sr-only"> out of 100</span>
             </dd>
-            <dd className="m-0 text-[13px] text-muted">{scoreWord(n)}</dd>
+            <dd className="m-0 text-caption text-muted">{scoreWord(n)}</dd>
             {withChange ? (
-              <dd className={`figure m-0 text-right text-[13px] ${delta < 0 ? "text-clay" : "text-teal"}`}>
+              <dd className={`figure m-0 text-right text-caption ${delta < 0 ? "text-clay" : "text-teal"}`}>
                 {delta !== 0 ? (
                   <>
                     <span aria-hidden="true">{delta > 0 ? `+${delta}` : `−${Math.abs(delta)}`}</span>

@@ -1,24 +1,35 @@
 "use client";
 
-// "What matters most to you?": multi-select priority chips, limit switches, the climate what-if
-// and Reset. Stateless apart from the instant highlight of a climate choice: the parent owns the
-// choices and re-ranks on every change.
-// Kept compact so the first card's season bars stay on screen at 1280 x 720 and the grower can
-// watch the cards re-rank as they click: the climate row is a one-line label with its hint, then
-// one line of chips.
+// "What matters most to you?": six crisp 0 to 5 sliders (a line track filled in teal up to a white thumb
+// with a teal ring), the limit switches and the climate what-if as chips, and Reset. Stateless apart
+// from the instant highlight of a climate choice: the parent owns the choices and re-ranks on every
+// change. The sliders are native range inputs, so the arrow keys, Home and End, and a screen reader's
+// "3 out of 5, balanced" all work without extra code.
+//
+// Kept compact so the first card stays close to the top of a 1280 x 720 screen and the grower can watch
+// the cards re-rank as they slide: three sliders a row, then limits and climate side by side.
 
-import { useId, useOptimistic, useTransition } from "react";
+import { useId, useOptimistic, useTransition, type CSSProperties } from "react";
 
+import {
+  BALANCED_WEIGHT,
+  CHIPS,
+  LIMITS,
+  MAX_WEIGHT,
+  WEIGHT_WORD,
+  type ChipDef,
+  type Choices,
+} from "@/components/compare/compareState";
 import { Icon } from "@/components/shared/Icon";
 import { BASELINE_SCENARIO } from "@/components/shared/nav";
-import { SCENARIOS } from "@/components/shared/scenarios";
-import { CHIPS, CHOSEN_WEIGHT, LIMITS, type Choices } from "@/components/compare/compareState";
 import { RotationName } from "@/components/shared/RotationName";
+import { NO_WHAT_IFS_NOTE, SCENARIOS } from "@/components/shared/scenarios";
 import type { LimitKey, PriorityKey } from "@/lib/types";
 
 export type PriorityPanelProps = {
   choices: Choices;
-  onChip: (key: PriorityKey) => void;
+  /** The grower slid one priority to a new weight (0 to 5). */
+  onWeight: (key: PriorityKey, weight: number) => void;
   onLimit: (key: LimitKey) => void;
   onReset: () => void;
   canReset: boolean;
@@ -28,9 +39,11 @@ export type PriorityPanelProps = {
   scenarioKey?: string | null;
   /** Called with a scenario key when the grower picks a climate; the row is left out without it. */
   onScenario?: (key: string) => void;
+  /** False when this field has no what-if scores (a live field): the climate chips are switched off and say why. */
+  whatIfsAvailable?: boolean;
 };
 
-const NBSP = " ";
+const NBSP = " ";
 
 /** Keeps a figure and its unit on one line ("+2 °F", "-10 %"). Only the kind of space changes. */
 const keepUnits = (text: string) => text.replace(/ (?=[°%])/g, NBSP);
@@ -38,17 +51,88 @@ const keepUnits = (text: string) => text.replace(/ (?=[°%])/g, NBSP);
 const CLIMATE_HINT =
   "Same rotations, different climate: pick a future and watch the ranking. These are what-ifs, not forecasts.";
 
+// The range input, drawn by hand so it is the same in every browser. The track is the line colour
+// with teal up to the thumb (--fill is set inline: the thumb's centre, which runs from 10 px in to
+// 10 px short of the end); the thumb is white with a 2 px teal ring. Whole class names, so Tailwind
+// finds them.
+const RANGE =
+  "m-0 block h-6 w-full cursor-pointer appearance-none bg-transparent " +
+  "[&::-webkit-slider-runnable-track]:h-1.5 [&::-webkit-slider-runnable-track]:rounded-full " +
+  "[&::-webkit-slider-runnable-track]:bg-[linear-gradient(to_right,var(--color-teal)_var(--fill),var(--color-line)_var(--fill))] " +
+  "[&::-webkit-slider-thumb]:-mt-[7px] [&::-webkit-slider-thumb]:box-border [&::-webkit-slider-thumb]:size-5 " +
+  "[&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 " +
+  "[&::-webkit-slider-thumb]:border-solid [&::-webkit-slider-thumb]:border-teal [&::-webkit-slider-thumb]:bg-paper " +
+  "[&::-webkit-slider-thumb]:shadow-[0_1px_3px_rgb(18_38_42/0.28)] " +
+  "[&::-moz-range-track]:h-1.5 [&::-moz-range-track]:rounded-full [&::-moz-range-track]:bg-line " +
+  "[&::-moz-range-progress]:h-1.5 [&::-moz-range-progress]:rounded-full [&::-moz-range-progress]:bg-teal " +
+  "[&::-moz-range-thumb]:box-border [&::-moz-range-thumb]:size-5 [&::-moz-range-thumb]:rounded-full " +
+  "[&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-solid [&::-moz-range-thumb]:border-teal " +
+  "[&::-moz-range-thumb]:bg-paper [&::-moz-range-thumb]:shadow-[0_1px_3px_rgb(18_38_42/0.28)]";
+
+const CHIP =
+  "inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 text-small font-medium " +
+  "transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97]";
+const CHIP_ON = "border-transparent bg-teal text-paper";
+const CHIP_OFF = "border-line bg-paper text-loam-2 hover:border-sage hover:bg-teal-soft";
+const CHIP_DISABLED = "cursor-not-allowed border-line bg-paper text-muted opacity-60 active:scale-100";
+
+/** A check when on, a hollow ring when off: never colour alone, and the chip never changes width. */
+function Mark({ on }: { on: boolean }) {
+  return on ? (
+    <Icon name="check" size={16} />
+  ) : (
+    <span aria-hidden="true" className="size-4 shrink-0 rounded-full border border-current opacity-40" />
+  );
+}
+
+function PrioritySlider({ chip, value, onChange }: { chip: ChipDef; value: number; onChange: (weight: number) => void }) {
+  const id = useId();
+  const word = WEIGHT_WORD[value] ?? "";
+  const fill = `calc(10px + (100% - 20px) * ${value / MAX_WEIGHT})`;
+  const raised = value > BALANCED_WEIGHT;
+  return (
+    <div className="min-w-0">
+      <div className="flex items-baseline justify-between gap-3">
+        <label htmlFor={id} className={`text-small ${raised ? "font-semibold" : "font-medium"} text-loam`}>
+          {chip.label}
+        </label>
+        <span aria-hidden="true" className="flex items-baseline gap-2 text-caption text-loam-2">
+          {word}
+          <span className="figure text-[13px]">
+            <span className="font-medium text-loam">{value}</span>
+            <span className="text-muted"> / {MAX_WEIGHT}</span>
+          </span>
+        </span>
+      </div>
+      <input
+        id={id}
+        type="range"
+        min={0}
+        max={MAX_WEIGHT}
+        step={1}
+        value={value}
+        aria-valuetext={`${value} out of ${MAX_WEIGHT}, ${word.toLowerCase()}`}
+        onChange={(event) => onChange(Number(event.currentTarget.value))}
+        className={RANGE}
+        style={{ "--fill": fill } as CSSProperties}
+      />
+    </div>
+  );
+}
+
 export function PriorityPanel({
   choices,
-  onChip,
+  onWeight,
   onLimit,
   onReset,
   canReset,
   summary,
   scenarioKey = null,
   onScenario,
+  whatIfsAvailable = true,
 }: PriorityPanelProps) {
   const uid = useId();
+  const limitsLabelId = `${uid}-limits`;
   const climateLabelId = `${uid}-climate`;
   const climateHintId = `${uid}-climate-hint`;
 
@@ -56,7 +140,7 @@ export function PriorityPanel({
   const [shownKey, showKey] = useOptimistic(scenarioKey ?? BASELINE_SCENARIO);
   const [, startTransition] = useTransition();
   const chooseClimate = (key: string) => {
-    if (!onScenario || key === shownKey) return;
+    if (!onScenario || !whatIfsAvailable || key === shownKey) return;
     startTransition(() => {
       showKey(key);
       onScenario(key);
@@ -64,160 +148,121 @@ export function PriorityPanel({
   };
 
   return (
-    <section aria-labelledby="priorities-title" className="rounded-card border border-line bg-paper px-5 pb-3.5 pt-3.5 shadow-card">
-      <div className="flex items-center justify-between gap-6">
-        <h2 id="priorities-title" className="font-display text-[20px] font-semibold leading-tight tracking-[-0.01em] text-loam">
-          What matters most to you?
-        </h2>
-        <button
-          type="button"
-          onClick={onReset}
-          disabled={!canReset}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-1 text-[15px] font-medium text-teal underline decoration-sage underline-offset-4 transition-colors duration-150 hover:text-loam disabled:cursor-default disabled:text-muted disabled:no-underline"
-        >
-          <Icon name="reset" size={16} />
-          Reset
-        </button>
+    <section aria-labelledby="priorities-title" className="rounded-card border border-line bg-paper px-6 pb-5 pt-5 shadow-card">
+      <div className="flex items-start justify-between gap-6">
+        <div>
+          <p className="eyebrow">Your priorities</p>
+          <h2 id="priorities-title" className="mt-1 text-h4 text-loam">
+            What matters most to you?
+          </h2>
+        </div>
+        <div className="flex items-center gap-5">
+          <p className="max-w-[24em] text-right text-caption text-muted">
+            Slide each from 0 to {MAX_WEIGHT}. With all six at {BALANCED_WEIGHT}, they count the same.
+          </p>
+          <button
+            type="button"
+            onClick={onReset}
+            disabled={!canReset}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-1 text-small font-medium text-teal underline decoration-sage underline-offset-4 transition-colors duration-150 hover:text-loam disabled:cursor-default disabled:text-muted disabled:no-underline"
+          >
+            <Icon name="reset" size={16} />
+            Reset
+          </button>
+        </div>
       </div>
 
-      <div role="group" aria-label="Your priorities" className="mt-3 flex flex-wrap gap-2">
-        {CHIPS.map((chip) => {
-          const on = choices.chips.includes(chip.key);
-          return (
-            <button
-              key={chip.key}
-              type="button"
-              aria-pressed={on}
-              onClick={() => onChip(chip.key)}
-              className={`inline-flex h-10 items-center gap-2 rounded-full border px-3.5 text-[15px] font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] ${
-                on
-                  ? "border-teal bg-teal-soft text-loam shadow-[inset_0_0_0_1px_var(--color-teal)]"
-                  : "border-line bg-paper text-loam-2 hover:border-sage hover:bg-cream"
-              }`}
-            >
-              <span
-                aria-hidden="true"
-                className={`flex size-4 items-center justify-center rounded-full border transition-colors duration-150 ${
-                  on ? "border-teal bg-teal text-paper" : "border-line bg-paper text-transparent"
-                }`}
-              >
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M5 12.5l4.5 4.5L19 7.5" />
-                </svg>
-              </span>
-              {chip.label}
-            </button>
-          );
-        })}
+      <div role="group" aria-label="Your priorities" className="mt-4 grid grid-cols-3 gap-x-9 gap-y-3.5">
+        {CHIPS.map((chip) => (
+          <PrioritySlider
+            key={chip.key}
+            chip={chip}
+            value={choices.weights[chip.key]}
+            onChange={(weight) => onWeight(chip.key, weight)}
+          />
+        ))}
       </div>
 
-      {/* One always-present polite line: what just changed, or (before any change) how the chips work. */}
-      <p aria-live="polite" className="mt-2 text-[15px] leading-normal text-loam-2">
+      {/* One always-present polite line: what just changed, or (before any change) how the sliders work. */}
+      <p aria-live="polite" className="mt-3 min-h-6 text-small text-loam-2">
         {summary ? (
           <span className="inline-flex items-start gap-2">
             <Icon name="compare" size={20} className="mt-px shrink-0 text-teal" />
             <RotationName name={summary} />
           </span>
         ) : (
-          <span className="text-muted">
-            {choices.chips.length === 0
-              ? "Pick as many as you like and the rotations below re-rank. Nothing picked yet, so every priority counts the same."
-              : `Each one you pick counts ${CHOSEN_WEIGHT} times as much as the rest.`}
-          </span>
+          <span className="text-muted">Move a slider and the rotations below re-rank. Pests and climate fit always count a little, so the basics never drop out.</span>
         )}
       </p>
 
-      <div
-        role="group"
-        aria-label="What your farm has"
-        className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-2.5"
-      >
-        <span aria-hidden="true" className="text-[14px] font-medium text-loam-2">
-          Your farm
-        </span>
-        {LIMITS.map((limit) => {
-          const on = choices.limits[limit.key];
-          return (
-            <button
-              key={limit.key}
-              type="button"
-              role="switch"
-              aria-checked={on}
-              onClick={() => onLimit(limit.key)}
-              className="group inline-flex items-center gap-2 rounded-md py-1 text-[15px] text-loam"
-            >
-              <span
-                aria-hidden="true"
-                className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors duration-200 ${
-                  on ? "border-teal bg-teal" : "border-muted/50 bg-line/70 group-hover:bg-line"
-                }`}
-              >
-                <span
-                  className={`absolute left-0.5 size-3.5 rounded-full bg-paper shadow-[0_1px_2px_color-mix(in_srgb,var(--color-loam)_25%,transparent)] transition-transform duration-200 motion-reduce:transition-none ${
-                    on ? "translate-x-4" : "translate-x-0"
-                  }`}
-                />
-              </span>
-              {limit.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Climate: the five named what-ifs as one radio group, so the arrow keys move between them. */}
-      {onScenario ? (
-        <div className="mt-2 border-t border-line pt-2.5">
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-            <span id={climateLabelId} className="text-[14px] font-medium text-loam-2">
-              Climate
-            </span>
-            <span id={climateHintId} className="text-[13px] leading-snug text-muted">
-              {CLIMATE_HINT}
-            </span>
-          </div>
-          <div
-            role="radiogroup"
-            aria-labelledby={climateLabelId}
-            aria-describedby={climateHintId}
-            className="mt-2 flex flex-wrap gap-2"
-          >
-            {SCENARIOS.map((scenario) => {
-              const on = scenario.key === shownKey;
+      <div className={`mt-3 grid gap-x-10 gap-y-4 border-t border-line pt-4 ${onScenario ? "grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]" : ""}`}>
+        <div role="group" aria-labelledby={limitsLabelId} className="min-w-0">
+          <p id={limitsLabelId} className="eyebrow">
+            Your farm
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {LIMITS.map((limit) => {
+              const on = choices.limits[limit.key];
               return (
-                <label
-                  key={scenario.key}
-                  className={`inline-flex h-9 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full border px-3 text-[14px] font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-teal ${
-                    on
-                      ? "border-teal bg-teal-soft text-loam shadow-[inset_0_0_0_1px_var(--color-teal)]"
-                      : "border-line bg-paper text-loam-2 hover:border-sage hover:bg-cream"
-                  }`}
+                <button
+                  key={limit.key}
+                  type="button"
+                  role="switch"
+                  aria-checked={on}
+                  onClick={() => onLimit(limit.key)}
+                  className={`${CHIP} ${on ? CHIP_ON : CHIP_OFF}`}
                 >
-                  <input
-                    type="radio"
-                    name={`${uid}-climate`}
-                    value={scenario.key}
-                    checked={on}
-                    onChange={() => chooseClimate(scenario.key)}
-                    className="sr-only"
-                  />
-                  {/* A hollow ring when off, a filled ring with a check when on: never colour alone. */}
-                  <span
-                    aria-hidden="true"
-                    className={`flex size-4 shrink-0 items-center justify-center rounded-full border transition-colors duration-150 ${
-                      on ? "border-teal bg-teal text-paper" : "border-line bg-paper text-transparent"
-                    }`}
-                  >
-                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M5 12.5l4.5 4.5L19 7.5" />
-                    </svg>
-                  </span>
-                  {keepUnits(scenario.name)}
-                </label>
+                  <Mark on={on} />
+                  {limit.label}
+                </button>
               );
             })}
           </div>
         </div>
-      ) : null}
+
+        {/* Climate: the five named what-ifs as one radio group, so the arrow keys move between them. */}
+        {onScenario ? (
+          <div className="min-w-0">
+            <p id={climateLabelId} className="eyebrow">
+              Climate
+            </p>
+            <div
+              role="radiogroup"
+              aria-labelledby={climateLabelId}
+              aria-describedby={climateHintId}
+              aria-disabled={!whatIfsAvailable || undefined}
+              className="mt-2 flex flex-wrap gap-2"
+            >
+              {SCENARIOS.map((scenario) => {
+                const on = scenario.key === shownKey;
+                return (
+                  <label
+                    key={scenario.key}
+                    className={`${CHIP} has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-teal ${
+                      whatIfsAvailable ? `cursor-pointer ${on ? CHIP_ON : CHIP_OFF}` : CHIP_DISABLED
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name={`${uid}-climate`}
+                      value={scenario.key}
+                      checked={on}
+                      disabled={!whatIfsAvailable}
+                      onChange={() => chooseClimate(scenario.key)}
+                      className="sr-only"
+                    />
+                    <Mark on={on} />
+                    {keepUnits(scenario.name)}
+                  </label>
+                );
+              })}
+            </div>
+            <p id={climateHintId} className="mt-2 text-caption text-muted">
+              {whatIfsAvailable ? CLIMATE_HINT : NO_WHAT_IFS_NOTE}
+            </p>
+          </div>
+        ) : null}
+      </div>
     </section>
   );
 }

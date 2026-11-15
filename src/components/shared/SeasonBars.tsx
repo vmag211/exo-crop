@@ -13,6 +13,9 @@
 //   across a year line (it moves to the longer side), and never gets cut mid-word.
 // - A rotation longer than the bar is cut at the bar's end with a chevron; the note under the bar
 //   says what comes next.
+// - The caption always says "Typical planting and harvest windows"; seasonWindowsNote(region) says who
+//   the windows follow (NC State Extension for the Piedmont, the primera and postrera rains for the dry
+//   corridor, "not yet checked by a local extension service" for any other region).
 // - Optional `risk`: a thin strip under the month ticks, one cell per month on the same grid, darker
 //   where more years had a dry spell (see riskStrip.ts). Hover titles and the aria-label carry the
 //   numbers, so colour is never the only cue.
@@ -52,11 +55,23 @@ export type SeasonBarsProps = {
 /** The caption every season bar needs somewhere near it. */
 export const SEASON_BARS_NOTE = "Typical planting and harvest windows for this area; your dates will vary.";
 
+/**
+ * One sentence on where a region's windows come from, to follow SEASON_BARS_NOTE. The Piedmont and the
+ * dry corridor have hand-set windows with a stated basis; any other region has typical windows that no
+ * local extension service has checked yet, and the sentence says so.
+ */
+export function seasonWindowsNote(region: Region): string {
+  if (region === "piedmont") return "Windows follow NC State Extension Piedmont planting calendars.";
+  if (region === "choluteca") return "Windows follow the primera and postrera rains of the dry corridor.";
+  return "Typical windows, not yet checked by a local extension service for this region.";
+}
+
 const EPS = 1e-6;
 
+// `tick` is the month-initial size: mono 12 px on the md and lg bars, 10 px on the label-free sm bar.
 const SIZES = {
   sm: { bar: 24, font: 0, tick: 10, radius: 7 },
-  md: { bar: 40, font: 12, tick: 11, radius: 9 },
+  md: { bar: 40, font: 12, tick: 12, radius: 9 },
   lg: { bar: 56, font: 13, tick: 12, radius: 11 },
 } as const;
 
@@ -292,8 +307,14 @@ function RiskStrip({
           <i key={t} className="pointer-events-none absolute inset-y-0 block w-px" style={{ left: pct(t), background: mix("loam", 70) }} />
         ))}
       </div>
-      <p aria-hidden="true" className="mt-1 text-[12px] leading-snug text-muted">
+      <p aria-hidden="true" className="mt-1 text-caption text-muted">
         {label}: darker means more years
+        {max > 0 ? (
+          <>
+            ; the most in {MONTH_LONG[peak]}, <span className="figure text-loam-2">{max} {unit}</span>
+          </>
+        ) : null}
+        .
       </p>
     </div>
   );
@@ -343,7 +364,7 @@ export function SeasonBars({
         {yearLabels ? (
           <div
             aria-hidden="true"
-            className="relative text-[12px] font-medium text-muted"
+            className="relative font-mono text-[12px] font-medium tracking-[0.02em] text-loam-2"
             style={{ height: YEAR_ROW, lineHeight: `${YEAR_ROW}px`, marginBottom: YEAR_ROW_GAP }}
           >
             {Array.from({ length: years }, (_, y) => (
@@ -431,7 +452,7 @@ export function SeasonBars({
           {Array.from({ length: bar }, (_, m) => (
             <span
               key={`l${m}`}
-              className="figure absolute text-center leading-none text-muted"
+              className="absolute text-center font-mono font-normal leading-none text-muted"
               style={{ left: pct(m), width: pct(1), top: TICK_AREA + 3, fontSize: cfg.tick }}
             >
               {MONTH_INITIALS[m % 12]}
@@ -459,8 +480,12 @@ export function SeasonBars({
 
       {/* The caption is aria-hidden: the bar's aria-label already carries all of it, so a screen reader reads it once. */}
       {showNote || continuation || unknownNote ? (
-        <figcaption aria-hidden="true" className="mt-2 space-y-1 text-[13px] leading-snug text-muted">
-          {showNote ? <p>{SEASON_BARS_NOTE}</p> : null}
+        <figcaption aria-hidden="true" className="mt-2 space-y-1 text-caption text-muted">
+          {showNote ? (
+            <p>
+              {SEASON_BARS_NOTE} {seasonWindowsNote(region)}
+            </p>
+          ) : null}
           {continuation ? <p>{continuation}</p> : null}
           {unknownNote ? <p>{unknownNote}</p> : null}
         </figcaption>

@@ -1,17 +1,14 @@
-// "How sure are we?": a native <details>, open from the start and laid out in three columns for a
-// full-width card. It quotes the model note from the field data, the selected day's past-seasons
-// line (only when the data has one), says where the forecast comes from, and ends with the honest
-// line: this is a forecast and the grower decides.
+// "How sure are we?": a quiet card (a line border, no shadow, no fill) for the side column. A native
+// <details>, open from the start. It quotes the model note from the field data, the selected day's
+// past-seasons line (only when the data has one), says where the forecast comes from, and ends with
+// the honest line: this is a forecast and the grower decides.
 
 import { pastSeasonReasons } from "@/components/plant/planting";
-import { CARD_CLASS } from "@/components/shared/Card";
 import { formatDay } from "@/components/shared/format";
 import { Icon } from "@/components/shared/Icon";
 import { EmptyState } from "@/components/shared/States";
 import { WhatDoesThisMean } from "@/components/shared/WhatDoesThisMean";
 import type { Glossary, PlantingDay } from "@/lib/types";
-
-const SUBHEAD = "font-display text-[15px] font-semibold tracking-tight text-loam";
 
 // Plain reading of the score, offered behind "What does this mean?" when the note names it. The
 // data glossary has no entry for it yet; once it does, the real entry wins (it is spread last).
@@ -43,21 +40,21 @@ export function HowSure({
   return (
     // Open from the start: the model note is the only test result behind the headline, so it is not
     // left behind a click. The grower can still fold it away.
-    <details open className={`group ${CARD_CLASS}`}>
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-card! px-5 py-4 [&::-webkit-details-marker]:hidden">
+    <details open className="group rounded-card border border-line">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-card px-5 py-4 [&::-webkit-details-marker]:hidden">
         <span>
-          <span className="block font-display text-[19px] font-semibold leading-tight tracking-tight text-loam">How sure are we?</span>
-          <span className="mt-0.5 block text-[14px] text-muted">The model note, past seasons and where the forecast comes from</span>
+          <span className="block font-display text-h4 text-loam">How sure are we?</span>
+          <span className="mt-0.5 block text-caption text-muted">Model note, past seasons and the forecast source</span>
         </span>
         <Icon name="chevronDown" className="text-loam-2 transition-transform duration-150 group-open:rotate-180" />
       </summary>
 
-      <div className="grid grid-cols-3 gap-x-8 gap-y-5 border-t border-line px-5 pb-5 pt-4 text-[15px] leading-normal text-loam-2">
+      <div className="space-y-5 border-t border-line px-5 pb-5 pt-4 text-small leading-normal text-loam-2">
         <div className="min-w-0">
-          <h3 className={SUBHEAD}>Model note from your field data</h3>
+          <h3 className="text-[15px] font-semibold tracking-tight text-loam">Model note from your field data</h3>
           {modelNote ? (
             <>
-              <blockquote className="mt-2 border-l-2 border-sage ps-3.5 text-loam">{modelNote}</blockquote>
+              <blockquote className="mt-2 border-l-2 border-teal ps-3.5 text-loam">{modelNote}</blockquote>
               {/brier/i.test(modelNote) ? (
                 <WhatDoesThisMean glossary={withBrier} glossaryKey="brier-skill-score" className="mt-2" />
               ) : null}
@@ -73,12 +70,12 @@ export function HowSure({
         </div>
 
         <div className="min-w-0">
-          <h3 className={SUBHEAD}>Past seasons, for {formatDay(day.date)}</h3>
+          <h3 className="text-[15px] font-semibold tracking-tight text-loam">Past seasons, for {formatDay(day.date)}</h3>
           {past.length > 0 ? (
             <ul className="mt-2 space-y-1.5 text-loam">
               {past.map((reason) => (
                 <li key={reason} className="flex gap-2.5">
-                  <span aria-hidden="true" className="mt-[9px] size-1.5 shrink-0 rounded-full bg-sage" />
+                  <span aria-hidden="true" className="mt-[8px] size-1.5 shrink-0 rounded-full bg-teal" />
                   <span>{reason}</span>
                 </li>
               ))}
@@ -92,11 +89,11 @@ export function HowSure({
         </div>
 
         <div className="min-w-0">
-          <h3 className={SUBHEAD}>Where the forecast comes from</h3>
+          <h3 className="text-[15px] font-semibold tracking-tight text-loam">Where the forecast comes from</h3>
           <p className="mt-2">{forecastSentence}</p>
         </div>
 
-        <p className="col-span-3 rounded-control bg-teal-soft px-3.5 py-3 text-loam">
+        <p className="rounded-control bg-teal-soft px-3.5 py-3 text-loam">
           This is a forecast, not a promise. Satellites see kilometres, not your fence line: check the seedbed yourself,
           talk it over with your extension agent, and decide what is right for your field.
         </p>

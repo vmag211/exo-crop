@@ -1,23 +1,38 @@
-// Field workspace shell: slim header, fixed 240 px left rail, main panel (content max 1100 px).
+// Field workspace shell: slim header, sticky 240 px left rail, main panel (content max 1100 px).
+// The rail says which field this is and what we honestly know about it: live analysis or sample
+// numbers, where it is, which public services had nothing for this spot, and a way to the
+// Honduras sample case. It works for frozen fields (data/fields) and live ones (any point on Earth).
 
-import { notFound } from "next/navigation";
+import Link from "next/link";
+import { notFound, unstable_rethrow } from "next/navigation";
 import { Suspense } from "react";
 
+import { fieldInfo, fetchedOn, sourceLabel } from "@/components/shared/fieldMeta";
+import { FieldLoading } from "@/components/shared/FieldLoading";
 import { FieldLocator } from "@/components/shared/FieldLocator";
+import { FieldTag } from "@/components/shared/FieldTag";
 import { Footer } from "@/components/shared/Footer";
-import { formatAcres } from "@/components/shared/format";
+import { formatCoordinates } from "@/components/shared/format";
 import { Header } from "@/components/shared/Header";
 import { RailNav, RailNavList } from "@/components/shared/RailNav";
-import { loadField } from "@/lib/content";
+import { SatelliteTile } from "@/components/shared/SatelliteTile";
+import { formatArea } from "@/components/shared/units";
+import type { LoadedField } from "@/lib/content";
+import { parseLiveFieldId } from "@/lib/fieldId";
+
+import { loadFieldOnce } from "../_lib/loadFieldOnce";
+
+/** The frozen Honduras sample case (data/fields/choluteca.json). */
+const HONDURAS_FIELD_ID = "choluteca";
 
 export default function FieldLayout({ children, params }: LayoutProps<"/field/[id]">) {
   return (
     <>
       <Header />
       <div className="mx-auto flex w-full max-w-[1600px] flex-1">
-        <aside className="sticky top-16 flex h-[calc(100vh-4rem)] w-60 shrink-0 flex-col gap-6 overflow-y-auto border-r border-line px-4 py-6">
+        <aside className="sticky top-16 flex h-[calc(100vh-4rem)] w-60 shrink-0 flex-col gap-4 overflow-y-auto border-r border-line px-4 py-5">
           {/* The field id is URL data: read it inside Suspense so the shell is instant. */}
-          <Suspense fallback={<p className="px-1 text-[13px] text-muted">Your field</p>}>
+          <Suspense fallback={<FieldLoading compact />}>
             <Rail params={params} />
           </Suspense>
         </aside>
@@ -32,31 +47,122 @@ export default function FieldLayout({ children, params }: LayoutProps<"/field/[i
 
 async function Rail({ params }: Pick<LayoutProps<"/field/[id]">, "params">) {
   const { id } = await params;
-  const field = await loadField(id);
+
+  let field: LoadedField | null;
+  try {
+    field = await loadFieldOnce(id);
+  } catch (error) {
+    // A public data service failed while a live field was being read. The page beside the rail shows
+    // the error (error.tsx) with a way to retry; the rail still lets the grower leave.
+    unstable_rethrow(error);
+    return <RailUnavailable id={id} />;
+  }
   if (!field) notFound();
-  const acres = formatAcres(field.acres);
+
+  const info = fieldInfo(field);
+  const area = formatArea(field.acres, info.units);
+  const readOn = info.live ? fetchedOn(info) : null;
+  const missing = [...new Set(info.sourcesUnavailable.map(sourceLabel))];
+  const isHonduras = field.id === HONDURAS_FIELD_ID;
 
   return (
     <>
       <div className="px-1">
-        <p className="text-[13px] text-muted">Your field</p>
-        <p className="mt-0.5 font-display text-[19px] font-semibold leading-snug tracking-tight">{field.name}</p>
-        <p className="mt-1 text-[14px] text-loam-2">
-          {field.county}
-          {acres ? ` · ${acres}` : ""}
-        </p>
+        <p className="eyebrow">Your field</p>
+        <p className="mt-1.5 text-h4">{field.name}</p>
+        <p className="mt-1.5 text-small text-loam-2">{info.place}</p>
+        <p className="text-caption text-muted">{info.regionLabel}</p>
+        {area ? <p className="figure mt-1.5 text-small text-loam">{area}</p> : null}
+        <FieldTag info={info} className="mt-3" />
       </div>
-      <div className="overflow-hidden rounded-control border border-line bg-paper">
-        <FieldLocator lat={field.lat} lon={field.lon} label={`${field.name}, located in ${field.county}`} size={206} />
+
+      <div>
+        {info.inSixCounties ? (
+          <div className="overflow-hidden rounded-control border border-line bg-cream">
+            <FieldLocator lat={field.lat} lon={field.lon} label={`${field.name}, located in ${info.place}`} size={206} />
+          </div>
+        ) : (
+          <SatelliteTile
+            lat={field.lat}
+            lon={field.lon}
+            label={`Satellite view around ${field.name}`}
+            halfWidthKm={5}
+            size={206}
+            layer="truecolor"
+            caption
+          />
+        )}
+        {readOn ? <p className="mt-3 px-1 text-caption text-muted">Read from NASA and USDA on {readOn}</p> : null}
       </div>
+
+      {missing.length > 0 ? (
+        <div className="px-1">
+          <p className="text-caption font-medium text-loam-2">Not available here:</p>
+          <ul className="mt-1 space-y-0.5 text-caption text-muted">
+            {missing.map((label) => (
+              <li key={label}>{label}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
       <Suspense fallback={<RailNavList fieldId={field.id} active={null} />}>
         <RailNav fieldId={field.id} />
       </Suspense>
-      {field._meta?.mock ? (
-        <p className="mt-auto rounded-control border border-dashed border-line px-3 py-2.5 text-[13px] leading-snug text-muted">
-          Sample values: the numbers for this field are placeholders until the real satellite figures are added.
-        </p>
-      ) : null}
+
+      <div className="mt-auto flex flex-col gap-3">
+        {info.sample ? (
+          <p className="rounded-control border border-dashed border-wheat bg-paper/70 px-3 py-2.5 text-caption leading-snug text-loam-2">
+            Sample values: the numbers for this field are placeholders until the real satellite figures are added.
+          </p>
+        ) : null}
+        <HondurasCard here={isHonduras} />
+      </div>
     </>
+  );
+}
+
+/**
+ * The rail when the field could not be read: the coordinates of a live id (nothing else is known)
+ * and the way back. The error itself is shown beside it.
+ */
+function RailUnavailable({ id }: { id: string }) {
+  const point = parseLiveFieldId(id);
+  const where = point ? formatCoordinates(point.lat, point.lon) : null;
+  return (
+    <>
+      <div className="px-1">
+        <p className="eyebrow">Your field</p>
+        <p className="mt-1.5 text-h4">{point ? "A spot on the map" : "This field"}</p>
+        {where ? <p className="figure mt-1.5 text-small text-loam-2">{where}</p> : null}
+        <p className="mt-2 text-caption text-muted">We could not read its data just now.</p>
+      </div>
+      <div className="mt-auto flex flex-col gap-3">
+        <HondurasCard here={false} />
+      </div>
+    </>
+  );
+}
+
+/**
+ * A pointer to the Honduras sample case: a small dark teal card with white text. On the Honduras
+ * field itself it just says where to read the story. The whole card is the link.
+ */
+function HondurasCard({ here }: { here: boolean }) {
+  return (
+    <div
+      className={
+        "on-dark relative rounded-control bg-teal-deep px-4 py-3.5 text-paper transition-colors duration-150 hover:bg-teal " +
+        "has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-teal"
+      }
+    >
+      <p className="eyebrow">Sample case</p>
+      {here ? null : <p className="mt-1.5 text-small font-medium leading-snug">Choluteca, Honduras: the dry corridor</p>}
+      <p className={`${here ? "mt-1.5" : "mt-2"} text-small`}>
+        <Link href="/honduras" className="font-medium after:absolute after:inset-0 after:rounded-control focus-visible:outline-none">
+          {here ? "Read the Honduras story" : "See the sample case"}
+        </Link>
+      </p>
+    </div>
   );
 }
