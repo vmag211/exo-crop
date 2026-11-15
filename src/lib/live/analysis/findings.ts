@@ -120,7 +120,8 @@ function bareMonthsFinding(input: FindingInputs, a: ClimateAnalysis | null): Fin
   if (a && bare.length > 0 && bare.length < 12) {
     const wet = bare.filter((m) => a.summary.monthlyRainMm[m - 1] >= a.summary.annualRainMm / 12);
     if (wet.length > 0) {
-      headline += ` ${capitalize(monthSpan(wet))} bring above-average rain onto bare ground, which can wash soil away.`;
+      const verb = wet.length === 1 ? "brings" : "bring";
+      headline += ` ${capitalize(monthSpan(wet))} ${verb} above-average rain onto bare ground, which can wash soil away.`;
     }
   }
 
@@ -261,7 +262,8 @@ function waterTrendFinding(input: FindingInputs, a: ClimateAnalysis): Finding {
   } else {
     const amount = aboutLength(Math.abs(fit.slopePerDecade), input.units);
     if (dir === "flat") {
-      headline = `Your field's ${label} shows no clear trend since ${since} (a fitted change of ${amount} per decade, against an average of ${meanText} a season).`;
+      const move = fit.slopePerDecade < 0 ? "drop" : "rise";
+      headline = `Your field's ${label} shows no clear trend since ${since}: the fitted ${move} of ${amount} per decade cannot be told apart from year-to-year swings (average ${meanText} a season).`;
     } else {
       const share = Math.abs(s.rainTrendPctPerDecade ?? 0);
       const hedge = fit.pValue < TREND_CLEAR_P ? "" : " (a possible, not certain, trend)";
@@ -367,9 +369,6 @@ function erosionFinding(input: FindingInputs, a: ClimateAnalysis, bareCount: num
   if (heavyN >= 1) headline += ` About ${heavyN} heavy-rain days a year (over ${thresh}) can wash soil off.`;
   if (a.heavyEarly !== null && a.heavyRecent !== null && a.heavyEarly >= 1 && a.heavyRecent >= 1.2 * a.heavyEarly) {
     headline += ` Heavy-rain days have become more common since ${a.split}.`;
-  }
-  if (bareCount !== null && bareCount >= 1) {
-    headline += ` Your field is bare ${bareCount} ${bareCount === 1 ? "month" : "months"} a year, which leaves soil open to rain.`;
   }
   if (slopeReal !== null) headline += " Slope is read from a 90 m elevation model.";
   if (defaults.length > 0) headline += ` (Rough estimate: typical values used for ${defaults.join(" and ")}.)`;

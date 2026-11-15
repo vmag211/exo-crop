@@ -317,6 +317,21 @@ export function runSelfTest(): string[] {
   if (!/ mm/.test(trop[2].headline) || (trop[2].chart.data as { unit?: string }).unit !== "mm") fail("metric water-trend does not use mm");
   if (!/°C/.test(trop[4].headline)) fail("metric heat headline does not use °C");
 
+  // --- rare frost (3 years with one frosty night) and an irregular pattern (a January frost every year)
+  const withFrostOn = (c: ClimateDaily, dates: string[]): ClimateDaily => ({
+    ...c,
+    tminC: c.tminC.map((v, i) => (dates.includes(c.dates[i]) ? -1.5 : v)),
+  });
+  const rare = checkFindings("rare-frost", baseInput("tropical", withFrostOn(tropical, ["2005-01-15", "2011-01-20", "2018-02-02"])), out);
+  const rd = rare[4].chart.data as { lastSpringFrost: unknown; firstFallFrost: unknown; frostFreeDays: number; note?: string };
+  if (!rare[4].headline.startsWith("Frost is rare here: only 3 of 26 years")) fail(`rare frost headline: ${rare[4].headline}`);
+  if (rd.lastSpringFrost !== null || rd.firstFallFrost !== null || rd.frostFreeDays !== 365 || !rd.note) fail("rare frost data is not null/null/365 with a note");
+  const januaries: string[] = [];
+  for (let y = 2000; y <= 2025; y += 1) januaries.push(`${y}-01-10`);
+  const irregular = checkFindings("irregular-frost", baseInput("tropical", withFrostOn(tropical, januaries)), out);
+  if (!irregular[4].headline.startsWith("Frost happens in 26 of 26 years here, but not on a regular")) fail(`irregular frost headline: ${irregular[4].headline}`);
+  if (irregular[4].level !== "medium") fail("irregular frost is not medium");
+
   // --- southern hemisphere (July-to-June frost year)
   const south = synthClimate("southern");
   const sh = checkFindings("southern", { ...baseInput("southern", south), units: "metric" }, out);
