@@ -25,7 +25,7 @@ export function Header({
       : "sticky top-0 z-30 border-b border-paper/10 bg-teal-deep";
   return (
     <header className={`on-dark ${frame}`}>
-      <div className="mx-auto flex h-16 w-full max-w-[1600px] items-center justify-between px-8">
+      <div className="mx-auto flex h-16 w-full max-w-[1600px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link href="/" className="rounded-md no-underline" aria-label="Exo Crop: find your field">
           <Wordmark tone="light" />
         </Link>

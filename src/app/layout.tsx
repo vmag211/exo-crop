@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 
 import { SkipLink } from "@/components/shared/SkipLink";
-import { Wordmark } from "@/components/shared/Wordmark";
 
 import "./globals.css";
 
@@ -31,21 +30,18 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: "#0a2f33",
   colorScheme: "light",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${sans.variable} ${mono.variable} h-full`}>
       <body className="min-h-full bg-cream text-loam antialiased">
-        <div className="desktop-app flex min-h-screen flex-col">
+        <div className="flex min-h-dvh flex-col">
           <SkipLink />
           {children}
-        </div>
-        <div className="narrow-note on-dark min-h-screen flex-col items-center justify-center gap-5 bg-teal-deep px-8 text-center text-paper">
-          <Wordmark tone="light" size="lg" />
-          <p className="max-w-sm text-lede text-on-dark-muted">
-            Exo Crop is built for a laptop or desktop screen. Open it on a wider window to find your field.
-          </p>
         </div>
       </body>
     </html>

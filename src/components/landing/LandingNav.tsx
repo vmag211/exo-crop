@@ -30,24 +30,24 @@ function WhiteWordmark() {
 export function LandingNav() {
   return (
     <header className="absolute inset-x-0 top-0 z-20">
-      <div className="mx-auto flex h-20 w-full max-w-[1440px] items-center justify-between px-10">
+      <div className="mx-auto flex h-20 w-full max-w-[1440px] items-center justify-between px-4 sm:px-6 md:px-10">
         <Link href="/" aria-label="Exo Crop, home" className={`no-underline ${FOCUS}`}>
           <WhiteWordmark />
         </Link>
 
         <nav aria-label="Main" className="flex items-center gap-9">
-          <a href="#how" className={LINK}>
+          <a href="#how" className={`${LINK} hidden lg:inline`}>
             How it works
           </a>
-          <a href="#honduras" className={LINK}>
+          <a href="#honduras" className={`${LINK} hidden lg:inline`}>
             Honduras sample case
           </a>
-          <Link href="/data" className={LINK}>
+          <Link href="/data" className={`${LINK} hidden lg:inline`}>
             Our data
           </Link>
           <a
             href="#find"
-            className="inline-flex h-10 items-center rounded-control border border-paper/40 px-4 text-[15px] font-medium text-paper no-underline transition-colors duration-150 hover:border-paper hover:bg-paper/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-paper"
+            className="inline-flex h-11 items-center rounded-control lg:h-10 border border-paper/40 px-4 text-[15px] font-medium text-paper no-underline transition-colors duration-150 hover:border-paper hover:bg-paper/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-paper"
           >
             Find your field
           </a>
