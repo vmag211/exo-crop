@@ -89,11 +89,14 @@ export default async function DataPage() {
   };
   const markers = [...regionPoints]
     .sort(([a], [b]) => regionRank(a) - regionRank(b))
-    .map(([region, points]) => ({
-      lat: points.reduce((sum, p) => sum + p.lat, 0) / points.length,
-      lon: points.reduce((sum, p) => sum + p.lon, 0) / points.length,
-      label: `${isRegion(region) ? REGION_LABEL[region] : region} (${points.length} ${points.length === 1 ? "field" : "fields"})`,
-    }));
+    .map(([region, points]) => {
+      const name = isRegion(region) ? REGION_LABEL[region] : region;
+      return {
+        lat: points.reduce((sum, p) => sum + p.lat, 0) / points.length,
+        lon: points.reduce((sum, p) => sum + p.lon, 0) / points.length,
+        label: `${name} (${points.length} ${points.length === 1 ? "field" : "fields"})`,
+      };
+    });
 
   // The pictures (Blue Marble, GIBS) are listed with the NASA sets but no advice comes from them, so they are not counted as data.
   const nasaDatasets = groups.nasa.filter((d) => d.scope === "field").length;
