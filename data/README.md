@@ -45,7 +45,7 @@ frozen fields from the index and from `scenarios.json` and put the mock numbers 
 
 ## Freezing the demo fields
 
-`scripts/locations.json` lists 35 checked points (id, name, point, region, country, admin, county, whether the field
+`scripts/locations.json` lists 43 checked points (id, name, point, region, country, admin, county, whether the field
 goes on the welcome page, the evidence for the point and, for US points, `currentCrop`). The lead turns them
 into frozen fields with `scripts/freeze-fields.mjs`, a plain Node script with no dependencies. It asks the
 site's own analysis route, so a dev server has to be running (one dev server at a time on this machine).
@@ -60,6 +60,15 @@ How the points were checked (the evidence string of each location says what was 
   otherwise the name is `<County> field`. `currentCrop` is the 2024 class. Coordinates are rounded to 3 decimals
   because that is the point the live analysis (and `liveFieldId`) works on.
   `mecklenburg-field` was removed: a 2.5 km grid over Mecklenburg County, NC found no cropland there.
+- **China (8 points).** There is no field-level crop record for China in this app, so every China field uses its
+  region's assumed rotation (stated as an assumption on the cards). Cropland was checked with the Esri / Impact
+  Observatory Sentinel-2 10 m Land Use/Land Cover time series
+  (`https://ic.imagery1.arcgis.com/arcgis/rest/services/Sentinel2_10m_LandCover/ImageServer/identify`): class Crops at
+  the point in every year 2017-2025 and about 100 m north, south, east and west of it in 2025; a point that failed was
+  moved to the nearest passing point on a 0.003-degree grid (the moves are in the evidence). Place names come from
+  OpenStreetMap Nominatim and the app's own geocoder, elevation from Open-Meteo. The first freeze (2026-11-15) ran
+  while the ORNL DAAC MODIS service was down, so their bare-month findings use the crop calendar, not satellite
+  greenness; rerun with `--overwrite` once it is back.
 - **Central America (the Dry Corridor points).** There is no field-level crop map for these countries, so cropland is
   not verified. `esteli-ni`, `leon-ni`, `el-paraiso-hn` and `jutiapa-gt` were checked against the town centre that
   OpenStreetMap Nominatim gives (at least 5 km away) and Copernicus DEM elevation from Open-Meteo (under 1,000 m);
@@ -162,6 +171,10 @@ The keys the frozen locations use:
 | `southeast` | Georgia | 2 |
 | `choluteca` | The Choluteca sample field in Honduras | 1 (`choluteca`, not in the index) |
 | `dry-corridor` | Central American Dry Corridor: Honduras, Guatemala, El Salvador, Nicaragua | 10 |
+| `north-china-plain` | North China Plain (Hebei, Shandong, Henan): winter wheat then summer maize | 3 |
+| `northeast-china` | Northeast China (Jilin, Heilongjiang): one summer crop, maize or soybean | 2 |
+| `loess-plateau` | Loess Plateau (Shaanxi): dryland winter wheat with a summer fallow | 1 |
+| `yangtze` | Lower Yangtze (Jiangsu): rice then winter wheat | 2 |
 
 Live fields can also get `temperate` or `tropical` for places outside these. `src/lib/regions.ts` is the
 authority for the full list and for how a point is assigned a region; `src/components/shared/seasons.ts` holds

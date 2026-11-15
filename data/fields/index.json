@@ -408,5 +408,101 @@
     "country": "Nicaragua",
     "admin": "León",
     "currentCrop": "maize"
+  },
+  {
+    "id": "luancheng-hebei",
+    "name": "Luancheng field",
+    "county": "Luancheng, Shijiazhuang, Hebei",
+    "lat": 37.886,
+    "lon": 114.686,
+    "rotationLabel": "Wheat / Maize every year",
+    "region": "north-china-plain",
+    "country": "China",
+    "admin": "Hebei",
+    "currentCrop": "wheat/maize"
+  },
+  {
+    "id": "yucheng-shandong",
+    "name": "Yucheng field",
+    "county": "Yucheng, Dezhou, Shandong",
+    "lat": 36.827,
+    "lon": 116.567,
+    "rotationLabel": "Wheat / Maize every year",
+    "region": "north-china-plain",
+    "country": "China",
+    "admin": "Shandong",
+    "currentCrop": "wheat/maize"
+  },
+  {
+    "id": "fengqiu-henan",
+    "name": "Fengqiu field",
+    "county": "Fengqiu County, Xinxiang, Henan",
+    "lat": 35.017,
+    "lon": 114.407,
+    "rotationLabel": "Wheat / Maize every year",
+    "region": "north-china-plain",
+    "country": "China",
+    "admin": "Henan",
+    "currentCrop": "wheat/maize"
+  },
+  {
+    "id": "gongzhuling-jilin",
+    "name": "Gongzhuling field",
+    "county": "Gongzhuling, Changchun, Jilin",
+    "lat": 43.53,
+    "lon": 124.82,
+    "rotationLabel": "Maize every year",
+    "region": "northeast-china",
+    "country": "China",
+    "admin": "Jilin",
+    "currentCrop": "maize"
+  },
+  {
+    "id": "hailun-heilongjiang",
+    "name": "Hailun field",
+    "county": "Hailun, Suihua, Heilongjiang",
+    "lat": 47.45,
+    "lon": 126.7,
+    "rotationLabel": "Maize every year",
+    "region": "northeast-china",
+    "country": "China",
+    "admin": "Heilongjiang",
+    "currentCrop": "maize"
+  },
+  {
+    "id": "changwu-shaanxi",
+    "name": "Changwu field",
+    "county": "Changwu, Xianyang, Shaanxi",
+    "lat": 35.23,
+    "lon": 107.68,
+    "rotationLabel": "Wheat every year",
+    "region": "loess-plateau",
+    "country": "China",
+    "admin": "Shaanxi",
+    "currentCrop": "wheat"
+  },
+  {
+    "id": "changshu-jiangsu",
+    "name": "Changshu field",
+    "county": "Changshu, Suzhou, Jiangsu",
+    "lat": 31.535,
+    "lon": 120.7,
+    "rotationLabel": "Rice / Wheat every year",
+    "region": "yangtze",
+    "country": "China",
+    "admin": "Jiangsu",
+    "currentCrop": "wheat/rice"
+  },
+  {
+    "id": "xinghua-jiangsu",
+    "name": "Xinghua field",
+    "county": "Xinghua, Taizhou, Jiangsu",
+    "lat": 32.882,
+    "lon": 119.882,
+    "rotationLabel": "Rice / Wheat every year",
+    "region": "yangtze",
+    "country": "China",
+    "admin": "Jiangsu",
+    "currentCrop": "wheat/rice"
   }
 ]

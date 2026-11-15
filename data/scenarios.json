@@ -1491,6 +1491,292 @@
         "climateFit": 73,
         "market": 69
       }
+    },
+    "luancheng-hebei": {
+      "wheat-maize": {
+        "water": 9,
+        "soil": 80,
+        "erosion": 100,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 67,
+        "market": 84
+      },
+      "maize-rainfed": {
+        "water": 64,
+        "soil": 49,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 68,
+        "market": 74
+      },
+      "wheat-soy": {
+        "water": 29,
+        "soil": 64,
+        "erosion": 97,
+        "nitrogen": 45,
+        "pests": 25,
+        "climateFit": 61,
+        "market": 77
+      },
+      "wheat-maize-soy": {
+        "water": 19,
+        "soil": 73,
+        "erosion": 98,
+        "nitrogen": 26,
+        "pests": 59,
+        "climateFit": 61,
+        "market": 81
+      }
+    },
+    "yucheng-shandong": {
+      "wheat-maize": {
+        "water": 9,
+        "soil": 80,
+        "erosion": 100,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 67,
+        "market": 84
+      },
+      "maize-rainfed": {
+        "water": 64,
+        "soil": 49,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 68,
+        "market": 74
+      },
+      "wheat-soy": {
+        "water": 29,
+        "soil": 64,
+        "erosion": 97,
+        "nitrogen": 45,
+        "pests": 25,
+        "climateFit": 61,
+        "market": 77
+      },
+      "wheat-maize-soy": {
+        "water": 19,
+        "soil": 73,
+        "erosion": 98,
+        "nitrogen": 26,
+        "pests": 59,
+        "climateFit": 61,
+        "market": 81
+      }
+    },
+    "fengqiu-henan": {
+      "wheat-maize": {
+        "water": 9,
+        "soil": 80,
+        "erosion": 100,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 67,
+        "market": 84
+      },
+      "maize-rainfed": {
+        "water": 64,
+        "soil": 49,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 68,
+        "market": 74
+      },
+      "wheat-soy": {
+        "water": 29,
+        "soil": 64,
+        "erosion": 97,
+        "nitrogen": 45,
+        "pests": 25,
+        "climateFit": 61,
+        "market": 77
+      },
+      "wheat-maize-soy": {
+        "water": 19,
+        "soil": 73,
+        "erosion": 98,
+        "nitrogen": 26,
+        "pests": 59,
+        "climateFit": 61,
+        "market": 81
+      }
+    },
+    "gongzhuling-jilin": {
+      "maize-continuous": {
+        "water": 58,
+        "soil": 47,
+        "erosion": 60,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 66,
+        "market": 76
+      },
+      "maize-soy": {
+        "water": 67,
+        "soil": 38,
+        "erosion": 60,
+        "nitrogen": 41,
+        "pests": 52,
+        "climateFit": 72,
+        "market": 72
+      },
+      "maize-maize-soy": {
+        "water": 64,
+        "soil": 41,
+        "erosion": 60,
+        "nitrogen": 34,
+        "pests": 40,
+        "climateFit": 70,
+        "market": 73
+      }
+    },
+    "hailun-heilongjiang": {
+      "maize-continuous": {
+        "water": 58,
+        "soil": 47,
+        "erosion": 60,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 71,
+        "market": 76
+      },
+      "maize-soy": {
+        "water": 67,
+        "soil": 38,
+        "erosion": 60,
+        "nitrogen": 41,
+        "pests": 52,
+        "climateFit": 76,
+        "market": 72
+      },
+      "maize-maize-soy": {
+        "water": 64,
+        "soil": 41,
+        "erosion": 60,
+        "nitrogen": 34,
+        "pests": 40,
+        "climateFit": 74,
+        "market": 73
+      }
+    },
+    "changwu-shaanxi": {
+      "wheat-fallow": {
+        "water": 80,
+        "soil": 50,
+        "erosion": 78,
+        "nitrogen": 37,
+        "pests": 6,
+        "climateFit": 99,
+        "market": 66
+      },
+      "maize-film": {
+        "water": 56,
+        "soil": 49,
+        "erosion": 35,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 48,
+        "market": 66
+      },
+      "maize-wheat": {
+        "water": 64,
+        "soil": 50,
+        "erosion": 56,
+        "nitrogen": 28,
+        "pests": 40,
+        "climateFit": 46,
+        "market": 66
+      },
+      "wheat-vetch": {
+        "water": 100,
+        "soil": 46,
+        "erosion": 66,
+        "nitrogen": 65,
+        "pests": 44,
+        "climateFit": 99,
+        "market": 64
+      }
+    },
+    "changshu-jiangsu": {
+      "rice-wheat": {
+        "water": 0,
+        "soil": 72,
+        "erosion": 97,
+        "nitrogen": 7,
+        "pests": 20,
+        "climateFit": 74,
+        "market": 82
+      },
+      "rice-only": {
+        "water": 0,
+        "soil": 40,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 75,
+        "market": 78
+      },
+      "rice-vetch": {
+        "water": 0,
+        "soil": 69,
+        "erosion": 91,
+        "nitrogen": 63,
+        "pests": 20,
+        "climateFit": 74,
+        "market": 73
+      },
+      "wheat-maize": {
+        "water": 9,
+        "soil": 75,
+        "erosion": 93,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 74,
+        "market": 73
+      }
+    },
+    "xinghua-jiangsu": {
+      "rice-wheat": {
+        "water": 0,
+        "soil": 72,
+        "erosion": 97,
+        "nitrogen": 7,
+        "pests": 20,
+        "climateFit": 73,
+        "market": 82
+      },
+      "rice-only": {
+        "water": 0,
+        "soil": 40,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 74,
+        "market": 78
+      },
+      "rice-vetch": {
+        "water": 0,
+        "soil": 69,
+        "erosion": 91,
+        "nitrogen": 63,
+        "pests": 20,
+        "climateFit": 73,
+        "market": 73
+      },
+      "wheat-maize": {
+        "water": 9,
+        "soil": 75,
+        "erosion": 93,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 73,
+        "market": 73
+      }
     }
   },
   "t+0_r-10": {
@@ -2984,6 +3270,292 @@
         "pests": 58,
         "climateFit": 71,
         "market": 69
+      }
+    },
+    "luancheng-hebei": {
+      "wheat-maize": {
+        "water": 0,
+        "soil": 80,
+        "erosion": 100,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 67,
+        "market": 84
+      },
+      "maize-rainfed": {
+        "water": 58,
+        "soil": 49,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 68,
+        "market": 74
+      },
+      "wheat-soy": {
+        "water": 20,
+        "soil": 64,
+        "erosion": 97,
+        "nitrogen": 45,
+        "pests": 25,
+        "climateFit": 61,
+        "market": 77
+      },
+      "wheat-maize-soy": {
+        "water": 9,
+        "soil": 73,
+        "erosion": 98,
+        "nitrogen": 26,
+        "pests": 59,
+        "climateFit": 61,
+        "market": 81
+      }
+    },
+    "yucheng-shandong": {
+      "wheat-maize": {
+        "water": 0,
+        "soil": 80,
+        "erosion": 100,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 67,
+        "market": 84
+      },
+      "maize-rainfed": {
+        "water": 58,
+        "soil": 49,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 68,
+        "market": 74
+      },
+      "wheat-soy": {
+        "water": 20,
+        "soil": 64,
+        "erosion": 97,
+        "nitrogen": 45,
+        "pests": 25,
+        "climateFit": 61,
+        "market": 77
+      },
+      "wheat-maize-soy": {
+        "water": 9,
+        "soil": 73,
+        "erosion": 98,
+        "nitrogen": 26,
+        "pests": 59,
+        "climateFit": 61,
+        "market": 81
+      }
+    },
+    "fengqiu-henan": {
+      "wheat-maize": {
+        "water": 0,
+        "soil": 80,
+        "erosion": 100,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 67,
+        "market": 84
+      },
+      "maize-rainfed": {
+        "water": 58,
+        "soil": 49,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 68,
+        "market": 74
+      },
+      "wheat-soy": {
+        "water": 20,
+        "soil": 64,
+        "erosion": 97,
+        "nitrogen": 45,
+        "pests": 25,
+        "climateFit": 61,
+        "market": 77
+      },
+      "wheat-maize-soy": {
+        "water": 9,
+        "soil": 73,
+        "erosion": 98,
+        "nitrogen": 26,
+        "pests": 59,
+        "climateFit": 61,
+        "market": 81
+      }
+    },
+    "gongzhuling-jilin": {
+      "maize-continuous": {
+        "water": 50,
+        "soil": 47,
+        "erosion": 60,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 60,
+        "market": 76
+      },
+      "maize-soy": {
+        "water": 60,
+        "soil": 38,
+        "erosion": 60,
+        "nitrogen": 41,
+        "pests": 52,
+        "climateFit": 67,
+        "market": 72
+      },
+      "maize-maize-soy": {
+        "water": 57,
+        "soil": 41,
+        "erosion": 60,
+        "nitrogen": 34,
+        "pests": 40,
+        "climateFit": 65,
+        "market": 73
+      }
+    },
+    "hailun-heilongjiang": {
+      "maize-continuous": {
+        "water": 50,
+        "soil": 47,
+        "erosion": 60,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 65,
+        "market": 76
+      },
+      "maize-soy": {
+        "water": 60,
+        "soil": 38,
+        "erosion": 60,
+        "nitrogen": 41,
+        "pests": 52,
+        "climateFit": 72,
+        "market": 72
+      },
+      "maize-maize-soy": {
+        "water": 57,
+        "soil": 41,
+        "erosion": 60,
+        "nitrogen": 34,
+        "pests": 40,
+        "climateFit": 69,
+        "market": 73
+      }
+    },
+    "changwu-shaanxi": {
+      "wheat-fallow": {
+        "water": 75,
+        "soil": 50,
+        "erosion": 78,
+        "nitrogen": 37,
+        "pests": 6,
+        "climateFit": 99,
+        "market": 66
+      },
+      "maize-film": {
+        "water": 49,
+        "soil": 49,
+        "erosion": 35,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 48,
+        "market": 66
+      },
+      "maize-wheat": {
+        "water": 58,
+        "soil": 50,
+        "erosion": 56,
+        "nitrogen": 28,
+        "pests": 40,
+        "climateFit": 46,
+        "market": 66
+      },
+      "wheat-vetch": {
+        "water": 100,
+        "soil": 46,
+        "erosion": 66,
+        "nitrogen": 65,
+        "pests": 44,
+        "climateFit": 99,
+        "market": 64
+      }
+    },
+    "changshu-jiangsu": {
+      "rice-wheat": {
+        "water": 0,
+        "soil": 72,
+        "erosion": 97,
+        "nitrogen": 7,
+        "pests": 20,
+        "climateFit": 72,
+        "market": 82
+      },
+      "rice-only": {
+        "water": 0,
+        "soil": 40,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 73,
+        "market": 78
+      },
+      "rice-vetch": {
+        "water": 0,
+        "soil": 69,
+        "erosion": 91,
+        "nitrogen": 63,
+        "pests": 20,
+        "climateFit": 72,
+        "market": 73
+      },
+      "wheat-maize": {
+        "water": 0,
+        "soil": 75,
+        "erosion": 93,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 72,
+        "market": 73
+      }
+    },
+    "xinghua-jiangsu": {
+      "rice-wheat": {
+        "water": 0,
+        "soil": 72,
+        "erosion": 97,
+        "nitrogen": 7,
+        "pests": 20,
+        "climateFit": 71,
+        "market": 82
+      },
+      "rice-only": {
+        "water": 0,
+        "soil": 40,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 72,
+        "market": 78
+      },
+      "rice-vetch": {
+        "water": 0,
+        "soil": 69,
+        "erosion": 91,
+        "nitrogen": 63,
+        "pests": 20,
+        "climateFit": 71,
+        "market": 73
+      },
+      "wheat-maize": {
+        "water": 0,
+        "soil": 75,
+        "erosion": 93,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 71,
+        "market": 73
       }
     }
   },
@@ -4479,6 +5051,292 @@
         "climateFit": 69,
         "market": 69
       }
+    },
+    "luancheng-hebei": {
+      "wheat-maize": {
+        "water": 0,
+        "soil": 80,
+        "erosion": 100,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 67,
+        "market": 84
+      },
+      "maize-rainfed": {
+        "water": 51,
+        "soil": 49,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 68,
+        "market": 74
+      },
+      "wheat-soy": {
+        "water": 9,
+        "soil": 64,
+        "erosion": 97,
+        "nitrogen": 45,
+        "pests": 25,
+        "climateFit": 61,
+        "market": 77
+      },
+      "wheat-maize-soy": {
+        "water": 0,
+        "soil": 73,
+        "erosion": 98,
+        "nitrogen": 26,
+        "pests": 59,
+        "climateFit": 61,
+        "market": 81
+      }
+    },
+    "yucheng-shandong": {
+      "wheat-maize": {
+        "water": 0,
+        "soil": 80,
+        "erosion": 100,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 67,
+        "market": 84
+      },
+      "maize-rainfed": {
+        "water": 51,
+        "soil": 49,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 68,
+        "market": 74
+      },
+      "wheat-soy": {
+        "water": 9,
+        "soil": 64,
+        "erosion": 97,
+        "nitrogen": 45,
+        "pests": 25,
+        "climateFit": 61,
+        "market": 77
+      },
+      "wheat-maize-soy": {
+        "water": 0,
+        "soil": 73,
+        "erosion": 98,
+        "nitrogen": 26,
+        "pests": 59,
+        "climateFit": 61,
+        "market": 81
+      }
+    },
+    "fengqiu-henan": {
+      "wheat-maize": {
+        "water": 0,
+        "soil": 80,
+        "erosion": 100,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 67,
+        "market": 84
+      },
+      "maize-rainfed": {
+        "water": 51,
+        "soil": 49,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 68,
+        "market": 74
+      },
+      "wheat-soy": {
+        "water": 9,
+        "soil": 64,
+        "erosion": 97,
+        "nitrogen": 45,
+        "pests": 25,
+        "climateFit": 61,
+        "market": 77
+      },
+      "wheat-maize-soy": {
+        "water": 0,
+        "soil": 73,
+        "erosion": 98,
+        "nitrogen": 26,
+        "pests": 59,
+        "climateFit": 61,
+        "market": 81
+      }
+    },
+    "gongzhuling-jilin": {
+      "maize-continuous": {
+        "water": 41,
+        "soil": 47,
+        "erosion": 60,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 54,
+        "market": 76
+      },
+      "maize-soy": {
+        "water": 52,
+        "soil": 38,
+        "erosion": 60,
+        "nitrogen": 41,
+        "pests": 52,
+        "climateFit": 62,
+        "market": 72
+      },
+      "maize-maize-soy": {
+        "water": 48,
+        "soil": 41,
+        "erosion": 60,
+        "nitrogen": 34,
+        "pests": 40,
+        "climateFit": 59,
+        "market": 73
+      }
+    },
+    "hailun-heilongjiang": {
+      "maize-continuous": {
+        "water": 41,
+        "soil": 47,
+        "erosion": 60,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 60,
+        "market": 76
+      },
+      "maize-soy": {
+        "water": 52,
+        "soil": 38,
+        "erosion": 60,
+        "nitrogen": 41,
+        "pests": 52,
+        "climateFit": 67,
+        "market": 72
+      },
+      "maize-maize-soy": {
+        "water": 48,
+        "soil": 41,
+        "erosion": 60,
+        "nitrogen": 34,
+        "pests": 40,
+        "climateFit": 65,
+        "market": 73
+      }
+    },
+    "changwu-shaanxi": {
+      "wheat-fallow": {
+        "water": 69,
+        "soil": 50,
+        "erosion": 78,
+        "nitrogen": 37,
+        "pests": 6,
+        "climateFit": 99,
+        "market": 66
+      },
+      "maize-film": {
+        "water": 40,
+        "soil": 49,
+        "erosion": 35,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 48,
+        "market": 66
+      },
+      "maize-wheat": {
+        "water": 52,
+        "soil": 50,
+        "erosion": 56,
+        "nitrogen": 28,
+        "pests": 40,
+        "climateFit": 46,
+        "market": 66
+      },
+      "wheat-vetch": {
+        "water": 99,
+        "soil": 46,
+        "erosion": 66,
+        "nitrogen": 65,
+        "pests": 44,
+        "climateFit": 99,
+        "market": 64
+      }
+    },
+    "changshu-jiangsu": {
+      "rice-wheat": {
+        "water": 0,
+        "soil": 72,
+        "erosion": 97,
+        "nitrogen": 7,
+        "pests": 20,
+        "climateFit": 70,
+        "market": 82
+      },
+      "rice-only": {
+        "water": 0,
+        "soil": 40,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 71,
+        "market": 78
+      },
+      "rice-vetch": {
+        "water": 0,
+        "soil": 69,
+        "erosion": 91,
+        "nitrogen": 63,
+        "pests": 20,
+        "climateFit": 70,
+        "market": 73
+      },
+      "wheat-maize": {
+        "water": 0,
+        "soil": 75,
+        "erosion": 93,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 70,
+        "market": 73
+      }
+    },
+    "xinghua-jiangsu": {
+      "rice-wheat": {
+        "water": 0,
+        "soil": 72,
+        "erosion": 97,
+        "nitrogen": 7,
+        "pests": 20,
+        "climateFit": 70,
+        "market": 82
+      },
+      "rice-only": {
+        "water": 0,
+        "soil": 40,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 71,
+        "market": 78
+      },
+      "rice-vetch": {
+        "water": 0,
+        "soil": 69,
+        "erosion": 91,
+        "nitrogen": 63,
+        "pests": 20,
+        "climateFit": 70,
+        "market": 73
+      },
+      "wheat-maize": {
+        "water": 0,
+        "soil": 75,
+        "erosion": 93,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 70,
+        "market": 73
+      }
     }
   },
   "t+1_r+0": {
@@ -5972,6 +6830,292 @@
         "pests": 58,
         "climateFit": 73,
         "market": 69
+      }
+    },
+    "luancheng-hebei": {
+      "wheat-maize": {
+        "water": 6,
+        "soil": 80,
+        "erosion": 100,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 67,
+        "market": 84
+      },
+      "maize-rainfed": {
+        "water": 62,
+        "soil": 49,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 68,
+        "market": 74
+      },
+      "wheat-soy": {
+        "water": 26,
+        "soil": 64,
+        "erosion": 97,
+        "nitrogen": 45,
+        "pests": 25,
+        "climateFit": 61,
+        "market": 77
+      },
+      "wheat-maize-soy": {
+        "water": 16,
+        "soil": 73,
+        "erosion": 98,
+        "nitrogen": 26,
+        "pests": 59,
+        "climateFit": 61,
+        "market": 81
+      }
+    },
+    "yucheng-shandong": {
+      "wheat-maize": {
+        "water": 6,
+        "soil": 80,
+        "erosion": 100,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 67,
+        "market": 84
+      },
+      "maize-rainfed": {
+        "water": 62,
+        "soil": 49,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 68,
+        "market": 74
+      },
+      "wheat-soy": {
+        "water": 26,
+        "soil": 64,
+        "erosion": 97,
+        "nitrogen": 45,
+        "pests": 25,
+        "climateFit": 61,
+        "market": 77
+      },
+      "wheat-maize-soy": {
+        "water": 16,
+        "soil": 73,
+        "erosion": 98,
+        "nitrogen": 26,
+        "pests": 59,
+        "climateFit": 61,
+        "market": 81
+      }
+    },
+    "fengqiu-henan": {
+      "wheat-maize": {
+        "water": 6,
+        "soil": 80,
+        "erosion": 100,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 67,
+        "market": 84
+      },
+      "maize-rainfed": {
+        "water": 62,
+        "soil": 49,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 68,
+        "market": 74
+      },
+      "wheat-soy": {
+        "water": 26,
+        "soil": 64,
+        "erosion": 97,
+        "nitrogen": 45,
+        "pests": 25,
+        "climateFit": 61,
+        "market": 77
+      },
+      "wheat-maize-soy": {
+        "water": 16,
+        "soil": 73,
+        "erosion": 98,
+        "nitrogen": 26,
+        "pests": 59,
+        "climateFit": 61,
+        "market": 81
+      }
+    },
+    "gongzhuling-jilin": {
+      "maize-continuous": {
+        "water": 56,
+        "soil": 47,
+        "erosion": 60,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 62,
+        "market": 76
+      },
+      "maize-soy": {
+        "water": 65,
+        "soil": 38,
+        "erosion": 60,
+        "nitrogen": 41,
+        "pests": 52,
+        "climateFit": 69,
+        "market": 72
+      },
+      "maize-maize-soy": {
+        "water": 62,
+        "soil": 41,
+        "erosion": 60,
+        "nitrogen": 34,
+        "pests": 40,
+        "climateFit": 67,
+        "market": 73
+      }
+    },
+    "hailun-heilongjiang": {
+      "maize-continuous": {
+        "water": 56,
+        "soil": 47,
+        "erosion": 60,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 67,
+        "market": 76
+      },
+      "maize-soy": {
+        "water": 65,
+        "soil": 38,
+        "erosion": 60,
+        "nitrogen": 41,
+        "pests": 52,
+        "climateFit": 73,
+        "market": 72
+      },
+      "maize-maize-soy": {
+        "water": 62,
+        "soil": 41,
+        "erosion": 60,
+        "nitrogen": 34,
+        "pests": 40,
+        "climateFit": 71,
+        "market": 73
+      }
+    },
+    "changwu-shaanxi": {
+      "wheat-fallow": {
+        "water": 79,
+        "soil": 50,
+        "erosion": 78,
+        "nitrogen": 37,
+        "pests": 6,
+        "climateFit": 99,
+        "market": 66
+      },
+      "maize-film": {
+        "water": 54,
+        "soil": 49,
+        "erosion": 35,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 45,
+        "market": 66
+      },
+      "maize-wheat": {
+        "water": 62,
+        "soil": 50,
+        "erosion": 56,
+        "nitrogen": 28,
+        "pests": 40,
+        "climateFit": 43,
+        "market": 66
+      },
+      "wheat-vetch": {
+        "water": 100,
+        "soil": 46,
+        "erosion": 66,
+        "nitrogen": 65,
+        "pests": 44,
+        "climateFit": 99,
+        "market": 64
+      }
+    },
+    "changshu-jiangsu": {
+      "rice-wheat": {
+        "water": 0,
+        "soil": 72,
+        "erosion": 97,
+        "nitrogen": 7,
+        "pests": 20,
+        "climateFit": 71,
+        "market": 82
+      },
+      "rice-only": {
+        "water": 0,
+        "soil": 40,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 72,
+        "market": 78
+      },
+      "rice-vetch": {
+        "water": 0,
+        "soil": 69,
+        "erosion": 91,
+        "nitrogen": 63,
+        "pests": 20,
+        "climateFit": 71,
+        "market": 73
+      },
+      "wheat-maize": {
+        "water": 6,
+        "soil": 75,
+        "erosion": 93,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 71,
+        "market": 73
+      }
+    },
+    "xinghua-jiangsu": {
+      "rice-wheat": {
+        "water": 0,
+        "soil": 72,
+        "erosion": 97,
+        "nitrogen": 7,
+        "pests": 20,
+        "climateFit": 70,
+        "market": 82
+      },
+      "rice-only": {
+        "water": 0,
+        "soil": 40,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 71,
+        "market": 78
+      },
+      "rice-vetch": {
+        "water": 0,
+        "soil": 69,
+        "erosion": 91,
+        "nitrogen": 63,
+        "pests": 20,
+        "climateFit": 70,
+        "market": 73
+      },
+      "wheat-maize": {
+        "water": 6,
+        "soil": 75,
+        "erosion": 93,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 70,
+        "market": 73
       }
     }
   },
@@ -7467,6 +8611,292 @@
         "climateFit": 70,
         "market": 69
       }
+    },
+    "luancheng-hebei": {
+      "wheat-maize": {
+        "water": 0,
+        "soil": 80,
+        "erosion": 100,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 67,
+        "market": 84
+      },
+      "maize-rainfed": {
+        "water": 56,
+        "soil": 49,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 68,
+        "market": 74
+      },
+      "wheat-soy": {
+        "water": 17,
+        "soil": 64,
+        "erosion": 97,
+        "nitrogen": 45,
+        "pests": 25,
+        "climateFit": 61,
+        "market": 77
+      },
+      "wheat-maize-soy": {
+        "water": 6,
+        "soil": 73,
+        "erosion": 98,
+        "nitrogen": 26,
+        "pests": 59,
+        "climateFit": 61,
+        "market": 81
+      }
+    },
+    "yucheng-shandong": {
+      "wheat-maize": {
+        "water": 0,
+        "soil": 80,
+        "erosion": 100,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 67,
+        "market": 84
+      },
+      "maize-rainfed": {
+        "water": 56,
+        "soil": 49,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 68,
+        "market": 74
+      },
+      "wheat-soy": {
+        "water": 17,
+        "soil": 64,
+        "erosion": 97,
+        "nitrogen": 45,
+        "pests": 25,
+        "climateFit": 61,
+        "market": 77
+      },
+      "wheat-maize-soy": {
+        "water": 6,
+        "soil": 73,
+        "erosion": 98,
+        "nitrogen": 26,
+        "pests": 59,
+        "climateFit": 61,
+        "market": 81
+      }
+    },
+    "fengqiu-henan": {
+      "wheat-maize": {
+        "water": 0,
+        "soil": 80,
+        "erosion": 100,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 67,
+        "market": 84
+      },
+      "maize-rainfed": {
+        "water": 56,
+        "soil": 49,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 68,
+        "market": 74
+      },
+      "wheat-soy": {
+        "water": 17,
+        "soil": 64,
+        "erosion": 97,
+        "nitrogen": 45,
+        "pests": 25,
+        "climateFit": 61,
+        "market": 77
+      },
+      "wheat-maize-soy": {
+        "water": 6,
+        "soil": 73,
+        "erosion": 98,
+        "nitrogen": 26,
+        "pests": 59,
+        "climateFit": 61,
+        "market": 81
+      }
+    },
+    "gongzhuling-jilin": {
+      "maize-continuous": {
+        "water": 48,
+        "soil": 47,
+        "erosion": 60,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 56,
+        "market": 76
+      },
+      "maize-soy": {
+        "water": 58,
+        "soil": 38,
+        "erosion": 60,
+        "nitrogen": 41,
+        "pests": 52,
+        "climateFit": 63,
+        "market": 72
+      },
+      "maize-maize-soy": {
+        "water": 55,
+        "soil": 41,
+        "erosion": 60,
+        "nitrogen": 34,
+        "pests": 40,
+        "climateFit": 61,
+        "market": 73
+      }
+    },
+    "hailun-heilongjiang": {
+      "maize-continuous": {
+        "water": 48,
+        "soil": 47,
+        "erosion": 60,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 61,
+        "market": 76
+      },
+      "maize-soy": {
+        "water": 58,
+        "soil": 38,
+        "erosion": 60,
+        "nitrogen": 41,
+        "pests": 52,
+        "climateFit": 68,
+        "market": 72
+      },
+      "maize-maize-soy": {
+        "water": 55,
+        "soil": 41,
+        "erosion": 60,
+        "nitrogen": 34,
+        "pests": 40,
+        "climateFit": 66,
+        "market": 73
+      }
+    },
+    "changwu-shaanxi": {
+      "wheat-fallow": {
+        "water": 74,
+        "soil": 50,
+        "erosion": 78,
+        "nitrogen": 37,
+        "pests": 6,
+        "climateFit": 99,
+        "market": 66
+      },
+      "maize-film": {
+        "water": 47,
+        "soil": 49,
+        "erosion": 35,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 45,
+        "market": 66
+      },
+      "maize-wheat": {
+        "water": 57,
+        "soil": 50,
+        "erosion": 56,
+        "nitrogen": 28,
+        "pests": 40,
+        "climateFit": 43,
+        "market": 66
+      },
+      "wheat-vetch": {
+        "water": 100,
+        "soil": 46,
+        "erosion": 66,
+        "nitrogen": 65,
+        "pests": 44,
+        "climateFit": 99,
+        "market": 64
+      }
+    },
+    "changshu-jiangsu": {
+      "rice-wheat": {
+        "water": 0,
+        "soil": 72,
+        "erosion": 97,
+        "nitrogen": 7,
+        "pests": 20,
+        "climateFit": 69,
+        "market": 82
+      },
+      "rice-only": {
+        "water": 0,
+        "soil": 40,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 70,
+        "market": 78
+      },
+      "rice-vetch": {
+        "water": 0,
+        "soil": 69,
+        "erosion": 91,
+        "nitrogen": 63,
+        "pests": 20,
+        "climateFit": 69,
+        "market": 73
+      },
+      "wheat-maize": {
+        "water": 0,
+        "soil": 75,
+        "erosion": 93,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 69,
+        "market": 73
+      }
+    },
+    "xinghua-jiangsu": {
+      "rice-wheat": {
+        "water": 0,
+        "soil": 72,
+        "erosion": 97,
+        "nitrogen": 7,
+        "pests": 20,
+        "climateFit": 67,
+        "market": 82
+      },
+      "rice-only": {
+        "water": 0,
+        "soil": 40,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 68,
+        "market": 78
+      },
+      "rice-vetch": {
+        "water": 0,
+        "soil": 69,
+        "erosion": 91,
+        "nitrogen": 63,
+        "pests": 20,
+        "climateFit": 67,
+        "market": 73
+      },
+      "wheat-maize": {
+        "water": 0,
+        "soil": 75,
+        "erosion": 93,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 67,
+        "market": 73
+      }
     }
   },
   "t+1_r-20": {
@@ -8960,6 +10390,292 @@
         "pests": 58,
         "climateFit": 68,
         "market": 69
+      }
+    },
+    "luancheng-hebei": {
+      "wheat-maize": {
+        "water": 0,
+        "soil": 80,
+        "erosion": 100,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 67,
+        "market": 84
+      },
+      "maize-rainfed": {
+        "water": 49,
+        "soil": 49,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 68,
+        "market": 74
+      },
+      "wheat-soy": {
+        "water": 6,
+        "soil": 64,
+        "erosion": 97,
+        "nitrogen": 45,
+        "pests": 25,
+        "climateFit": 61,
+        "market": 77
+      },
+      "wheat-maize-soy": {
+        "water": 0,
+        "soil": 73,
+        "erosion": 98,
+        "nitrogen": 26,
+        "pests": 59,
+        "climateFit": 61,
+        "market": 81
+      }
+    },
+    "yucheng-shandong": {
+      "wheat-maize": {
+        "water": 0,
+        "soil": 80,
+        "erosion": 100,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 67,
+        "market": 84
+      },
+      "maize-rainfed": {
+        "water": 49,
+        "soil": 49,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 68,
+        "market": 74
+      },
+      "wheat-soy": {
+        "water": 6,
+        "soil": 64,
+        "erosion": 97,
+        "nitrogen": 45,
+        "pests": 25,
+        "climateFit": 61,
+        "market": 77
+      },
+      "wheat-maize-soy": {
+        "water": 0,
+        "soil": 73,
+        "erosion": 98,
+        "nitrogen": 26,
+        "pests": 59,
+        "climateFit": 61,
+        "market": 81
+      }
+    },
+    "fengqiu-henan": {
+      "wheat-maize": {
+        "water": 0,
+        "soil": 80,
+        "erosion": 100,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 67,
+        "market": 84
+      },
+      "maize-rainfed": {
+        "water": 49,
+        "soil": 49,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 68,
+        "market": 74
+      },
+      "wheat-soy": {
+        "water": 6,
+        "soil": 64,
+        "erosion": 97,
+        "nitrogen": 45,
+        "pests": 25,
+        "climateFit": 61,
+        "market": 77
+      },
+      "wheat-maize-soy": {
+        "water": 0,
+        "soil": 73,
+        "erosion": 98,
+        "nitrogen": 26,
+        "pests": 59,
+        "climateFit": 61,
+        "market": 81
+      }
+    },
+    "gongzhuling-jilin": {
+      "maize-continuous": {
+        "water": 38,
+        "soil": 47,
+        "erosion": 60,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 49,
+        "market": 76
+      },
+      "maize-soy": {
+        "water": 50,
+        "soil": 38,
+        "erosion": 60,
+        "nitrogen": 41,
+        "pests": 52,
+        "climateFit": 58,
+        "market": 72
+      },
+      "maize-maize-soy": {
+        "water": 46,
+        "soil": 41,
+        "erosion": 60,
+        "nitrogen": 34,
+        "pests": 40,
+        "climateFit": 55,
+        "market": 73
+      }
+    },
+    "hailun-heilongjiang": {
+      "maize-continuous": {
+        "water": 39,
+        "soil": 47,
+        "erosion": 60,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 56,
+        "market": 76
+      },
+      "maize-soy": {
+        "water": 50,
+        "soil": 38,
+        "erosion": 60,
+        "nitrogen": 41,
+        "pests": 52,
+        "climateFit": 63,
+        "market": 72
+      },
+      "maize-maize-soy": {
+        "water": 46,
+        "soil": 41,
+        "erosion": 60,
+        "nitrogen": 34,
+        "pests": 40,
+        "climateFit": 61,
+        "market": 73
+      }
+    },
+    "changwu-shaanxi": {
+      "wheat-fallow": {
+        "water": 67,
+        "soil": 50,
+        "erosion": 78,
+        "nitrogen": 37,
+        "pests": 6,
+        "climateFit": 99,
+        "market": 66
+      },
+      "maize-film": {
+        "water": 38,
+        "soil": 49,
+        "erosion": 35,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 45,
+        "market": 66
+      },
+      "maize-wheat": {
+        "water": 50,
+        "soil": 50,
+        "erosion": 56,
+        "nitrogen": 28,
+        "pests": 40,
+        "climateFit": 43,
+        "market": 66
+      },
+      "wheat-vetch": {
+        "water": 99,
+        "soil": 46,
+        "erosion": 66,
+        "nitrogen": 65,
+        "pests": 44,
+        "climateFit": 99,
+        "market": 64
+      }
+    },
+    "changshu-jiangsu": {
+      "rice-wheat": {
+        "water": 0,
+        "soil": 72,
+        "erosion": 97,
+        "nitrogen": 7,
+        "pests": 20,
+        "climateFit": 67,
+        "market": 82
+      },
+      "rice-only": {
+        "water": 0,
+        "soil": 40,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 68,
+        "market": 78
+      },
+      "rice-vetch": {
+        "water": 0,
+        "soil": 69,
+        "erosion": 91,
+        "nitrogen": 63,
+        "pests": 20,
+        "climateFit": 67,
+        "market": 73
+      },
+      "wheat-maize": {
+        "water": 0,
+        "soil": 75,
+        "erosion": 93,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 67,
+        "market": 73
+      }
+    },
+    "xinghua-jiangsu": {
+      "rice-wheat": {
+        "water": 0,
+        "soil": 72,
+        "erosion": 97,
+        "nitrogen": 7,
+        "pests": 20,
+        "climateFit": 67,
+        "market": 82
+      },
+      "rice-only": {
+        "water": 0,
+        "soil": 40,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 68,
+        "market": 78
+      },
+      "rice-vetch": {
+        "water": 0,
+        "soil": 69,
+        "erosion": 91,
+        "nitrogen": 63,
+        "pests": 20,
+        "climateFit": 67,
+        "market": 73
+      },
+      "wheat-maize": {
+        "water": 0,
+        "soil": 75,
+        "erosion": 93,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 67,
+        "market": 73
       }
     }
   },
@@ -10455,6 +12171,292 @@
         "climateFit": 72,
         "market": 69
       }
+    },
+    "luancheng-hebei": {
+      "wheat-maize": {
+        "water": 3,
+        "soil": 80,
+        "erosion": 100,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 67,
+        "market": 84
+      },
+      "maize-rainfed": {
+        "water": 61,
+        "soil": 49,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 68,
+        "market": 74
+      },
+      "wheat-soy": {
+        "water": 24,
+        "soil": 64,
+        "erosion": 97,
+        "nitrogen": 45,
+        "pests": 25,
+        "climateFit": 61,
+        "market": 77
+      },
+      "wheat-maize-soy": {
+        "water": 13,
+        "soil": 73,
+        "erosion": 98,
+        "nitrogen": 26,
+        "pests": 59,
+        "climateFit": 61,
+        "market": 81
+      }
+    },
+    "yucheng-shandong": {
+      "wheat-maize": {
+        "water": 3,
+        "soil": 80,
+        "erosion": 100,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 67,
+        "market": 84
+      },
+      "maize-rainfed": {
+        "water": 61,
+        "soil": 49,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 68,
+        "market": 74
+      },
+      "wheat-soy": {
+        "water": 24,
+        "soil": 64,
+        "erosion": 97,
+        "nitrogen": 45,
+        "pests": 25,
+        "climateFit": 61,
+        "market": 77
+      },
+      "wheat-maize-soy": {
+        "water": 13,
+        "soil": 73,
+        "erosion": 98,
+        "nitrogen": 26,
+        "pests": 59,
+        "climateFit": 61,
+        "market": 81
+      }
+    },
+    "fengqiu-henan": {
+      "wheat-maize": {
+        "water": 3,
+        "soil": 80,
+        "erosion": 100,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 67,
+        "market": 84
+      },
+      "maize-rainfed": {
+        "water": 61,
+        "soil": 49,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 68,
+        "market": 74
+      },
+      "wheat-soy": {
+        "water": 24,
+        "soil": 64,
+        "erosion": 97,
+        "nitrogen": 45,
+        "pests": 25,
+        "climateFit": 61,
+        "market": 77
+      },
+      "wheat-maize-soy": {
+        "water": 13,
+        "soil": 73,
+        "erosion": 98,
+        "nitrogen": 26,
+        "pests": 59,
+        "climateFit": 61,
+        "market": 81
+      }
+    },
+    "gongzhuling-jilin": {
+      "maize-continuous": {
+        "water": 54,
+        "soil": 47,
+        "erosion": 60,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 58,
+        "market": 76
+      },
+      "maize-soy": {
+        "water": 64,
+        "soil": 38,
+        "erosion": 60,
+        "nitrogen": 41,
+        "pests": 52,
+        "climateFit": 65,
+        "market": 72
+      },
+      "maize-maize-soy": {
+        "water": 60,
+        "soil": 41,
+        "erosion": 60,
+        "nitrogen": 34,
+        "pests": 40,
+        "climateFit": 63,
+        "market": 73
+      }
+    },
+    "hailun-heilongjiang": {
+      "maize-continuous": {
+        "water": 54,
+        "soil": 47,
+        "erosion": 60,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 63,
+        "market": 76
+      },
+      "maize-soy": {
+        "water": 63,
+        "soil": 38,
+        "erosion": 60,
+        "nitrogen": 41,
+        "pests": 52,
+        "climateFit": 69,
+        "market": 72
+      },
+      "maize-maize-soy": {
+        "water": 60,
+        "soil": 41,
+        "erosion": 60,
+        "nitrogen": 34,
+        "pests": 40,
+        "climateFit": 67,
+        "market": 73
+      }
+    },
+    "changwu-shaanxi": {
+      "wheat-fallow": {
+        "water": 77,
+        "soil": 50,
+        "erosion": 78,
+        "nitrogen": 37,
+        "pests": 6,
+        "climateFit": 99,
+        "market": 66
+      },
+      "maize-film": {
+        "water": 52,
+        "soil": 49,
+        "erosion": 35,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 41,
+        "market": 66
+      },
+      "maize-wheat": {
+        "water": 61,
+        "soil": 50,
+        "erosion": 56,
+        "nitrogen": 28,
+        "pests": 40,
+        "climateFit": 40,
+        "market": 66
+      },
+      "wheat-vetch": {
+        "water": 100,
+        "soil": 46,
+        "erosion": 66,
+        "nitrogen": 65,
+        "pests": 44,
+        "climateFit": 99,
+        "market": 64
+      }
+    },
+    "changshu-jiangsu": {
+      "rice-wheat": {
+        "water": 0,
+        "soil": 72,
+        "erosion": 97,
+        "nitrogen": 7,
+        "pests": 20,
+        "climateFit": 71,
+        "market": 82
+      },
+      "rice-only": {
+        "water": 0,
+        "soil": 40,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 71,
+        "market": 78
+      },
+      "rice-vetch": {
+        "water": 0,
+        "soil": 69,
+        "erosion": 91,
+        "nitrogen": 63,
+        "pests": 20,
+        "climateFit": 71,
+        "market": 73
+      },
+      "wheat-maize": {
+        "water": 3,
+        "soil": 75,
+        "erosion": 93,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 71,
+        "market": 73
+      }
+    },
+    "xinghua-jiangsu": {
+      "rice-wheat": {
+        "water": 0,
+        "soil": 72,
+        "erosion": 97,
+        "nitrogen": 7,
+        "pests": 20,
+        "climateFit": 69,
+        "market": 82
+      },
+      "rice-only": {
+        "water": 0,
+        "soil": 40,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 70,
+        "market": 78
+      },
+      "rice-vetch": {
+        "water": 0,
+        "soil": 69,
+        "erosion": 91,
+        "nitrogen": 63,
+        "pests": 20,
+        "climateFit": 69,
+        "market": 73
+      },
+      "wheat-maize": {
+        "water": 3,
+        "soil": 75,
+        "erosion": 93,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 69,
+        "market": 73
+      }
     }
   },
   "t+2_r-10": {
@@ -11949,6 +13951,292 @@
         "climateFit": 70,
         "market": 69
       }
+    },
+    "luancheng-hebei": {
+      "wheat-maize": {
+        "water": 0,
+        "soil": 80,
+        "erosion": 100,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 67,
+        "market": 84
+      },
+      "maize-rainfed": {
+        "water": 54,
+        "soil": 49,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 68,
+        "market": 74
+      },
+      "wheat-soy": {
+        "water": 14,
+        "soil": 64,
+        "erosion": 97,
+        "nitrogen": 45,
+        "pests": 25,
+        "climateFit": 61,
+        "market": 77
+      },
+      "wheat-maize-soy": {
+        "water": 3,
+        "soil": 73,
+        "erosion": 98,
+        "nitrogen": 26,
+        "pests": 59,
+        "climateFit": 61,
+        "market": 81
+      }
+    },
+    "yucheng-shandong": {
+      "wheat-maize": {
+        "water": 0,
+        "soil": 80,
+        "erosion": 100,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 67,
+        "market": 84
+      },
+      "maize-rainfed": {
+        "water": 54,
+        "soil": 49,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 68,
+        "market": 74
+      },
+      "wheat-soy": {
+        "water": 14,
+        "soil": 64,
+        "erosion": 97,
+        "nitrogen": 45,
+        "pests": 25,
+        "climateFit": 61,
+        "market": 77
+      },
+      "wheat-maize-soy": {
+        "water": 3,
+        "soil": 73,
+        "erosion": 98,
+        "nitrogen": 26,
+        "pests": 59,
+        "climateFit": 61,
+        "market": 81
+      }
+    },
+    "fengqiu-henan": {
+      "wheat-maize": {
+        "water": 0,
+        "soil": 80,
+        "erosion": 100,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 67,
+        "market": 84
+      },
+      "maize-rainfed": {
+        "water": 54,
+        "soil": 49,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 68,
+        "market": 74
+      },
+      "wheat-soy": {
+        "water": 14,
+        "soil": 64,
+        "erosion": 97,
+        "nitrogen": 45,
+        "pests": 25,
+        "climateFit": 61,
+        "market": 77
+      },
+      "wheat-maize-soy": {
+        "water": 3,
+        "soil": 73,
+        "erosion": 98,
+        "nitrogen": 26,
+        "pests": 59,
+        "climateFit": 61,
+        "market": 81
+      }
+    },
+    "gongzhuling-jilin": {
+      "maize-continuous": {
+        "water": 46,
+        "soil": 47,
+        "erosion": 60,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 51,
+        "market": 76
+      },
+      "maize-soy": {
+        "water": 56,
+        "soil": 38,
+        "erosion": 60,
+        "nitrogen": 41,
+        "pests": 52,
+        "climateFit": 59,
+        "market": 72
+      },
+      "maize-maize-soy": {
+        "water": 53,
+        "soil": 41,
+        "erosion": 60,
+        "nitrogen": 34,
+        "pests": 40,
+        "climateFit": 57,
+        "market": 73
+      }
+    },
+    "hailun-heilongjiang": {
+      "maize-continuous": {
+        "water": 46,
+        "soil": 47,
+        "erosion": 60,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 57,
+        "market": 76
+      },
+      "maize-soy": {
+        "water": 56,
+        "soil": 38,
+        "erosion": 60,
+        "nitrogen": 41,
+        "pests": 52,
+        "climateFit": 64,
+        "market": 72
+      },
+      "maize-maize-soy": {
+        "water": 53,
+        "soil": 41,
+        "erosion": 60,
+        "nitrogen": 34,
+        "pests": 40,
+        "climateFit": 62,
+        "market": 73
+      }
+    },
+    "changwu-shaanxi": {
+      "wheat-fallow": {
+        "water": 72,
+        "soil": 50,
+        "erosion": 78,
+        "nitrogen": 37,
+        "pests": 6,
+        "climateFit": 99,
+        "market": 66
+      },
+      "maize-film": {
+        "water": 45,
+        "soil": 49,
+        "erosion": 35,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 41,
+        "market": 66
+      },
+      "maize-wheat": {
+        "water": 55,
+        "soil": 50,
+        "erosion": 56,
+        "nitrogen": 28,
+        "pests": 40,
+        "climateFit": 40,
+        "market": 66
+      },
+      "wheat-vetch": {
+        "water": 100,
+        "soil": 46,
+        "erosion": 66,
+        "nitrogen": 65,
+        "pests": 44,
+        "climateFit": 99,
+        "market": 64
+      }
+    },
+    "changshu-jiangsu": {
+      "rice-wheat": {
+        "water": 0,
+        "soil": 72,
+        "erosion": 97,
+        "nitrogen": 7,
+        "pests": 20,
+        "climateFit": 68,
+        "market": 82
+      },
+      "rice-only": {
+        "water": 0,
+        "soil": 40,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 69,
+        "market": 78
+      },
+      "rice-vetch": {
+        "water": 0,
+        "soil": 69,
+        "erosion": 91,
+        "nitrogen": 63,
+        "pests": 20,
+        "climateFit": 68,
+        "market": 73
+      },
+      "wheat-maize": {
+        "water": 0,
+        "soil": 75,
+        "erosion": 93,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 68,
+        "market": 73
+      }
+    },
+    "xinghua-jiangsu": {
+      "rice-wheat": {
+        "water": 0,
+        "soil": 72,
+        "erosion": 97,
+        "nitrogen": 7,
+        "pests": 20,
+        "climateFit": 67,
+        "market": 82
+      },
+      "rice-only": {
+        "water": 0,
+        "soil": 40,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 68,
+        "market": 78
+      },
+      "rice-vetch": {
+        "water": 0,
+        "soil": 69,
+        "erosion": 91,
+        "nitrogen": 63,
+        "pests": 20,
+        "climateFit": 67,
+        "market": 73
+      },
+      "wheat-maize": {
+        "water": 0,
+        "soil": 75,
+        "erosion": 93,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 67,
+        "market": 73
+      }
     }
   },
   "t+2_r-20": {
@@ -13442,6 +15730,292 @@
         "pests": 58,
         "climateFit": 67,
         "market": 69
+      }
+    },
+    "luancheng-hebei": {
+      "wheat-maize": {
+        "water": 0,
+        "soil": 80,
+        "erosion": 100,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 67,
+        "market": 84
+      },
+      "maize-rainfed": {
+        "water": 47,
+        "soil": 49,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 68,
+        "market": 74
+      },
+      "wheat-soy": {
+        "water": 3,
+        "soil": 64,
+        "erosion": 97,
+        "nitrogen": 45,
+        "pests": 25,
+        "climateFit": 61,
+        "market": 77
+      },
+      "wheat-maize-soy": {
+        "water": 0,
+        "soil": 73,
+        "erosion": 98,
+        "nitrogen": 26,
+        "pests": 59,
+        "climateFit": 61,
+        "market": 81
+      }
+    },
+    "yucheng-shandong": {
+      "wheat-maize": {
+        "water": 0,
+        "soil": 80,
+        "erosion": 100,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 67,
+        "market": 84
+      },
+      "maize-rainfed": {
+        "water": 47,
+        "soil": 49,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 68,
+        "market": 74
+      },
+      "wheat-soy": {
+        "water": 3,
+        "soil": 64,
+        "erosion": 97,
+        "nitrogen": 45,
+        "pests": 25,
+        "climateFit": 61,
+        "market": 77
+      },
+      "wheat-maize-soy": {
+        "water": 0,
+        "soil": 73,
+        "erosion": 98,
+        "nitrogen": 26,
+        "pests": 59,
+        "climateFit": 61,
+        "market": 81
+      }
+    },
+    "fengqiu-henan": {
+      "wheat-maize": {
+        "water": 0,
+        "soil": 80,
+        "erosion": 100,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 67,
+        "market": 84
+      },
+      "maize-rainfed": {
+        "water": 47,
+        "soil": 49,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 68,
+        "market": 74
+      },
+      "wheat-soy": {
+        "water": 3,
+        "soil": 64,
+        "erosion": 97,
+        "nitrogen": 45,
+        "pests": 25,
+        "climateFit": 61,
+        "market": 77
+      },
+      "wheat-maize-soy": {
+        "water": 0,
+        "soil": 73,
+        "erosion": 98,
+        "nitrogen": 26,
+        "pests": 59,
+        "climateFit": 61,
+        "market": 81
+      }
+    },
+    "gongzhuling-jilin": {
+      "maize-continuous": {
+        "water": 36,
+        "soil": 47,
+        "erosion": 60,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 45,
+        "market": 76
+      },
+      "maize-soy": {
+        "water": 47,
+        "soil": 38,
+        "erosion": 60,
+        "nitrogen": 41,
+        "pests": 52,
+        "climateFit": 54,
+        "market": 72
+      },
+      "maize-maize-soy": {
+        "water": 43,
+        "soil": 41,
+        "erosion": 60,
+        "nitrogen": 34,
+        "pests": 40,
+        "climateFit": 51,
+        "market": 73
+      }
+    },
+    "hailun-heilongjiang": {
+      "maize-continuous": {
+        "water": 36,
+        "soil": 47,
+        "erosion": 60,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 51,
+        "market": 76
+      },
+      "maize-soy": {
+        "water": 47,
+        "soil": 38,
+        "erosion": 60,
+        "nitrogen": 41,
+        "pests": 52,
+        "climateFit": 59,
+        "market": 72
+      },
+      "maize-maize-soy": {
+        "water": 43,
+        "soil": 41,
+        "erosion": 60,
+        "nitrogen": 34,
+        "pests": 40,
+        "climateFit": 57,
+        "market": 73
+      }
+    },
+    "changwu-shaanxi": {
+      "wheat-fallow": {
+        "water": 66,
+        "soil": 50,
+        "erosion": 78,
+        "nitrogen": 37,
+        "pests": 6,
+        "climateFit": 99,
+        "market": 66
+      },
+      "maize-film": {
+        "water": 36,
+        "soil": 49,
+        "erosion": 35,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 41,
+        "market": 66
+      },
+      "maize-wheat": {
+        "water": 48,
+        "soil": 50,
+        "erosion": 56,
+        "nitrogen": 28,
+        "pests": 40,
+        "climateFit": 40,
+        "market": 66
+      },
+      "wheat-vetch": {
+        "water": 98,
+        "soil": 46,
+        "erosion": 66,
+        "nitrogen": 65,
+        "pests": 44,
+        "climateFit": 99,
+        "market": 64
+      }
+    },
+    "changshu-jiangsu": {
+      "rice-wheat": {
+        "water": 0,
+        "soil": 72,
+        "erosion": 97,
+        "nitrogen": 7,
+        "pests": 20,
+        "climateFit": 67,
+        "market": 82
+      },
+      "rice-only": {
+        "water": 0,
+        "soil": 40,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 68,
+        "market": 78
+      },
+      "rice-vetch": {
+        "water": 0,
+        "soil": 69,
+        "erosion": 91,
+        "nitrogen": 63,
+        "pests": 20,
+        "climateFit": 67,
+        "market": 73
+      },
+      "wheat-maize": {
+        "water": 0,
+        "soil": 75,
+        "erosion": 93,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 67,
+        "market": 73
+      }
+    },
+    "xinghua-jiangsu": {
+      "rice-wheat": {
+        "water": 0,
+        "soil": 72,
+        "erosion": 97,
+        "nitrogen": 7,
+        "pests": 20,
+        "climateFit": 67,
+        "market": 82
+      },
+      "rice-only": {
+        "water": 0,
+        "soil": 40,
+        "erosion": 63,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 68,
+        "market": 78
+      },
+      "rice-vetch": {
+        "water": 0,
+        "soil": 69,
+        "erosion": 91,
+        "nitrogen": 63,
+        "pests": 20,
+        "climateFit": 67,
+        "market": 73
+      },
+      "wheat-maize": {
+        "water": 0,
+        "soil": 75,
+        "erosion": 93,
+        "nitrogen": 7,
+        "pests": 16,
+        "climateFit": 67,
+        "market": 73
       }
     }
   }
