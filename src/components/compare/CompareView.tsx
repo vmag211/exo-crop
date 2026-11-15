@@ -557,7 +557,7 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
           <div className="flex min-w-0 flex-col gap-1.5">
             <p className="max-w-[34em] text-small text-loam-2">
               Scores are Exo Crop estimates that rank your options, not yield forecasts. Fit is one 0 to 100 score:
-              the seven scores on each card, weighted by your sliders above.
+              the seven scores on each card, weighted by your priorities above.
               {onlyOne ? null : ` A gap under ${CLOSE_CALL_POINTS} points is a close call, by our rule of thumb.`}
             </p>
             {legendKinds.includes("dcsoy") ? (
