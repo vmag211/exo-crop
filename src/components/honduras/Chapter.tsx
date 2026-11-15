@@ -33,6 +33,17 @@ const CONFIDENCE_WORD = { high: "High", medium: "Medium", low: "Low" } as const;
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
+/**
+ * True for the heat-and-frost finding of a site where frost never happens (365 frost-free days in
+ * the chart's own numbers). The risk pill would read "Low risk" under a headline that says heat is
+ * the risk, so these chapters show "No frost" instead.
+ */
+function isFrostFree(id: FindingId, finding: Finding): boolean {
+  if (id !== "frost") return false;
+  const data: unknown = finding.chart?.data;
+  return typeof data === "object" && data !== null && "frostFreeDays" in data && data.frostFreeDays === 365;
+}
+
 function FindingChart({ finding, units }: { finding: Finding; units: UnitSystem }) {
   const { kind, data } = finding.chart;
   switch (kind) {
@@ -98,22 +109,21 @@ export function Chapter({
 
         {finding ? (
           <>
-            <h3 id={headingId} className="mt-4 text-h3">
+            <h3 id={headingId} className="mt-4 max-w-[34em] text-h4 font-medium [text-wrap:pretty]">
               {finding.headline}
             </h3>
             <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
-              {finding.level ? <RiskLevel level={finding.level} /> : null}
+              {isFrostFree(id, finding) ? (
+                <Chip>No frost</Chip>
+              ) : finding.level ? (
+                <RiskLevel level={finding.level} />
+              ) : null}
               {finding.confidence in CONFIDENCE_WORD ? (
                 <span className="text-small text-loam-2">
                   Confidence: <span className="font-medium text-loam">{CONFIDENCE_WORD[finding.confidence]}</span>
                 </span>
               ) : null}
             </div>
-            {marks?.basis === "headline" ? (
-              <p className="mt-3 max-w-[30em] text-caption text-muted">
-                The months come from the headline; this chart has no month data of its own.
-              </p>
-            ) : null}
             <WhatDoesThisMean glossary={glossary} glossaryKey={finding.glossaryKey} className="mt-5" />
           </>
         ) : (

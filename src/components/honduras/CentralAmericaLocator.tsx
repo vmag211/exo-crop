@@ -41,18 +41,6 @@ export function CentralAmericaLocator({
           <line key={`p${p}`} x1={0} x2={VIEW_W} y1={toY(p)} y2={toY(p)} />
         ))}
       </g>
-      <g className="fill-paper/60 font-mono" fontSize={11.5} letterSpacing="0.05em" aria-hidden="true">
-        {MERIDIANS.map((m) => (
-          <text key={`ml${m}`} x={toX(m) + 5} y={15}>
-            {Math.abs(m)}° W
-          </text>
-        ))}
-        {PARALLELS.map((p) => (
-          <text key={`pl${p}`} x={6} y={toY(p) - 6}>
-            {p}° N
-          </text>
-        ))}
-      </g>
 
       {/* Land: a dot for every 0.4 degrees, Honduras brighter and larger. */}
       <g>
@@ -67,12 +55,33 @@ export function CentralAmericaLocator({
         ))}
       </g>
 
+      {/* Graticule labels, drawn over the land dots with a teal-deep halo (the pin label's pattern) so they stay readable. */}
+      <g
+        className="fill-paper/60 stroke-teal-deep font-mono"
+        strokeWidth={3}
+        style={{ paintOrder: "stroke" }}
+        fontSize={11.5}
+        letterSpacing="0.05em"
+        aria-hidden="true"
+      >
+        {MERIDIANS.map((m) => (
+          <text key={`ml${m}`} x={toX(m) + 5} y={15}>
+            {Math.abs(m)}° W
+          </text>
+        ))}
+        {PARALLELS.map((p) => (
+          <text key={`pl${p}`} x={6} y={toY(p) - 6}>
+            {p}° N
+          </text>
+        ))}
+      </g>
+
       {/* Sea names and the country, in mono capitals. */}
       <g className="fill-paper/50 font-mono" fontSize={10.5} letterSpacing="0.12em" aria-hidden="true">
         <text x={toX(-82.2)} y={toY(17.4)}>
           CARIBBEAN SEA
         </text>
-        <text x={toX(-93.6)} y={toY(10.6)}>
+        <text x={toX(-92)} y={toY(8.6)}>
           PACIFIC OCEAN
         </text>
       </g>

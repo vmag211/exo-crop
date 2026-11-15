@@ -76,7 +76,7 @@ export async function HondurasHero({ field, sample }: { field: LoadedField; samp
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={TRUECOLOR_SRC}
-                    alt={`NASA satellite picture of the land around ${pin}, Honduras, in true colour`}
+                    alt={`NASA satellite picture of the land around ${pin}, Honduras, in true color`}
                     className="block size-full object-cover"
                   />
                   <span
@@ -115,8 +115,8 @@ export async function HondurasHero({ field, sample }: { field: LoadedField; samp
           <dl className="m-0 mt-14 grid grid-flow-col auto-cols-fr gap-x-8 border-t border-paper/15 pt-6">
             {facts.map((fact) => (
               <div key={fact.label} className="min-w-0">
-                <dt className="eyebrow">{fact.label}</dt>
-                <dd className={`${fact.figure ? "figure" : "font-mono"} m-0 mt-2 text-[15px] leading-snug text-paper/90`}>
+                <dt className="text-caption text-on-dark-muted">{fact.label}</dt>
+                <dd className={`${fact.figure ? "figure" : "font-medium"} m-0 mt-2 text-[15px] leading-snug text-paper/90`}>
                   {fact.value}
                 </dd>
               </div>

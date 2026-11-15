@@ -103,7 +103,7 @@ function DayStrip({ days, bestDate }: { days: PlantingDay[]; bestDate: string })
           );
         })}
       </ol>
-      <ul aria-label="Colour key" className="m-0 mt-4 flex list-none flex-wrap items-center gap-2 p-0">
+      <ul aria-label="Color key" className="m-0 mt-4 flex list-none flex-wrap items-center gap-2 p-0">
         {LEVELS.map((level) => (
           <li key={level}>
             <RiskLevel level={level} />
