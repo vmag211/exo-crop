@@ -184,7 +184,7 @@ export function WelcomeMap({
   return (
     <section
       aria-label={beyondCounties && focus ? `Map around ${focus.label}` : "Map of the six counties around Charlotte"}
-      className="flex h-full min-h-[520px] flex-col overflow-hidden rounded-card border border-line bg-paper shadow-card"
+      className="flex h-full min-h-[500px] flex-col overflow-hidden rounded-card border border-line bg-paper shadow-card"
     >
       <div
         ref={frameRef}

@@ -27,8 +27,12 @@ export type Notice = {
   action?: "analyse-spot";
 };
 
-/** The example rows are a short list: more than this crowds the card, and the examples section below lists them all. */
-export const MAX_EXAMPLE_ROWS = 4;
+/**
+ * The example rows are a short list: more than this crowds the card, and the examples section below
+ * lists them all. Five rows, one from each of the first five regions, fill the card to the height
+ * of the map beside it.
+ */
+export const MAX_EXAMPLE_ROWS = 5;
 export type NearbyRow = {
   csbid: string;
   /** "62 acres", or null when the size is unknown. */

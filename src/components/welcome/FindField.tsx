@@ -446,7 +446,8 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
   }
 
   function openSelected() {
-    if (!summary || !selectionKey) return;
+    // While the page is opening the button stays focusable (aria-disabled, not disabled), so a second press is ignored here.
+    if (opening || !summary || !selectionKey) return;
     if (summary.openId) {
       setNotAnalysed(null);
       goTo(summary.openId);
@@ -497,12 +498,14 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
     announce = parts.join(". ");
   }
 
-  // The two columns are a fixed 640 px tall: the card body scrolls on its own, so the map and its
-  // action button stay put whatever the search returns.
+  // The two columns share one row that is as tall as the search card's content (so there is never
+  // an empty band under the example list), but never under 600 px and never over 680 px. Past the
+  // top the card body scrolls on its own, so the map and its action button stay put whatever the
+  // search returns. `minmax(0,1fr)` is what lets the row be clamped like that.
   return (
-    <section id="find" aria-labelledby="find-heading" className="scroll-mt-20 py-24">
+    <section id="find" aria-labelledby="find-heading" className="scroll-mt-20 py-20">
       <div className="mx-auto w-full max-w-[1280px] px-10">
-        <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-teal">Find your field</p>
+        <p className="text-[14px] font-medium text-teal">Find your field</p>
         <h2 id="find-heading" className="mt-3 font-display text-[40px] font-semibold leading-[1.06] tracking-[-0.03em] text-loam">
           Start with your own field.
         </h2>
@@ -510,7 +513,7 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
           Search by address, by 15-digit USDA field ID, or by your location. Anywhere else, pick a spot on the globe.
         </p>
 
-        <div className="mt-10 grid h-[640px] grid-cols-[45fr_55fr] gap-10">
+        <div className="mt-10 grid min-h-[600px] max-h-[680px] grid-cols-[45fr_55fr] grid-rows-[minmax(0,1fr)] gap-10">
           {/* Left: the search. */}
           <div className="flex min-h-0 min-w-0 flex-col">
             <SearchCard
@@ -608,7 +611,7 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
                   </>
                 )}
               </div>
-              <Button disabled={!summary || opening} onClick={openSelected} className="shrink-0">
+              <Button disabled={!summary} aria-disabled={opening || undefined} onClick={openSelected} className="shrink-0">
                 {opening ? "Opening…" : (summary?.actionLabel ?? "Open this field")}
                 {opening ? null : <Icon name="arrowRight" />}
               </Button>
