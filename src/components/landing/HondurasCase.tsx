@@ -1,0 +1,416 @@
+// Landing section: Choluteca, Honduras as the highlighted sample case. A full-bleed dark teal band
+// below the hero: the same method where there is no USDA crop history.
+//
+// Server component. Reads the frozen file data/fields/choluteca.json (a LoadedField), passed in by
+// the page, so it works offline. Every number comes from that file or from the map maths below:
+// nothing is invented, and a missing piece says so instead of disappearing.
+//
+// The locator is the bundled NASA Blue Marble texture used as a CSS background, cropped by
+// percentages (see CROP below), so it needs no network call and no client code.
+// Texture: public/earth/blue-marble-5400.jpg (5400 x 2700, equirectangular, lon -180..180, lat 90..-90).
+// Source: https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/
+
+import Link from "next/link";
+
+import { CropSwatch } from "@/components/shared/CropSwatch";
+import { CROP_KIND_ORDER, type CropKind } from "@/components/shared/crops";
+import { sourceLine } from "@/components/shared/format";
+import { Icon } from "@/components/shared/Icon";
+import { RiskLevel } from "@/components/shared/RiskLevel";
+import { RotationName } from "@/components/shared/RotationName";
+import { SEASON_BARS_NOTE, SeasonBars } from "@/components/shared/SeasonBars";
+import { layoutSeasons } from "@/components/shared/seasons";
+import { EARTH_CREDIT, EARTH_SRC } from "@/components/globe/earth";
+import type { LoadedField } from "@/lib/content";
+import type { Finding, FindingId, Source, Strategy } from "@/lib/types";
+
+/** The three findings shown here, in this order. */
+const SHOWN_FINDINGS: readonly FindingId[] = ["risky-seasons", "water-trend", "erosion"];
+
+// --- The locator map ---------------------------------------------------------------------------
+
+/** The texture is 5400 x 2700 px, equirectangular: the full width is 360 degrees, the full height 180. */
+const TEXTURE = { lonMin: -180, lonSpan: 360, latMax: 90, latSpan: 180 } as const;
+
+/** The frame is 4:3: its height is this many frame-widths. */
+const FRAME_HEIGHT = 0.75;
+
+/**
+ * The crop: 12 degrees of longitude (93 W to 81 W) across a 4:3 frame. A 4:3 frame at the texture's
+ * own proportions then shows 9 degrees of latitude (12 x 0.75), centred on 13 N: 17.5 N to 8.5 N.
+ * That keeps the picture undistorted (a 12 x 12 degree crop in a 4:3 frame would be stretched).
+ */
+const CROP = (() => {
+  const lonMin = -93;
+  const lonMax = -81;
+  const lonSpan = lonMax - lonMin;
+  const latSpan = lonSpan * FRAME_HEIGHT;
+  const latCentre = 13;
+  const latMax = latCentre + latSpan / 2;
+  return { lonMin, lonMax, lonSpan, latMax, latMin: latMax - latSpan, latSpan };
+})();
+
+/**
+ * CSS for the cropped background, in percent. The image is scaled to `imageW` frame-widths wide (the
+ * texture's 360 degrees over the crop's 12). The crop's top-left corner sits at `offset` frame-widths
+ * from the image's top-left, and `background-position: p%` shifts the image by p% of (image - frame),
+ * so p = offset / (image - frame), per axis.
+ */
+function cropBackground(): { backgroundSize: string; backgroundPosition: string } {
+  const imageW = TEXTURE.lonSpan / CROP.lonSpan;
+  const imageH = imageW * (TEXTURE.latSpan / TEXTURE.lonSpan);
+  const offsetX = ((CROP.lonMin - TEXTURE.lonMin) / TEXTURE.lonSpan) * imageW;
+  const offsetY = ((TEXTURE.latMax - CROP.latMax) / TEXTURE.latSpan) * imageH;
+  const x = (offsetX / (imageW - 1)) * 100;
+  const y = (offsetY / (imageH - FRAME_HEIGHT)) * 100;
+  return {
+    backgroundSize: `${(imageW * 100).toFixed(2)}% auto`,
+    backgroundPosition: `${x.toFixed(3)}% ${y.toFixed(3)}%`,
+  };
+}
+
+/** A point's position inside the cropped frame, in percent. Null when it falls outside the crop. */
+function framePosition(lat: number, lon: number): { x: number; y: number } | null {
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+  const x = ((lon - CROP.lonMin) / CROP.lonSpan) * 100;
+  const y = ((CROP.latMax - lat) / CROP.latSpan) * 100;
+  if (x < 0 || x > 100 || y < 0 || y > 100) return null;
+  return { x, y };
+}
+
+/** Rough middle of Honduras, only to put the country's name on the map (not data about the field). */
+const HONDURAS_LABEL_AT = { lat: 14.9, lon: -86.6 } as const;
+
+function degrees(value: number, positive: string, negative: string): string {
+  return `${Math.abs(value).toFixed(2)}° ${value >= 0 ? positive : negative}`;
+}
+
+function Locator({ lat, lon, place }: { lat: number; lon: number; place: string }) {
+  const dot = framePosition(lat, lon);
+  const country = framePosition(HONDURAS_LABEL_AT.lat, HONDURAS_LABEL_AT.lon);
+  const bg = cropBackground();
+  const coords = `${degrees(lat, "N", "S")}, ${degrees(lon, "E", "W")}`;
+  // Put the label on whichever side of the dot has room.
+  const labelOnLeft = dot ? dot.x > 70 : false;
+
+  return (
+    <figure className="m-0">
+      <div
+        role="img"
+        aria-label={`NASA Blue Marble satellite image of Central America, ${Math.abs(CROP.lonMin)}° W to ${Math.abs(CROP.lonMax)}° W${dot ? `, with ${place} marked at ${coords}` : ""}.`}
+        className="relative aspect-[4/3] w-full overflow-hidden rounded-card bg-teal ring-1 ring-inset ring-paper/15"
+        style={{ backgroundImage: `url(${EARTH_SRC})`, backgroundRepeat: "no-repeat", ...bg }}
+      >
+        {/* A soft vignette so the edges settle into the band. */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_55%,color-mix(in_srgb,var(--color-teal-deep)_55%,transparent)_100%)]"
+        />
+
+        {country ? (
+          <span
+            aria-hidden="true"
+            className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded bg-teal-deep/60 px-2 py-0.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-paper"
+            style={{ left: `${country.x.toFixed(2)}%`, top: `${country.y.toFixed(2)}%` }}
+          >
+            Honduras
+          </span>
+        ) : null}
+
+        {dot ? (
+          <>
+            <span
+              aria-hidden="true"
+              className="absolute size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-wheat/70 motion-safe:animate-ping"
+              style={{ left: `${dot.x.toFixed(2)}%`, top: `${dot.y.toFixed(2)}%` }}
+            />
+            <span
+              aria-hidden="true"
+              className="absolute size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-paper bg-wheat shadow-lift"
+              style={{ left: `${dot.x.toFixed(2)}%`, top: `${dot.y.toFixed(2)}%` }}
+            />
+            <span
+              aria-hidden="true"
+              className="absolute inline-flex h-7 -translate-y-1/2 items-center whitespace-nowrap rounded-full bg-paper px-3 text-[13px] font-semibold text-loam shadow-lift"
+              style={{
+                top: `${dot.y.toFixed(2)}%`,
+                ...(labelOnLeft
+                  ? { right: `calc(${(100 - dot.x).toFixed(2)}% + 16px)` }
+                  : { left: `calc(${dot.x.toFixed(2)}% + 16px)` }),
+              }}
+            >
+              {place}
+            </span>
+          </>
+        ) : null}
+
+        <span className="figure absolute bottom-2.5 left-2.5 rounded bg-teal-deep/70 px-2 py-0.5 text-[12px] text-paper">
+          {coords}
+        </span>
+      </div>
+      <figcaption className="mt-3 text-[13px] leading-snug text-paper/60">
+        {EARTH_CREDIT}. The frame covers {Math.abs(CROP.lonMin)}° W to {Math.abs(CROP.lonMax)}° W and{" "}
+        {CROP.latMin.toFixed(1)}° N to {CROP.latMax.toFixed(1)}° N.
+      </figcaption>
+    </figure>
+  );
+}
+
+// --- Resolution --------------------------------------------------------------------------------
+
+/**
+ * A rough size in kilometres for a Source resolution string, only to find the coarsest one.
+ * "~300 km" -> 300, "0.1° (~10 km)" -> 10, "250 m" -> 0.25, "0.5° × 0.625°" -> about 69 (1° is about 111 km).
+ * The text shown to the reader is always the source's own string, never this estimate.
+ */
+function resolutionKm(resolution: string): number | null {
+  const km = [...resolution.matchAll(/(\d+(?:\.\d+)?)\s*km/gi)].map((m) => Number(m[1]));
+  if (km.length > 0) return Math.max(...km);
+  const metres = [...resolution.matchAll(/(\d+(?:\.\d+)?)\s*m\b/gi)].map((m) => Number(m[1]));
+  if (metres.length > 0) return Math.max(...metres) / 1000;
+  const deg = [...resolution.matchAll(/(\d+(?:\.\d+)?)\s*°/g)].map((m) => Number(m[1]));
+  if (deg.length > 0) return Math.max(...deg) * 111;
+  return null;
+}
+
+/** The coarsest resolution any finding source gives, with a short dataset name; null if none states one. */
+function coarsestSource(findings: readonly Finding[]): { resolution: string; short: string } | null {
+  let best: { source: Source; km: number } | null = null;
+  for (const f of findings) {
+    for (const s of Array.isArray(f.sources) ? f.sources : []) {
+      if (!s || typeof s.resolution !== "string" || typeof s.dataset !== "string") continue;
+      const km = resolutionKm(s.resolution);
+      if (km !== null && (!best || km > best.km)) best = { source: s, km };
+    }
+  }
+  if (!best) return null;
+  const words = best.source.dataset.replace(/\s*\(.*$/, "").split(/\s+/);
+  const short = words[0] === best.source.provider && words.length > 1 ? `${words[0]} ${words[1]}` : words[0];
+  return { resolution: best.source.resolution as string, short };
+}
+
+// --- Pieces ------------------------------------------------------------------------------------
+
+function ChangeRow({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <li className="grid grid-cols-[148px_minmax(0,1fr)] gap-4 py-3.5">
+      <span className="text-[15px] font-medium text-paper">{label}</span>
+      <span className="text-[15px] leading-snug text-paper/80">{children}</span>
+    </li>
+  );
+}
+
+function SourceLink({ source }: { source: Source }) {
+  const text = sourceLine(source);
+  if (!source.url) return <>{text}</>;
+  return (
+    <a href={source.url} target="_blank" rel="noreferrer" className="text-muted underline decoration-line hover:text-teal">
+      {text}
+    </a>
+  );
+}
+
+function FindingRow({ finding }: { finding: Finding }) {
+  const first = Array.isArray(finding.sources) ? finding.sources[0] : undefined;
+  return (
+    <li className="py-5 first:pt-0 last:pb-0">
+      <div className="flex items-start justify-between gap-5">
+        <p className="m-0 text-[17px] font-medium leading-snug text-loam">{finding.headline}</p>
+        {finding.level ? <RiskLevel level={finding.level} className="shrink-0" /> : null}
+      </div>
+      <p className="mt-2 text-[13px] leading-snug text-muted">
+        {first ? (
+          <>
+            Source: <SourceLink source={first} />.
+          </>
+        ) : (
+          "No source on file for this finding."
+        )}
+        {finding.confidence ? ` Confidence: ${finding.confidence}.` : ""}
+      </p>
+    </li>
+  );
+}
+
+function FindingsCard({ findings }: { findings: Finding[] }) {
+  const shown = SHOWN_FINDINGS.map((id) => findings.find((f) => f.id === id)).filter((f): f is Finding => !!f);
+  return (
+    <div className="rounded-card bg-paper p-7 text-loam shadow-lift">
+      <h3 className="text-[22px] leading-tight">What the satellites show</h3>
+      <p className="mt-1.5 text-[15px] text-loam-2">Read from NASA data for this part of Choluteca. Each line names its source.</p>
+      {shown.length > 0 ? (
+        <ul className="m-0 mt-5 list-none divide-y divide-line p-0">
+          {shown.map((f) => (
+            <FindingRow key={f.id} finding={f} />
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-5 rounded-control bg-teal-soft px-4 py-3 text-[15px] text-loam-2">
+          Not enough data: no findings on file for the rainy-season risk, the rainfall trend or erosion here.
+        </p>
+      )}
+    </div>
+  );
+}
+
+function RotationsCard({ strategies }: { strategies: Strategy[] }) {
+  const current = strategies.find((s) => s.isCurrent);
+  const ordered = current ? [current, ...strategies.filter((s) => s !== current)] : strategies;
+
+  const kinds = new Set<CropKind>();
+  for (const s of ordered) {
+    for (const seg of layoutSeasons(s.sequence, "choluteca").segments) kinds.add(seg.kind);
+  }
+
+  return (
+    <div className="rounded-card bg-paper p-7 text-loam shadow-lift">
+      <h3 className="text-[22px] leading-tight">Rotations compared</h3>
+      <p className="mt-1.5 text-[15px] text-loam-2">
+        Month by month over two years. &ldquo;Today&rdquo; marks what is assumed now.
+      </p>
+
+      {ordered.length > 0 ? (
+        <>
+          <ul className="m-0 mt-4 list-none divide-y divide-line p-0">
+            {ordered.map((s, i) => (
+              <li key={s.id} className="py-4 first:pt-1 last:pb-1">
+                <div className="mb-2.5 flex items-center gap-3">
+                  <h4 className="text-[16px] font-semibold leading-snug">
+                    <RotationName name={s.name} />
+                  </h4>
+                  {s.isCurrent ? (
+                    <span className="shrink-0 rounded-full bg-teal-soft px-2.5 py-0.5 text-[12px] font-medium text-teal">
+                      Today
+                    </span>
+                  ) : null}
+                </div>
+                {typeof s.summary === "string" && s.summary ? (
+                  <p className="mb-3 mt-0 text-[14px] leading-snug text-loam-2">{s.summary}</p>
+                ) : null}
+                <SeasonBars sequence={s.sequence} region="choluteca" size="sm" yearLabels={i === 0} />
+              </li>
+            ))}
+          </ul>
+          <ul className="m-0 mt-4 flex list-none flex-wrap gap-x-4 gap-y-1.5 p-0">
+            {CROP_KIND_ORDER.filter((k) => kinds.has(k)).map((k) => (
+              <li key={k}>
+                <CropSwatch kind={k} label={k === "corn" ? "Maize" : undefined} />
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-[13px] leading-snug text-muted">{SEASON_BARS_NOTE}</p>
+        </>
+      ) : (
+        <p className="mt-5 rounded-control bg-teal-soft px-4 py-3 text-[15px] text-loam-2">
+          Not enough data: no rotations on file for this plot yet.
+        </p>
+      )}
+    </div>
+  );
+}
+
+// --- The section -------------------------------------------------------------------------------
+
+const FOCUS_ON_DARK = "focus-visible:outline-paper";
+
+export function HondurasCase({ field }: { field: LoadedField | null }) {
+  const findings: Finding[] =
+    field && Array.isArray(field.findings) ? field.findings.filter((f) => f && typeof f.id === "string") : [];
+  const strategies: Strategy[] =
+    field && Array.isArray(field.strategies)
+      ? field.strategies.filter((s) => s && typeof s.id === "string" && typeof s.name === "string" && Array.isArray(s.sequence))
+      : [];
+
+  const note = field?._meta?.cropHistoryNote;
+  const mock = field?._meta?.mock === true;
+  const coarse = field?._meta?.coarse === true;
+  const widest = coarsestSource(findings);
+  const hasPlace = !!field && Number.isFinite(field.lat) && Number.isFinite(field.lon);
+
+  return (
+    <section id="honduras" aria-labelledby="honduras-heading" className="scroll-mt-20 bg-teal-deep py-24 text-paper">
+      <div className="mx-auto w-full max-w-[1280px] px-10">
+        <header>
+          <p className="m-0 text-[13px] font-semibold uppercase tracking-[0.14em] text-teal-soft">
+            Sample case · Choluteca, Honduras
+          </p>
+          <div className="mt-4 flex items-start gap-5">
+            <h2
+              id="honduras-heading"
+              className="m-0 max-w-[20ch] font-display text-[44px] font-semibold leading-[1.06] tracking-[-0.03em] text-paper"
+            >
+              The same method, where there is no USDA crop history.
+            </h2>
+            {mock ? (
+              <span
+                title="Placeholder values until the pipeline runs; the dataset names and links are real."
+                className="mt-2 shrink-0 rounded-full border border-paper/25 px-2.5 py-0.5 text-[12px] text-paper/80"
+              >
+                Sample data
+              </span>
+            ) : null}
+          </div>
+          <p className="mt-6 max-w-[62ch] text-[18px] leading-relaxed text-paper/80">
+            Maize growers in Honduras&rsquo;s dry corridor have no field-by-field crop record to start from. The USDA
+            Cropland Data Layer stops at the US border, so Exo Crop works from NASA&rsquo;s global records and says
+            plainly what it assumes.
+          </p>
+          {note ? (
+            <p className="mt-3 max-w-[62ch] text-[16px] leading-relaxed text-paper/80">
+              <span className="font-medium text-paper">What we assume: </span>
+              {note}
+            </p>
+          ) : null}
+        </header>
+
+        {field ? (
+          <div className="mt-14 grid grid-cols-12 items-start gap-12">
+            <div className="col-span-5 flex flex-col gap-8">
+              {hasPlace ? <Locator lat={field.lat} lon={field.lon} place="Choluteca" /> : null}
+
+              <div>
+                <h3 className="m-0 text-[16px] font-semibold text-paper">What changes outside the US</h3>
+                <ul className="m-0 mt-2 list-none divide-y divide-paper/10 border-y border-paper/10 p-0">
+                  <ChangeRow label="Crop history">Assumed from local practice (no USDA layer)</ChangeRow>
+                  <ChangeRow label="Rainfall and soil moisture">Same NASA global datasets</ChangeRow>
+                  <ChangeRow label="Detail">
+                    {coarse
+                      ? widest
+                        ? `Coarser: the widest source grid is ${widest.resolution} (${widest.short}), so check locally`
+                        : "Coarser grid, so check locally"
+                      : "Not marked as coarser in this file"}
+                  </ChangeRow>
+                </ul>
+              </div>
+            </div>
+
+            <div className="col-span-7 flex flex-col gap-6">
+              <FindingsCard findings={findings} />
+              <RotationsCard strategies={strategies} />
+            </div>
+          </div>
+        ) : (
+          <p className="mt-10 max-w-[62ch] rounded-card border border-paper/25 px-5 py-4 text-[16px] text-paper/80">
+            The Choluteca data could not be loaded.
+          </p>
+        )}
+
+        <div className="mt-12 flex flex-wrap items-center gap-x-8 gap-y-4">
+          <Link
+            href="/honduras"
+            className={`inline-flex h-12 items-center gap-2 rounded-control bg-paper px-5 font-medium text-teal-deep no-underline hover:bg-teal-soft ${FOCUS_ON_DARK}`}
+          >
+            See the Honduras case
+            <Icon name="arrowRight" />
+          </Link>
+          <a
+            href="#top"
+            className={`text-[16px] text-paper/80 underline hover:text-paper ${FOCUS_ON_DARK}`}
+          >
+            Try any spot on Earth
+          </a>
+        </div>
+      </div>
+    </section>
+  );
+}
