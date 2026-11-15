@@ -10,6 +10,7 @@ import { CentralAmericaLocator } from "@/components/honduras/CentralAmericaLocat
 import { hasTrueColourPicture, TRUECOLOR_CAPTION, TRUECOLOR_SRC } from "@/components/honduras/showcase";
 import { buttonClass } from "@/components/shared/Button";
 import { Chip } from "@/components/shared/Chip";
+import { fieldInfo } from "@/components/shared/fieldMeta";
 import { formatCoordinates } from "@/components/shared/format";
 import { Icon } from "@/components/shared/Icon";
 import { fieldHref } from "@/components/shared/nav";
@@ -23,7 +24,7 @@ function shortPlace(place: string): string {
 
 export async function HondurasHero({ field, sample }: { field: LoadedField; sample: boolean }) {
   const hasPicture = await hasTrueColourPicture();
-  const place = field.county;
+  const place = fieldInfo(field).place;
   const pin = shortPlace(place);
   const coordinates = formatCoordinates(field.lat, field.lon);
   // Honduras is metric: plot size in hectares (formatArea turns the file's acres into ha).
@@ -84,7 +85,7 @@ export async function HondurasHero({ field, sample }: { field: LoadedField; samp
                   />
                 </div>
               ) : (
-                <div className="p-5">
+                <div className="p-3">
                   <CentralAmericaLocator
                     lat={field.lat}
                     lon={field.lon}

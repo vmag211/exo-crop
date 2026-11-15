@@ -41,14 +41,14 @@ export function CentralAmericaLocator({
           <line key={`p${p}`} x1={0} x2={VIEW_W} y1={toY(p)} y2={toY(p)} />
         ))}
       </g>
-      <g className="fill-paper/60 font-mono" fontSize={9.5} letterSpacing="0.06em" aria-hidden="true">
+      <g className="fill-paper/60 font-mono" fontSize={11.5} letterSpacing="0.05em" aria-hidden="true">
         {MERIDIANS.map((m) => (
-          <text key={`ml${m}`} x={toX(m) + 5} y={13}>
+          <text key={`ml${m}`} x={toX(m) + 5} y={15}>
             {Math.abs(m)}° W
           </text>
         ))}
         {PARALLELS.map((p) => (
-          <text key={`pl${p}`} x={6} y={toY(p) - 5}>
+          <text key={`pl${p}`} x={6} y={toY(p) - 6}>
             {p}° N
           </text>
         ))}
@@ -68,7 +68,7 @@ export function CentralAmericaLocator({
       </g>
 
       {/* Sea names and the country, in mono capitals. */}
-      <g className="fill-paper/50 font-mono" fontSize={9} letterSpacing="0.14em" aria-hidden="true">
+      <g className="fill-paper/50 font-mono" fontSize={10.5} letterSpacing="0.12em" aria-hidden="true">
         <text x={toX(-82.2)} y={toY(17.4)}>
           CARIBBEAN SEA
         </text>
@@ -80,8 +80,8 @@ export function CentralAmericaLocator({
         x={toX(-86.6)}
         y={toY(16.75)}
         className="fill-sage font-mono"
-        fontSize={10.5}
-        letterSpacing="0.16em"
+        fontSize={12.5}
+        letterSpacing="0.14em"
         aria-hidden="true"
       >
         HONDURAS
@@ -100,8 +100,8 @@ export function CentralAmericaLocator({
             className="fill-paper stroke-teal-deep font-mono"
             style={{ paintOrder: "stroke" }}
             strokeWidth={3.5}
-            fontSize={11}
-            letterSpacing="0.04em"
+            fontSize={13.5}
+            letterSpacing="0.03em"
           >
             {pinLabel}
           </text>

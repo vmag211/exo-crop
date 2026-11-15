@@ -13,6 +13,8 @@ export type RibbonStep = {
   headline: string;
   /** 0 = January ... 11 = December. */
   months: number[];
+  /** Where the months were read from: a filled dot for the chart's own months, an outlined one for the headline's. */
+  basis: "chart" | "headline";
 };
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -45,7 +47,11 @@ export function CalendarRibbon({ steps }: { steps: RibbonStep[] }) {
                     href={`#${s.anchor}`}
                     title={s.headline}
                     aria-label={`Step ${s.step}: ${s.headline}`}
-                    className="figure grid h-6 min-w-6 place-items-center rounded-full bg-teal px-1 text-[11px] font-medium leading-none text-paper no-underline hover:bg-teal-deep"
+                    className={`figure grid h-6 min-w-6 place-items-center rounded-full border border-teal px-1 text-[11px] font-medium leading-none no-underline ${
+                      s.basis === "chart"
+                        ? "bg-teal text-paper hover:bg-teal-deep"
+                        : "bg-paper text-teal hover:bg-teal-soft"
+                    }`}
                   >
                     {pad(s.step)}
                   </a>
@@ -56,8 +62,9 @@ export function CalendarRibbon({ steps }: { steps: RibbonStep[] }) {
         })}
       </ol>
       <figcaption className="mt-3 max-w-3xl text-caption text-muted">
-        A numbered dot sits in the months its step is about. The months come from the step&rsquo;s own chart, or, where the
-        chart has no months, from the months its headline names. A step with neither is not marked.
+        A numbered dot sits in the months its step is about. A filled dot means the months come from the step&rsquo;s own
+        chart; an outlined dot means the chart has no months, so they are the months its headline names. A step with neither
+        is not marked.
       </figcaption>
     </figure>
   );

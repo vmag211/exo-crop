@@ -24,7 +24,7 @@ export function YearStory({ field, glossary }: { field: LoadedField; glossary: G
   });
 
   const ribbon: RibbonStep[] = chapters.flatMap((c) =>
-    c.finding && c.marks ? [{ step: c.step, anchor: c.anchor, headline: c.finding.headline, months: c.marks.months }] : [],
+    c.finding && c.marks ? [{ step: c.step, anchor: c.anchor, headline: c.finding.headline, months: c.marks.months, basis: c.marks.basis }] : [],
   );
   const found = chapters.filter((c) => c.finding).length;
 
@@ -46,6 +46,7 @@ export function YearStory({ field, glossary }: { field: LoadedField; glossary: G
           <Chapter
             key={c.id}
             step={c.step}
+            total={CHAPTER_ORDER.length}
             id={c.id}
             anchor={c.anchor}
             finding={c.finding}

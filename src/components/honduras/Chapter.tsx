@@ -6,7 +6,6 @@
 import { describeMonths, type MonthMark } from "@/components/honduras/findingMonths";
 import { CARD_CLASS } from "@/components/shared/Card";
 import { Chip } from "@/components/shared/Chip";
-import type { FieldPart } from "@/components/shared/fieldMeta";
 import { NotEnoughData } from "@/components/shared/NotEnoughData";
 import { RiskLevel } from "@/components/shared/RiskLevel";
 import { SourceCaption } from "@/components/shared/SourceCaption";
@@ -53,6 +52,7 @@ function FindingChart({ finding }: { finding: Finding }) {
 
 export function Chapter({
   step,
+  total,
   id,
   anchor,
   finding,
@@ -61,6 +61,8 @@ export function Chapter({
   glossary,
 }: {
   step: number;
+  /** How many steps the story has, for screen readers ("Step 1 of 5"). */
+  total: number;
   id: FindingId;
   anchor: string;
   /** Null when the field file has no finding of this kind. */
@@ -80,8 +82,9 @@ export function Chapter({
     >
       <div>
         <p className="figure text-[56px] font-medium leading-none tracking-[-0.04em] text-teal">
+          <span className="sr-only">Step </span>
           {pad(step)}
-          <span className="sr-only"> of five</span>
+          <span className="sr-only"> of {total}</span>
         </p>
         <div className="mt-5 flex flex-wrap items-center gap-2">
           <span className="eyebrow">{TOPIC[id]}</span>
@@ -99,10 +102,11 @@ export function Chapter({
             </h3>
             <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
               {finding.level ? <RiskLevel level={finding.level} /> : null}
-              <span className="text-small text-loam-2">
-                Confidence:{" "}
-                <span className="font-medium text-loam">{CONFIDENCE_WORD[finding.confidence] ?? finding.confidence}</span>
-              </span>
+              {finding.confidence in CONFIDENCE_WORD ? (
+                <span className="text-small text-loam-2">
+                  Confidence: <span className="font-medium text-loam">{CONFIDENCE_WORD[finding.confidence]}</span>
+                </span>
+              ) : null}
             </div>
             {marks?.basis === "headline" ? (
               <p className="mt-3 max-w-[30em] text-caption text-muted">
@@ -125,7 +129,7 @@ export function Chapter({
             <SourceCaption sources={Array.isArray(finding.sources) ? finding.sources : []} className="mt-5 border-t border-line pt-3" />
           </div>
         ) : (
-          <NotEnoughData field={field} part={id satisfies FieldPart} />
+          <NotEnoughData field={field} part={id} />
         )}
       </div>
     </article>

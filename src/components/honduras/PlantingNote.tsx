@@ -89,7 +89,7 @@ function DayStrip({ days, bestDate }: { days: PlantingDay[]; bestDate: string })
               </span>
               <span
                 aria-hidden="true"
-                className={`mt-1 flex h-11 items-center justify-center rounded-md text-[11px] font-medium leading-none ${RISK_FILL[day.level]} ${
+                className={`mt-1 flex h-11 items-center justify-center rounded-md px-0.5 text-[10.5px] font-medium leading-none tracking-tight ${RISK_FILL[day.level]} ${
                   isBest ? "outline outline-2 outline-offset-2 outline-loam" : ""
                 }`}
               >
@@ -211,7 +211,7 @@ export function PlantingNote({ field, glossary }: { field: LoadedField; glossary
       title={read ? `Best day to plant ${cropLabel(read.crop).toLowerCase()}` : "Best day to plant"}
       lede={
         read
-          ? `In the saved window, ${windowWords(read.days[0].date, read.days[read.days.length - 1].date)}, this is the day with the lowest chance of a damaging dry spell.`
+          ? `Of the ${read.days.length} days we saved, ${windowWords(read.days[0].date, read.days[read.days.length - 1].date)}, this is the one with the lowest chance of a damaging dry spell.`
           : undefined
       }
     />
