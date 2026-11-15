@@ -49,7 +49,12 @@ export default async function WelcomePage() {
   const index = await safeIndex();
   const fields = await Promise.all(index.map((summary) => safeField(summary.id)));
   const examples: ExampleField[] = index.map((summary, i) => ({ summary, field: fields[i] }));
-  const demoFields = examples.map(({ summary, field }) => ({ ...summary, acres: field?.acres }));
+  // The rotation label comes from the field file first, as on the cards below, so the two lists agree.
+  const demoFields = examples.map(({ summary, field }) => ({
+    ...summary,
+    rotationLabel: field?.rotation?.label ?? summary.rotationLabel,
+    acres: field?.acres,
+  }));
 
   const source = cropHistorySource(examples);
   const anySample = examples.some(({ field }) => field?._meta?.mock);
@@ -60,7 +65,7 @@ export default async function WelcomePage() {
       <main className="mx-auto w-full max-w-[1600px] flex-1 px-8 pb-16 pt-6">
         <FindField demoFields={demoFields} />
 
-        <section id="examples" aria-labelledby="examples-heading" className="mt-14 scroll-mt-24">
+        <section id="examples" aria-labelledby="examples-heading" className="mt-10 scroll-mt-24">
           <div className="flex items-end justify-between gap-8">
             <div>
               <h2 id="examples-heading" className="font-display text-[28px] font-semibold tracking-tight">

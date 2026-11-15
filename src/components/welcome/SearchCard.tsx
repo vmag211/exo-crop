@@ -4,13 +4,17 @@
 // near the searched spot, and every loading, sample and failure message. It holds no search
 // state of its own: FindField passes everything in and handles every event.
 
+import Link from "next/link";
 import { useEffect, useId, useRef, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 
 import { Button } from "@/components/shared/Button";
 import { CARD_CLASS } from "@/components/shared/Card";
 import { Icon, type IconName } from "@/components/shared/Icon";
+import { formatAcres } from "@/components/shared/format";
+import { fieldHref } from "@/components/shared/nav";
 import type { GeocodeMatch } from "@/components/shared/routes";
 import { EmptyState, ErrorState, LoadingState } from "@/components/shared/States";
+import { rotationInWords } from "@/components/welcome/ExampleFields";
 import { coveredCounties } from "@/components/welcome/geo";
 
 export type SearchTab = "address" | "id";
@@ -25,6 +29,15 @@ export type NearbyRow = {
   away: string;
   /** "2025: corn", or null when there is no crop history. */
   lastCrop: string | null;
+};
+
+/** One example field in the card's "Or open an example field" list (a demo field from data/fields). */
+export type ExampleRow = {
+  id: string;
+  county: string;
+  /** "Corn → Soybean", spoken as "Corn, then soybean". */
+  rotationLabel: string;
+  acres?: number;
 };
 
 /** Element ids FindField uses to move focus to the input that needs attention. */
@@ -88,7 +101,24 @@ export type SearchCardProps = {
   notAnalysed?: boolean;
   /** One plain sentence read out by screen readers when a search finishes; empty while busy. */
   announce?: string;
+  /** The example fields, listed at the foot of the card until a search says something. */
+  examples?: readonly ExampleRow[];
 };
+
+/** The example rows fill the card until a search starts; any loading line, result or notice replaces them. */
+export function showsExampleRows(
+  state: Pick<SearchCardProps, "examples" | "busy" | "notice" | "matches" | "nearby" | "nearbyDone" | "notAnalysed">,
+): boolean {
+  return (
+    (state.examples?.length ?? 0) > 0 &&
+    !state.busy &&
+    !state.notice &&
+    !state.notAnalysed &&
+    !(state.matches && state.matches.length > 0) &&
+    state.nearby.length === 0 &&
+    !state.nearbyDone
+  );
+}
 
 function ExamplesLink({ children = "See the example fields" }: { children?: ReactNode }) {
   return (
@@ -127,6 +157,8 @@ export function SearchCard(props: SearchCardProps) {
   const nearbyHeading = props.nearbyHeading ?? (nearbyLabel ? `Fields near ${nearbyLabel}` : "");
   const notAnalysed = props.notAnalysed ?? false;
   const announce = props.announce ?? "";
+  const examples = props.examples ?? [];
+  const showExamples = showsExampleRows(props);
 
   const uid = useId();
   const tabRefs = useRef<Partial<Record<SearchTab, HTMLButtonElement | null>>>({});
@@ -385,6 +417,43 @@ export function SearchCard(props: SearchCardProps) {
                   <ExamplesLink />
                 </EmptyState>
               )}
+            </div>
+          ) : null}
+
+          {/* The offline-safe way in: plain links, so the descent plays and no search is needed. */}
+          {showExamples ? (
+            <div className="mt-5 border-t border-line pt-4">
+              <p id={`${uid}-examples`} className="text-base font-medium text-loam">
+                Or open an example field
+              </p>
+              <ul aria-labelledby={`${uid}-examples`} className="mt-2 space-y-2">
+                {examples.map((example) => {
+                  const acres = formatAcres(example.acres);
+                  return (
+                    <li key={example.id}>
+                      <Link
+                        href={fieldHref(example.id, { fromWelcome: true })}
+                        className="group grid min-h-12 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 rounded-control border border-line px-3.5 py-1 text-loam no-underline transition-colors duration-150 hover:border-sage hover:bg-sage-soft"
+                      >
+                        <span className="col-start-1 row-start-1 truncate text-base font-medium leading-5">
+                          {example.county}
+                        </span>
+                        <span className="col-span-2 row-start-2 text-[14px] leading-[18px] text-loam-2">
+                          {rotationInWords(example.rotationLabel)}
+                        </span>
+                        <span className="col-start-2 row-start-1 flex items-center gap-3 justify-self-end">
+                          {acres ? <span className="figure text-[14px] text-loam-2">{acres}</span> : null}
+                          <span className="inline-flex items-center gap-1.5 text-base font-medium leading-5 text-field-green">
+                            Open
+                            <span className="sr-only"> the {example.county} example field</span>
+                            <Icon name="arrowRight" className="transition-transform duration-200 group-hover:translate-x-0.5" />
+                          </span>
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
           ) : null}
         </div>
