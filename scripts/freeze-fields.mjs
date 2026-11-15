@@ -267,14 +267,53 @@ function frozenMeta(field, loc, { fixture }) {
   return { meta, liveId };
 }
 
-/** The analysed field, re-labelled with the location's id, name, county and point. Everything else is kept as returned. */
+// The crop words a curated name may carry ("Union County corn field"). "soy" is not one: ids say soy, names say soybean.
+const NAME_CROP_WORD = /\b(corn|soybeans?|wheat|cotton|rice|sorghum|maize)\b/gi;
+
+/** The crop a live analysis called the field after ("Corn field near Monroe" -> "corn"); null when it names none. */
+function analysedCropWord(field) {
+  const match = /^(.+?) field (?:near|in) /i.exec(typeof field.name === "string" ? field.name : "");
+  return match ? match[1].trim().toLowerCase() : null;
+}
+
+/**
+ * The field's display name. loc.name stays the name, with one exception: when the analysis read a real crop record
+ * (_meta.cropHistoryAssumed is not true), its rotation names a crop, and loc.name carries a DIFFERENT single crop
+ * word (a hand-written name nobody checked), that word is replaced by the analysed one. The county is never touched.
+ * Returns { name, note }: note says what changed, or is null.
+ */
+function verifiedName(field, loc) {
+  const keep = { name: loc.name, note: null };
+  if (field._meta?.cropHistoryAssumed === true) return keep;
+  if (!Array.isArray(field.rotation?.sequence) || field.rotation.sequence.length === 0) return keep;
+  const word = analysedCropWord(field);
+  if (!word) return keep;
+  const found = [...loc.name.matchAll(NAME_CROP_WORD)];
+  const stem = (w) => w.toLowerCase().replace(/s$/, "");
+  // None: no crop to correct. Several different ones: which to replace is not clear, so the name is left as written.
+  if (new Set(found.map((m) => stem(m[1]))).size !== 1) return keep;
+  const old = found[0][1];
+  if (stem(old) === stem(word)) return keep;
+  const replacement = old[0] === old[0].toUpperCase() ? word.charAt(0).toUpperCase() + word.slice(1) : word;
+  const name = loc.name.replace(NAME_CROP_WORD, replacement);
+  return { name, note: `name "${loc.name}" -> "${name}" (the analysis found ${word}, not ${old.toLowerCase()})` };
+}
+
+/**
+ * The analysed field, re-labelled with the location's id, name, county and point. Everything else is kept as returned.
+ * The name is loc.name unless the analysed crop disagrees with its crop word (see verifiedName); then the change is
+ * recorded in _meta.nameAdjusted so the index can use the same name.
+ */
 function rewriteField(field, loc, options) {
   const rest = { ...field };
   delete rest._meta;
   const { meta, liveId } = frozenMeta(field, loc, options);
+  const { name, note } = verifiedName(field, loc);
+  if (note) meta.nameAdjusted = { from: loc.name, to: name };
   return {
-    field: { _meta: meta, ...rest, id: loc.id, name: loc.name, county: loc.county, lat: loc.lat, lon: loc.lon },
+    field: { _meta: meta, ...rest, id: loc.id, name, county: loc.county, lat: loc.lat, lon: loc.lon },
     liveId,
+    nameNote: note,
   };
 }
 
@@ -368,9 +407,12 @@ async function buildIndex(outDir, locations) {
     const file = path.join(outDir, "fields", `${loc.id}.json`);
     if (!existsSync(file)) continue;
     const field = await readJson(file);
+    // The name the file was written with: loc.name, or the crop-corrected one when it was made from this loc.name.
+    const adjusted = field._meta?.nameAdjusted;
+    const name = isObject(adjusted) && adjusted.from === loc.name && typeof adjusted.to === "string" ? adjusted.to : loc.name;
     const item = {
       id: loc.id,
-      name: loc.name,
+      name,
       county: loc.county,
       lat: loc.lat,
       lon: loc.lon,
@@ -570,7 +612,8 @@ async function main() {
         }
       }
 
-      const { field: frozen, liveId } = rewriteField(field, loc, { fixture: args.fixture });
+      const { field: frozen, liveId, nameNote } = rewriteField(field, loc, { fixture: args.fixture });
+      if (nameNote) result.notes.push(nameNote);
       const problems = validateField(frozen);
       if (problems.length > 0) {
         result.notes.push(`not written, invalid: ${problems.join("; ")}`);
