@@ -525,7 +525,9 @@ function DescentOverlay({ field, onEnd }: DescentProps & { onEnd: () => void }) 
     };
   }, [field.lat, field.lon, imageryAltEnd, map]);
 
-  const place = field.county.trim() ? field.county : formatCoords(field.lat, field.lon);
+  // Live fields: the server names the county when it can; otherwise show where the point is.
+  const county = typeof field.county === "string" ? field.county.trim() : "";
+  const place = county || formatCoords(field.lat, field.lon);
   const nameLine = (
     <>
       <span className="block font-display text-3xl font-semibold tracking-tight text-loam">{field.name}</span>
