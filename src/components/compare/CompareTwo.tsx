@@ -11,7 +11,7 @@
 // Every number comes from the two RankedStrategy objects passed in (see two/diff.ts).
 
 import Link from "next/link";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 
 import { Button, buttonClass } from "@/components/shared/Button";
 import { CARD_CLASS } from "@/components/shared/Card";
@@ -19,6 +19,7 @@ import { CropLegend } from "@/components/shared/CropSwatch";
 import type { CropKind } from "@/components/shared/crops";
 import { Icon } from "@/components/shared/Icon";
 import { rotationHref } from "@/components/shared/nav";
+import { RotationName } from "@/components/compare/RotationName";
 import { isBaseline, scenarioFromParam } from "@/components/shared/scenarios";
 import { SEASON_BARS_NOTE, SeasonBars } from "@/components/shared/SeasonBars";
 import type { Region } from "@/components/shared/seasons";
@@ -80,13 +81,13 @@ function isTextEntry(element: HTMLElement): boolean {
 }
 
 /** How a rotation is named inside the summary sentence. */
-function spokenName(strategy: RankedStrategy, startsSentence: boolean): string {
+function spokenName(strategy: RankedStrategy, startsSentence: boolean): ReactNode {
   if (strategy.isCurrent) return startsSentence ? "What you grow now" : "what you grow now";
-  return strategy.name;
+  return <RotationName name={strategy.name} />;
 }
 
 function SummaryLine({ summary, a, b }: { summary: Summary; a: RankedStrategy; b: RankedStrategy }) {
-  const className = "mt-2.5 max-w-[68ch] text-[18px] leading-[1.5] text-loam";
+  const className = "mt-2.5 max-w-[34em] text-[18px] leading-[1.5] text-loam";
   if (summary.kind === "none") {
     return (
       <p className={className}>
@@ -123,7 +124,7 @@ function Identity({ side, strategy }: { side: Side; strategy: RankedStrategy }) 
         {strategy.isBestFit ? <Tag tone="best">Best fit for you</Tag> : null}
       </span>
       <span className="mt-2.5 block text-balance font-display text-[19px] font-semibold leading-[1.22] tracking-[-0.02em] text-loam">
-        {strategy.name}
+        <RotationName name={strategy.name} />
       </span>
       {typeof strategy.summary === "string" && strategy.summary ? (
         <span className="mt-1.5 block text-[15px] font-normal leading-snug text-loam-2">{strategy.summary}</span>
@@ -315,7 +316,8 @@ export function CompareTwo({ a, b, fieldId, region = "piedmont", scenario = null
 
       <table className="w-full table-fixed border-separate border-spacing-0 text-left">
         <caption className="sr-only">
-          {a.name} compared with {b.name}, row by row. The better side of each row says by how much.
+          <RotationName name={a.name} /> compared with <RotationName name={b.name} />, row by row. The better side of
+          each row says by how much.
         </caption>
         <colgroup>
           <col className="w-[188px]" />
@@ -360,7 +362,9 @@ export function CompareTwo({ a, b, fieldId, region = "piedmont", scenario = null
                 <SeasonRow side="b" name={b.name} info={bareB} region={region} yearLabels={false} />
               </div>
               <CropLegend kinds={kinds} className="mt-4" />
-              <p className="mt-2 max-w-[76ch] text-[13px] leading-snug text-muted">{bareNote}</p>
+              <p className="mt-2 max-w-[36em] text-[13px] leading-snug text-muted">
+                <RotationName name={bareNote} />
+              </p>
             </td>
           </tr>
 
@@ -443,7 +447,7 @@ export function CompareTwo({ a, b, fieldId, region = "piedmont", scenario = null
       </table>
 
       <footer className="flex items-end justify-between gap-8 border-t border-line px-7 py-5">
-        <div className="max-w-[72ch] space-y-1.5">
+        <div className="max-w-[36em] space-y-1.5">
           <SourceCaption
             sources={sources}
             note={

@@ -27,6 +27,7 @@ import {
 } from "@/components/compare/compareState";
 import { PriorityPanel } from "@/components/compare/PriorityPanel";
 import { RotationCard } from "@/components/compare/RotationCard";
+import { RotationName } from "@/components/compare/RotationName";
 import { CropLegend } from "@/components/shared/CropSwatch";
 import type { CropKind } from "@/components/shared/crops";
 import { Icon } from "@/components/shared/Icon";
@@ -297,13 +298,13 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
               Two years of each, month by month. {SEASON_BARS_NOTE}
             </p>
           </div>
-          <p aria-live="polite" className="max-w-[40ch] shrink-0 text-right text-[14px] text-muted">
-            {pickStatus}
+          <p aria-live="polite" className="max-w-[32em] shrink-0 text-right text-[14px] text-muted">
+            <RotationName name={pickStatus} />
           </p>
         </div>
         <div className="mt-2.5 flex flex-wrap items-start justify-between gap-x-6 gap-y-2 px-1">
           <CropLegend kinds={legendKinds} className="min-w-0" />
-          <WhatDoesThisMean glossary={glossary} glossaryKey="cover-crop" className="min-w-0 max-w-[60ch]" />
+          <WhatDoesThisMean glossary={glossary} glossaryKey="cover-crop" className="min-w-0 max-w-[34em]" />
         </div>
 
         <ul className="relative mt-3 flex flex-col gap-4 p-0">
@@ -329,17 +330,17 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
 
       <footer className="flex flex-col gap-3 border-t border-line px-1 pt-5 text-[15px] text-loam-2">
         {region === "choluteca" ? (
-          <p>
+          <p className="max-w-[32em]">
             Income here is a rough estimate. USDA NASS prices received in North Carolina do not apply to Honduras, and
             no local price source is on file. It is gross revenue, not profit.
           </p>
         ) : (
-          <p>
+          <p className="max-w-[32em]">
             Income uses USDA NASS prices received in North Carolina (5-year marketing-year average) times yield. It is
             gross revenue, not profit.
           </p>
         )}
-        <p>
+        <p className="max-w-[32em]">
           This is advice, not a plan. You and your extension agent know this field best and make the call.
         </p>
         <details className="group">
@@ -348,7 +349,7 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
             How is fit worked out?
             <Icon name="chevronDown" size={16} className="transition-transform duration-150 group-open:rotate-180" />
           </summary>
-          <div className="mt-2 flex max-w-[72ch] flex-col gap-2 rounded-lg bg-paper px-4 py-3.5 text-loam shadow-card">
+          <div className="mt-2 flex max-w-[32em] flex-col gap-2 rounded-lg bg-paper px-4 py-3.5 text-loam shadow-card">
             <p>
               Fit is a weighted blend of the seven scores, out of 100, using your priorities. Each priority you pick
               counts {CHOSEN_WEIGHT} times as much as one you leave off; with none picked, all six count the same.

@@ -12,6 +12,7 @@ import { Icon } from "@/components/shared/Icon";
 import { fieldHref, rotationHref } from "@/components/shared/nav";
 import { SeasonBars } from "@/components/shared/SeasonBars";
 import { layoutSeasons, type Region } from "@/components/shared/seasons";
+import { RotationName } from "@/components/compare/RotationName";
 import { ScoreBars } from "@/components/compare/ScoreBars";
 import type { RankedStrategy } from "@/lib/ranking";
 import type { ScoreKey } from "@/lib/types";
@@ -103,7 +104,7 @@ export function RotationCard({
           </div>
 
           <h3 id={titleId} className="mt-3 font-display text-[18px] font-semibold leading-snug tracking-[-0.01em] text-loam">
-            {s.name}
+            <RotationName name={s.name} />
           </h3>
 
           <p className="mt-3 flex items-baseline gap-1.5">
@@ -149,7 +150,7 @@ export function RotationCard({
           {reason ? (
             <p className="inline-flex items-start gap-2 rounded-lg bg-sage-soft px-3 py-1.5 text-[14px] text-loam">
               <Icon name="compare" size={16} className="mt-0.5 shrink-0 text-field-green" />
-              {reason}
+              <RotationName name={reason} />
             </p>
           ) : null}
           {penalties.map((p) => (

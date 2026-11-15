@@ -7,6 +7,7 @@
 
 import { Icon } from "@/components/shared/Icon";
 import { CHIPS, CHOSEN_WEIGHT, LIMITS, type Choices } from "@/components/compare/compareState";
+import { RotationName } from "@/components/compare/RotationName";
 import type { LimitKey, PriorityKey } from "@/lib/types";
 
 export type PriorityPanelProps = {
@@ -73,7 +74,7 @@ export function PriorityPanel({ choices, onChip, onLimit, onReset, canReset, sum
         {summary ? (
           <span className="inline-flex items-start gap-2">
             <Icon name="compare" size={20} className="mt-px shrink-0 text-field-green" />
-            {summary}
+            <RotationName name={summary} />
           </span>
         ) : (
           <span className="text-muted">
