@@ -78,10 +78,10 @@ function Glyph({ name, className = "" }: { name: keyof typeof GLYPHS; className?
   );
 }
 
-/** The calm emphasis on the better side of a row: a tick and the difference in words. */
+/** The calm emphasis on the better side of a row: a tick and the difference in words, on the teal-soft tint CompareTwo gives that cell. */
 export function BetterMark({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-full bg-teal-soft pl-1.5 pr-2.5 text-base font-medium leading-none text-loam">
+    <span className="inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-full bg-paper pl-1.5 pr-2.5 text-base font-medium leading-none text-loam ring-1 ring-inset ring-sage">
       <Icon name="check" size={16} className="text-teal" />
       {children}
     </span>
@@ -142,7 +142,7 @@ function ScoreBar({ value, lead }: { value: number; lead: number }) {
   // A Low score is clay, not green (the number and the word "Low" stay beside it).
   const low = scoreWord(value) === "Low";
   return (
-    <span aria-hidden="true" className="relative block h-3 min-w-0 flex-1 overflow-hidden rounded-[3px] bg-cream ring-1 ring-inset ring-line">
+    <span aria-hidden="true" className="relative block h-3 min-w-0 flex-1 overflow-hidden rounded-[3px] bg-paper ring-1 ring-inset ring-line">
       {[25, 50, 75].map((tick) => (
         <span key={tick} className="absolute inset-y-0 w-px bg-line" style={{ left: `${tick}%` }} />
       ))}

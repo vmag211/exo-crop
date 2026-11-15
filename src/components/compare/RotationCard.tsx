@@ -1,12 +1,15 @@
 "use client";
 
-// One ranked rotation as a wide card: name, fit and why (left), two-year season bars (middle),
-// seven score bars (right), then the actions and the "Add to compare" pick along the bottom.
+// One ranked rotation as a wide card. A header row first: the rank (mono), the name, a "Your current
+// rotation" chip and the fit out of 100. The top recommendation's header is a teal-deep band with white
+// text. Below it, the one-sentence why, then the two-year season bars (left) beside the seven score bars
+// (right), the actions and the "Add to compare" pick along the bottom, and "See why" to the sheet.
 
 import Link from "next/link";
 import type { Ref } from "react";
 
 import { buttonClass } from "@/components/shared/Button";
+import { Chip } from "@/components/shared/Chip";
 import { scoreWord } from "@/components/shared/format";
 import { Icon } from "@/components/shared/Icon";
 import { fieldHref, rotationHref } from "@/components/shared/nav";
@@ -39,8 +42,12 @@ export type RotationCardProps = {
   picked: boolean;
   pickDisabled: boolean;
   onPick: () => void;
+  /** False when there is nothing to compare this card with (a field with one scored rotation): no "Add to compare". Default true. */
+  canPick?: boolean;
   cardRef?: Ref<HTMLLIElement>;
 };
+
+const pad = (n: number) => String(n).padStart(2, "0");
 
 export function RotationCard({
   strategy: s,
@@ -56,11 +63,14 @@ export function RotationCard({
   picked,
   pickDisabled,
   onPick,
+  canPick = true,
   cardRef,
 }: RotationCardProps) {
   const penalties = s.adjustments.filter((a) => a.points < 0);
   const bonuses = s.adjustments.filter((a) => a.points > 0);
-  const faded = penalties.length > 0;
+  // A rotation the grower's limits take points off is drawn quieter, but the top card never is.
+  const faded = penalties.length > 0 && !s.isBestFit;
+  const band = s.isBestFit;
   const layout = layoutSeasons(s.sequence, region, 24);
   const plantCrop = s.sequence.find((c) => c.trim().toLowerCase() === plantingCrop.trim().toLowerCase());
   const question = s.isCurrent
@@ -84,125 +94,124 @@ export function RotationCard({
     <li
       ref={cardRef}
       aria-labelledby={titleId}
-      className={`relative list-none rounded-card border transition-[background-color,border-color,box-shadow] duration-200 ${
+      className={`relative list-none overflow-hidden rounded-card border transition-[background-color,border-color,box-shadow] duration-200 ${
         picked
           ? "border-teal bg-paper shadow-lift"
           : faded
             ? "border-dashed border-line bg-paper/70 shadow-none"
-            : s.isBestFit
-              ? "border-sage bg-paper shadow-lift"
+            : band
+              ? "border-teal-deep bg-paper shadow-lift"
               : "border-line bg-paper shadow-card"
       }`}
     >
-      {s.isBestFit && !faded ? (
-        <span aria-hidden="true" className="absolute inset-y-6 left-0 w-[3px] rounded-r-full bg-teal" />
-      ) : null}
+      {/* Header: rank, name, chips, fit. The top recommendation's is a teal-deep band with white text. */}
+      <div
+        className={`flex items-center gap-x-5 px-7 ${
+          band ? "on-dark bg-teal-deep py-4 text-paper" : "border-b border-line py-4"
+        }`}
+      >
+        <span className={`figure w-7 shrink-0 text-[15px] font-medium ${band ? "text-on-dark-muted" : "text-muted"}`}>
+          <span className="sr-only">Rank </span>
+          {pad(s.rank)}
+        </span>
+        <div className="min-w-0 flex-1">
+          {band ? <p className="eyebrow">Best fit for your priorities</p> : null}
+          <h3 id={titleId} className={`text-h4 ${band ? "mt-0.5 text-paper" : "text-loam"}`}>
+            <RotationName name={s.name} />
+          </h3>
+        </div>
+        {s.isCurrent ? (
+          <Chip tone="soft" icon="field">
+            Your current rotation
+          </Chip>
+        ) : null}
+        <p className="flex shrink-0 items-baseline gap-1.5">
+          <span
+            className={`figure text-[34px] font-medium leading-none tracking-[-0.03em] ${
+              band ? "text-paper" : faded ? "text-loam-2" : "text-loam"
+            }`}
+          >
+            {s.fit}
+          </span>
+          <span className={`figure text-[13px] ${band ? "text-on-dark-muted" : "text-muted"}`}>/ 100 fit</span>
+          <span className={`ml-1 text-small ${band ? "text-on-dark-muted" : "text-loam-2"}`}>{scoreWord(s.fit)}</span>
+        </p>
+      </div>
 
-      <div className="grid grid-cols-[minmax(0,208px)_minmax(0,1fr)_minmax(0,272px)] gap-x-6 px-7 pb-5 pt-6">
-        {/* Left: who, how well, why */}
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="figure inline-flex h-6 min-w-6 items-center justify-center rounded-full border border-line px-1.5 text-[13px] text-loam-2">
-              <span className="sr-only">Rank </span>
-              {s.rank}
-            </span>
-            {s.isBestFit ? (
-              <span className="inline-flex h-6 items-center rounded-full bg-teal px-2.5 text-[13px] font-medium text-paper">
-                Best fit for you
+      <div className="px-7 pb-5 pt-4">
+        <p className="max-w-[66ch] text-[15px] leading-normal text-loam-2">{why}</p>
+
+        <div className="mt-5 grid grid-cols-[minmax(0,1fr)_minmax(0,300px)] gap-x-10">
+          {/* Left: the two-year season bars */}
+          <div className="min-w-0">
+            <SeasonBars sequence={s.sequence} region={region} size="md" risk={risk ?? undefined} />
+            <p className="mt-3 flex items-start gap-2 text-small leading-snug text-loam-2">
+              <span aria-hidden="true" className="fill-bare-hatch mt-0.5 size-3.5 shrink-0 rounded-[4px] border border-loam/20" />
+              <span>
+                About <span className="figure font-medium text-loam">{bare}</span> {bare === 1 ? "month" : "months"} of
+                bare soil a year, from typical planting windows
+                {longCycle
+                  ? `, averaged over the full ${layout.cycleMonths / 12}-year rotation; the bar shows the first 2 years`
+                  : ""}
+                {s.isCurrent ? (
+                  satelliteBare !== null ? (
+                    <>
+                      ; satellites measured <span className="figure font-medium text-loam">{satelliteBare}</span>{" "}
+                      {satelliteBare === 1 ? "month" : "months"} bare on your field (see{" "}
+                      <Link href={fieldHref(fieldId, { view: "story", scenario })} className="font-medium">
+                        Field story
+                      </Link>
+                      )
+                    </>
+                  ) : null
+                ) : (
+                  "; an estimate, not measured"
+                )}
+                .
               </span>
+            </p>
+            {!s.isCurrent && baseline ? (
+              <BaselineBlock scores={s.effectiveScores} baseline={baseline} bareMonths={placed ? bare : null} />
             ) : null}
-            {s.isCurrent ? (
-              <span className="inline-flex h-6 items-center gap-1 rounded-full bg-teal-soft px-2.5 text-[13px] font-medium text-loam">
-                <Icon name="field" size={16} />
-                What you grow now
-              </span>
+            {counts ? (
+              <p className="mt-3 text-caption text-muted">
+                {counts}{" "}
+                <Link
+                  href={rotationHref(fieldId, s.id, scenario)}
+                  aria-label={`See why: sourced facts and unknowns for ${s.name}`}
+                  className="font-medium"
+                >
+                  See why
+                </Link>
+                .
+              </p>
             ) : null}
           </div>
 
-          <h3 id={titleId} className="mt-3 font-display text-[18px] font-semibold leading-snug tracking-[-0.01em] text-loam">
-            <RotationName name={s.name} />
-          </h3>
-
-          <p className="mt-3 flex items-baseline gap-1.5">
-            <span className={`figure text-[40px] font-medium leading-none tracking-[-0.02em] ${faded ? "text-loam-2" : "text-loam"}`}>
-              {s.fit}
-            </span>
-            <span className="figure text-[15px] text-muted">/ 100 fit</span>
-            <span className="ml-1 text-[14px] text-loam-2">· {scoreWord(s.fit)}</span>
-          </p>
-
-          <p className="mt-3 text-[15px] leading-normal text-loam-2">{why}</p>
-        </div>
-
-        {/* Middle: the two-year season bars */}
-        <div className="min-w-0">
-          <SeasonBars sequence={s.sequence} region={region} size="md" risk={risk ?? undefined} />
-          <p className="mt-3 flex items-start gap-2 text-[14px] leading-snug text-loam-2">
-            <span aria-hidden="true" className="fill-bare-hatch mt-0.5 size-3.5 shrink-0 rounded-[4px] border border-line" />
-            <span>
-              About <span className="figure font-medium text-loam">{bare}</span> {bare === 1 ? "month" : "months"} of
-              bare soil a year, from typical planting windows
-              {longCycle
-                ? `, averaged over the full ${layout.cycleMonths / 12}-year rotation; the bar shows the first 2 years`
-                : ""}
-              {s.isCurrent ? (
-                satelliteBare !== null ? (
-                  <>
-                    ; satellites measured <span className="figure font-medium text-loam">{satelliteBare}</span>{" "}
-                    {satelliteBare === 1 ? "month" : "months"} bare on your field (see{" "}
-                    <Link href={fieldHref(fieldId, { view: "story", scenario })} className="font-medium">
-                      Field story
-                    </Link>
-                    )
-                  </>
-                ) : null
-              ) : (
-                "; an estimate, not measured"
-              )}
-              .
-            </span>
-          </p>
-          {!s.isCurrent && baseline ? (
-            <BaselineBlock scores={s.effectiveScores} baseline={baseline} bareMonths={placed ? bare : null} />
-          ) : null}
-          {counts ? (
-            <p className="mt-3 text-[13px] leading-snug text-muted">
-              {counts}{" "}
-              <Link
-                href={rotationHref(fieldId, s.id, scenario)}
-                aria-label={`See why: sourced facts and unknowns for ${s.name}`}
-                className="font-medium"
-              >
-                See why
-              </Link>
-              .
-            </p>
-          ) : null}
-        </div>
-
-        {/* Right: the seven scores */}
-        <div className="min-w-0">
-          <p className="mb-2 text-[13px] text-muted">Scores out of 100. Higher is better.</p>
-          <ScoreBars
-            scores={s.effectiveScores}
-            today={showScenarioChange ? s.scores : null}
-            focus={focus}
-            faded={faded}
-            scenarioActive={scenario !== null}
-          />
+          {/* Right: the seven scores */}
+          <div className="min-w-0 border-l border-line pl-8">
+            <p className="mb-3 text-caption text-muted">Scores out of 100. Higher is better.</p>
+            <ScoreBars
+              scores={s.effectiveScores}
+              today={showScenarioChange ? s.scores : null}
+              focus={focus}
+              faded={faded}
+              scenarioActive={scenario !== null}
+            />
+          </div>
         </div>
       </div>
 
       {reason || penalties.length > 0 || bonuses.length > 0 ? (
         <div className="flex flex-wrap gap-2 px-7 pb-4">
           {reason ? (
-            <p className="inline-flex items-start gap-2 rounded-lg bg-teal-soft px-3 py-1.5 text-[14px] text-loam">
+            <p className="inline-flex items-start gap-2 rounded-lg bg-teal-soft px-3 py-1.5 text-small text-loam">
               <Icon name="compare" size={16} className="mt-0.5 shrink-0 text-teal" />
               <RotationName name={reason} />
             </p>
           ) : null}
           {penalties.map((p) => (
-            <p key={p.reason} className="inline-flex items-start gap-2 rounded-lg border border-clay/40 bg-paper px-3 py-1.5 text-[14px] text-loam">
+            <p key={p.reason} className="inline-flex items-start gap-2 rounded-lg border border-clay/40 bg-paper px-3 py-1.5 text-small text-loam">
               <Icon name="alert" size={16} className="mt-0.5 shrink-0 text-clay" />
               <span>
                 {p.reason}
@@ -211,7 +220,7 @@ export function RotationCard({
             </p>
           ))}
           {bonuses.map((p) => (
-            <p key={p.reason} className="inline-flex items-start gap-2 rounded-lg border border-line px-3 py-1.5 text-[14px] text-loam">
+            <p key={p.reason} className="inline-flex items-start gap-2 rounded-lg border border-line px-3 py-1.5 text-small text-loam">
               <Icon name="check" size={16} className="mt-0.5 shrink-0 text-teal" />
               <span>
                 {p.reason}
@@ -222,21 +231,25 @@ export function RotationCard({
         </div>
       ) : null}
 
-      <div className="flex items-center gap-3 border-t border-line px-7 py-3.5">
-        <label
-          className={`mr-auto inline-flex items-center gap-2.5 text-[15px] ${pickDisabled ? "cursor-not-allowed text-muted" : "cursor-pointer text-loam"}`}
-        >
-          <input
-            type="checkbox"
-            checked={picked}
-            disabled={pickDisabled}
-            onChange={onPick}
-            aria-label={`Add to compare: ${s.name}${pickDisabled ? " (two already picked)" : ""}`}
-            className="size-[18px] cursor-pointer accent-teal disabled:cursor-not-allowed"
-          />
-          Add to compare
-          {pickDisabled ? <span className="text-[13px]">(two already picked)</span> : null}
-        </label>
+      <div className="flex items-center gap-3 border-t border-line bg-cream/50 px-7 py-3.5">
+        {canPick ? (
+          <label
+            className={`mr-auto inline-flex items-center gap-2.5 text-[15px] ${pickDisabled ? "cursor-not-allowed text-muted" : "cursor-pointer text-loam"}`}
+          >
+            <input
+              type="checkbox"
+              checked={picked}
+              disabled={pickDisabled}
+              onChange={onPick}
+              aria-label={`Add to compare: ${s.name}${pickDisabled ? " (two already picked)" : ""}`}
+              className="size-[18px] cursor-pointer accent-teal disabled:cursor-not-allowed"
+            />
+            Add to compare
+            {pickDisabled ? <span className="text-caption">(two already picked)</span> : null}
+          </label>
+        ) : (
+          <span className="mr-auto" />
+        )}
         <Link
           href={fieldHref(fieldId, { view: "ask", scenario, q: question })}
           aria-label={`Ask about this: ${s.name}`}
