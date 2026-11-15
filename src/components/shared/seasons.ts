@@ -146,6 +146,9 @@ const HAY_HOLD_MAX_GAP = 6;
 
 const EPS = 1e-6;
 
+/** A sequence entry that stands for a whole fallow year (see parseItems). */
+const FALLOW_YEAR_RE = /^fallow year$/i;
+
 export type SeasonSegment = {
   /** Crop name as written in the data, or "bare soil". */
   name: string;
@@ -187,7 +190,7 @@ export type SeasonLayout = {
   restartsWith: string;
 };
 
-type Item = { idx: number; name: string; kind: CropKind; years: number };
+type Item = { idx: number; name: string; kind: CropKind; years: number; fallow?: boolean };
 type Placed = { idx: number; name: string; kind: CropKind; start: number; end: number; perennial: boolean };
 
 const TABLES: Record<Region, Record<string, Window>> = {
@@ -234,7 +237,12 @@ function parseItems(
       if (!unknown.includes(name)) unknown.push(name);
       return;
     }
-    if (kind === "bare") return;
+    if (kind === "bare") {
+      // "fallow year" (and only that exact name) is a real gap: the next crop waits for its window in the
+      // following year (wheat -> fallow -> sorghum). Plain "fallow" / "bare soil" entries are still ignored.
+      if (FALLOW_YEAR_RE.test(name.trim())) items.push({ idx, name, kind: "bare", years: 1, fallow: true });
+      return;
+    }
     const afterWheat = n > 1 && kinds[(idx - 1 + n) % n] === "wheat";
     const resolved: CropKind = kind === "soybean" && afterWheat ? "dcsoy" : kind;
     if (resolved !== "hay" && !windowFor(name, resolved, region, shift)) {
@@ -280,12 +288,22 @@ function coverEndFor(start: number, usualEnd: number, next: Window | null): numb
 }
 
 /** Place the items one after the other, starting with item `offset`. Absolute (unwrapped) months. */
-function place(items: readonly Item[], offset: number, region: Region, shift: number): Placed[] {
+function place(
+  items: readonly Item[],
+  offset: number,
+  region: Region,
+  shift: number,
+): { placed: Placed[]; end: number } {
   const n = items.length;
   const placed: Placed[] = [];
   let cursor = 0;
   for (let i = 0; i < n; i++) {
     const item = items[(offset + i) % n];
+    if (item.fallow) {
+      // Skip the rest of this year: the next crop goes in at its window in the following year.
+      cursor = Math.max(cursor, Math.ceil((cursor - EPS) / 12) * 12);
+      continue;
+    }
     const perennial = item.kind === "hay";
     const w = windowOf(item, region, shift);
     if (!w) continue;
@@ -304,14 +322,14 @@ function place(items: readonly Item[], offset: number, region: Region, shift: nu
     placed.push({ idx: item.idx, name: item.name, kind: item.kind, start, end, perennial });
     cursor = end;
   }
-  return placed;
+  return { placed, end: cursor };
 }
 
 /** The loop closes when the first crop can be planted again in its own window. */
-function cycleOf(placed: readonly Placed[]): number {
+function cycleOf(placed: readonly Placed[], end: number): number {
   const first = placed[0];
   const last = placed[placed.length - 1];
-  return Math.max(12, Math.ceil((last.end - first.start - 1e-9) / 12) * 12);
+  return Math.max(12, Math.ceil((Math.max(last.end, end) - first.start - 1e-9) / 12) * 12);
 }
 
 /** A crop's stretch of the calendar. `yearRound` marks the stand that fills every month (its +/-1000 ends are not dates). */
@@ -373,7 +391,7 @@ export function layoutSeasons(
   const calShift = Number.isFinite(shiftMonths) ? shiftMonths : 0;
   const { items, unknown } = parseItems(sequence, region, calShift);
 
-  if (items.length === 0) {
+  if (items.every((it) => it.fallow)) {
     return {
       cycleMonths: 12,
       segments: tile([], 0, bar),
@@ -398,8 +416,8 @@ export function layoutSeasons(
     // Try each starting crop; keep the one that makes the shortest full turn (real rotations are loops).
     let best: { placed: Placed[]; cycle: number } | null = null;
     for (let offset = 0; offset < items.length; offset++) {
-      const placed = place(items, offset, region, calShift);
-      const c = cycleOf(placed);
+      const { placed, end } = place(items, offset, region, calShift);
+      const c = cycleOf(placed, end);
       if (!best || c < best.cycle) best = { placed, cycle: c };
     }
     const { placed } = best as { placed: Placed[]; cycle: number };
