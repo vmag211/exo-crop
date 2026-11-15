@@ -13,8 +13,16 @@ import { Icon } from "@/components/shared/Icon";
 export type YearAxis = { min: number; max: number };
 
 const CARD_GRID = "grid grid-cols-[minmax(0,1fr)_236px]";
-/** Small mono label above a fact. */
-const LABEL = "font-mono text-[12px] uppercase leading-[1.3] tracking-[0.08em] text-muted";
+/** Small sentence-case label above a fact. */
+const LABEL = "text-caption font-medium text-muted";
+
+/** A bare number with its unit ("30 m", "0.1°") or a bare year range ("2000–2025"): set in the figure face. Anything with words in it is prose. */
+const BARE_FIGURE = /^~?\d[\d.,]*(?:\s?(?:km|m|°))?$|^(?:19|20)\d{2}(?:[–-](?:(?:19|20)\d{2}|present))?$/;
+
+/** A resolution or years cell: figures stay in the figure face, a sentence ("9 km, 3-hourly (daily mean)") reads in the body face. */
+function FactText({ text }: { text: string }) {
+  return BARE_FIGURE.test(text) ? <span className="figure">{text}</span> : <span>{text}</span>;
+}
 
 /** "NASA SMAP L4 ..." without doubling a provider the dataset name already starts with. */
 export function sourceName(source: DatasetSource): string {
@@ -151,10 +159,10 @@ function DatasetRow({ item, axis }: { item: ResolvedDataset; axis: YearAxis | nu
         </div>
         <dl className="divide-y divide-line border-l border-line bg-cream/50">
           <Fact label="Resolution">
-            {source.resolution ? <span className="figure">{source.resolution}</span> : <NotStated />}
+            {source.resolution ? <FactText text={source.resolution} /> : <NotStated />}
           </Fact>
           <Fact label="Years">
-            {source.years ? <span className="figure">{tidyYears(source.years)}</span> : <NotStated />}
+            {source.years ? <FactText text={tidyYears(source.years)} /> : <NotStated />}
             {item.span && axis ? <CoverageTrack span={item.span} axis={axis} /> : null}
           </Fact>
           {item.places.length > 0 ? (
@@ -184,16 +192,16 @@ export function DatasetList({
   const ordered = [...items].sort((a, b) => Number(a.uncited) - Number(b.uncited));
   return (
     <div>
-      <div aria-hidden="true" className={`${CARD_GRID} mb-3 items-end font-mono text-[12px] text-muted`}>
-        <span className="px-1 uppercase tracking-[0.08em]">Dataset</span>
+      <div aria-hidden="true" className={`${CARD_GRID} mb-3 items-end text-caption font-medium text-muted`}>
+        <span className="px-1">Dataset</span>
         {axis ? (
           <span className="flex items-baseline justify-between px-5">
             <span className="figure">{axis.min}</span>
-            <span className="uppercase tracking-[0.08em]">years covered</span>
+            <span>Years covered</span>
             <span className="figure">{axis.max}</span>
           </span>
         ) : (
-          <span className="px-5 uppercase tracking-[0.08em]">Resolution and years</span>
+          <span className="px-5">Resolution and years</span>
         )}
       </div>
       <ul aria-label={label} className="space-y-4">

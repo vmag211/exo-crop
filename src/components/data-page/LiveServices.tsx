@@ -10,7 +10,7 @@ import type { ResolvedDataset } from "@/components/data-page/registry";
 import { Chip } from "@/components/shared/Chip";
 import { EmptyState } from "@/components/shared/States";
 
-const TH = "px-5 py-3 font-mono text-[12px] font-medium uppercase tracking-[0.08em] text-muted";
+const TH = "px-5 py-3 text-caption font-medium text-muted";
 
 type Row = { dataset: ResolvedDataset; live: LiveInfo };
 

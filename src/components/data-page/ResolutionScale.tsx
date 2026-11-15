@@ -194,7 +194,7 @@ export function ResolutionScale({
 
           {/* The scale, in metric and in feet and miles. */}
           <div aria-hidden="true" className={`${GRID} mt-1 border-t border-loam-2/40 pt-1.5`}>
-            <span className="font-mono text-[12px] uppercase tracking-[0.08em] text-muted">One reading covers</span>
+            <span className="text-caption font-medium text-muted">One reading covers</span>
             <span className="relative block h-9">
               {ticks.map((t, i) => (
                 <span
