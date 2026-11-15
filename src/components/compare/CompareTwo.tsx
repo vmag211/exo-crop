@@ -19,7 +19,7 @@ import { CropLegend } from "@/components/shared/CropSwatch";
 import type { CropKind } from "@/components/shared/crops";
 import { Icon } from "@/components/shared/Icon";
 import { rotationHref } from "@/components/shared/nav";
-import { RotationName } from "@/components/compare/RotationName";
+import { RotationName } from "@/components/shared/RotationName";
 import { isBaseline, scenarioFromParam } from "@/components/shared/scenarios";
 import { SEASON_BARS_NOTE, SeasonBars } from "@/components/shared/SeasonBars";
 import type { Region } from "@/components/shared/seasons";

@@ -13,7 +13,7 @@ import { Icon } from "@/components/shared/Icon";
 import { BASELINE_SCENARIO } from "@/components/shared/nav";
 import { SCENARIOS } from "@/components/shared/scenarios";
 import { CHIPS, CHOSEN_WEIGHT, LIMITS, type Choices } from "@/components/compare/compareState";
-import { RotationName } from "@/components/compare/RotationName";
+import { RotationName } from "@/components/shared/RotationName";
 import type { LimitKey, PriorityKey } from "@/lib/types";
 
 export type PriorityPanelProps = {

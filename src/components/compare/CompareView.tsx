@@ -31,13 +31,14 @@ import {
 import type { RotationBaseline } from "@/components/compare/baseline";
 import { PriorityPanel } from "@/components/compare/PriorityPanel";
 import { RotationCard } from "@/components/compare/RotationCard";
-import { RotationName } from "@/components/compare/RotationName";
+import { RotationName } from "@/components/shared/RotationName";
 import { CLOSE_CALL_POINTS } from "@/components/compare/two/diff";
 import { Button } from "@/components/shared/Button";
 import { CropLegend } from "@/components/shared/CropSwatch";
 import type { CropKind } from "@/components/shared/crops";
 import { Icon } from "@/components/shared/Icon";
 import { fieldHref } from "@/components/shared/nav";
+import { drySpellRisk } from "@/components/shared/riskStrip";
 import { isBaseline, scenarioFromParam } from "@/components/shared/scenarios";
 import { layoutSeasons, type Region } from "@/components/shared/seasons";
 import { SourceCaption } from "@/components/shared/SourceCaption";
@@ -336,6 +337,7 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
     [],
   );
 
+  const risk = useMemo(() => drySpellRisk(field), [field]);
   const legendKinds = useMemo(() => {
     const kinds = new Set<CropKind>();
     for (const s of strategies) for (const seg of layoutSeasons(s.sequence, region, 24).segments) kinds.add(seg.kind);
@@ -543,6 +545,7 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
               strategy={s}
               fieldId={field.id}
               region={region}
+              risk={risk}
               scenario={scenarioKey}
               plantingCrop={field.planting?.crop ?? ""}
               showScenarioChange={!!scenarioScores?.[s.id]}

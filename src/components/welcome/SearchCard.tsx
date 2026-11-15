@@ -16,7 +16,7 @@ import type { GeocodeMatch } from "@/components/shared/routes";
 import { EmptyState, ErrorState, LoadingState } from "@/components/shared/States";
 import { rotationInWords } from "@/components/welcome/ExampleFields";
 import { coveredCounties } from "@/components/welcome/geo";
-import { RotationName } from "@/components/welcome/RotationName";
+import { RotationName } from "@/components/shared/RotationName";
 
 export type SearchTab = "address" | "id";
 export type Busy = "geocode" | "nearby" | "locate" | "field-id" | null;

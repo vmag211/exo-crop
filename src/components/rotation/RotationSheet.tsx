@@ -9,6 +9,7 @@ import { RotationScores } from "@/components/rotation/RotationScores";
 import { CropLegend } from "@/components/shared/CropSwatch";
 import { formatAcres } from "@/components/shared/format";
 import { Icon } from "@/components/shared/Icon";
+import { drySpellRisk } from "@/components/shared/riskStrip";
 import { SEASON_BARS_NOTE, SeasonBars } from "@/components/shared/SeasonBars";
 import { layoutSeasons, type Region } from "@/components/shared/seasons";
 import { EmptyState } from "@/components/shared/States";
@@ -106,7 +107,7 @@ export function RotationSheet({ field, strategy, glossary, scenarios }: Rotation
           </p>
           {hasSequence ? (
             <div className="mt-4">
-              <SeasonBars sequence={strategy.sequence} region={region} size="lg" />
+              <SeasonBars sequence={strategy.sequence} region={region} size="lg" risk={drySpellRisk(field) ?? undefined} />
               <CropLegend kinds={kinds} className="mt-3" />
               <p className="mt-2 text-[13px] text-muted">{SEASON_BARS_NOTE}</p>
             </div>

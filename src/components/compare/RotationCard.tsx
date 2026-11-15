@@ -10,11 +10,12 @@ import { buttonClass } from "@/components/shared/Button";
 import { scoreWord } from "@/components/shared/format";
 import { Icon } from "@/components/shared/Icon";
 import { fieldHref, rotationHref } from "@/components/shared/nav";
+import type { DrySpellRisk } from "@/components/shared/riskStrip";
 import { SeasonBars } from "@/components/shared/SeasonBars";
 import { layoutSeasons, type Region } from "@/components/shared/seasons";
 import { BaselineBlock } from "@/components/compare/BaselineBlock";
 import { countOf, type RotationBaseline } from "@/components/compare/baseline";
-import { RotationName } from "@/components/compare/RotationName";
+import { RotationName } from "@/components/shared/RotationName";
 import { ScoreBars } from "@/components/compare/ScoreBars";
 import type { RankedStrategy } from "@/lib/ranking";
 import type { ScoreKey } from "@/lib/types";
@@ -32,6 +33,8 @@ export type RotationCardProps = {
   focus: readonly ScoreKey[];
   /** "What you grow now", for the "Compared with what you grow now" block (and its satellite count). */
   baseline?: RotationBaseline;
+  /** Dry-spell months for this field (from its risky-seasons finding), drawn under the season bars. */
+  risk?: DrySpellRisk | null;
   reason?: string;
   picked: boolean;
   pickDisabled: boolean;
@@ -48,6 +51,7 @@ export function RotationCard({
   showScenarioChange,
   focus,
   baseline,
+  risk,
   reason,
   picked,
   pickDisabled,
@@ -132,7 +136,7 @@ export function RotationCard({
 
         {/* Middle: the two-year season bars */}
         <div className="min-w-0">
-          <SeasonBars sequence={s.sequence} region={region} size="md" />
+          <SeasonBars sequence={s.sequence} region={region} size="md" risk={risk ?? undefined} />
           <p className="mt-3 flex items-start gap-2 text-[14px] leading-snug text-loam-2">
             <span aria-hidden="true" className="fill-bare-hatch mt-0.5 size-3.5 shrink-0 rounded-[4px] border border-line" />
             <span>

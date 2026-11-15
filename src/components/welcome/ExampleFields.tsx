@@ -10,7 +10,7 @@ import { Icon } from "@/components/shared/Icon";
 import { CROP_STYLES, historyParts, type CropKind } from "@/components/shared/crops";
 import { formatAcres } from "@/components/shared/format";
 import { fieldHref } from "@/components/shared/nav";
-import { RotationName } from "@/components/welcome/RotationName";
+import { RotationName } from "@/components/shared/RotationName";
 import type { LoadedField } from "@/lib/content";
 import type { FieldSummary } from "@/lib/types";
 
