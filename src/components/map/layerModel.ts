@@ -25,31 +25,34 @@ export const LAYER_IN_WORDS: Record<MapLayerId, string> = {
 
 export const STEP_COUNT = 5;
 
-// Each token is written out in full on purpose. Tailwind only emits a design token (such as
-// --color-sky) when it finds the whole name as text in a scanned file, and a name built by string
-// interpolation is never found. Keep these literal.
+// Each token is written out in full on purpose, so a search for the token name finds every use.
 const TOKEN = {
   cream: "var(--color-cream)",
   sky: "var(--color-sky)",
-  wheat: "var(--color-wheat)",
   clay: "var(--color-clay)",
   loam: "var(--color-loam)",
-  "loam-2": "var(--color-loam-2)",
+  teal: "var(--color-teal)",
+  "teal-deep": "var(--color-teal-deep)",
 } as const;
 
 const mix = (a: keyof typeof TOKEN, pct: number, b: keyof typeof TOKEN) => `color-mix(in oklab, ${TOKEN[a]} ${pct}%, ${TOKEN[b]})`;
 
 /**
- * One sequential ramp per layer, light to dark, mixed from the design tokens only. Each ramp
- * falls steadily in lightness (about 0.93 to 0.45 in OKLab), so the steps read without relying on
- * hue: wheat to clay for water stress, cream to clay for erosion, cream to sky for frost, and an ink
- * ramp (cream to loam) for bare months.
+ * One sequential ramp per layer, light to dark, mixed from the design tokens only. Every ramp
+ * starts at the cream of the page and falls steadily in lightness (OKLab L about 0.91 to 0.28 for
+ * the teal ramps, 0.43 for sky and clay), so the steps read without relying on hue:
+ *   water stress  cream to sky, ending in a sky deepened with teal-deep;
+ *   erosion risk  cream to clay, ending in clay deepened with loam;
+ *   frost-prone   cream through sage-grey to teal and teal-deep;
+ *   bare months   cream to teal-deep through a grey-teal ink, so "nothing growing" reads as quiet.
+ * LayerMap, LayerLegend, the layer switcher tiles and the hover card all read these same five
+ * colours (through ParsedLayer.steps), so they cannot drift apart.
  */
 export const LAYER_RAMP: Record<MapLayerId, readonly string[]> = {
-  "water-stress": [mix("wheat", 22, "cream"), mix("wheat", 66, "cream"), mix("clay", 18, "wheat"), mix("clay", 60, "wheat"), mix("loam", 10, "clay")],
+  "water-stress": [mix("sky", 14, "cream"), mix("sky", 40, "cream"), mix("sky", 72, "cream"), mix("teal-deep", 24, "sky"), mix("teal-deep", 62, "sky")],
   erosion: [mix("clay", 9, "cream"), mix("clay", 30, "cream"), mix("clay", 56, "cream"), mix("clay", 86, "cream"), mix("loam", 40, "clay")],
-  frost: [mix("sky", 14, "cream"), mix("sky", 42, "cream"), mix("sky", 74, "cream"), mix("loam", 14, "sky"), mix("loam", 48, "sky")],
-  "bare-months": [mix("loam-2", 7, "cream"), mix("loam-2", 24, "cream"), mix("loam-2", 44, "cream"), mix("loam-2", 68, "cream"), mix("loam-2", 94, "cream")],
+  frost: [mix("teal", 10, "cream"), mix("teal", 30, "cream"), mix("teal", 62, "cream"), TOKEN.teal, TOKEN["teal-deep"]],
+  "bare-months": [mix("teal-deep", 7, "cream"), mix("teal-deep", 22, "cream"), mix("teal-deep", 44, "cream"), mix("teal-deep", 70, "cream"), TOKEN["teal-deep"]],
 };
 
 export type Cell = {
