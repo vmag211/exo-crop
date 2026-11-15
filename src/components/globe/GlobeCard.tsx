@@ -6,7 +6,7 @@
  * the right of its point with a thin teal leader; it flips left or below near the frame's edges.
  * Marker card: label, detail, coordinates and the open button (a featured marker that has both a page
  * and a field offers both: the page first, then "Open this field"). Spot card: coordinates and, on
- * land, "Analyse this spot" (any point on Earth can be a field); on water or ice it says so and
+ * land, "Analyze this spot" (any point on Earth can be a field); on water or ice it says so and
  * offers nothing to open.
  */
 
@@ -158,7 +158,7 @@ export function GlobeCard({
       const id = liveFieldId(target.lat, target.lon);
       note =
         "Exo Crop reads 25 years of NASA data for this point. Outside the US there is no USDA crop history, and we say so.";
-      if (id) action = { label: "Analyse this spot", href: fieldHref(id, { fromWelcome: true }) };
+      if (id) action = { label: "Analyze this spot", href: fieldHref(id, { fromWelcome: true }) };
     } else if (target.surface === "water") {
       note = "That looks like water. Pick a spot on land.";
     } else {
@@ -218,9 +218,10 @@ export function GlobeCard({
             ref={primaryRef}
             type="button"
             className={buttonClass("primary", "sm", "mt-3 w-full")}
-            disabled={pending}
+            aria-disabled={pending || undefined}
             aria-busy={pending}
             onClick={() => {
+              if (pending) return;
               setOpening("primary");
               startOpening(() => router.push(go.href));
             }}
@@ -232,9 +233,10 @@ export function GlobeCard({
           <button
             type="button"
             className={buttonClass("secondary", "sm", "mt-2 w-full")}
-            disabled={pending}
+            aria-disabled={pending || undefined}
             aria-busy={pending && opening === "field"}
             onClick={() => {
+              if (pending) return;
               setOpening("field");
               startOpening(() => router.push(goField.href));
             }}

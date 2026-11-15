@@ -178,7 +178,7 @@ export function Hero({
             </span>
           </a>
           <p className="justify-self-end pr-14 text-right text-[12px] leading-[1.45] text-paper/60 [text-wrap:balance]">
-            Drag to turn the Earth. Click a dot to open a field, or any land to analyse that spot. Image: NASA Blue
+            Drag to turn the Earth. Click a dot to open a field, or any land to analyze that spot. Image: NASA Blue
             Marble.
           </p>
         </div>

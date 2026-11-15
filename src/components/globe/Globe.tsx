@@ -10,7 +10,7 @@
  *   wheel). A plain wheel is never captured: it scrolls the page.
  * - Markers are plain DOM dots positioned every frame; near ones merge into count circles. A tap
  *   (a pointer-up within 6 px and 350 ms of the pointer-down) on a dot opens its card; a tap on
- *   land opens a spot card that can analyse that point.
+ *   land opens a spot card that can analyze that point.
  * - It turns slowly on its own ("intro": about eight seconds, "until-touched": until the first
  *   touch), then rests and the render loop idles. Reduced motion: no auto-rotation, no inertia,
  *   instant moves.
@@ -50,7 +50,7 @@ export type GlobeProps = {
   focus?: { lat: number; lon: number };
   /** "light": a framed square on a pale sky. "dark": no frame, for a deep teal section. Default light. */
   tone?: "light" | "dark";
-  /** Click any land to open a card that can analyse that spot. Default true. */
+  /** Click any land to open a card that can analyze that spot. Default true. */
   pickSpots?: boolean;
   /** Show the credit and hint under the globe. Default true. */
   caption?: boolean;
@@ -1112,11 +1112,11 @@ export function Globe({
   const haloSize = `${(diskRadius({ lon: 0, lat: 0, dist: startDist, fovY: FOV }, 1) * 2 * haloRatio * 100).toFixed(2)}%`;
   const hint =
     markers.length > 0 && pickSpots
-      ? "Click a dot to open a field, or any land to analyse that spot."
+      ? "Click a dot to open a field, or any land to analyze that spot."
       : markers.length > 0
         ? "Click a dot to open a field."
         : pickSpots
-          ? "Click any land to analyse that spot."
+          ? "Click any land to analyze that spot."
           : "";
   const control =
     "inline-flex size-8 items-center justify-center rounded-control border transition-colors disabled:cursor-not-allowed disabled:opacity-40 " +
