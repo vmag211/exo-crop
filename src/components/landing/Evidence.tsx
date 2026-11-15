@@ -420,8 +420,8 @@ export function EvidenceSection({ field }: { field: LoadedField | null }) {
           Same field. Same rotation. Different climate.
         </h2>
         <p className="mt-4 max-w-[62ch] text-[18px] leading-relaxed text-loam-2">
-          Here is {field.name}, {field.county}: what NASA satellites and USDA records show about its crops, its dry
-          spells and its water, and a rotation that would suit it better.{" "}
+          Here is {field.name}, {field.county}, as NASA and USDA data see it: the crops it has grown, when dry spells
+          hit, how its water is changing, and how today&apos;s rotation compares with the alternatives.{" "}
           <TextLink href={fieldHref(field.id, { fromWelcome: true })}>Open this field</TextLink>
         </p>
 
