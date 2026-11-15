@@ -7,7 +7,7 @@
 // here defensively through `unknown`: every key is type-checked and a wrong shape means "not given".
 
 import { seasonShiftOfField } from "@/components/shared/seasons";
-import { regionOfField } from "@/lib/regions";
+import { REGION_LABEL as REGION_NAMES, regionOfField } from "@/lib/regions";
 import type { LoadedField } from "@/lib/content";
 import { formatCoordinates } from "@/components/shared/format";
 import { SIX_COUNTY_BBOX } from "@/components/shared/geo/projection";
@@ -97,9 +97,10 @@ function isUsCountry(country: string): boolean {
 
 // ---- the field's facts ----
 
+// The full region names from src/lib/regions.ts, plus the frozen Honduras field's own wording.
 const REGION_LABEL: Record<string, string> = {
-  piedmont: "North Carolina Piedmont",
-  choluteca: "Dry corridor, Honduras",
+  ...REGION_NAMES,
+  choluteca: "Dry Corridor, Honduras",
 };
 
 function regionLabelOf(region: string): string {
@@ -196,7 +197,10 @@ export const SOURCE_LABEL: Record<SourceKey, string> = {
  */
 export function sourceLabel(keyOrName: string): string {
   const key = keyOrName.trim().toLowerCase();
-  return Object.prototype.hasOwnProperty.call(SOURCE_LABEL, key) ? SOURCE_LABEL[key as SourceKey] : keyOrName;
+  if (Object.prototype.hasOwnProperty.call(SOURCE_LABEL, key)) return SOURCE_LABEL[key as SourceKey];
+  // A full dataset name from the analysis (e.g. the MODIS product string) maps to its short label too.
+  const matched = keyOfName(keyOrName);
+  return matched ? SOURCE_LABEL[matched] : keyOrName;
 }
 
 /** Which services feed which part of the field pages. */
@@ -221,6 +225,8 @@ const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 function keyOfName(name: string): SourceKey | null {
   const wanted = squash(name);
   if (!wanted) return null;
+  // The analysis names the MODIS product in full ("MODIS/Terra Vegetation Indices 16-Day 250 m (MOD13Q1) via ORNL DAAC").
+  if (/modis|mod13|ndvi/i.test(name)) return "modis";
   for (const key of Object.keys(SOURCE_LABEL) as SourceKey[]) {
     const label = SOURCE_LABEL[key];
     if (squash(key) === wanted || squash(label) === wanted || squash(label.replace(/\s*\(.*\)\s*$/, "")) === wanted) return key;
