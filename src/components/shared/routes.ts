@@ -1,7 +1,10 @@
-// Client wrapper for the backend routes in docs/fable-build-prompt.md section 6.
-// /api/ask and /api/forecast exist. /api/geocode, /api/field and /api/fields are still to be
-// added by the backend owner, so each call tries the real route first and, when the route is
-// missing (404) and MOCK_WHEN_MISSING is on, answers with a clearly marked sample instead.
+// Client wrapper for the backend routes (docs/fable-build-prompt.md section 6). All five routes exist:
+// /api/geocode, /api/field, /api/fields (src/lib/fieldLookup.ts), /api/ask and /api/forecast.
+//
+// Samples are the offline fallback and nothing else. A sample is built from the frozen demo fields,
+// carries `mock: true`, and appears ONLY when the route is missing (404 without a JSON body: Next's
+// own "no such route" page) or the browser is offline. Whenever a route answers, even with an error
+// or "nothing found", the answer is shown as it is and no sample takes its place.
 //
 // To use only the real routes: set MOCK_WHEN_MISSING to false. That is the one-line switch.
 // Every result that did not come from a real route has `mock: true`: the UI must say
@@ -12,12 +15,19 @@ import type { FieldSummary, Source } from "@/lib/types";
 
 export const MOCK_WHEN_MISSING = true;
 
-/** These routes can take about 5 s; give up a little after that. */
-const TIMEOUT_MS = 8000;
+/**
+ * The lookup routes answer within 8 s on the server (they stop waiting on a slow service by then);
+ * give them a little longer than that before giving up here.
+ */
+const TIMEOUT_MS = 11_000;
 
 export type RouteFailure = {
   ok: false;
-  /** offline: no network. missing: route not built yet. failed: the route answered with an error. */
+  /**
+   * offline: no network. missing: the route could not be reached at all (its address answered 404 with no JSON).
+   * failed: the route, or a service behind it, did not answer or answered with an error.
+   * not-found: the route answered and found nothing (no such address, place or field).
+   */
   reason: "offline" | "missing" | "failed" | "not-found";
   message: string;
 };
@@ -26,20 +36,39 @@ export type RouteResult<T> = { ok: true; data: T; mock: boolean } | RouteFailure
 export type GeocodeMatch = { label: string; lat: number; lon: number };
 
 export type CsbField = {
-  /** 15-digit USDA Crop Sequence Boundaries id. */
+  /**
+   * A 15-digit USDA Crop Sequence Boundaries id when `outlineKind` is "csb" and the boundary came from USDA.
+   * Otherwise only a stable key for the list (the field id): show it as a USDA id only when it is 15 digits.
+   */
   csbid: string;
-  /** Absent only on sample results built from a demo field with no acreage on file. */
+  /** Absent when no service has the field's size (a point with no boundary on file). */
   acres?: number;
   county: string;
-  /** GeoJSON Polygon. */
+  /** GeoJSON Polygon. For outlineKind "point" it is an approximate square, not a boundary. */
   outline: { type: "Polygon"; coordinates: LonLat[][] };
   cropHistory?: { year: number; crop: string }[];
   /**
-   * Frontend-only: the Exo Crop field id (data/fields/<id>.json) when this field has been
-   * analysed. The backend contract has no such key yet (see the note for the lead in the report);
-   * without it a looked-up field cannot be opened in the workspace.
+   * The id the workspace opens: a frozen field slug (data/fields/<id>.json) or a live field id
+   * (src/lib/fieldId.ts, "p-34980-n80470"). Present on every real answer; absent only on samples
+   * built from a demo field with no acreage on file.
    */
   fieldId?: string;
+  /** The point the field is analysed at (a boundary's centre, or the point that was searched). */
+  lat?: number;
+  lon?: number;
+  /** "csb" is a real USDA field boundary; "point" is a square that only marks the spot. */
+  outlineKind?: "csb" | "point";
+  /** One plain sentence about the outline, such as why there is no boundary. Show it next to the outline. */
+  outlineNote?: string;
+  /** Growing region key, when the backend knows it. */
+  region?: string;
+  country?: string;
+  /** State, department or province. */
+  admin?: string;
+  /** True when this is one of the frozen demo fields (it works offline). */
+  frozen?: boolean;
+  /** Where the boundary came from, when it came from a dataset. */
+  source?: Source;
 };
 
 type Json = Record<string, unknown>;
@@ -57,33 +86,60 @@ async function getJson(url: string): Promise<{ status: number; body: Json | null
 
 const FAIL: Record<RouteFailure["reason"], string> = {
   offline: "You are offline, so we can't search right now. The example fields below work without internet.",
-  missing: "Field search is not connected yet. The example fields below show everything Exo Crop does.",
+  missing: "Field search could not be reached from this page. The example fields below still work.",
   failed: "The search did not answer in time. Try again, or open an example field below.",
-  "not-found": "We could not find that. Check the spelling, or open an example field below.",
+  "not-found": "We could not find that. Check the spelling, add a town or state, or open an example field below.",
 };
-const fail = (reason: RouteFailure["reason"]): RouteFailure => ({ ok: false, reason, message: FAIL[reason] });
+const fail = (reason: RouteFailure["reason"], message?: string): RouteFailure => ({
+  ok: false,
+  reason,
+  message: message ?? FAIL[reason],
+});
 
-async function call<T>(url: string, pick: (body: Json) => T | null, mock: () => T | null): Promise<RouteResult<T>> {
+/** The plain sentence a route put in its { error: { message } } body, when it did. */
+function serverMessage(body: Json | null): string | undefined {
+  const error = body?.error;
+  if (!error || typeof error !== "object") return undefined;
+  const { message } = error as { message?: unknown };
+  return typeof message === "string" && message.trim() !== "" ? message.trim() : undefined;
+}
+
+/**
+ * `specific` names the 404 codes whose server message beats the generic one (for example "not_land":
+ * "That point looks like open water. Pick a spot on land."). A plain "not_found" keeps the generic words,
+ * which add what to try next.
+ */
+async function call<T>(
+  url: string,
+  pick: (body: Json) => T | null,
+  mock: () => T | null,
+  specific: readonly string[] = [],
+): Promise<RouteResult<T>> {
   const res = await getJson(url);
-  const sample = (): RouteResult<T> => {
+  const sample = (): RouteResult<T> | null => {
     const data = MOCK_WHEN_MISSING ? mock() : null;
-    return data ? { ok: true, data, mock: true } : fail("missing");
+    return data ? { ok: true, data, mock: true } : null;
   };
   if (res === "offline") {
     // Offline the sample still works, so the welcome page is never a dead end in the demo.
-    const data = MOCK_WHEN_MISSING ? mock() : null;
-    return data ? { ok: true, data, mock: true } : fail("offline");
+    return sample() ?? fail("offline");
   }
-  // A 404 without a JSON body is Next's own "no such route" page: the route is not built yet.
-  if (res.status === 404 && !res.body) return sample();
-  if (res.status === 404) return fail("not-found");
-  if (res.status === 0 || res.status >= 400 || !res.body) return fail("failed");
+  // A 404 without a JSON body is Next's own "no such route" page: the route cannot be reached.
+  if (res.status === 404 && !res.body) return sample() ?? fail("missing");
+  if (res.status === 404) {
+    const code = (res.body?.error as { code?: unknown } | undefined)?.code;
+    return fail("not-found", typeof code === "string" && specific.includes(code) ? serverMessage(res.body) : undefined);
+  }
+  if (res.status === 0 || res.status >= 400 || !res.body) {
+    // The routes word their own 400 and 502 answers for a grower ("The place search did not answer ...").
+    return fail("failed", res.status >= 400 ? serverMessage(res.body) : undefined);
+  }
   const data = pick(res.body);
   return data ? { ok: true, data, mock: false } : fail("failed");
 }
 
 // ---------------------------------------------------------------------------
-// Samples (used only while the real routes are missing). Built from the demo fields.
+// Samples (offline fallback only: used while a route is missing or the browser is offline). Built from the demo fields.
 
 function sampleField(f: FieldSummary & { acres?: number }): CsbField {
   const acres = f.acres;
@@ -109,7 +165,10 @@ export type DemoFields = readonly (FieldSummary & { acres?: number })[];
 /** Words every address shares: they must not make the sample geocoder match every county. */
 const GEOCODE_STOPWORDS = new Set(["county", "north", "carolina", "road", "farm", "the"]);
 
-/** GET /api/geocode?q=<address> -> { matches: [{ label, lat, lon }] } (US Census Geocoder). */
+/**
+ * GET /api/geocode?q=<text> -> { matches: [{ label, lat, lon }] }.
+ * A US street address (US Census), a place name anywhere (Open-Meteo), or "lat, lon".
+ */
 export function geocode(q: string, demo: DemoFields): Promise<RouteResult<GeocodeMatch[]>> {
   return call(
     `/api/geocode?q=${encodeURIComponent(q)}`,
@@ -123,7 +182,10 @@ export function geocode(q: string, demo: DemoFields): Promise<RouteResult<Geocod
   );
 }
 
-/** GET /api/field?lat=&lon= -> { field } (USDA Crop Sequence Boundaries). */
+/**
+ * GET /api/field?lat=&lon= -> { field }. A frozen demo field within 2 km, a USDA field boundary (Minnesota),
+ * or any point on land. A point in open water answers "not-found" with a message that says so.
+ */
 export function fieldAt(lat: number, lon: number, demo: DemoFields): Promise<RouteResult<CsbField>> {
   return call(
     `/api/field?lat=${lat}&lon=${lon}`,
@@ -132,15 +194,17 @@ export function fieldAt(lat: number, lon: number, demo: DemoFields): Promise<Rou
       const nearest = [...demo].sort((a, b) => km(lat, lon, a.lat, a.lon) - km(lat, lon, b.lat, b.lon))[0];
       return nearest ? sampleField(nearest) : null;
     },
+    ["not_land"],
   );
 }
 
-/** GET /api/field?id=<csbid> -> { field }. CSB ids are 15-digit strings. */
+/** GET /api/field?id=<id> -> { field }. A 15-digit USDA CSB id (also a frozen slug or a live field id). */
 export function fieldById(csbid: string): Promise<RouteResult<CsbField>> {
   return call(
     `/api/field?id=${encodeURIComponent(csbid)}`,
     (b) => (b.field as CsbField | undefined) ?? null,
     () => null,
+    ["field_not_found"],
   );
 }
 
@@ -171,7 +235,7 @@ export type AskAnswer = {
 };
 export type AskResult = { ok: true; data: AskAnswer } | { ok: false; reason: "offline" | "unavailable" | "failed"; message: string };
 
-/** POST /api/ask { fieldId, question, context? } */
+/** POST /api/ask { fieldId, question, context? }. fieldId is a frozen slug or a live field id. */
 export async function ask(fieldId: string, question: string, context?: string): Promise<AskResult> {
   const offline = { ok: false, reason: "offline", message: "Live answers need internet. Try a suggested question." } as const;
   try {
@@ -204,7 +268,7 @@ export type Forecast = {
   units: Record<string, string>;
 };
 
-/** GET /api/forecast?fieldId= ; null when neither the live forecast nor a snapshot is available. */
+/** GET /api/forecast?fieldId= ; null when neither the live forecast nor a snapshot is available. fieldId is a frozen slug or a live field id. */
 export async function forecast(fieldId: string): Promise<Forecast | null> {
   try {
     const res = await fetch(`/api/forecast?fieldId=${encodeURIComponent(fieldId)}`, { signal: AbortSignal.timeout(10_000) });

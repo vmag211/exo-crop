@@ -1,6 +1,9 @@
 // GET /api/forecast?fieldId=<id>: 16-day daily forecast for a field (F5 inputs).
+// The id is a frozen field slug ("union-corn") or a live field id ("p-34980-n80470": any point on Earth, the
+// point is read from the id itself, see src/lib/fieldId.ts).
 // Live: Open-Meteo (no key), cached for an hour. Offline or on failure: the saved snapshot in
-// data/forecast/<fieldId>.json. Response follows the pipeline TimeSeries convention:
+// data/forecast/<fieldId>.json (frozen fields only; a live id has none, so a failed call is a 502).
+// Response follows the pipeline TimeSeries convention:
 // { fieldId, mode: "live" | "snapshot", fetchedAt, source, dates, vars: { <open-meteo daily name>: (number|null)[] }, units }
 
 import { readFile } from "node:fs/promises";
@@ -10,6 +13,7 @@ import { cacheLife } from "next/cache";
 import type { NextRequest } from "next/server";
 
 import { DATA_DIR, getField, getFieldIndex } from "@/lib/data";
+import { parseLiveFieldId } from "@/lib/fieldId";
 import type { Source } from "@/lib/types";
 
 // Open-Meteo Forecast API docs: https://open-meteo.com/en/docs
@@ -171,6 +175,9 @@ async function readSnapshot(fieldId: string): Promise<Forecast | null> {
 }
 
 async function fieldCoords(fieldId: string): Promise<{ lat: number; lon: number } | null> {
+  // A live field id ("p-34980-n80470") carries its own point: no file to read.
+  const live = parseLiveFieldId(fieldId);
+  if (live) return live;
   try {
     const field = await getField(fieldId);
     if (field && Number.isFinite(field.lat) && Number.isFinite(field.lon)) return { lat: field.lat, lon: field.lon };
