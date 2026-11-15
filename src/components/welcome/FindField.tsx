@@ -149,7 +149,10 @@ function extrasOf(field: object): DemoExtras {
 
 function exampleRow(field: DemoFields[number]): ExampleRow {
   const extras = extrasOf(field);
-  const place = placeLabel([field.county, extras.admin, extras.country]);
+  // "Union County, NC" already names the state: placeLabel cannot tell that "NC" and "North Carolina"
+  // are the same place, so the state's full name is left out when the county ends in a state code.
+  const countyHasState = /,\s*[A-Z]{2}$/.test(field.county ?? "");
+  const place = placeLabel([field.county, countyHasState ? undefined : extras.admin, extras.country]);
   return { id: field.id, county: field.county, rotationLabel: field.rotationLabel, acres: field.acres, place: place || undefined };
 }
 
