@@ -18,13 +18,20 @@ export type GibsLayer = "truecolor" | "ndvi" | "relief";
 
 /** The GIBS layers used, with their coarse native resolution (for the caption). */
 export const GIBS_LAYERS: Record<GibsLayer, { id: string; format: "image/jpeg" | "image/png"; label: string; resolution: string; dated: boolean }> = {
-  truecolor: { id: "MODIS_Terra_CorrectedReflectance_TrueColor", format: "image/jpeg", label: "MODIS Terra true colour", resolution: "250 m", dated: true },
+  truecolor: { id: "MODIS_Terra_CorrectedReflectance_TrueColor", format: "image/jpeg", label: "MODIS Terra true color", resolution: "250 m", dated: true },
   ndvi: { id: "MODIS_Terra_NDVI_8Day", format: "image/png", label: "MODIS Terra greenness (NDVI), 8-day", resolution: "250 m", dated: true },
   relief: { id: "BlueMarble_ShadedRelief_Bathymetry", format: "image/jpeg", label: "Blue Marble shaded relief", resolution: "500 m", dated: false },
 };
 
-/** A winter day with a clear MODIS true-colour pass; the default picture date. */
+/** A winter day with a clear MODIS true-color pass; the default picture date. */
 export const GIBS_DEFAULT_DATE = "2026-02-10";
+
+/**
+ * A clear winter pass in the tropics; August north of about 30°N, where February is snow or cloud.
+ */
+export function defaultTileDate(lat: number): string {
+  return lat > 30 ? "2025-08-15" : GIBS_DEFAULT_DATE;
+}
 
 const KM_PER_DEGREE = 111.32;
 const GIBS_WMS = "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi"; // NASA GIBS WMS, keyless
@@ -92,26 +99,27 @@ export function SatelliteTile({
   halfWidthKm = 6,
   size = 206,
   layer = "truecolor",
-  date = GIBS_DEFAULT_DATE,
+  date,
   caption = false,
   className = "",
 }: {
   lat: number;
   lon: number;
   label: string;
-  /** Kilometres from the point to each edge of the picture. */
+  /** Kilometers from the point to each edge of the picture. */
   halfWidthKm?: number;
   /** Side of the square, in CSS pixels. */
   size?: number;
   layer?: GibsLayer;
-  /** YYYY-MM-DD; used by dated layers only. */
+  /** YYYY-MM-DD; used by dated layers only. Without it, `defaultTileDate(lat)`. */
   date?: string;
   /** Show the 12 px source line below the picture. */
   caption?: boolean;
   className?: string;
 }) {
   const px = clamp(Math.round(size), 32, 1024);
-  const wanted = gibsUrl({ lat, lon, halfWidthKm, layer, date, px });
+  const day = date ?? defaultTileDate(lat);
+  const wanted = gibsUrl({ lat, lon, halfWidthKm, layer, date: day, px });
   const relief = layer === "relief" ? null : gibsUrl({ lat, lon, halfWidthKm, layer: "relief", px });
 
   // Addresses that failed to load. Keeping the addresses (not a step counter) means a new point,
@@ -165,7 +173,7 @@ export function SatelliteTile({
       </div>
       {caption && shownSpec ? (
         <figcaption className="mt-1.5 text-pretty text-xs leading-snug text-muted">
-          NASA GIBS · {shownSpec.label} · {shownSpec.dated ? dayText(date) : "no date"} · one pixel is about {shownSpec.resolution}
+          NASA GIBS · {shownSpec.label} · {shownSpec.dated ? dayText(day) : "no date"} · one pixel is about {shownSpec.resolution}
         </figcaption>
       ) : null}
     </figure>
