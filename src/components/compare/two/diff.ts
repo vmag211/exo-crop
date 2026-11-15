@@ -85,6 +85,12 @@ export function fitAdjustments(value: unknown): Adjustment[] {
 
 // --- comparing -------------------------------------------------------------------------------
 
+/**
+ * A fit gap smaller than this many points is a close call. This is Exo Crop's own rule of thumb,
+ * not a statistical test: the scores are estimates, so a few points either way is noise.
+ */
+export const CLOSE_CALL_POINTS = 5;
+
 /** Scores and fit: the higher number is better. */
 export function higherIsBetter(a: number | null, b: number | null): Gap {
   if (a === null || b === null) return { better: null, by: 0 };

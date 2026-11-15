@@ -29,12 +29,13 @@ import type { RotationBaseline } from "@/components/compare/baseline";
 import { PriorityPanel } from "@/components/compare/PriorityPanel";
 import { RotationCard } from "@/components/compare/RotationCard";
 import { RotationName } from "@/components/compare/RotationName";
+import { CLOSE_CALL_POINTS } from "@/components/compare/two/diff";
+import { Button } from "@/components/shared/Button";
 import { CropLegend } from "@/components/shared/CropSwatch";
 import type { CropKind } from "@/components/shared/crops";
 import { Icon } from "@/components/shared/Icon";
 import { fieldHref } from "@/components/shared/nav";
 import { isBaseline, scenarioFromParam } from "@/components/shared/scenarios";
-import { SEASON_BARS_NOTE } from "@/components/shared/SeasonBars";
 import { layoutSeasons, type Region } from "@/components/shared/seasons";
 import { SourceCaption } from "@/components/shared/SourceCaption";
 import { EmptyState } from "@/components/shared/States";
@@ -76,6 +77,91 @@ function satelliteBareMonths(field: LoadedField): number | null {
   if (!data || typeof data !== "object") return null;
   const n = (data as Record<string, unknown>).bareCount;
   return typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 12 ? n : null;
+}
+
+/**
+ * The seven scores in plain words, from the METHOD block of pipeline/rotation/scoring.py. Income is
+ * worded for the region: the USDA NASS prices behind it are North Carolina's.
+ */
+function scoreMeanings(region: Region): { label: string; text: string }[] {
+  return [
+    {
+      label: "Water",
+      text: "How little water the crops need and how well they cope with dry spells; lower when a what-if cuts the water supply.",
+    },
+    {
+      label: "Soil",
+      text: "How much residue and root material goes back into the soil, how many months living plants cover it and how many years are perennial.",
+    },
+    {
+      label: "Erosion",
+      text: "Fewer bare months, especially November to March, weighed against how erosion-prone your field is.",
+    },
+    {
+      label: "Nitrogen",
+      text: "Nitrogen that legumes fix and crops scavenge, minus the fertilizer nitrogen the crops need.",
+    },
+    {
+      label: "Pests",
+      text: "More kinds of crops and plant families, no repeats of the same crop and a perennial break, minus known pest links such as vetch before soybean.",
+    },
+    {
+      label: "Climate fit",
+      text: "How well the crops' heat, drought and frost tolerance match this field's hot days, dry spells and frost dates.",
+    },
+    {
+      label: "Income",
+      text:
+        region === "choluteca"
+          ? "How easy the crops are to sell (a rough estimate here, as no local price source is on file), plus extra harvests a year, minus cover-crop costs. Gross revenue, not profit."
+          : "How easy the crops are to sell, from USDA NASS prices in North Carolina, plus extra harvests a year, minus cover-crop costs. Gross revenue, not profit.",
+    },
+  ];
+}
+
+/** "How is fit worked out?": the seven scores, where the rules come from, then the weights and limits. */
+function FitExplainer({ region }: { region: Region }) {
+  return (
+    <details className="group min-w-0 text-base open:basis-full">
+      <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-md font-medium text-field-green hover:underline [&::-webkit-details-marker]:hidden">
+        <Icon name="info" size={16} />
+        How is fit worked out?
+        <Icon name="chevronDown" size={16} className="transition-transform duration-150 group-open:rotate-180" />
+      </summary>
+      <div className="mt-2 flex max-w-[34em] flex-col gap-2.5 rounded-lg bg-paper px-4 py-3.5 text-[15px] leading-snug text-loam shadow-card">
+        <p>Each card shows seven scores out of 100. Here is what each one counts:</p>
+        <dl className="grid grid-cols-[88px_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-[14px]">
+          {scoreMeanings(region).map((row) => (
+            <div key={row.label} className="contents">
+              <dt className="font-medium text-loam">{row.label}</dt>
+              <dd className="m-0 text-loam-2">{row.text}</dd>
+            </div>
+          ))}
+        </dl>
+        <p>
+          These are rules written from crop facts (FAO, SARE/NRCS, NC State Extension), not a model fitted to yield
+          records. What-ifs change heat, dry-spell and water inputs by simple rules; they are not a climate model.
+        </p>
+        <p>
+          Fit is a weighted blend of the seven scores, out of 100, using your priorities. Each priority you pick counts{" "}
+          {CHOSEN_WEIGHT} times as much as one you leave off; with none picked, every priority counts the same. Pests
+          and climate fit always count {BASELINE_WEIGHT === 1 ? "once" : `${BASELINE_WEIGHT} times`}, so the basics
+          never drop out.
+        </p>
+        <p>
+          Feed livestock uses a forage score: 100 for hay or pasture, 60 for a cover crop livestock can graze, 20 for
+          none.
+        </p>
+        <p>
+          Your limits then take points off rotations that need what you said you lack: {PENALTY.irrigation} for
+          irrigation, {PENALTY.specialtyMarket} for a specialty-crop market, {PENALTY.livestockGrazing} for grazing
+          without livestock ({PENALTY.livestockHay} for hay), {PENALTY.noTill} for no-till equipment. Keeping
+          livestock adds {LIVESTOCK_FORAGE_BONUS} to rotations that grow forage. The rotation you grow now is always
+          shown, wherever it ranks.
+        </p>
+      </div>
+    </details>
+  );
 }
 
 /**
@@ -277,17 +363,18 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
 
   const pickedPair = picked.length === 2 ? picked.map((id) => ranked.find((r) => r.id === id)) : [];
   const [pa, pb] = pickedPair;
-  const pairShown = !!(pa && pb);
+  // Changes when the pair does, so "See the two side by side" also scrolls to a panel that is open.
+  const pairKey = pa && pb ? `${pa.id}|${pb.id}` : "";
 
   // The ticked checkbox is at the bottom of a tall card and the panel opens above the list, so bring
   // the panel into view and move focus to it when the second card is picked.
   const pairRef = useRef<HTMLElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    if (!pairShown) return;
+    if (!pairKey) return;
     pairRef.current?.scrollIntoView({ block: "start", behavior: prefersReducedMotion() ? "auto" : "smooth" });
     pairRef.current?.focus({ preventScroll: true });
-  }, [pairShown]);
+  }, [pairKey]);
 
   if (strategies.length === 0) {
     return (
@@ -307,15 +394,50 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
     titleRef.current?.focus();
   };
 
+  // The line is quiet until the grower starts picking: the checkbox says what it does.
   const pickStatus =
     pa && pb
       ? `Showing ${pa.name} and ${pb.name} side by side, above the list.`
       : picked.length === 1
         ? "Pick one more to compare two."
-        : "Tick two cards to compare them side by side.";
+        : "";
+
+  const best = ranked[0];
+  const bestIsNow = best.isCurrent;
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
+      {/* The answer in words: who wins for this field, and what it is worth against what grows now. */}
+      <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 px-1">
+        <div className="min-w-0 flex-1">
+          <h1 className="text-[32px]">
+            Best fit for your field: <RotationName name={best.name} />
+          </h1>
+          <p aria-live="polite" className="mt-1.5 text-[16px] leading-normal text-loam-2">
+            {bestIsNow ? (
+              "What you grow now is already your best fit."
+            ) : now ? (
+              <>
+                <span className="figure font-medium text-loam">{best.fit}</span> out of 100, against{" "}
+                <span className="figure font-medium text-loam">{now.fit}</span> for what you grow now (
+                <RotationName name={now.name} />
+                ).
+              </>
+            ) : (
+              <>
+                <span className="figure font-medium text-loam">{best.fit}</span> out of 100.
+              </>
+            )}
+          </p>
+        </div>
+        {!bestIsNow && now ? (
+          <Button variant="secondary" size="sm" onClick={() => setPicked([best.id, now.id])} className="shrink-0">
+            <Icon name="compare" size={16} />
+            See the two side by side
+          </Button>
+        ) : null}
+      </header>
+
       <PriorityPanel
         choices={choices}
         onChip={onChip}
@@ -370,26 +492,44 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
 
       <section aria-labelledby="ranked-title">
         <div className="flex items-end justify-between gap-6 px-1">
-          <div className="min-w-0">
-            <h2
-              id="ranked-title"
-              ref={titleRef}
-              tabIndex={-1}
-              className="font-display text-[20px] font-semibold tracking-[-0.01em] text-loam outline-none"
-            >
-              {ranked.length} rotations for {field.name}, best fit first
-            </h2>
-            <p className="mt-0.5 text-[14px] text-muted">
-              Two years of each, month by month. {SEASON_BARS_NOTE}
-            </p>
-          </div>
+          <h2
+            id="ranked-title"
+            ref={titleRef}
+            tabIndex={-1}
+            className="font-display text-[20px] font-semibold tracking-[-0.01em] text-loam outline-none"
+          >
+            {ranked.length} rotations for {field.name}, best fit first
+          </h2>
           <p aria-live="polite" className="max-w-[32em] shrink-0 text-right text-[14px] text-muted">
             <RotationName name={pickStatus} />
           </p>
         </div>
-        <div className="mt-2.5 flex flex-wrap items-start justify-between gap-x-6 gap-y-2 px-1">
-          <CropLegend kinds={legendKinds} className="min-w-0" />
-          <WhatDoesThisMean glossary={glossary} glossaryKey="cover-crop" className="min-w-0 max-w-[34em]" />
+        {/* Two columns keep the explanation, the key and the two "what does this mean" links above the
+            first card without pushing its season bars off a 1280 x 720 screen. */}
+        <div className="mt-2 grid grid-cols-2 items-start gap-x-10 gap-y-2 px-1">
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <p className="max-w-[34em] text-[14px] leading-snug text-loam-2">
+              Scores are Exo Crop estimates that rank your options, not yield forecasts. Fit is one 0 to 100 score:
+              the seven scores on each card, weighted by what you picked above. A gap under {CLOSE_CALL_POINTS} points
+              is a close call, by our rule of thumb.
+            </p>
+            {legendKinds.includes("dcsoy") ? (
+              <p className="max-w-[34em] text-[13px] leading-snug text-muted">
+                Double-crop soybean: soybean planted right after wheat is cut, in the same year.
+              </p>
+            ) : null}
+          </div>
+          <div className="flex min-w-0 flex-col gap-2">
+            <CropLegend kinds={legendKinds} className="min-w-0" />
+            <div className="flex flex-wrap items-start gap-x-5 gap-y-2">
+              <WhatDoesThisMean
+                glossary={glossary}
+                glossaryKey="cover-crop"
+                className="min-w-0 max-w-[34em] open:basis-full"
+              />
+              <FitExplainer region={region} />
+            </div>
+          </div>
         </div>
 
         <ul className="relative mt-3 flex flex-col gap-4 p-0">
@@ -429,32 +569,6 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
         <p className="max-w-[32em]">
           This is advice, not a plan. You and your extension agent know this field best and make the call.
         </p>
-        <details className="group">
-          <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-md font-medium text-field-green hover:underline [&::-webkit-details-marker]:hidden">
-            <Icon name="info" size={16} />
-            How is fit worked out?
-            <Icon name="chevronDown" size={16} className="transition-transform duration-150 group-open:rotate-180" />
-          </summary>
-          <div className="mt-2 flex max-w-[32em] flex-col gap-2 rounded-lg bg-paper px-4 py-3.5 text-loam shadow-card">
-            <p>
-              Fit is a weighted blend of the seven scores, out of 100, using your priorities. Each priority you pick
-              counts {CHOSEN_WEIGHT} times as much as one you leave off; with none picked, all six count the same.
-              Pests and climate fit always count {BASELINE_WEIGHT === 1 ? "once" : `${BASELINE_WEIGHT} times`}, so
-              the basics never drop out.
-            </p>
-            <p>
-              Feed livestock uses a forage score: 100 for hay or pasture, 60 for a cover crop livestock can graze, 20
-              for none.
-            </p>
-            <p>
-              Your limits then take points off rotations that need what you said you lack: {PENALTY.irrigation} for
-              irrigation, {PENALTY.specialtyMarket} for a specialty-crop market, {PENALTY.livestockGrazing} for
-              grazing without livestock ({PENALTY.livestockHay} for hay), {PENALTY.noTill} for no-till equipment.
-              Keeping livestock adds {LIVESTOCK_FORAGE_BONUS} to rotations that grow forage. The rotation you grow now
-              is always shown, wherever it ranks.
-            </p>
-          </div>
-        </details>
         <SourceCaption
           sources={evidenceSources}
           note="Scores are Exo Crop estimates; each rotation's “See why” page lists the evidence behind them."

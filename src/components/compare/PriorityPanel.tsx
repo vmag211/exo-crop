@@ -64,9 +64,9 @@ export function PriorityPanel({
   };
 
   return (
-    <section aria-labelledby="priorities-title" className="rounded-card border border-line bg-paper px-5 pb-4 pt-4 shadow-card">
+    <section aria-labelledby="priorities-title" className="rounded-card border border-line bg-paper px-5 pb-3.5 pt-3.5 shadow-card">
       <div className="flex items-center justify-between gap-6">
-        <h2 id="priorities-title" className="font-display text-[24px] font-semibold leading-tight tracking-[-0.015em] text-loam">
+        <h2 id="priorities-title" className="font-display text-[20px] font-semibold leading-tight tracking-[-0.01em] text-loam">
           What matters most to you?
         </h2>
         <button
@@ -112,7 +112,7 @@ export function PriorityPanel({
       </div>
 
       {/* One always-present polite line: what just changed, or (before any change) how the chips work. */}
-      <p aria-live="polite" className="mt-2.5 text-[15px] leading-normal text-loam-2">
+      <p aria-live="polite" className="mt-2 text-[15px] leading-normal text-loam-2">
         {summary ? (
           <span className="inline-flex items-start gap-2">
             <Icon name="compare" size={20} className="mt-px shrink-0 text-field-green" />
@@ -130,7 +130,7 @@ export function PriorityPanel({
       <div
         role="group"
         aria-label="What your farm has"
-        className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-3"
+        className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-2.5"
       >
         <span aria-hidden="true" className="text-[14px] font-medium text-loam-2">
           Your farm
@@ -166,7 +166,7 @@ export function PriorityPanel({
 
       {/* Climate: the five named what-ifs as one radio group, so the arrow keys move between them. */}
       {onScenario ? (
-        <div className="mt-2.5 border-t border-line pt-3">
+        <div className="mt-2 border-t border-line pt-2.5">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
             <span id={climateLabelId} className="text-[14px] font-medium text-loam-2">
               Climate
