@@ -64,7 +64,7 @@ function ScoresView({ fieldId, strategyId, scores, scenarioScores, incomeNote, s
       <h2 id={titleId} className="font-display text-[22px] font-semibold">
         How it scores
       </h2>
-      <p className="mt-1 max-w-[68ch] text-[15px] leading-snug text-loam-2">
+      <p className="mt-1 max-w-[32em] text-[15px] leading-snug text-loam-2">
         Seven scores for your field, each out of 100. Higher is better. They are Exo Crop&rsquo;s own estimates, not measurements: standard crop facts matched to
         this field&rsquo;s satellite record (the datasets are listed under The evidence below).
       </p>
@@ -110,8 +110,11 @@ function ScoresView({ fieldId, strategyId, scores, scenarioScores, incomeNote, s
                 )}
               </div>
               <div aria-hidden="true" className="relative mt-1.5 h-2.5 overflow-hidden rounded-full border border-line bg-oat">
+                {/* Under 40 ("Low") is clay, so a weak score does not look as good as a strong one; the word stays beside it. */}
                 <span
-                  className="absolute inset-y-0 left-0 rounded-full bg-field-green transition-[width] duration-200 ease-out"
+                  className={`absolute inset-y-0 left-0 rounded-full transition-[width] duration-200 ease-out ${
+                    ok && scoreWord(score) === "Low" ? "bg-clay" : "bg-field-green"
+                  }`}
                   style={{ width: `${pct}%` }}
                 />
                 {[40, 60, 80].map((t) => (
@@ -123,7 +126,7 @@ function ScoresView({ fieldId, strategyId, scores, scenarioScores, incomeNote, s
         })}
       </ul>
 
-      <p className="mt-6 max-w-[68ch] text-[14px] leading-[1.55] text-loam-2">{incomeNote}</p>
+      <p className="mt-6 max-w-[32em] text-[14px] leading-[1.55] text-loam-2">{incomeNote}</p>
       <p className="mt-1.5 text-[13px] leading-snug text-muted">
         The word beside each score: Low is under <span className="figure">40</span>, Fair is <span className="figure">40</span> to{" "}
         <span className="figure">59</span>, Good is <span className="figure">60</span> to <span className="figure">79</span>, Best is{" "}

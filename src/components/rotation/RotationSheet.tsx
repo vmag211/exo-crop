@@ -29,6 +29,26 @@ const INCOME_NOTE_PLAIN = "Income is gross revenue, not profit.";
 
 const SECTION_RULE = "mt-9 border-t border-line pt-9";
 
+/**
+ * The rotation's name with each hyphenated word ("double-crop") kept whole, so a line never breaks
+ * inside it. The split pattern has one capture group, so every odd piece is a compound word.
+ */
+function NoBreakName({ name }: { name: string }) {
+  return (
+    <>
+      {name.split(/([A-Za-z]+(?:[-\u2013][A-Za-z]+)+)/).map((part, i) =>
+        i % 2 === 1 ? (
+          <span key={i} className="whitespace-nowrap">
+            {part}
+          </span>
+        ) : (
+          part
+        ),
+      )}
+    </>
+  );
+}
+
 export function RotationSheet({ field, strategy, glossary, scenarios }: RotationSheetProps) {
   const region: Region = field.id === "choluteca" || field._meta?.coarse ? "choluteca" : "piedmont";
   const hasSequence = Array.isArray(strategy.sequence) && strategy.sequence.length > 0;
@@ -72,7 +92,7 @@ export function RotationSheet({ field, strategy, glossary, scenarios }: Rotation
             </span>
           </div>
           <h1 id="rotation-title" className="mt-4 font-display text-[34px] font-semibold">
-            {strategy.name}
+            <NoBreakName name={strategy.name} />
           </h1>
           {summary ? <p className="mt-3 max-w-[58ch] text-[18px] leading-[1.55] text-loam-2">{summary}</p> : null}
         </header>
