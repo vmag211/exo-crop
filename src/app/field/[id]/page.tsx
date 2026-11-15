@@ -1,7 +1,16 @@
 // Field workspace: the five views, chosen by ?view= (story by default).
+//
+// Two kinds of id share this route. Frozen fields (data/fields) are prerendered by
+// generateStaticParams. Any other id, a live field (a point on Earth, src/lib/fieldId.ts), is
+// rendered the first time it is asked for: with Cache Components on, that is the default for ids
+// generateStaticParams did not return, and `dynamicParams` is not a setting here, so it is left
+// alone (it would only be there to turn this off). The server reads the public NASA and USDA
+// services for a live field, which takes seconds: the Suspense fallback says so (FieldLoading), and
+// a service that fails lands in error.tsx.
+// Source: node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/02-route-segment-config/dynamicParams.md
 
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, unstable_rethrow } from "next/navigation";
 import { Suspense } from "react";
 
 import { AskView } from "@/components/ask/AskView";
@@ -9,7 +18,8 @@ import { CompareView } from "@/components/compare/CompareView";
 import { Descent } from "@/components/globe/Descent";
 import { MapView } from "@/components/map/MapView";
 import { PlantView } from "@/components/plant/PlantView";
-import { LoadingState } from "@/components/shared/States";
+import { fieldInfo } from "@/components/shared/fieldMeta";
+import { FieldLoading } from "@/components/shared/FieldLoading";
 import { ViewSwitch } from "@/components/shared/ViewSwitch";
 import { StoryView } from "@/components/story/StoryView";
 import { loadField, loadFieldIndex, loadFieldScenarios, loadGlossary, loadMapLayers } from "@/lib/content";
@@ -21,14 +31,23 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/field/[id]">): Promise<Metadata> {
   const { id } = await params;
-  const field = await loadField(id);
-  return { title: field?.name ?? "Field" };
+  try {
+    const field = await loadField(id);
+    if (!field) return { title: "Field" };
+    const info = fieldInfo(field);
+    // A live field has no name worth a tab title, only a place.
+    return { title: info.live ? info.place : field.name };
+  } catch (error) {
+    // A public data service failed: the page itself shows the error, the title stays plain.
+    unstable_rethrow(error);
+    return { title: "Field" };
+  }
 }
 
 export default function FieldPage({ params }: PageProps<"/field/[id]">) {
   // The field id is URL data: read it inside Suspense so navigation to a field is instant.
   return (
-    <Suspense fallback={<LoadingState label="Opening your field" className="py-10" />}>
+    <Suspense fallback={<FieldLoading />}>
       <FieldViews params={params} />
     </Suspense>
   );

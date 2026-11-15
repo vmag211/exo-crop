@@ -1,5 +1,6 @@
-// The shared base layer for every Exo Crop map: neighbouring counties as quiet context, the six
-// counties in soft sage with labels. Pure SVG, works on the server and offline.
+// The shared base layer for every Exo Crop map: neighbouring counties as quiet context (hairlines
+// on the page), the six counties as white paper with a sage edge, labels in muted ink. Pure SVG,
+// works on the server and offline.
 // Render it inside your own <svg viewBox={`0 0 ${projection.width} ${projection.height}`}>.
 
 import { CONTEXT_COUNTIES, CORE_COUNTIES } from "@/components/shared/geo/counties";
@@ -19,7 +20,7 @@ function centroid(rings: readonly (readonly number[])[][]): [number, number] {
 export function CountyBase({
   projection,
   labels = true,
-  fill = "var(--color-teal-soft)",
+  fill = "var(--color-paper)",
 }: {
   projection: Projection;
   labels?: boolean;
@@ -28,19 +29,19 @@ export function CountyBase({
 }) {
   return (
     <g>
-      <g fill="none" stroke="var(--color-line)" strokeWidth={1} strokeLinejoin="round">
+      <g fill="none" stroke="var(--color-line)" strokeWidth={0.9} strokeLinejoin="round">
         {CONTEXT_COUNTIES.map((c) => (
           <path key={c.name} d={projection.path(c.rings)} />
         ))}
       </g>
-      <g fill={fill} stroke="var(--color-sage)" strokeWidth={1.25} strokeLinejoin="round">
+      <g fill={fill} stroke="var(--color-sage)" strokeWidth={1.1} strokeLinejoin="round">
         {CORE_COUNTIES.map((c) => (
           <path key={c.name} d={projection.path(c.rings)} />
         ))}
       </g>
       {labels ? (
         <g
-          fill="var(--color-loam-2)"
+          fill="var(--color-muted)"
           fontFamily="var(--font-sans)"
           fontSize={12}
           fontWeight={500}
@@ -48,7 +49,7 @@ export function CountyBase({
           style={{ paintOrder: "stroke" }}
           stroke="var(--color-paper)"
           strokeWidth={3}
-          strokeOpacity={0.7}
+          strokeOpacity={0.8}
         >
           {CORE_COUNTIES.map((c) => {
             const [x, y] = projection.project(centroid(c.rings));
