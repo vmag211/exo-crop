@@ -88,6 +88,11 @@ const CLUSTER_PX = 26; // markers closer than this on screen merge
 const CLUSTER_POOL = 60;
 const LIST_MAX = 60;
 const CENTRE_PICK_PX = 40;
+// A featured dot carries a white label chip (left-[11px] in the markup). A click on the chip is a
+// click on the marker: the hit area reaches from the dot's left edge to a little past the chip.
+const CHIP_LEFT = 11;
+const CHIP_PAD = 4;
+const CHIP_REACH = 14;
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const clampLat = (lat: number) => clamp(lat, -MAX_LAT, MAX_LAT);
@@ -128,6 +133,8 @@ type Buf = {
   lastX: Float32Array;
   lastY: Float32Array;
   lastOp: Float32Array;
+  /** The label chip's width in px per featured marker, measured once it first shows (0 = not yet). */
+  chipW: Float32Array;
   singles: number[];
   clusters: DeclutterResult["clusters"];
 };
@@ -153,6 +160,7 @@ function makeBuf(src: GlobeMarker[]): Buf {
     lastX: new Float32Array(n).fill(Number.NaN),
     lastY: new Float32Array(n).fill(Number.NaN),
     lastOp: new Float32Array(n).fill(Number.NaN),
+    chipW: new Float32Array(n),
     singles: [],
     clusters: [],
   };
@@ -377,6 +385,12 @@ export function Globe({
               el.style.visibility = "visible";
               b.shown[i] = 1;
             }
+            // The chip's width does not change while the dot turns, so it is read once (a layout
+            // read). hitTest uses it so that a click on the chip opens the marker.
+            if (b.chipW[i] === 0 && b.pts[i].featured) {
+              const chip = el.lastElementChild;
+              if (chip instanceof HTMLElement) b.chipW[i] = chip.offsetWidth;
+            }
             continue;
           }
         }
@@ -455,9 +469,18 @@ export function Globe({
       for (let s = 0; s < b.singles.length; s++) {
         const i = b.singles[s];
         if (b.state[i] !== 1) continue;
-        const r = b.pts[i].featured ? 14 : 12;
-        const d = (b.pts[i].x - x) ** 2 + (b.pts[i].y - y) ** 2;
-        if (d <= r * r && d < bestD) {
+        const pt = b.pts[i];
+        const r = pt.featured ? 14 : 12;
+        let d = (pt.x - x) ** 2 + (pt.y - y) ** 2;
+        let hit = d <= r * r;
+        // A featured dot also answers on its label chip. The chip is drawn above the dots and count
+        // circles around it, so where they overlap it wins (distance 0).
+        const w = b.chipW[i];
+        if (pt.featured && w > 0 && x >= pt.x - CHIP_REACH && x <= pt.x + CHIP_LEFT + w + CHIP_PAD && Math.abs(y - pt.y) <= CHIP_REACH) {
+          hit = true;
+          d = 0;
+        }
+        if (hit && d < bestD) {
           bestD = d;
           best = { kind: "single", index: i };
         }
