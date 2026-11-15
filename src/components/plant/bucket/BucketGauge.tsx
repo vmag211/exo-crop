@@ -124,10 +124,10 @@ export function BucketGauge({ model }: { model: BucketModel }) {
   const waterFill = fillPath(yNow);
 
   const callouts: Callout[] = [
-    { key: "full", word: "Full", figures: formatDepth(model.capacityMm), anchor: RIM, dot: false },
+    { key: "full", word: "Full", figures: formatDepth(model.capacityMm, model.units), anchor: RIM, dot: false },
   ];
   if (rainMm !== null) {
-    const depth = formatDepth(rainMm);
+    const depth = formatDepth(rainMm, model.units);
     // The label column is narrow and never wraps, so a trace drops what would not fit or read well:
     // "under 0.01 in" stands alone (no "+"), and a share that rounds to "under 1 %" is left out.
     // When the rain does not all fit, its share of the bucket is not what the stripes show.
@@ -148,14 +148,14 @@ export function BucketGauge({ model }: { model: BucketModel }) {
     {
       key: "now",
       word: "In the soil now",
-      figures: `${formatDepth(model.currentMm)} · ${formatPct(model.currentPct)}`,
+      figures: `${formatDepth(model.currentMm, model.units)} · ${formatPct(model.currentPct)}`,
       anchor: yNow,
       dot: true,
     },
     {
       key: "plant",
       word: "Enough to plant",
-      figures: `${formatDepth(model.plantLineMm)} · ${formatPct(model.plantLinePct)}`,
+      figures: `${formatDepth(model.plantLineMm, model.units)} · ${formatPct(model.plantLinePct)}`,
       anchor: yPlant,
       dot: false,
     },
