@@ -148,7 +148,6 @@ function coordinateLabel(lat: number, lon: number): string {
 // ---------------------------------------------------------------------------
 // Time budgets (no clocks: each stage has its own limit)
 
-
 /** Resolves with the promise's value, or null after `ms`. A late answer is dropped, never an unhandled rejection. */
 function withBudget<T>(promise: Promise<T>, ms: number): Promise<T | null> {
   return new Promise((resolve, reject) => {
