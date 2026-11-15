@@ -47,6 +47,8 @@ export function LineChart({ data }: { data: unknown }) {
   const axis = niceAxis(Math.min(...values), Math.max(...values), 5);
   const fmt = (v: number) => formatNumber(v, decimalsOf(v, 2));
   const tick = (v: number) => formatNumber(v, axis.decimals);
+  // An axis that starts above zero exaggerates a drop, so the chart says where it starts.
+  const cut = axis.lo > 0;
 
   const x = (year: number) => (year - first.year) / span;
   const y = (v: number) => along(axis, v);
@@ -74,7 +76,8 @@ export function LineChart({ data }: { data: unknown }) {
   const summary =
     `${metric}, ${unitInWords(unit)}, ${first.year} to ${last.year}. ` +
     `Lowest ${fmt(lowest.value)} in ${lowest.year}, highest ${fmt(highest.value)} in ${highest.year}, ` +
-    `latest ${fmt(last.value)} in ${last.year}.`;
+    `latest ${fmt(last.value)} in ${last.year}.` +
+    (cut ? ` The vertical axis starts at ${tick(axis.lo)}, not at zero.` : "");
 
   return (
     <div>
@@ -84,7 +87,7 @@ export function LineChart({ data }: { data: unknown }) {
 
       <div className="mt-3 grid grid-cols-[2.75rem_1fr_4.25rem] gap-x-2">
         <p aria-hidden="true" className="col-span-3 mb-2 text-[12px] leading-none text-muted">
-          {unitInWords(unit)}
+          {cut ? `${unitInWords(unit)} · axis starts at ${tick(axis.lo)}` : unitInWords(unit)}
         </p>
 
         <div aria-hidden="true" className={`relative ${PLOT_H}`}>
@@ -97,7 +100,7 @@ export function LineChart({ data }: { data: unknown }) {
 
         <div role="img" aria-label={summary} className={`relative ${PLOT_H}`}>
           {axis.ticks.map((t) => (
-            <GridLine key={t} fromBottom={pct(y(t))} strong={t === axis.lo && axis.lo === 0} />
+            <GridLine key={t} fromBottom={pct(y(t))} strong={t === axis.lo && axis.lo === 0} dashed={t === axis.lo && cut} />
           ))}
           {years.map((yr) => (
             <span key={yr} aria-hidden="true" className="absolute inset-y-0 w-px bg-line/60" style={{ left: pct(x(yr)) }} />

@@ -86,11 +86,24 @@ export function readoutAlign(index: number, count: number, edge = 2): string {
   return "left-1/2 -translate-x-1/2";
 }
 
-/** Faint horizontal grid line at `fromBottom` (a CSS percentage) of the plot. */
-export function GridLine({ fromBottom, strong = false }: { fromBottom: string; strong?: boolean }) {
+/**
+ * Faint horizontal grid line at `fromBottom` (a CSS percentage) of the plot. `dashed` marks the
+ * bottom line of an axis that does not start at zero, so it reads as a cut rather than a floor.
+ */
+export function GridLine({
+  fromBottom,
+  strong = false,
+  dashed = false,
+}: {
+  fromBottom: string;
+  strong?: boolean;
+  dashed?: boolean;
+}) {
   return (
     <span
-      className={`pointer-events-none absolute inset-x-0 h-px ${strong ? "bg-loam/30" : "bg-line"}`}
+      className={`pointer-events-none absolute inset-x-0 ${
+        dashed ? "h-0 border-t border-dashed border-loam/30" : `h-px ${strong ? "bg-loam/30" : "bg-line"}`
+      }`}
       style={{ bottom: fromBottom }}
     />
   );
