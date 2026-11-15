@@ -129,7 +129,7 @@ export function AskView({ field }: AskViewProps) {
     <section aria-labelledby="ask-heading">
       <header>
         <p className="eyebrow">{info.place}</p>
-        <h1 id="ask-heading" className="mt-3 text-h2">
+        <h1 id="ask-heading" className="mt-3 text-h1">
           Ask Exo Crop
         </h1>
         <p className="mt-3 max-w-[34em] text-lede text-loam-2">
