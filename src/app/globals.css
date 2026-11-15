@@ -15,6 +15,8 @@
   --color-loam-2: #34494d;
   --color-muted: #5b6b6c;
   --color-line: #ddd5c5;
+  /* Edge of an input or idle control: about 3.9:1 on white, 3.3:1 on cream (WCAG 1.4.11). Cards and dividers keep --color-line. */
+  --color-field-edge: #8a8170;
   --color-teal: #0e5459;
   --color-teal-deep: #0a2f33;
   --color-teal-soft: #dcebe8;
