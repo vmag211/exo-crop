@@ -135,9 +135,7 @@ export function MonthsChart({ data }: { data: unknown }) {
             ))}
           </div>
         </div>
-      ) : (
-        <p className="mt-4 text-[13px] text-muted">Greenness values are not on file for this field, so only the cover is shown.</p>
-      )}
+      ) : null}
     </div>
   );
 }
