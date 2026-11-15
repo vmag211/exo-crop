@@ -371,7 +371,7 @@ export function HondurasCase({ field }: { field: LoadedField | null }) {
 
         {field ? (
           <div className="mt-14 grid grid-cols-12 items-start gap-12">
-            <div className="col-span-5 flex flex-col gap-8">
+            <div className="sticky top-24 col-span-5 flex flex-col gap-8 self-start">
               {hasPlace ? <Locator lat={field.lat} lon={field.lon} place="Choluteca" /> : null}
 
               <div>
