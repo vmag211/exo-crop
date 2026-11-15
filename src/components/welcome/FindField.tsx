@@ -1,9 +1,14 @@
 "use client";
 
-// The welcome hero (docs/fable-build-prompt.md section 5.1): copy and search on the left, the map
-// on the right. This component owns ALL search state: the address and field-ID flows, the map
-// focus, the nearby outlines, what is selected, and every message. The example-field cards below
-// the hero are plain server-rendered links and never depend on anything here.
+// "Find your field": the landing page's search section (#find). The hero above it owns the page's
+// h1; this section has an eyebrow, an h2, one line of lede, then the search card on the left and
+// the map on the right. This component owns ALL search state: the address and field-ID flows, the
+// map focus, the nearby outlines, what is selected, and every message. The example-field cards
+// further down the page are plain server-rendered links and never depend on anything here.
+//
+// There are no dead ends. Any point on Earth can be analysed (liveFieldId), so a search that finds
+// no USDA field outlines, or whose outline lookup fails, still ends at "Analyse this spot". All
+// calls go through shared/routes.ts, which says where each result comes from.
 
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, useTransition } from "react";
@@ -26,24 +31,28 @@ import {
 import {
   ADDRESS_INPUT_ID,
   FIELD_ID_INPUT_ID,
+  MAX_EXAMPLE_ROWS,
   SearchCard,
-  showsExampleRows,
   type Busy,
+  type ExampleRow,
   type NearbyRow,
   type Notice,
   type SearchTab,
 } from "@/components/welcome/SearchCard";
 import { WelcomeMap } from "@/components/welcome/WelcomeMap";
 import {
-  coveredCounties,
+  capitalise,
   fieldCentre,
+  formatCoords,
   inCoverage,
   isCsbField,
   isGeocodeMatch,
   kmToMiles,
   milesAway,
   milesToField,
+  placeLabel,
 } from "@/components/welcome/geo";
+import { liveFieldId } from "@/lib/fieldId";
 
 /** "Find fields near here" looks this far around the searched spot. */
 const SEARCH_RADIUS_KM = 4;
@@ -52,7 +61,8 @@ const MAX_LISTED_FIELDS = 5;
 
 /** `byId` marks an exact field-ID lookup: the list is then titled "This field", not "Fields near ...". */
 type Focus = { lat: number; lon: number; label: string; byId?: true };
-type Selection = { kind: "nearby"; csbid: string } | { kind: "demo"; fieldId: string };
+/** `spot` is the searched point itself, analysed without any USDA field outline. */
+type Selection = { kind: "nearby"; csbid: string } | { kind: "demo"; fieldId: string } | { kind: "spot" };
 type Geocoded = { query: string; matches: GeocodeMatch[]; mock: boolean };
 
 function failureNotice(failure: RouteFailure): Notice {
@@ -66,6 +76,39 @@ function failureNotice(failure: RouteFailure): Notice {
     default:
       return { tone: "empty", title: "Search is not available yet", body: failure.message };
   }
+}
+
+// The three ways a search for field outlines can come back without any: each one still offers
+// "Analyse this spot" (the point itself), because NASA data exists for every place on Earth.
+const NO_OUTLINES: Notice = {
+  tone: "empty",
+  title: "No USDA field outlines here",
+  body: "Exo Crop can still read NASA data for this point; outside the US there is no crop history.",
+  action: "analyse-spot",
+};
+const NO_SAMPLE_OUTLINES: Notice = {
+  tone: "empty",
+  title: "No sample outlines here",
+  body: "Field search is not connected yet, so this is a sample result. Exo Crop can still read NASA data for this point.",
+  action: "analyse-spot",
+};
+const OUTLINES_UNREADABLE: Notice = {
+  tone: "empty",
+  title: "Field outlines could not be read",
+  body: "The lookup answered, but not in a form we can draw. Exo Crop can still read NASA data for this point; crop history may be missing.",
+  action: "analyse-spot",
+};
+
+function lookupFailedNotice(failure: RouteFailure): Notice {
+  if (failure.reason === "offline") {
+    return { tone: "empty", title: "You are offline", body: "Live analysis needs internet. The example fields work without it." };
+  }
+  return {
+    tone: "empty",
+    title: "Field outlines did not load",
+    body: "The USDA field lookup did not answer. Exo Crop can still read NASA data for this point; crop history may be missing.",
+    action: "analyse-spot",
+  };
 }
 
 /** Give up on the "Getting your location" line after this long: the browser's own timeout only starts once the prompt is answered. */
@@ -93,6 +136,56 @@ function geolocationMessage(error: GeolocationPositionError): string {
   return "Your device could not work out where you are. Type an address instead, or open an example field.";
 }
 
+// ---- example fields ----------------------------------------------------------------------
+
+/** Optional keys the index may carry for a frozen field. Read defensively: only non-empty strings count. */
+type DemoExtras = { region?: string; country?: string; admin?: string; currentCrop?: string };
+
+function extrasOf(field: object): DemoExtras {
+  const raw = field as Record<string, unknown>;
+  const text = (value: unknown) => (typeof value === "string" && value.trim() !== "" ? value : undefined);
+  return { region: text(raw.region), country: text(raw.country), admin: text(raw.admin), currentCrop: text(raw.currentCrop) };
+}
+
+function exampleRow(field: DemoFields[number]): ExampleRow {
+  const extras = extrasOf(field);
+  const place = placeLabel([field.county, extras.admin, extras.country]);
+  return { id: field.id, county: field.county, rotationLabel: field.rotationLabel, acres: field.acres, place: place || undefined };
+}
+
+/**
+ * The few examples listed in the card. There may be dozens of frozen fields, so take them in turns
+ * from each region (the first of each place, then the second of each, ...): a short list still
+ * shows more than one kind of place.
+ */
+function pickExamples(fields: DemoFields): ExampleRow[] {
+  const groups = new Map<string, DemoFields[number][]>();
+  for (const field of fields) {
+    const key = extrasOf(field).region ?? "other";
+    const group = groups.get(key);
+    if (group) group.push(field);
+    else groups.set(key, [field]);
+  }
+  const lists = [...groups.values()];
+  const rows: ExampleRow[] = [];
+  for (let turn = 0; rows.length < MAX_EXAMPLE_ROWS && lists.some((list) => turn < list.length); turn++) {
+    for (const list of lists) {
+      if (turn < list.length && rows.length < MAX_EXAMPLE_ROWS) rows.push(exampleRow(list[turn]));
+    }
+  }
+  return rows;
+}
+
+// ---- component ---------------------------------------------------------------------------
+
+type Summary = {
+  title: string;
+  detail: string;
+  /** The field id the button opens (frozen slug or live id); null only when no position can be read. */
+  openId: string | null;
+  actionLabel: string;
+};
+
 export function FindField({ demoFields }: { demoFields: DemoFields }) {
   const router = useRouter();
   const [opening, startOpening] = useTransition();
@@ -111,8 +204,9 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
   const [nearby, setNearby] = useState<CsbField[]>([]);
   const [nearbyMock, setNearbyMock] = useState(false);
   const [nearbyDone, setNearbyDone] = useState(false);
+  const [nearbyFailed, setNearbyFailed] = useState(false);
   const [selection, setSelection] = useState<Selection | null>(null);
-  /** The selection (as a key) that Open this field was pressed on, when it has no analysis yet. */
+  /** The selection (as a key) that Open was pressed on when no position could be read from it: the one case that cannot be opened. */
   const [notAnalysed, setNotAnalysed] = useState<string | null>(null);
 
   /** Only the latest request may write results: older answers arrive late and are dropped. */
@@ -129,6 +223,7 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
     setNearby([]);
     setNearbyMock(false);
     setNearbyDone(false);
+    setNearbyFailed(false);
     setSelection(null);
     setNotAnalysed(null);
   }
@@ -137,17 +232,20 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
     document.getElementById(id)?.focus();
   }
 
-  /** Zoom the map to a spot and load the field outlines around it. */
+  /**
+   * Zoom the map to a spot and load the USDA field outlines around it. Any spot is kept: when the
+   * lookup finds no outlines (or fails, or the point is outside the US) the point itself becomes
+   * the thing to open, as "This spot".
+   */
   async function findNearby(point: Focus, request: number) {
     clearResults();
-    if (!inCoverage(point.lat, point.lon)) {
+    if (liveFieldId(point.lat, point.lon) === null) {
       setBusy(null);
-      // Drop the old place too: the map returns to the six-county view and the card keeps no stale list.
       setFocus(null);
       setNotice({
         tone: "empty",
-        title: "That spot is outside the area we cover",
-        body: `For now Exo Crop covers ${coveredCounties()} counties in North Carolina. Try an address there, or open an example field.`,
+        title: "That place has no usable position",
+        body: "The search found it, but without a latitude and longitude we can read. Try another address, or open an example field.",
       });
       return;
     }
@@ -156,15 +254,24 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
     const res = await fieldsInBbox(bboxAround(point.lat, point.lon, SEARCH_RADIUS_KM), demoFields);
     if (request !== latest.current) return;
     setBusy(null);
+    setNearbyDone(true);
     if (!res.ok) {
-      setNotice(failureNotice(res));
+      setNearbyFailed(true);
+      setNotice(lookupFailedNotice(res));
+      if (res.reason !== "offline") setSelection({ kind: "spot" });
       return;
     }
     const fields = res.data.filter(isCsbField);
     setNearby(fields);
     setNearbyMock(res.mock);
-    setNearbyDone(true);
-    if (fields.length === 1) setSelection({ kind: "nearby", csbid: fields[0].csbid });
+    if (fields.length > 0) {
+      if (fields.length === 1) setSelection({ kind: "nearby", csbid: fields[0].csbid });
+      return;
+    }
+    // Nothing to pick from: the spot itself is the choice.
+    if (res.data.length > 0) setNearbyFailed(true);
+    setNotice(res.data.length > 0 ? OUTLINES_UNREADABLE : res.mock ? NO_SAMPLE_OUTLINES : NO_OUTLINES);
+    setSelection({ kind: "spot" });
   }
 
   // ---- address ---------------------------------------------------------------------------
@@ -292,7 +399,9 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
     setNearbyMock(res.mock);
     setNearbyDone(true);
     setSelection({ kind: "nearby", csbid: field.csbid });
-    if (field.fieldId) goTo(field.fieldId);
+    // A field with no frozen analysis is analysed live, at its middle.
+    const openId = field.fieldId ?? liveFieldId(centre.lat, centre.lon);
+    if (openId) goTo(openId);
     else setNotAnalysed(`nearby:${field.csbid}`);
   }
 
@@ -300,36 +409,44 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
 
   const selectedField = selection?.kind === "nearby" ? nearby.find((f) => f.csbid === selection.csbid) ?? null : null;
   const selectedDemo = selection?.kind === "demo" ? demoFields.find((f) => f.id === selection.fieldId) ?? null : null;
-  const selectionKey = selection ? `${selection.kind}:${selection.kind === "nearby" ? selection.csbid : selection.fieldId}` : null;
+  const selectionKey = !selection ? null : selection.kind === "spot" ? "spot" : `${selection.kind}:${selection.kind === "nearby" ? selection.csbid : selection.fieldId}`;
+  const spotId = focus ? liveFieldId(focus.lat, focus.lon) : null;
 
-  const summary = useMemo(() => {
-    if (selectedDemo) {
-      return {
-        title: selectedDemo.name,
-        detail: [selectedDemo.county, formatAcres(selectedDemo.acres)].filter(Boolean).join(" · "),
-        fieldId: selectedDemo.id as string | undefined,
-      };
-    }
-    if (selectedField) {
-      const demo = selectedField.fieldId ? demoFields.find((f) => f.id === selectedField.fieldId) : undefined;
-      const sample = nearbyMock || selectedField.csbid.startsWith("sample-");
-      const detail = [
-        selectedField.county,
-        formatAcres(selectedField.acres),
-        sample ? "Sample outline" : `ID ${selectedField.csbid}`,
-      ]
+  let summary: Summary | null = null;
+  if (selectedDemo) {
+    summary = {
+      title: selectedDemo.name,
+      detail: [selectedDemo.county, formatAcres(selectedDemo.acres)].filter(Boolean).join(" · "),
+      openId: selectedDemo.id,
+      actionLabel: "Open this field",
+    };
+  } else if (selectedField) {
+    const demo = selectedField.fieldId ? demoFields.find((f) => f.id === selectedField.fieldId) : undefined;
+    const sampleOutline = nearbyMock || selectedField.csbid.startsWith("sample-");
+    const centre = fieldCentre(selectedField);
+    summary = {
+      title: demo?.name ?? (selectedField.county ? `Field in ${selectedField.county}` : "Field"),
+      detail: [selectedField.county, formatAcres(selectedField.acres), sampleOutline ? "Sample outline" : `ID ${selectedField.csbid}`]
         .filter(Boolean)
-        .join(" · ");
-      return { title: demo?.name ?? `Field in ${selectedField.county}`, detail, fieldId: selectedField.fieldId };
-    }
-    return null;
-  }, [selectedDemo, selectedField, demoFields, nearbyMock]);
+        .join(" · "),
+      // A field with a frozen analysis opens that; any other is analysed live at its middle.
+      openId: selectedField.fieldId ?? liveFieldId(centre.lat, centre.lon),
+      actionLabel: "Open this field",
+    };
+  } else if (selection?.kind === "spot" && focus) {
+    summary = {
+      title: "This spot",
+      detail: `${capitalise(focus.label)} · ${formatCoords(focus.lat, focus.lon)}`,
+      openId: spotId,
+      actionLabel: "Analyse this spot",
+    };
+  }
 
   function openSelected() {
     if (!summary || !selectionKey) return;
-    if (summary.fieldId) {
+    if (summary.openId) {
       setNotAnalysed(null);
-      goTo(summary.fieldId);
+      goTo(summary.openId);
     } else {
       setNotAnalysed(selectionKey);
     }
@@ -351,6 +468,9 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
     away: milesAway(miles),
     lastCrop: lastCrop(field),
   }));
+
+  const examples = useMemo(() => pickExamples(demoFields), [demoFields]);
+  const examplesOnMap = demoFields.some((f) => inCoverage(f.lat, f.lon));
 
   const currentMatches = geocoded && geocoded.query === query.trim() ? geocoded.matches : null;
   const sample = Boolean((currentMatches && geocoded?.mock) || (nearbyDone && nearbyMock));
@@ -374,137 +494,123 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
     announce = parts.join(". ");
   }
 
-  // Until a search runs the card lists the example fields, and the hero grows to hold them on a short
-  // screen (no clipping). Once a search has results the height is fixed again: the card body scrolls
-  // on its own, so the map and its Open button stay put.
-  const examplesListed = showsExampleRows({
-    examples: demoFields,
-    busy,
-    notice,
-    matches: currentMatches,
-    nearby: listed,
-    nearbyDone,
-    notAnalysed: showNotAnalysed,
-  });
-
+  // The two columns are a fixed 640 px tall: the card body scrolls on its own, so the map and its
+  // action button stay put whatever the search returns.
   return (
-    <section
-      aria-labelledby="welcome-heading"
-      className={`grid grid-cols-[45fr_55fr] gap-10 ${
-        examplesListed ? "min-h-[clamp(560px,calc(100vh_-_112px),720px)]" : "h-[clamp(560px,calc(100vh_-_112px),720px)]"
-      }`}
-    >
-      {/* Left: who we are, what we do, and the search. */}
-      <div className="flex min-h-0 min-w-0 flex-col">
-        <h1
-          id="welcome-heading"
-          className="max-w-[15em] font-display text-[44px] font-semibold leading-[1.06] tracking-[-0.03em] text-loam"
-        >
-          Choose a better rotation for your field.
-        </h1>
-        <p className="mt-3 text-[18px] leading-snug text-loam-2">25 years of NASA satellite data, read for one field.</p>
-        <p className="mt-3 flex items-center gap-3 font-display text-[17px] font-semibold leading-tight tracking-tight text-loam">
-          <span aria-hidden="true" className="h-5 w-1 shrink-0 rounded-full bg-wheat" />
-          <span>
-            Same field. Same rotation. <span className="text-teal">Different climate.</span>
-          </span>
+    <section id="find" aria-labelledby="find-heading" className="scroll-mt-20 py-24">
+      <div className="mx-auto w-full max-w-[1280px] px-10">
+        <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-teal">Find your field</p>
+        <h2 id="find-heading" className="mt-3 font-display text-[40px] font-semibold leading-[1.06] tracking-[-0.03em] text-loam">
+          Start with your own field.
+        </h2>
+        <p className="mt-4 max-w-[40em] text-[18px] leading-snug text-loam-2">
+          Search by address, by 15-digit USDA field ID, or by your location. Anywhere else, pick a spot on the globe.
         </p>
 
-        <SearchCard
-          className="mt-6 flex-1"
-          tab={tab}
-          onTab={setTab}
-          busy={busy}
-          query={query}
-          onQuery={setQuery}
-          matches={currentMatches}
-          matchIdx={matchIdx}
-          onMatchIdx={chooseMatch}
-          onSubmitAddress={() => void submitAddress()}
-          onUseLocation={useMyLocation}
-          idValue={idValue}
-          onIdValue={(value) => {
-            setIdValue(value);
-            if (idError) setIdError(null);
-          }}
-          idError={idError}
-          onSubmitId={() => void submitFieldId()}
-          sample={sample}
-          notice={notice}
-          nearbyLabel={place}
-          nearbyHeading={nearbyHeading}
-          nearby={listed}
-          nearbyMore={Math.max(0, rows.length - listed.length)}
-          nearbyDone={nearbyDone}
-          selectedCsbid={selection?.kind === "nearby" ? selection.csbid : null}
-          onPickNearby={(csbid) => {
-            setNotAnalysed(null);
-            setSelection({ kind: "nearby", csbid });
-          }}
-          notAnalysed={showNotAnalysed}
-          announce={announce}
-          examples={demoFields}
-        />
-      </div>
-
-      {/* Right: the map, and the one action that follows from choosing a field on it. */}
-      <div className="flex min-h-0 min-w-0 flex-col gap-3">
-        <div className={`${CARD_CLASS} relative min-h-0 flex-1 overflow-hidden`}>
-          <div className="absolute inset-0">
-            <WelcomeMap
-              demoFields={demoFields}
-              focus={focus}
-              nearby={nearby}
-              nearbyMock={nearbyMock}
-              loading={busy === "nearby"}
+        <div className="mt-10 grid h-[640px] grid-cols-[45fr_55fr] gap-10">
+          {/* Left: the search. */}
+          <div className="flex min-h-0 min-w-0 flex-col">
+            <SearchCard
+              className="flex-1"
+              tab={tab}
+              onTab={setTab}
+              busy={busy}
+              query={query}
+              onQuery={setQuery}
+              matches={currentMatches}
+              matchIdx={matchIdx}
+              onMatchIdx={chooseMatch}
+              onSubmitAddress={() => void submitAddress()}
+              onUseLocation={useMyLocation}
+              idValue={idValue}
+              onIdValue={(value) => {
+                setIdValue(value);
+                if (idError) setIdError(null);
+              }}
+              idError={idError}
+              onSubmitId={() => void submitFieldId()}
+              sample={sample}
+              notice={notice}
+              nearbyLabel={place}
+              nearbyHeading={nearbyHeading}
+              nearby={listed}
+              nearbyMore={Math.max(0, rows.length - listed.length)}
+              nearbyDone={nearbyDone}
               selectedCsbid={selection?.kind === "nearby" ? selection.csbid : null}
-              onSelect={(csbid) => {
+              onPickNearby={(csbid) => {
                 setNotAnalysed(null);
-                setSelection(csbid ? { kind: "nearby", csbid } : null);
+                setSelection({ kind: "nearby", csbid });
               }}
-              onSelectDemo={(fieldId) => {
-                setNotAnalysed(null);
-                setSelection({ kind: "demo", fieldId });
-              }}
+              onAnalyseSpot={spotId && focus && !focus.byId ? () => goTo(spotId) : undefined}
+              notAnalysed={showNotAnalysed}
+              announce={announce}
+              examples={examples}
             />
           </div>
-        </div>
 
-        <div className={`${CARD_CLASS} flex shrink-0 items-center justify-between gap-4 px-5 py-3.5`}>
-          <div aria-live="polite" className="min-w-0 flex-1">
-            {showNotAnalysed ? (
-              <>
-                <p className="flex items-center gap-2 font-medium text-loam">
-                  <Icon name="info" className="text-teal" />
-                  Exo Crop has not analysed that field yet
-                </p>
-                <p className="mt-0.5 text-base leading-snug text-muted">
-                  We have full reports for the example fields so far.{" "}
-                  <a href="#examples" className="font-medium">
-                    Open an example field
-                  </a>
-                </p>
-              </>
-            ) : summary ? (
-              <>
-                <p className="truncate font-medium text-loam">{summary.title}</p>
-                <p className="truncate text-base text-muted">{summary.detail}</p>
-              </>
-            ) : (
-              <>
-                <p className="font-medium text-loam">No field chosen yet</p>
-                <p className="text-base text-muted">
-                  {focus && nearby.length > 0
-                    ? `Choose a field on the map, within ${radiusMiles} mi of ${place}.`
-                    : "Pick one of the three fields on the map, or search for an address."}
-                </p>
-              </>
-            )}
+          {/* Right: the map, and the one action that follows from choosing something on it. */}
+          <div className="flex min-h-0 min-w-0 flex-col gap-3">
+            <div className={`${CARD_CLASS} relative min-h-0 flex-1 overflow-hidden`}>
+              <div className="absolute inset-0">
+                <WelcomeMap
+                  demoFields={demoFields}
+                  focus={focus}
+                  nearby={nearby}
+                  nearbyMock={nearbyMock}
+                  loading={busy === "nearby"}
+                  nearbyFailed={nearbyFailed}
+                  selectedCsbid={selection?.kind === "nearby" ? selection.csbid : null}
+                  onSelect={(csbid) => {
+                    setNotAnalysed(null);
+                    setSelection(csbid ? { kind: "nearby", csbid } : null);
+                  }}
+                  onSelectDemo={(fieldId) => {
+                    setNotAnalysed(null);
+                    setSelection({ kind: "demo", fieldId });
+                  }}
+                />
+              </div>
+            </div>
+
+            <div className={`${CARD_CLASS} flex shrink-0 items-center justify-between gap-4 px-5 py-3.5`}>
+              <div aria-live="polite" className="min-w-0 flex-1">
+                {showNotAnalysed ? (
+                  <>
+                    <p className="flex items-center gap-2 font-medium text-loam">
+                      <Icon name="info" className="text-teal" />
+                      We could not open that field
+                    </p>
+                    <p className="mt-0.5 text-base leading-snug text-muted">
+                      Its position could not be read.{" "}
+                      <a href="#examples" className="font-medium">
+                        Open an example field
+                      </a>
+                    </p>
+                  </>
+                ) : summary ? (
+                  <>
+                    <p className="truncate font-medium text-loam">{summary.title}</p>
+                    <p className="truncate text-base text-muted">{summary.detail}</p>
+                  </>
+                ) : (
+                  <>
+                    <p className="font-medium text-loam">Nothing chosen yet</p>
+                    <p className="text-base text-muted">
+                      {focus && nearby.length > 0
+                        ? `Choose a field on the map, within ${radiusMiles} mi of ${place}.`
+                        : examplesOnMap
+                          ? "Pick an example field on the map, or search for a place."
+                          : "Search for a place, or open an example field."}
+                    </p>
+                  </>
+                )}
+              </div>
+              <Button disabled={!summary || opening} onClick={openSelected} className="shrink-0">
+                {opening ? "Opening…" : (summary?.actionLabel ?? "Open this field")}
+                {opening ? null : <Icon name="arrowRight" />}
+              </Button>
+            </div>
           </div>
-          <Button disabled={!summary || opening} onClick={openSelected} className="shrink-0">
-            {opening ? "Opening…" : "Open this field"}
-            {opening ? null : <Icon name="arrowRight" />}
-          </Button>
         </div>
       </div>
     </section>

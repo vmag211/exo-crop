@@ -1,13 +1,18 @@
-// "Or try an example field": one card per demo field (county, rotation in words, acres, the crops
-// grown each year). Plain server-rendered links to the workspace: no client JavaScript and no data
-// fetch of their own, so they work even when search is down or the network is off.
+// "Or try an example field": the first three fields as large cards, then (when there are more) a
+// compact list of every example field grouped by country and state or department. Plain
+// server-rendered links to the workspace: no client JavaScript and no data fetch of their own, so
+// they work even when search is down or the network is off. A long list folds into a native
+// <details>, which also needs no script.
+//
+// The field index may carry optional keys (acres, region, country, admin, currentCrop). Each is
+// read defensively and shown only when present: nothing here is ever invented.
 
 import Link from "next/link";
 
 import { CARD_CLASS } from "@/components/shared/Card";
 import { CropLegend } from "@/components/shared/CropSwatch";
 import { Icon } from "@/components/shared/Icon";
-import { CROP_STYLES, historyParts, type CropKind } from "@/components/shared/crops";
+import { CROP_STYLES, cropLabel, historyParts, type CropKind } from "@/components/shared/crops";
 import { formatAcres } from "@/components/shared/format";
 import { fieldHref } from "@/components/shared/nav";
 import { RotationName } from "@/components/shared/RotationName";
@@ -16,6 +21,11 @@ import type { FieldSummary } from "@/lib/types";
 
 export type ExampleField = { summary: FieldSummary; field: LoadedField | null };
 
+/** How many fields get a large card; the rest are in the grouped list. */
+const FEATURED = 3;
+/** Above this many fields the grouped list starts folded. */
+const FOLD_AFTER = 12;
+
 /** "Soybean → Corn → Wheat / double-crop soybean" -> "Soybean, then corn, then wheat, then double-crop soybean". */
 export function rotationInWords(label: string): string {
   const steps = label
@@ -23,6 +33,8 @@ export function rotationInWords(label: string): string {
     .map((s) => s.trim())
     .filter(Boolean);
   if (steps.length === 0) return "";
+  // "Maize every year" already says it: do not add a second "every year".
+  if (steps.length === 1 && /\bevery year$/i.test(steps[0])) return steps[0][0].toUpperCase() + steps[0].slice(1);
   const lowered = steps.map((s, i) => (i === 0 ? s[0].toUpperCase() + s.slice(1) : s.toLowerCase()));
   return lowered.length === 1 ? `${lowered[0]} every year` : lowered.join(", then ");
 }
@@ -43,6 +55,156 @@ export function historyKinds(examples: readonly ExampleField[]): CropKind[] {
     }
   }
   return [...kinds];
+}
+
+// ---------------------------------------------------------------------------
+// Reading an example field (summary plus optional file) into what the cards and rows show.
+
+type Extras = Partial<{ acres: number; region: string; country: string; admin: string; currentCrop: string }>;
+
+function text(value: unknown): string | undefined {
+  return typeof value === "string" && value.trim() ? value.trim() : undefined;
+}
+
+/** The optional index keys, each checked at run time: an older or hand-edited index may lack them or hold odd values. */
+function readExtras(summary: FieldSummary): Extras {
+  const raw: FieldSummary & Extras = summary;
+  return {
+    acres: typeof raw.acres === "number" && Number.isFinite(raw.acres) ? raw.acres : undefined,
+    region: text(raw.region),
+    country: text(raw.country),
+    admin: text(raw.admin),
+    currentCrop: text(raw.currentCrop),
+  };
+}
+
+// USPS state and district codes. Used only to read a trailing ", NC" or ", North Carolina" in a
+// county label, so that fields from an index without country or admin keys still group sensibly.
+const US_STATES: Record<string, string> = Object.fromEntries(
+  (
+    "AL Alabama|AK Alaska|AZ Arizona|AR Arkansas|CA California|CO Colorado|CT Connecticut|DE Delaware|" +
+    "DC District of Columbia|FL Florida|GA Georgia|HI Hawaii|ID Idaho|IL Illinois|IN Indiana|IA Iowa|" +
+    "KS Kansas|KY Kentucky|LA Louisiana|ME Maine|MD Maryland|MA Massachusetts|MI Michigan|MN Minnesota|" +
+    "MS Mississippi|MO Missouri|MT Montana|NE Nebraska|NV Nevada|NH New Hampshire|NJ New Jersey|" +
+    "NM New Mexico|NY New York|NC North Carolina|ND North Dakota|OH Ohio|OK Oklahoma|OR Oregon|" +
+    "PA Pennsylvania|RI Rhode Island|SC South Carolina|SD South Dakota|TN Tennessee|TX Texas|UT Utah|" +
+    "VT Vermont|VA Virginia|WA Washington|WV West Virginia|WI Wisconsin|WY Wyoming"
+  )
+    .split("|")
+    .map((entry) => [entry.slice(0, 2), entry.slice(3)]),
+);
+
+function usState(label: string): string | null {
+  const t = label.trim();
+  if (!t) return null;
+  if (US_STATES[t]) return US_STATES[t];
+  const lower = t.toLowerCase();
+  return Object.values(US_STATES).find((name) => name.toLowerCase() === lower) ?? null;
+}
+
+function same(a: string | undefined, b: string | undefined): boolean {
+  return !!a && !!b && a.toLowerCase() === b.toLowerCase();
+}
+
+/** "piedmont" -> "Piedmont", "dry_corridor" -> "Dry corridor". */
+function regionName(region: string): string {
+  const spaced = region.replace(/[-_]+/g, " ").trim();
+  return spaced ? spaced[0].toUpperCase() + spaced.slice(1) : spaced;
+}
+
+const OTHER_PLACES = "Other places";
+
+type Place = {
+  /** Group heading, first level. */
+  country: string;
+  /** Group heading, second level (state, department or region), when known. */
+  admin: string | null;
+  /** The county or town on its own, without the country or state the heading already says. */
+  local: string;
+};
+
+function placeOf(summary: FieldSummary, extras: Extras): Place {
+  const county = text(summary.county) ?? "";
+  const cut = county.lastIndexOf(",");
+  const head = cut > 0 ? county.slice(0, cut).trim() : "";
+  const tail = cut > 0 ? county.slice(cut + 1).trim() : "";
+  // A trailing state only counts when the field is (or may be) in the United States.
+  const state = tail && (!extras.country || same(extras.country, "United States")) ? usState(tail) : null;
+
+  let country = extras.country;
+  let tailIsHeading = false;
+  if (state) {
+    country ??= "United States";
+    tailIsHeading = true;
+  } else if (head && tail) {
+    if (same(tail, extras.country) || same(tail, extras.admin)) tailIsHeading = true;
+    else if (!country) {
+      country = tail;
+      tailIsHeading = true;
+    }
+  }
+  const admin = extras.admin ?? state ?? (extras.region ? regionName(extras.region) : null);
+  return { country: country ?? OTHER_PLACES, admin, local: tailIsHeading ? head : county };
+}
+
+/** The place line on a large card: the state or department when known, otherwise the county, plus the country. */
+function cardPlace(summary: FieldSummary, extras: Extras): string {
+  const base = extras.admin ?? text(summary.county) ?? "";
+  if (extras.country && !base.toLowerCase().includes(extras.country.toLowerCase())) {
+    return base ? `${base}, ${extras.country}` : extras.country;
+  }
+  return base;
+}
+
+/** "1 acre", "62 acres", or null when the size is unknown (never guessed). */
+function acresText(acres: number | undefined): string | null {
+  if (acres === 1) return "1 acre";
+  return formatAcres(acres);
+}
+
+type Item = {
+  id: string;
+  name: string;
+  /** Large-card place line. */
+  place: string;
+  /** Grouping and list-row place. */
+  where: Place;
+  /** The rotation in words, or null when neither the file nor the index has one. */
+  rotation: string | null;
+  acres: string | null;
+  history: { year: number; crop: string }[];
+  /** Words from the field file when its crop history is not a USDA record (for example, assumed). */
+  historyNote: string | null;
+  isSample: boolean;
+};
+
+function toItem({ summary, field }: ExampleField): Item {
+  const extras = readExtras(summary);
+  const label = text(field?.rotation?.label) ?? text(summary.rotationLabel);
+  const words = label ? rotationInWords(label) : "";
+  const rotation = words || (extras.currentCrop ? `${cropLabel(extras.currentCrop)} (current crop)` : null);
+  return {
+    id: summary.id,
+    name: text(summary.name) ?? text(field?.name) ?? text(summary.county) ?? summary.id,
+    place: cardPlace(summary, extras),
+    where: placeOf(summary, extras),
+    rotation,
+    acres: acresText(typeof field?.acres === "number" ? field.acres : extras.acres),
+    history: historyOf(field),
+    historyNote: text(field?._meta?.cropHistoryNote) ?? null,
+    isSample: field?._meta?.mock === true,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Pieces.
+
+function SamplePill() {
+  return (
+    <span className="inline-flex shrink-0 items-center rounded-full border border-line bg-cream px-2 py-0.5 text-[12px] text-loam-2">
+      Sample data
+    </span>
+  );
 }
 
 function HistoryStrip({ history }: { history: readonly { year: number; crop: string }[] }) {
@@ -70,72 +232,171 @@ function HistoryStrip({ history }: { history: readonly { year: number; crop: str
   );
 }
 
-export function ExampleFields({ examples }: { examples: readonly ExampleField[] }) {
+function FeaturedCard({ item, index }: { item: Item; index: number }) {
+  const titleId = `example-title-${index}`;
+  const descId = `example-desc-${index}`;
+  const noteId = `example-note-${index}`;
+  const showsNote = item.history.length > 0 && item.historyNote !== null;
   return (
-    <ul className="grid grid-cols-3 gap-5">
-      {examples.map(({ summary, field }) => {
-        const acres = formatAcres(field?.acres);
-        const history = historyOf(field);
-        const lastYear = history.length > 0 ? [...history].sort((a, b) => b.year - a.year)[0] : null;
-        const isSample = field?._meta?.mock === true;
-        return (
-          <li key={summary.id} className="flex">
-            <Link
-              href={fieldHref(summary.id, { fromWelcome: true })}
-              className={`${CARD_CLASS} group flex w-full flex-col p-6 text-loam no-underline transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-sage hover:shadow-lift focus-visible:rounded-card!`}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-                <h3 className="font-display text-[22px] font-semibold tracking-tight">{summary.county}</h3>
-                {isSample ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-control bg-teal-soft px-2 py-0.5 text-[14px] font-medium text-loam">
-                    <Icon name="info" size={16} />
-                    Sample values
-                  </span>
-                ) : null}
-              </div>
-              <p className="mt-1.5 min-h-[3rem] text-[16px] leading-snug text-loam-2">
-                <RotationName name={rotationInWords(field?.rotation?.label ?? summary.rotationLabel ?? "")} />
-              </p>
-              <div className="mt-5">
-                {history.length > 0 ? (
-                  <HistoryStrip history={history} />
-                ) : (
-                  <p className="rounded-control border border-dashed border-line px-3 py-2 text-base text-muted">
-                    Not enough data: no crop history for this field.
-                  </p>
-                )}
-              </div>
-              <div className="mt-5 flex items-center justify-between border-t border-line pt-4">
-                <p className="text-base text-loam-2">
-                  {acres ? <span className="figure font-medium text-loam">{acres}</span> : <span className="text-muted">Size not recorded</span>}
-                  {lastYear ? (
-                    <>
-                      <span aria-hidden="true" className="px-2 text-line">
-                        |
-                      </span>
-                      <span className="sr-only">, </span>
-                      <span className="figure">{lastYear.year}</span>:{" "}
-                      <RotationName name={lastYear.crop.replace("/", ", then ").toLowerCase()} />
-                    </>
-                  ) : null}
+    <li className="flex">
+      <Link
+        href={fieldHref(item.id, { fromWelcome: true })}
+        aria-labelledby={titleId}
+        aria-describedby={showsNote ? `${descId} ${noteId}` : descId}
+        className={`${CARD_CLASS} group flex w-full flex-col p-6 text-loam no-underline transition-[border-color,box-shadow,translate] duration-150 hover:-translate-y-0.5 hover:border-sage hover:shadow-lift motion-reduce:transform-none motion-reduce:hover:translate-none focus-visible:rounded-card!`}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <h3 id={titleId} className="font-display text-[20px] font-semibold leading-tight tracking-tight">
+            {item.name}
+          </h3>
+          {item.isSample ? <SamplePill /> : null}
+        </div>
+
+        <div id={descId}>
+          {item.place ? <p className="mt-1.5 text-[15px] leading-snug text-loam-2">{item.place}</p> : null}
+          <p className="mt-4 min-h-[3rem] text-[16px] leading-snug text-loam">
+            <span className="sr-only">Rotation: </span>
+            {item.rotation ? <RotationName name={item.rotation} /> : <span className="text-muted">Rotation not recorded</span>}
+          </p>
+        </div>
+
+        <div className="mt-4">
+          {item.history.length > 0 ? (
+            <>
+              <HistoryStrip history={item.history} />
+              {showsNote ? (
+                <p id={noteId} className="mt-2 text-[13px] leading-snug text-muted">
+                  {item.historyNote}
                 </p>
-                <span className="inline-flex items-center gap-1.5 text-base font-medium text-teal">
-                  Open
-                  <span className="sr-only"> the {summary.county} example field</span>
-                  <Icon name="arrowRight" className="transition-transform duration-200 group-hover:translate-x-0.5" />
-                </span>
-              </div>
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
+              ) : null}
+            </>
+          ) : (
+            <p className="text-[15px] text-muted">No USDA crop history here</p>
+          )}
+        </div>
+
+        <div className="mt-auto pt-5">
+          <div className="flex items-center justify-between gap-4 border-t border-line pt-4">
+            {item.acres ? (
+              <span className="figure text-[16px] font-medium text-loam">{item.acres}</span>
+            ) : (
+              <span className="text-[15px] text-muted">Size not recorded</span>
+            )}
+            <span className="inline-flex items-center gap-1.5 text-[16px] font-medium text-teal">
+              Open
+              <Icon name="arrowRight" className="transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none" />
+            </span>
+          </div>
+        </div>
+      </Link>
+    </li>
   );
 }
 
-/** Shared legend for the strips above (kinds that appear in the three histories). */
+type Group = { key: string; country: string; admin: string | null; items: Item[] };
+
+/** Countries in the order the index first names them, then state or department within each, then fields in index order. */
+function groupByPlace(items: readonly Item[]): Group[] {
+  const countries = new Map<string, Map<string, Group>>();
+  for (const item of items) {
+    const { country, admin } = item.where;
+    const states = countries.get(country) ?? new Map<string, Group>();
+    countries.set(country, states);
+    const key = admin ?? "";
+    const group = states.get(key) ?? { key: `${country}|${key}`, country, admin, items: [] };
+    states.set(key, group);
+    group.items.push(item);
+  }
+  const groups = [...countries.values()].flatMap((states) => [...states.values()]);
+  // Fields with no known country come last, not wherever the index happened to put them.
+  return [...groups.filter((g) => g.country !== OTHER_PLACES), ...groups.filter((g) => g.country === OTHER_PLACES)];
+}
+
+const ROW_GRID = "grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,2fr)_7rem] items-baseline gap-x-6";
+
+function GroupedList({ items }: { items: readonly Item[] }) {
+  const groups = groupByPlace(items);
+  return (
+    <div className="grid gap-7">
+      {groups.map((group, g) => {
+        const headingId = `example-group-${g}`;
+        return (
+          <section key={group.key} aria-labelledby={headingId}>
+            <h3 id={headingId} className="text-[13px] font-medium uppercase leading-snug tracking-wide text-muted">
+              {group.admin ? `${group.country} · ${group.admin}` : group.country}
+            </h3>
+            <ul className={`${CARD_CLASS} mt-2 divide-y divide-line overflow-hidden`}>
+              {group.items.map((item) => (
+                <li
+                  key={item.id}
+                  className={`${ROW_GRID} relative px-5 py-3 transition-colors duration-150 hover:bg-teal-soft has-[:focus-visible]:bg-teal-soft`}
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    <Link
+                      href={fieldHref(item.id, { fromWelcome: true })}
+                      className="block min-w-0 truncate text-[16px] font-medium text-loam no-underline after:absolute after:inset-0 hover:text-teal"
+                    >
+                      {item.name}
+                    </Link>
+                    {item.isSample ? <SamplePill /> : null}
+                  </span>
+                  <span className="min-w-0 truncate text-[15px] text-loam-2">
+                    {item.where.local || <span className="text-muted">Place not recorded</span>}
+                  </span>
+                  <span className="min-w-0 text-[15px] leading-snug text-loam-2">
+                    {item.rotation ? <RotationName name={item.rotation} /> : <span className="text-muted">Rotation not recorded</span>}
+                  </span>
+                  <span className="text-right text-[15px]">
+                    {item.acres ? <span className="figure text-loam">{item.acres}</span> : <span className="text-muted">Size not recorded</span>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+export function ExampleFields({ examples }: { examples: readonly ExampleField[] }) {
+  const items = examples.map(toItem);
+  const featured = items.slice(0, FEATURED);
+  const total = items.length;
+  return (
+    <div>
+      <ul className="grid grid-cols-3 gap-5">
+        {featured.map((item, i) => (
+          <FeaturedCard key={item.id} item={item} index={i} />
+        ))}
+      </ul>
+
+      {total > FEATURED ? (
+        total > FOLD_AFTER ? (
+          <details className="group mt-8">
+            <summary className="inline-flex list-none items-center gap-2 text-[16px] font-medium text-teal [&::-webkit-details-marker]:hidden">
+              <span className="group-open:hidden">Show all {total} example fields</span>
+              <span className="hidden group-open:inline">Hide the list of {total} example fields</span>
+              <Icon name="chevronDown" className="transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+            </summary>
+            <div className="mt-5">
+              <GroupedList items={items} />
+            </div>
+          </details>
+        ) : (
+          <div className="mt-8">
+            <h3 className="mb-5 text-[16px] font-medium text-loam-2">All {total} example fields, by place</h3>
+            <GroupedList items={items} />
+          </div>
+        )
+      ) : null}
+    </div>
+  );
+}
+
+/** Shared legend for the strips on the large cards (kinds that appear in those histories). */
 export function ExampleLegend({ examples }: { examples: readonly ExampleField[] }) {
-  const kinds = historyKinds(examples);
+  const kinds = historyKinds(examples.slice(0, FEATURED));
   if (kinds.length === 0) return null;
   return <CropLegend kinds={kinds} />;
 }

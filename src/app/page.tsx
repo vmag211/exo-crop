@@ -1,18 +1,26 @@
-// Welcome: find your field (docs/fable-build-prompt.md section 5.1).
-// Server component: loads the demo fields from the frozen JSON in data/ (offline, no live calls),
-// renders the example-field cards as plain links, and hands the demo fields to the client-side
-// search (FindField), which owns every piece of search state.
+// The landing page: a dark teal hero with the Earth, then (once you scroll) a cream page of
+// sections: how it works, the evidence for one field, the Honduras sample case, find your field, the
+// example fields, the NASA datasets and a closing call to action.
+// Server component: it reads the frozen JSON in data/ (offline, no live calls) and hands plain data
+// to the sections. The only client pieces are the Earth, the sticky bar and the search.
 
-import Link from "next/link";
+import { preload } from "react-dom";
 
-import { EmptyState } from "@/components/shared/States";
 import { PreloadEarth } from "@/components/globe/PreloadEarth";
-import { buttonClass } from "@/components/shared/Button";
-import { CARD_CLASS } from "@/components/shared/Card";
+import { EARTH_CREDIT, EARTH_SRC } from "@/components/globe/earth";
+import { ClosingCta } from "@/components/landing/ClosingCta";
+import { DatasetsSection } from "@/components/landing/Datasets";
+import { EvidenceSection } from "@/components/landing/Evidence";
+import { Hero } from "@/components/landing/Hero";
+import { HondurasCase } from "@/components/landing/HondurasCase";
+import { HowItWorks } from "@/components/landing/HowItWorks";
+import { LandingNav } from "@/components/landing/LandingNav";
+import { StickyBar } from "@/components/landing/StickyBar";
+import { buildLandingMarkers, countNasaDatasets } from "@/components/landing/markers";
 import { Footer } from "@/components/shared/Footer";
-import { Header } from "@/components/shared/Header";
-import { Icon } from "@/components/shared/Icon";
 import { SourceCaption } from "@/components/shared/SourceCaption";
+import { EmptyState } from "@/components/shared/States";
+import { fieldHref } from "@/components/shared/nav";
 import { ExampleFields, ExampleLegend, type ExampleField } from "@/components/welcome/ExampleFields";
 import { FindField } from "@/components/welcome/FindField";
 import { loadField, loadFieldIndex, type LoadedField } from "@/lib/content";
@@ -51,8 +59,15 @@ async function safeField(id: string): Promise<LoadedField | null> {
 }
 
 export default async function WelcomePage() {
+  // Start fetching the Earth picture now, at high priority: the hero's globe is the first thing seen.
+  preload(EARTH_SRC, { as: "image", fetchPriority: "high" });
+
   const index = await safeIndex();
-  const fields = await Promise.all(index.map((summary) => safeField(summary.id)));
+  const [fields, choluteca] = await Promise.all([
+    Promise.all(index.map((summary) => safeField(summary.id))),
+    // The Honduras sample case is not in the index by design: it is not a USDA field.
+    safeField("choluteca"),
+  ]);
   const examples: ExampleField[] = index.map((summary, i) => ({ summary, field: fields[i] }));
   // The rotation label comes from the field file first, as on the cards below, so the two lists agree.
   const demoFields = examples.map(({ summary, field }) => ({
@@ -61,60 +76,70 @@ export default async function WelcomePage() {
     acres: field?.acres,
   }));
 
+  const loaded = fields.filter((f): f is LoadedField => f !== null);
+  const everyLoaded = choluteca ? [...loaded, choluteca] : loaded;
+  // The evidence section tells one field's story: the Union County corn field if it loaded, else the first that did.
+  const showcase = loaded.find((f) => f.id === "union-corn") ?? loaded[0] ?? null;
+
+  const markers = buildLandingMarkers(index, choluteca);
+  const nasaDatasets = countNasaDatasets(everyLoaded);
+  const exampleHref = index[0] ? fieldHref(index[0].id, { fromWelcome: true }) : null;
   const source = cropHistorySource(examples);
 
   return (
     <>
-      <Header changeField={false} />
-      <main className="mx-auto w-full max-w-[1600px] flex-1 px-8 pb-16 pt-6">
-        <FindField demoFields={demoFields} />
+      <LandingNav />
+      <StickyBar />
+      <main id="main" className="flex-1">
+        <Hero markers={markers} exampleHref={exampleHref} nasaDatasets={nasaDatasets} />
 
-        <section id="examples" aria-labelledby="examples-heading" className="mt-10 scroll-mt-24">
-          <div className="flex items-end justify-between gap-8">
-            <div>
-              <h2 id="examples-heading" className="font-display text-[28px] font-semibold tracking-tight">
-                Or try an example field
-              </h2>
-              <p className="mt-1.5 max-w-xl text-[17px] text-loam-2">Each one opens the full tool. No search needed.</p>
+        {/* The cream page rises over the hero's bottom edge. */}
+        <div className="relative z-10 -mt-10 rounded-t-[40px] bg-cream">
+          <HowItWorks />
+          <EvidenceSection field={showcase} />
+          <HondurasCase field={choluteca} />
+          <FindField demoFields={demoFields} />
+
+          <section id="examples" aria-labelledby="examples-heading" className="scroll-mt-20 pb-24">
+            <div className="mx-auto w-full max-w-[1280px] px-10">
+              <div className="flex items-end justify-between gap-8">
+                <div>
+                  <h2
+                    id="examples-heading"
+                    className="font-display text-[32px] font-semibold leading-[1.1] tracking-[-0.03em] text-loam"
+                  >
+                    Or open an example field
+                  </h2>
+                  <p className="mt-2 max-w-xl text-[17px] text-loam-2">
+                    Each one opens the full tool. No search needed.
+                  </p>
+                </div>
+                <ExampleLegend examples={examples} />
+              </div>
+
+              <div className="mt-8">
+                {examples.length > 0 ? (
+                  <ExampleFields examples={examples} />
+                ) : (
+                  <EmptyState>The example fields could not be loaded, so there is nothing to show here yet.</EmptyState>
+                )}
+              </div>
+
+              <SourceCaption
+                className="mt-4"
+                sources={source ? [source] : []}
+                note="Crop history shows the crop grown each year."
+              />
             </div>
-            <ExampleLegend examples={examples} />
-          </div>
+          </section>
 
-          <div className="mt-6">
-            {examples.length > 0 ? (
-              <ExampleFields examples={examples} />
-            ) : (
-              <EmptyState>The example fields could not be loaded, so there is nothing to show here yet.</EmptyState>
-            )}
-          </div>
-
-          <SourceCaption
-            className="mt-4"
-            sources={source ? [source] : []}
-            note="Crop history shows the crop grown each year."
-          />
-        </section>
-
-        <section aria-labelledby="honduras-heading" className="mt-10">
-          <div className={`${CARD_CLASS} flex items-center justify-between gap-8 p-6`}>
-            <div>
-              <h2 id="honduras-heading" className="font-display text-[22px] font-semibold tracking-tight">
-                Where it goes next: maize growers in Choluteca, Honduras
-              </h2>
-              <p className="mt-1.5 max-w-xl text-[17px] text-loam-2">
-                The same method, with coarser data, for maize growers in the dry corridor.
-              </p>
-            </div>
-            <Link href="/honduras" className={`${buttonClass("secondary")} shrink-0`}>
-              See the Honduras page
-              <Icon name="arrowRight" />
-            </Link>
-          </div>
-        </section>
+          <DatasetsSection fields={everyLoaded} />
+          <ClosingCta exampleHref={exampleHref} />
+        </div>
       </main>
       <PreloadEarth />
       <Footer>
-        <p>Addresses matched with the US Census Geocoder.</p>
+        <p>Earth: {EARTH_CREDIT}. Close-up imagery: Landsat WELD via NASA GIBS.</p>
       </Footer>
     </>
   );

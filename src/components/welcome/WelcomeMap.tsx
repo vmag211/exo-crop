@@ -8,6 +8,8 @@ import { Icon } from "@/components/shared/Icon";
 import type { CsbField, DemoFields } from "@/components/shared/routes";
 import { EmptyState, LoadingState } from "@/components/shared/States";
 import { BaseLayer, CountyLabels } from "@/components/welcome/map/BaseLayer";
+import { inCoverage } from "@/components/welcome/geo";
+import { FallbackBase } from "@/components/welcome/map/FallbackBase";
 import { MapNote, MapTag, ScaleBar } from "@/components/welcome/map/Furniture";
 import { useFrameSize, useGlidingView, type ViewTarget } from "@/components/welcome/map/hooks";
 import { DemoMarkers, FocusMarker, placeDemoMarkers } from "@/components/welcome/map/Markers";
@@ -17,6 +19,9 @@ import { projectionFor, scaleBar, type Rect, type Size } from "@/components/welc
 
 /**
  * The welcome-page map (right column): the six counties from bundled outlines, no online tiles.
+ * Anywhere else on Earth there are no county shapes to draw, so a search there gets a quiet
+ * fallback instead: the cream frame with a faint 1 km grid, the scale bar, the search point and
+ * any outlines the field lookup found.
  * Controlled by its parent (welcome/FindField.tsx), which owns the search state.
  */
 export type WelcomeMapProps = {
@@ -30,6 +35,8 @@ export type WelcomeMapProps = {
   nearbyMock: boolean;
   /** True while nearby outlines are loading. */
   loading: boolean;
+  /** True when the outline lookup failed (as opposed to finding none): the map says so instead of "none found". */
+  nearbyFailed?: boolean;
   /** csbid of the selected nearby field, or null. */
   selectedCsbid: string | null;
   onSelect: (csbid: string | null) => void;
@@ -54,6 +61,7 @@ export function WelcomeMap({
   nearby,
   nearbyMock,
   loading,
+  nearbyFailed = false,
   selectedCsbid,
   onSelect,
   onSelectDemo,
@@ -74,6 +82,8 @@ export function WelcomeMap({
     if (loading) setDismissedKey(null);
   }
   const zoomed = focusKey !== null && focusKey !== dismissedKey;
+  /** Zoomed on a place the bundled county map does not reach: draw the plain grid instead of counties. */
+  const beyondCounties = zoomed && focusLat !== undefined && focusLon !== undefined && !inCoverage(focusLat, focusLon);
 
   const target = useMemo<ViewTarget>(
     () =>
@@ -149,6 +159,9 @@ export function WelcomeMap({
   const exampleName = exampleFieldId ? demoFields.find((d) => d.id === exampleFieldId)?.name : undefined;
 
   const noOutlines = showOutlines && !loading && outlines.length === 0;
+  // While the map glides away from the counties they stay on screen; the plain grid appears once it settles.
+  const showCounties = !beyondCounties || moving;
+  const showGrid = beyondCounties && !moving && focus !== null;
 
   // --- Clearing the selection --------------------------------------------------------------------
   const onFrameClick = (event: MouseEvent<HTMLDivElement>) => {
@@ -170,7 +183,7 @@ export function WelcomeMap({
 
   return (
     <section
-      aria-label="Map of the six counties around Charlotte"
+      aria-label={beyondCounties && focus ? `Map around ${focus.label}` : "Map of the six counties around Charlotte"}
       className="flex h-full min-h-[520px] flex-col overflow-hidden rounded-card border border-line bg-paper shadow-card"
     >
       <div
@@ -186,8 +199,13 @@ export function WelcomeMap({
           viewBox={`0 0 ${size.w} ${size.h}`}
           preserveAspectRatio="xMidYMid slice"
         >
-          <BaseLayer projection={projection} uid={uid} moving={moving} reserved={reserved} />
-          <CountyLabels projection={projection} size={size} avoid={placements.map((p) => p.rect)} moving={moving} />
+          {showCounties ? (
+            <>
+              <BaseLayer projection={projection} uid={uid} moving={moving} reserved={reserved} />
+              <CountyLabels projection={projection} size={size} avoid={placements.map((p) => p.rect)} moving={moving} />
+            </>
+          ) : null}
+          {showGrid && focus ? <FallbackBase projection={projection} centre={[focus.lon, focus.lat]} /> : null}
         </svg>
 
         {/* First in the tab order, as it is first on screen; z-10 keeps it clickable above the outlines and points. */}
@@ -200,6 +218,7 @@ export function WelcomeMap({
                   Back to six counties
                 </Button>
               </div>
+              {beyondCounties ? <MapTag icon="map">No county map bundled for this area</MapTag> : null}
               {nearbyMock ? <MapTag icon="layers">Sample outlines</MapTag> : null}
               {showOutlines && focusId !== null ? (
                 // The same words are already read out through the outlines' description.
@@ -253,8 +272,10 @@ export function WelcomeMap({
           </MapNote>
         ) : noOutlines ? (
           <MapNote>
-            <EmptyState title="No field outlines found here" className="bg-paper! shadow-lift">
-              Try another address, or open one of the example fields.
+            <EmptyState title={nearbyFailed ? "Field outlines did not load" : "No field outlines found here"} className="bg-paper! shadow-lift">
+              {nearbyMock
+                ? "Field search is not connected, so this is a sample view."
+                : "Exo Crop can still read NASA data for this spot: use the button below the map."}
             </EmptyState>
           </MapNote>
         ) : null}
@@ -266,7 +287,9 @@ export function WelcomeMap({
           {zoomed && focus && !loading
             ? `Zoomed to about 4 kilometres around ${focus.label}. ${
                 outlines.length === 0
-                  ? "No field outlines found here."
+                  ? nearbyFailed
+                    ? "Field outlines did not load."
+                    : "No field outlines found here."
                   : `${outlines.length} ${nearbyMock ? "sample " : ""}field outline${outlines.length === 1 ? "" : "s"} found. Press Tab to reach ${outlines.length === 1 ? "it" : "them"}.`
               }`
             : ""}
@@ -274,11 +297,17 @@ export function WelcomeMap({
       </div>
 
       <p className="border-t border-line px-5 py-3 text-[13px] leading-snug text-muted">
-        County boundaries:{" "}
-        <a href={TIGER_URL} target="_blank" rel="noreferrer" className={CAPTION_LINK}>
-          US Census Bureau TIGER
-        </a>
-        .{" "}
+        {beyondCounties ? (
+          "No county map is bundled for this area: the grid squares are 1 km across. "
+        ) : (
+          <>
+            County boundaries:{" "}
+            <a href={TIGER_URL} target="_blank" rel="noreferrer" className={CAPTION_LINK}>
+              US Census Bureau TIGER
+            </a>
+            .{" "}
+          </>
+        )}
         {zoomed && nearbyMock ? (
           "Field outlines shown here are sample shapes, not USDA data."
         ) : (
@@ -289,8 +318,8 @@ export function WelcomeMap({
             </a>
             .
           </>
-        )}{" "}
-        The soft shading is decoration, not terrain.
+        )}
+        {beyondCounties ? null : " The soft shading is decoration, not terrain."}
       </p>
     </section>
   );

@@ -15,12 +15,20 @@ import { fieldHref } from "@/components/shared/nav";
 import type { GeocodeMatch } from "@/components/shared/routes";
 import { EmptyState, ErrorState, LoadingState } from "@/components/shared/States";
 import { rotationInWords } from "@/components/welcome/ExampleFields";
-import { coveredCounties } from "@/components/welcome/geo";
 import { RotationName } from "@/components/shared/RotationName";
 
 export type SearchTab = "address" | "id";
 export type Busy = "geocode" | "nearby" | "locate" | "field-id" | null;
-export type Notice = { tone: "empty" | "error"; title: string; body: string };
+export type Notice = {
+  tone: "empty" | "error";
+  title: string;
+  body: string;
+  /** "analyse-spot" adds an "Analyse this spot" button to the notice: the way on when there are no field outlines. */
+  action?: "analyse-spot";
+};
+
+/** The example rows are a short list: more than this crowds the card, and the examples section below lists them all. */
+export const MAX_EXAMPLE_ROWS = 4;
 export type NearbyRow = {
   csbid: string;
   /** "62 acres", or null when the size is unknown. */
@@ -39,6 +47,8 @@ export type ExampleRow = {
   /** "Corn → Soybean", spoken as "Corn, then soybean". */
   rotationLabel: string;
   acres?: number;
+  /** "Choluteca, Honduras": where it is, when the data says more than the county. */
+  place?: string;
 };
 
 /** Element ids FindField uses to move focus to the input that needs attention. */
@@ -98,7 +108,9 @@ export type SearchCardProps = {
   nearbyDone: boolean;
   selectedCsbid: string | null;
   onPickNearby: (csbid: string) => void;
-  /** True when the chosen field has no Exo Crop analysis: say so here, next to the search. */
+  /** Opens the live analysis for the searched point itself (no USDA field needed). Absent when the point has no usable coordinates. */
+  onAnalyseSpot?: () => void;
+  /** True only when a field could not be opened at all (its position is unreadable): say so here, next to the search. */
   notAnalysed?: boolean;
   /** One plain sentence read out by screen readers when a search finishes; empty while busy. */
   announce?: string;
@@ -121,12 +133,32 @@ export function showsExampleRows(
   );
 }
 
-function ExamplesLink({ children = "See the example fields" }: { children?: ReactNode }) {
+function ExamplesLink({ children = "See the example fields", className = "mt-2" }: { children?: ReactNode; className?: string }) {
   return (
-    <a href="#examples" className="mt-2 inline-flex items-center gap-1.5 font-medium">
+    <a href="#examples" className={`${className} inline-flex items-center gap-1.5 font-medium`}>
       {children}
       <Icon name="arrowRight" size={16} />
     </a>
+  );
+}
+
+/** What a notice offers next: "Analyse this spot" when there are no field outlines, and always the example fields. */
+function NoticeActions({ notice, onAnalyseSpot }: { notice: Notice; onAnalyseSpot?: () => void }) {
+  if (notice.action === "analyse-spot" && onAnalyseSpot) {
+    return (
+      <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
+        <Button size="sm" onClick={onAnalyseSpot}>
+          Analyse this spot
+          <Icon name="arrowRight" />
+        </Button>
+        <ExamplesLink className="" />
+      </div>
+    );
+  }
+  return (
+    <div>
+      <ExamplesLink />
+    </div>
   );
 }
 
@@ -151,14 +183,14 @@ export function SearchCard(props: SearchCardProps) {
     nearbyLabel,
     nearby,
     nearbyMore,
-    nearbyDone,
     selectedCsbid,
     onPickNearby,
+    onAnalyseSpot,
   } = props;
   const nearbyHeading = props.nearbyHeading ?? (nearbyLabel ? `Fields near ${nearbyLabel}` : "");
   const notAnalysed = props.notAnalysed ?? false;
   const announce = props.announce ?? "";
-  const examples = props.examples ?? [];
+  const examples = (props.examples ?? []).slice(0, MAX_EXAMPLE_ROWS);
   const showExamples = showsExampleRows(props);
 
   const uid = useId();
@@ -247,12 +279,12 @@ export function SearchCard(props: SearchCardProps) {
                 onChange={(e) => onQuery(e.target.value)}
                 autoComplete="off"
                 enterKeyHint="search"
-                placeholder="Street, town, state"
+                placeholder="Street, town, or place"
                 aria-describedby={`${ADDRESS_INPUT_ID}-hint`}
                 className={INPUT_CLASS}
               />
               <p id={`${ADDRESS_INPUT_ID}-hint`} className="mt-1.5 text-base leading-snug text-muted">
-                Covers {coveredCounties()} counties in North Carolina for now.
+                A street and town, or a place name. Or use your location: Exo Crop can read NASA data for any spot on Earth.
               </p>
 
               {/* Never disabled while a search runs: focus stays put, and a location prompt that is
@@ -316,14 +348,13 @@ export function SearchCard(props: SearchCardProps) {
             {!busy && notice ? (
               <div className="mt-4">
                 {notice.tone === "error" ? (
-                  <ErrorState title={notice.title} action={<ExamplesLink />}>
+                  <ErrorState title={notice.title} action={<NoticeActions notice={notice} onAnalyseSpot={onAnalyseSpot} />}>
                     {notice.body}
                   </ErrorState>
                 ) : (
                   <EmptyState title={notice.title}>
                     {notice.body}
-                    <br />
-                    <ExamplesLink />
+                    <NoticeActions notice={notice} onAnalyseSpot={onAnalyseSpot} />
                   </EmptyState>
                 )}
               </div>
@@ -336,8 +367,8 @@ export function SearchCard(props: SearchCardProps) {
             ) : null}
             {!busy && notAnalysed ? (
               <div className="mt-4">
-                <EmptyState title="Exo Crop has not analysed that field yet">
-                  We have full reports for the example fields so far.
+                <EmptyState title="We could not open that field">
+                  Its position could not be read. Choose another field, or open an example field.
                   <br />
                   <ExamplesLink />
                 </EmptyState>
@@ -377,47 +408,47 @@ export function SearchCard(props: SearchCardProps) {
             </p>
           ) : null}
 
-          {nearbyLabel && !busy && (nearby.length > 0 || (nearbyDone && !notice)) ? (
+          {/* No outlines at all is a notice above (with its own "Analyse this spot"), so the list
+              appears only when there is something to pick. */}
+          {nearbyLabel && !busy && nearby.length > 0 ? (
             <div className="mt-5 border-t border-line pt-4">
-              {nearby.length > 0 ? (
-                <fieldset>
-                  <legend className="text-base font-medium text-loam">{nearbyHeading}</legend>
-                  <ul className="mt-2 space-y-1.5">
-                    {nearby.map((row) => (
-                      <li key={row.csbid}>
-                        <label className="flex cursor-pointer items-center gap-3 rounded-control border border-line px-3 py-2 text-base transition-colors duration-150 hover:border-sage has-[:checked]:border-teal has-[:checked]:bg-teal-soft">
-                          <input
-                            type="radio"
-                            name="nearby-field"
-                            checked={row.csbid === selectedCsbid}
-                            onChange={() => onPickNearby(row.csbid)}
-                            className="size-4 shrink-0 accent-teal"
-                          />
-                          <span className="min-w-0 flex-1 leading-snug">
-                            <span className="font-medium">
-                              {row.acres ? <span className="figure">{row.acres}</span> : "Field"}
-                            </span>
-                            <span className="text-loam-2"> in {row.county}</span>
-                            {row.lastCrop ? <span className="block text-[14px] text-muted">{row.lastCrop}</span> : null}
-                          </span>
-                          <span className="shrink-0 text-[14px] text-muted">{row.away}</span>
-                        </label>
-                      </li>
-                    ))}
-                  </ul>
-                  {nearbyMore > 0 ? (
-                    <p className="mt-2 text-[14px] text-muted">
-                      {nearbyMore} more on the map. Choose one there, or zoom in on the closest.
-                    </p>
-                  ) : null}
-                </fieldset>
-              ) : (
-                <EmptyState title="No field outlines found here">
-                  We could not find mapped fields near {nearbyLabel}. Try a nearby address, or open an example field.
-                  <br />
-                  <ExamplesLink />
-                </EmptyState>
-              )}
+              <fieldset>
+                <legend className="text-base font-medium text-loam">{nearbyHeading}</legend>
+                <ul className="mt-2 space-y-1.5">
+                  {nearby.map((row) => (
+                    <li key={row.csbid}>
+                      <label className="flex cursor-pointer items-center gap-3 rounded-control border border-line px-3 py-2 text-base transition-colors duration-150 hover:border-sage has-[:checked]:border-teal has-[:checked]:bg-teal-soft">
+                        <input
+                          type="radio"
+                          name="nearby-field"
+                          checked={row.csbid === selectedCsbid}
+                          onChange={() => onPickNearby(row.csbid)}
+                          className="size-4 shrink-0 accent-teal"
+                        />
+                        <span className="min-w-0 flex-1 leading-snug">
+                          <span className="font-medium">{row.acres ? <span className="figure">{row.acres}</span> : "Field"}</span>
+                          {row.county ? <span className="text-loam-2"> in {row.county}</span> : null}
+                          {row.lastCrop ? <span className="block text-[14px] text-muted">{row.lastCrop}</span> : null}
+                        </span>
+                        <span className="shrink-0 text-[14px] text-muted">{row.away}</span>
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+                {nearbyMore > 0 ? (
+                  <p className="mt-2 text-[14px] text-muted">
+                    {nearbyMore} more on the map. Choose one there, or zoom in on the closest.
+                  </p>
+                ) : null}
+                {onAnalyseSpot ? (
+                  <p className="mt-3 text-base text-loam-2">
+                    Not one of these?{" "}
+                    <button type="button" onClick={onAnalyseSpot} className="inline font-medium text-teal underline underline-offset-[3px] hover:text-loam">
+                      Analyse the spot you searched instead
+                    </button>
+                  </p>
+                ) : null}
+              </fieldset>
             </div>
           ) : null}
 
@@ -437,7 +468,7 @@ export function SearchCard(props: SearchCardProps) {
                         className="group grid min-h-12 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 rounded-control border border-line px-3.5 py-1 text-loam no-underline transition-colors duration-150 hover:border-sage hover:bg-teal-soft"
                       >
                         <span className="col-start-1 row-start-1 truncate text-base font-medium leading-5">
-                          {example.county}
+                          {example.place ?? example.county}
                         </span>
                         <span className="col-span-2 row-start-2 text-[14px] leading-[18px] text-loam-2">
                           <RotationName name={rotationInWords(example.rotationLabel)} />
@@ -446,7 +477,7 @@ export function SearchCard(props: SearchCardProps) {
                           {acres ? <span className="figure text-[14px] text-loam-2">{acres}</span> : null}
                           <span className="inline-flex items-center gap-1.5 text-base font-medium leading-5 text-teal">
                             Open
-                            <span className="sr-only"> the {example.county} example field</span>
+                            <span className="sr-only"> the {example.place ?? example.county} example field</span>
                             <Icon name="arrowRight" className="transition-transform duration-200 group-hover:translate-x-0.5" />
                           </span>
                         </span>
