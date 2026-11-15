@@ -9,6 +9,12 @@ export type FieldSummary = {
   lat: number;
   lon: number;
   rotationLabel: string;
+  /** Optional extras (additive): field area, region key ("piedmont", "choluteca", ...), country, state or department, current crop. */
+  acres?: number;
+  region?: string;
+  country?: string;
+  admin?: string;
+  currentCrop?: string;
 };
 
 /** data/fields/index.json */
