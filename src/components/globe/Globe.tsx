@@ -10,7 +10,7 @@
  *   wheel). A plain wheel is never captured: it scrolls the page.
  * - Markers are plain DOM dots positioned every frame; near ones merge into count circles. A tap
  *   (a pointer-up within 6 px and 350 ms of the pointer-down) on a dot opens its card; a tap on
- *   land opens a spot card that can analyse that point.
+ *   land opens a spot card that can analyze that point.
  * - It turns slowly on its own ("intro": about eight seconds, "until-touched": until the first
  *   touch), then rests and the render loop idles. Reduced motion: no auto-rotation, no inertia,
  *   instant moves.
@@ -50,7 +50,7 @@ export type GlobeProps = {
   focus?: { lat: number; lon: number };
   /** "light": a framed square on a pale sky. "dark": no frame, for a deep teal section. Default light. */
   tone?: "light" | "dark";
-  /** Click any land to open a card that can analyse that spot. Default true. */
+  /** Click any land to open a card that can analyze that spot. Default true. */
   pickSpots?: boolean;
   /** Show the credit and hint under the globe. Default true. */
   caption?: boolean;
@@ -88,6 +88,11 @@ const CLUSTER_PX = 26; // markers closer than this on screen merge
 const CLUSTER_POOL = 60;
 const LIST_MAX = 60;
 const CENTRE_PICK_PX = 40;
+// A featured dot carries a white label chip (left-[11px] in the markup). A click on the chip is a
+// click on the marker: the hit area reaches from the dot's left edge to a little past the chip.
+const CHIP_LEFT = 11;
+const CHIP_PAD = 4;
+const CHIP_REACH = 14;
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const clampLat = (lat: number) => clamp(lat, -MAX_LAT, MAX_LAT);
@@ -128,6 +133,8 @@ type Buf = {
   lastX: Float32Array;
   lastY: Float32Array;
   lastOp: Float32Array;
+  /** The label chip's width in px per featured marker, measured once it first shows (0 = not yet). */
+  chipW: Float32Array;
   singles: number[];
   clusters: DeclutterResult["clusters"];
 };
@@ -153,16 +160,23 @@ function makeBuf(src: GlobeMarker[]): Buf {
     lastX: new Float32Array(n).fill(Number.NaN),
     lastY: new Float32Array(n).fill(Number.NaN),
     lastOp: new Float32Array(n).fill(Number.NaN),
+    chipW: new Float32Array(n),
     singles: [],
     clusters: [],
   };
 }
 
-/** Dot classes. Featured: wheat with a paper ring. Others: tone-dependent. */
+/**
+ * Dot classes. Featured: wheat with a paper ring. Others: tone-dependent. The marker wrapper is the
+ * `group` and carries data-hot while the pointer or keyboard focus is on its dot: the dot grows and
+ * takes a two-tone ring (a paper ring with a teal-deep gap, readable on ocean, land and cloud alike),
+ * so a keyboard user can see which marker has focus.
+ */
 function dotClass(featured: boolean, dark: boolean): string {
   const base =
     "absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 transition-transform duration-150 " +
-    "group-data-[hot]:scale-125 motion-reduce:transition-none";
+    "group-data-[hot]:scale-125 group-data-[hot]:ring-2 group-data-[hot]:ring-paper " +
+    "group-data-[hot]:ring-offset-2 group-data-[hot]:ring-offset-teal-deep motion-reduce:transition-none";
   if (featured) return `${base} size-3.5 border-paper bg-wheat shadow-[0_0_0_4px_rgb(217_183_94/0.3)]`;
   return dark ? `${base} size-2.5 border-teal-soft bg-paper` : `${base} size-2.5 border-paper bg-teal shadow-card`;
 }
@@ -377,6 +391,12 @@ export function Globe({
               el.style.visibility = "visible";
               b.shown[i] = 1;
             }
+            // The chip's width does not change while the dot turns, so it is read once (a layout
+            // read). hitTest uses it so that a click on the chip opens the marker.
+            if (b.chipW[i] === 0 && b.pts[i].featured) {
+              const chip = el.lastElementChild;
+              if (chip instanceof HTMLElement) b.chipW[i] = chip.offsetWidth;
+            }
             continue;
           }
         }
@@ -455,9 +475,18 @@ export function Globe({
       for (let s = 0; s < b.singles.length; s++) {
         const i = b.singles[s];
         if (b.state[i] !== 1) continue;
-        const r = b.pts[i].featured ? 14 : 12;
-        const d = (b.pts[i].x - x) ** 2 + (b.pts[i].y - y) ** 2;
-        if (d <= r * r && d < bestD) {
+        const pt = b.pts[i];
+        const r = pt.featured ? 14 : 12;
+        let d = (pt.x - x) ** 2 + (pt.y - y) ** 2;
+        let hit = d <= r * r;
+        // A featured dot also answers on its label chip. The chip is drawn above the dots and count
+        // circles around it, so where they overlap it wins (distance 0).
+        const w = b.chipW[i];
+        if (pt.featured && w > 0 && x >= pt.x - CHIP_REACH && x <= pt.x + CHIP_LEFT + w + CHIP_PAD && Math.abs(y - pt.y) <= CHIP_REACH) {
+          hit = true;
+          d = 0;
+        }
+        if (hit && d < bestD) {
           bestD = d;
           best = { kind: "single", index: i };
         }
@@ -668,6 +697,13 @@ export function Globe({
     }
     scheduleRef.current = schedule;
 
+    // The turn pauses while the pointer is over the globe or the keyboard is on it: a dot (and its
+    // label chip) must not drift away from the pointer that is aiming at it. Like a press, it does
+    // not resume ("until-touched" means exactly that).
+    const stopAuto = () => {
+      m.auto = false;
+    };
+
     apiRef.current = {
       openMarker,
       closeCard,
@@ -676,7 +712,13 @@ export function Globe({
         zoomTo(m.targetDist * factor);
       },
       placeCardNow,
-      hot: setHot,
+      // Focus on a marker's list button (a keyboard or screen-reader user) pauses the turn as well,
+      // so the ring on its dot does not drift. The list sits outside the surface, so focusin there
+      // does not reach stopAuto.
+      hot: (index) => {
+        if (index >= 0) stopAuto();
+        setHot(index);
+      },
     };
 
     // ---- input ------------------------------------------------------------------------------
@@ -962,6 +1004,8 @@ export function Globe({
         surface.addEventListener("pointerup", onPointerUp);
         surface.addEventListener("pointercancel", onPointerCancel);
         surface.addEventListener("pointerleave", onPointerLeave);
+        surface.addEventListener("pointerenter", stopAuto);
+        surface.addEventListener("focusin", stopAuto);
         surface.addEventListener("keydown", onKeyDown);
         surface.addEventListener("keyup", onKeyUp);
         surface.addEventListener("wheel", onWheel, { passive: false });
@@ -998,6 +1042,8 @@ export function Globe({
       surface.removeEventListener("pointerup", onPointerUp);
       surface.removeEventListener("pointercancel", onPointerCancel);
       surface.removeEventListener("pointerleave", onPointerLeave);
+      surface.removeEventListener("pointerenter", stopAuto);
+      surface.removeEventListener("focusin", stopAuto);
       surface.removeEventListener("keydown", onKeyDown);
       surface.removeEventListener("keyup", onKeyUp);
       surface.removeEventListener("wheel", onWheel);
@@ -1066,11 +1112,11 @@ export function Globe({
   const haloSize = `${(diskRadius({ lon: 0, lat: 0, dist: startDist, fovY: FOV }, 1) * 2 * haloRatio * 100).toFixed(2)}%`;
   const hint =
     markers.length > 0 && pickSpots
-      ? "Click a dot to open a field, or any land to analyse that spot."
+      ? "Click a dot to open a field, or any land to analyze that spot."
       : markers.length > 0
         ? "Click a dot to open a field."
         : pickSpots
-          ? "Click any land to analyse that spot."
+          ? "Click any land to analyze that spot."
           : "";
   const control =
     "inline-flex size-8 items-center justify-center rounded-control border transition-colors disabled:cursor-not-allowed disabled:opacity-40 " +

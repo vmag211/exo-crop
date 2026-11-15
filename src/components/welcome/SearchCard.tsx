@@ -23,7 +23,7 @@ export type Notice = {
   tone: "empty" | "error";
   title: string;
   body: string;
-  /** "analyse-spot" adds an "Analyse this spot" button to the notice: the way on when there are no field outlines. */
+  /** "analyse-spot" adds an "Analyze this spot" button to the notice: the way on when there are no field outlines. */
   action?: "analyse-spot";
 };
 
@@ -146,13 +146,13 @@ function ExamplesLink({ children = "See the example fields", className = "mt-2" 
   );
 }
 
-/** What a notice offers next: "Analyse this spot" when there are no field outlines, and always the example fields. */
+/** What a notice offers next: "Analyze this spot" when there are no field outlines, and always the example fields. */
 function NoticeActions({ notice, onAnalyseSpot }: { notice: Notice; onAnalyseSpot?: () => void }) {
   if (notice.action === "analyse-spot" && onAnalyseSpot) {
     return (
       <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
         <Button size="sm" onClick={onAnalyseSpot}>
-          Analyse this spot
+          Analyze this spot
           <Icon name="arrowRight" />
         </Button>
         <ExamplesLink className="" />
@@ -412,7 +412,7 @@ export function SearchCard(props: SearchCardProps) {
             </p>
           ) : null}
 
-          {/* No outlines at all is a notice above (with its own "Analyse this spot"), so the list
+          {/* No outlines at all is a notice above (with its own "Analyze this spot"), so the list
               appears only when there is something to pick. */}
           {nearbyLabel && !busy && nearby.length > 0 ? (
             <div className="mt-5 border-t border-line pt-4">
@@ -448,7 +448,7 @@ export function SearchCard(props: SearchCardProps) {
                   <p className="mt-3 text-base text-loam-2">
                     Not one of these?{" "}
                     <button type="button" onClick={onAnalyseSpot} className="inline font-medium text-teal underline underline-offset-[3px] hover:text-loam">
-                      Analyse the spot you searched instead
+                      Analyze the spot you searched instead
                     </button>
                   </p>
                 ) : null}

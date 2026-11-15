@@ -6,8 +6,8 @@
 // map focus, the nearby outlines, what is selected, and every message. The example-field cards
 // further down the page are plain server-rendered links and never depend on anything here.
 //
-// There are no dead ends. Any point on Earth can be analysed (liveFieldId), so a search that finds
-// no USDA field outlines, or whose outline lookup fails, still ends at "Analyse this spot". All
+// There are no dead ends. Any point on Earth can be analyzed (liveFieldId), so a search that finds
+// no USDA field outlines, or whose outline lookup fails, still ends at "Analyze this spot". All
 // calls go through shared/routes.ts, which says where each result comes from.
 
 import { useRouter } from "next/navigation";
@@ -79,7 +79,7 @@ function failureNotice(failure: RouteFailure): Notice {
 }
 
 // The three ways a search for field outlines can come back without any: each one still offers
-// "Analyse this spot" (the point itself), because NASA data exists for every place on Earth.
+// "Analyze this spot" (the point itself), because NASA data exists for every place on Earth.
 const NO_OUTLINES: Notice = {
   tone: "empty",
   title: "No USDA field outlines here",
@@ -441,7 +441,7 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
       title: "This spot",
       detail: `${capitalise(focus.label)} · ${formatCoords(focus.lat, focus.lon)}`,
       openId: spotId,
-      actionLabel: "Analyse this spot",
+      actionLabel: "Analyze this spot",
     };
   }
 
