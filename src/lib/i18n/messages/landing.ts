@@ -7,7 +7,7 @@ export const en = {
   "nav.mainLabel": "Main",
   "nav.sectionsLabel": "Sections",
   "nav.how": "How it works",
-  "nav.honduras": "Honduras sample case",
+  "nav.honduras": "Honduras Case",
   "nav.data": "Our data",
   "nav.find": "Find your field",
 
@@ -168,7 +168,7 @@ export const es: Record<keyof typeof en, string> = {
   "nav.mainLabel": "Principal",
   "nav.sectionsLabel": "Secciones",
   "nav.how": "Cómo funciona",
-  "nav.honduras": "Caso de ejemplo en Honduras",
+  "nav.honduras": "Caso Honduras",
   "nav.data": "Nuestros datos",
   "nav.find": "Busque su parcela",
 

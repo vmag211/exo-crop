@@ -5,7 +5,7 @@
 
 export const en = {
   // ---- the page (/honduras)
-  "page.meta.title": "Honduras sample case",
+  "page.meta.title": "Honduras Case",
   "page.meta.description":
     "The same method as Exo Crop's Charlotte-area fields, with coarser data: what NASA satellites show over a maize plot in Choluteca, Honduras, and three ways to farm it.",
   "page.empty.title": "The Honduras sample case",
@@ -176,7 +176,7 @@ export const en = {
 
 export const es: Record<keyof typeof en, string> = {
   // ---- the page (/honduras)
-  "page.meta.title": "Caso de ejemplo en Honduras",
+  "page.meta.title": "Caso Honduras",
   "page.meta.description":
     "El mismo método que los campos de Exo Crop de la zona de Charlotte, con datos más gruesos: lo que muestran los satélites de la NASA sobre una parcela de maíz en Choluteca, Honduras, y tres maneras de cultivarla.",
   "page.empty.title": "El caso de ejemplo en Honduras",

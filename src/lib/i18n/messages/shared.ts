@@ -35,7 +35,7 @@ export const en = {
   // ---- header, footer, rail
   "nav.changeField": "Change field",
   "nav.data": "Our data",
-  "nav.honduras": "Honduras sample case",
+  "nav.honduras": "Honduras Case",
   "nav.sample": "Sample",
   "nav.menu": "Menu",
   "nav.site": "Site",
@@ -314,7 +314,7 @@ export const es: Record<keyof typeof en, string> = {
   // ---- header, footer, rail
   "nav.changeField": "Cambiar de campo",
   "nav.data": "Nuestros datos",
-  "nav.honduras": "Caso de ejemplo: Honduras",
+  "nav.honduras": "Caso Honduras",
   "nav.sample": "Ejemplo",
   "nav.menu": "Menú",
   "nav.site": "Sitio",
