@@ -4,7 +4,8 @@
  * The interactive light globe (same look as the descent): draggable, slowly turning, sunlit
  * NASA Blue Marble on a pale sky-to-cream background. Used on /data.
  * Drag with a pointer (with a little inertia) or focus it and use the arrow keys. It turns
- * slowly on its own until touched. Reduced motion: no auto-rotation and no inertia.
+ * slowly on its own for about eight seconds, or until touched, then rests and the render loop
+ * idles. Reduced motion: no auto-rotation and no inertia.
  * No WebGL or no texture: a still image of the texture in a rounded frame, with a caption.
  */
 
@@ -34,6 +35,7 @@ const NORTH_CAROLINA = { lat: 35.43, lon: -80.58 };
 const FOV = 36;
 const DIST = 4.2;
 const AUTO_DEG_PER_MS = 0.003; // 3 degrees a second
+const AUTO_SETTLE_MS = 8000; // the intro turn lasts about this long, then the globe rests
 const KEY_STEP_LON = 15;
 const KEY_STEP_LAT = 10;
 const MAX_LAT = 75;
@@ -78,6 +80,7 @@ export function Globe({ className = "", markers = [], focus = NORTH_CAROLINA }: 
     let renderer: EarthRenderer | null = null;
     let canvas: HTMLCanvasElement | null = null;
     let raf = 0;
+    let settle = 0;
     let last = 0;
     let onScreen = true;
     let cssW = 1;
@@ -193,6 +196,15 @@ export function Globe({ className = "", markers = [], focus = NORTH_CAROLINA }: 
         document.addEventListener("visibilitychange", onVisibility);
         setMode("live");
         schedule();
+        // A short intro, then the globe settles: the render loop idles and the page stays calm
+        // beside the reading text. Drag and the arrow keys still turn it. The turn eases out
+        // through the same inertia a drag release uses, so it does not stop with a jolt.
+        settle = window.setTimeout(() => {
+          if (!m.auto) return;
+          m.auto = false;
+          m.vLon = -AUTO_DEG_PER_MS;
+          schedule();
+        }, AUTO_SETTLE_MS);
       },
       () => {
         if (!cancelled) setMode("still");
@@ -201,6 +213,7 @@ export function Globe({ className = "", markers = [], focus = NORTH_CAROLINA }: 
 
     return () => {
       cancelled = true;
+      window.clearTimeout(settle);
       if (raf) cancelAnimationFrame(raf);
       raf = 0;
       resize.disconnect();
