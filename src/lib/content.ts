@@ -42,6 +42,8 @@ export type FieldMeta = {
   fetchedAt?: string;
   /** ISO time a live analysis was frozen into data/. */
   frozenAt?: string;
+  /** A frozen field whose name had its crop word corrected to the crop the analysis found (scripts/freeze-fields.mjs). */
+  nameAdjusted?: { from: string; to: string };
   /** The crop history is the region's typical rotation, not a record of this field. */
   cropHistoryAssumed?: boolean;
   /** Bare months seen by satellite greenness, or modelled from the usual crop calendar. */

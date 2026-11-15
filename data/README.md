@@ -45,16 +45,31 @@ frozen fields from the index and from `scenarios.json` and put the mock numbers 
 
 ## Freezing the demo fields
 
-`scripts/locations.json` lists 36 checked cropland points (id, name, point, region, country, admin, county,
-whether the field goes on the welcome page, and the SSURGO/Census evidence for the point). The lead turns them
+`scripts/locations.json` lists 35 checked points (id, name, point, region, country, admin, county, whether the field
+goes on the welcome page, the evidence for the point and, for US points, `currentCrop`). The lead turns them
 into frozen fields with `scripts/freeze-fields.mjs`, a plain Node script with no dependencies. It asks the
-site's own analysis route, so a dev server has to be running (one dev server at a time on this machine):
+site's own analysis route, so a dev server has to be running (one dev server at a time on this machine).
+
+How the points were checked (the evidence string of each location says what was found):
+
+- **United States (24 points).** Every point was queried at the USDA CropScape point service
+  (`https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue?year=&x=&y=`, EPSG:5070 metres) for 2024,
+  2023 and 2022. A point that was not an annual crop in 2024 (forest, grass, developed, or a vineyard) was moved to the
+  nearest point that is one, with cropland in the two earlier years and in most of the 3 x 3 pixels around it. The
+  moves are written in the evidence. A crop is named in a field's `name` only when CropScape confirms it for 2024;
+  otherwise the name is `<County> field`. `currentCrop` is the 2024 class. Coordinates are rounded to 3 decimals
+  because that is the point the live analysis (and `liveFieldId`) works on.
+  `mecklenburg-field` was removed: a 2.5 km grid over Mecklenburg County, NC found no cropland there.
+- **Central America (the Dry Corridor points).** There is no field-level crop map for these countries, so cropland is
+  not verified. `esteli-ni`, `leon-ni`, `el-paraiso-hn` and `jutiapa-gt` were checked against the town centre that
+  OpenStreetMap Nominatim gives (at least 5 km away) and Copernicus DEM elevation from Open-Meteo (under 1,000 m);
+  `leon-ni` was moved because it was 4.5 km from the town centre.
 
 ```sh
 pnpm dev -p 3100                                   # in a second terminal; needs internet for the public data services
 
 node scripts/freeze-fields.mjs --dry-run           # prints the plan (fetch / overwrite / skip per id); calls and writes nothing
-node scripts/freeze-fields.mjs                     # fetches every location that has no file yet (32 of 36 today)
+node scripts/freeze-fields.mjs                     # fetches every location that has no file yet (31 of 35 today)
 
 # replace the three Charlotte mocks and Choluteca with real analyses:
 node scripts/freeze-fields.mjs --overwrite union-corn,rowan-soy,iredell-wheat,choluteca
@@ -86,7 +101,11 @@ What it does, per location:
 3. Rewrites the field: `id`, `name`, `county`, `lat`, `lon` come from `scripts/locations.json`, everything else is
    kept exactly as returned, and `_meta` gets `live: false`, `frozen: true`, `frozenAt` (the analysis's
    `fetchedAt`), `mock: false`, `region`, `country`, `countryCode`, `admin`, `liveId` (the original live id),
-   `locationEvidence` and `locationEvidenceUrl`.
+   `locationEvidence` and `locationEvidenceUrl`. One exception to "name comes from locations.json": when the
+   analysis read a real crop record (`_meta.cropHistoryAssumed` is not true), its rotation names a crop, and the
+   location's name carries a different single crop word (corn, soybean, wheat, cotton, rice, sorghum, maize), that
+   word is replaced by the analysed one, the run summary says so, and `_meta.nameAdjusted` records `{ from, to }`
+   (the index uses the same name). The county is never changed.
 4. Validates it (5 findings, 3 or more strategies with exactly one `isCurrent`, 14 planting days, an id matching
    `^[a-z0-9][a-z0-9-]{0,63}$`, a rotation label). A field that fails is not written.
 5. Writes `fields/<id>.json` (2-space JSON, trailing newline, via a `.tmp` file and a rename), merges the field's
@@ -159,7 +178,7 @@ these **optional** keys after them, so readers must treat each as optional:
 | `region` | A region key from the table above. |
 | `country` | Country name, e.g. `United States`, `Honduras`. |
 | `admin` | State or department, e.g. `Iowa`, `Choluteca`. |
-| `currentCrop` | The crop on the field now: `currentCrop` from `scripts/locations.json` when it has one (today only `renville-corn` and `blue-earth-corn`), else the last `cropHistory` crop. |
+| `currentCrop` | The crop on the field now: `currentCrop` from `scripts/locations.json` when it has one (every US point: its 2024 CropScape class), else the last `cropHistory` crop. |
 
 ## `_meta` keys
 
@@ -187,8 +206,9 @@ All optional. The type is `FieldMeta` in `src/lib/content.ts`.
 | `units` | `"us"` or `"metric"` | US fields read in inches, °F and pounds; the rest in mm and °C. |
 | `csbid` | string | USDA Crop Sequence Boundaries id of the field polygon, when the point sits in one. |
 | `outline` | GeoJSON `Polygon` | That field polygon, `[lon, lat]` pairs. |
-| `locationEvidence` | string | Frozen fields: the SSURGO map unit, farmland class and county checked for the point, from `scripts/locations.json`. |
+| `locationEvidence` | string | Frozen fields: what was checked for the point (CropScape class names for 2024, 2023 and 2022 in the US; Nominatim place and Copernicus DEM elevation in Central America; SSURGO map unit, farmland class and county), from `scripts/locations.json`. |
 | `locationEvidenceUrl` | string | Frozen fields: the service that evidence came from. |
+| `nameAdjusted` | `{ from, to }` | Frozen fields: the crop word in the name was corrected to the analysed crop (see the freeze script). |
 | `fixture` | string | Only in `--fixture` test output: the file that was copied. |
 
 **CSB boundaries exist only for Minnesota here.** The NASS Crop Sequence Boundaries layer the analysis reads is

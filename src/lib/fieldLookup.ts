@@ -287,6 +287,8 @@ const COMMON_QUERY_WORDS = new Set([
   "north", "south", "east", "west", "united", "states", "state", "america", "american",
 ]);
 
+const DIRECTION_WORDS = new Set(["north", "south", "east", "west"]);
+
 /** Lower case, accents removed, anything that is not a letter or digit turned into a space. */
 const plainText = (s: string) =>
   s
@@ -305,7 +307,10 @@ const plainText = (s: string) =>
 export async function frozenMatchesForQuery(q: string): Promise<{ label: string; lat: number; lon: number }[]> {
   const whole = plainText(q);
   if (whole.length < 2) return [];
-  const words = [...new Set(whole.split(" ").filter((w) => w.length >= 3 && /[a-z]/.test(w) && !COMMON_QUERY_WORDS.has(w)))];
+  const tokens = whole.split(" ");
+  const words = [...new Set(tokens.filter((w) => w.length >= 3 && /[a-z]/.test(w) && !COMMON_QUERY_WORDS.has(w)))];
+  // "South Carolina" must not find "North Carolina": a direction in the text has to be one of the field's own place words.
+  const directions = tokens.filter((w) => DIRECTION_WORDS.has(w));
   const scored: { f: FrozenSummary; score: number }[] = [];
   for (const f of await frozenSummaries()) {
     const place = frozenPlace(f);
@@ -314,7 +319,7 @@ export async function frozenMatchesForQuery(q: string): Promise<{ label: string;
     const hits = words.filter((w) => hayWords.has(w)).length;
     // The whole text starts at a word of the field's place words ("union co" yes, "co" alone no).
     const wholeHit = whole.length >= 3 ? ` ${hay}`.includes(` ${whole}`) : hayWords.has(whole);
-    if (!wholeHit && hits === 0) continue;
+    if (!wholeHit && (hits === 0 || !directions.every((d) => hayWords.has(d)))) continue;
     scored.push({ f, score: (wholeHit ? 100 : 0) + hits });
   }
   scored.sort((a, b) => b.score - a.score);
