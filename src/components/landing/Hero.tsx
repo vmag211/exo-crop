@@ -1,10 +1,11 @@
 // The landing hero: a dark teal section with white type on the left and the interactive Earth on the
 // right. The page below it is cream. Server component: it renders the client Globe and nothing else
-// that moves. Every figure in the quiet fact row is counted from the frozen field files by the page
-// and passed in; a fact whose count is 0 is left out rather than shown as "0".
+// that moves. Every figure in the quiet fact row (the example count and the first year of the NASA
+// records) is read from the frozen field files by the page and passed in; a fact with no figure behind
+// it is left out rather than shown as "0".
 
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import { Globe, type GlobeMarker } from "@/components/globe/Globe";
 import { Icon } from "@/components/shared/Icon";
@@ -56,27 +57,38 @@ function Orbits() {
   );
 }
 
-/** The quiet row under the buttons: only counts that came from the data. */
-function Facts({ fields, datasets }: { fields: number; datasets: number }) {
-  const facts: { value: number; unit: string }[] = [];
-  if (fields > 0) facts.push({ value: fields, unit: fields === 1 ? "example field" : "example fields" });
-  if (datasets > 0) facts.push({ value: datasets, unit: datasets === 1 ? "NASA dataset" : "NASA datasets" });
-  if (facts.length === 0) return null;
+/**
+ * The quiet row under the buttons: only facts that came from the data. The example count is the length
+ * of the field index, the start year is the first year of the NASA records the field files cite, and a
+ * fact with nothing behind it (0 fields, no year) is left out rather than shown as "0" or a guess.
+ */
+function Facts({ fieldCount, recordsSince }: { fieldCount: number; recordsSince: number | null }) {
+  const items: ReactNode[] = [];
+  if (fieldCount > 0) {
+    items.push(
+      <span key="fields">
+        <span className="figure text-[15px] font-medium text-paper">{fieldCount}</span>{" "}
+        {fieldCount === 1 ? "example field" : "example fields"}
+      </span>,
+    );
+  }
+  if (typeof recordsSince === "number") {
+    items.push(
+      <span key="since">
+        NASA records since <span className="figure text-[15px] font-medium text-paper">{recordsSince}</span>
+      </span>,
+    );
+  }
+  // Any point on land can be a field, so the examples are not the limit. Plain text: no number to cite.
+  items.push(<span key="any">Any spot on land</span>);
   return (
     <ul className="mt-10 flex items-center gap-5 text-[14px] text-paper/70">
-      {facts.map((fact, i) => (
-        <li key={fact.unit} className="flex items-center gap-5">
+      {items.map((item, i) => (
+        <li key={i} className="flex items-center gap-5">
           {i > 0 ? <span aria-hidden="true" className="h-4 w-px bg-paper/25" /> : null}
-          <span>
-            <span className="figure text-[15px] font-medium text-paper">{fact.value}</span> {fact.unit}
-          </span>
+          {item}
         </li>
       ))}
-      {/* Any point on land can be a field, so the examples are not the limit. Plain text: no number to cite. */}
-      <li className="flex items-center gap-5">
-        <span aria-hidden="true" className="h-4 w-px bg-paper/25" />
-        <span className="text-paper/70">and any spot on land</span>
-      </li>
     </ul>
   );
 }
@@ -84,13 +96,16 @@ function Facts({ fields, datasets }: { fields: number; datasets: number }) {
 export function Hero({
   markers,
   exampleHref,
-  nasaDatasets,
+  fieldCount,
+  recordsSince,
 }: {
   markers: GlobeMarker[];
   /** Where "Fly to an example field" goes, or null when no example is loaded (the button is left out). */
   exampleHref: string | null;
-  /** Unique NASA datasets cited across the loaded field files. */
-  nasaDatasets: number;
+  /** How many example fields the index lists (the first fact). 0 leaves it out. */
+  fieldCount: number;
+  /** First year of the NASA records the field files cite, or null when none could be read (the fact is left out). */
+  recordsSince: number | null;
 }) {
   return (
     <section
@@ -139,7 +154,7 @@ export function Hero({
             ) : null}
           </div>
 
-          <Facts fields={markers.length} datasets={nasaDatasets} />
+          <Facts fieldCount={fieldCount} recordsSince={recordsSince} />
         </div>
 
         {/* Right: the Earth, on a soft teal glow, a little past the content edge. */}

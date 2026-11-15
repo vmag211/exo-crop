@@ -6,6 +6,7 @@
 
 import { preload } from "react-dom";
 
+import { buildRegistry } from "@/components/data-page/registry";
 import { PreloadEarth } from "@/components/globe/PreloadEarth";
 import { EARTH_CREDIT, EARTH_SRC } from "@/components/globe/earth";
 import { ClosingCta } from "@/components/landing/ClosingCta";
@@ -16,7 +17,7 @@ import { HondurasCase } from "@/components/landing/HondurasCase";
 import { HowItWorks } from "@/components/landing/HowItWorks";
 import { LandingNav } from "@/components/landing/LandingNav";
 import { StickyBar } from "@/components/landing/StickyBar";
-import { buildLandingMarkers, countNasaDatasets } from "@/components/landing/markers";
+import { buildLandingMarkers } from "@/components/landing/markers";
 import { Footer } from "@/components/shared/Footer";
 import { SourceCaption } from "@/components/shared/SourceCaption";
 import { EmptyState } from "@/components/shared/States";
@@ -82,7 +83,10 @@ export default async function WelcomePage() {
   const showcase = loaded.find((f) => f.id === "union-corn") ?? loaded[0] ?? null;
 
   const markers = buildLandingMarkers(index, choluteca);
-  const nasaDatasets = countNasaDatasets(everyLoaded);
+  // The first year of the NASA record, read from the Source objects the field files cite (never typed in).
+  const nasaStarts = buildRegistry(everyLoaded)
+    .groups.nasa.flatMap((dataset) => (dataset.fromData && dataset.span ? [dataset.span.start] : []));
+  const since = nasaStarts.length > 0 ? Math.min(...nasaStarts) : null;
   const exampleHref = index[0] ? fieldHref(index[0].id, { fromWelcome: true }) : null;
   const source = cropHistorySource(examples);
 
@@ -91,7 +95,7 @@ export default async function WelcomePage() {
       <LandingNav />
       <StickyBar />
       <main id="main" className="flex-1">
-        <Hero markers={markers} exampleHref={exampleHref} nasaDatasets={nasaDatasets} />
+        <Hero markers={markers} exampleHref={exampleHref} fieldCount={index.length} recordsSince={since} />
 
         {/* The cream page rises over the hero's bottom edge. */}
         <div className="relative z-10 -mt-10 rounded-t-[40px] bg-cream">

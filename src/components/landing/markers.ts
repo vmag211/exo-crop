@@ -1,4 +1,4 @@
-// Landing-page helpers that turn the frozen field files into globe markers and one honest fact.
+// Landing-page helper that turns the frozen field files into globe markers.
 // Pure and server-safe: no React, no browser APIs, no clock and no randomness, so it renders under
 // Cache Components and runs under plain `node markers.ts` (type imports only).
 
@@ -64,31 +64,4 @@ export function buildLandingMarkers(index: FieldIndex, choluteca: LoadedField | 
     });
   }
   return markers;
-}
-
-/**
- * How many different NASA datasets the loaded field files cite: the unique `dataset` names of every
- * Source object with provider "NASA", wherever it sits in a field file (findings, rotation
- * evidence, saved answers). Returns 0 when nothing is loaded, and the caller leaves the fact out.
- */
-export function countNasaDatasets(fields: readonly (LoadedField | null | undefined)[]): number {
-  const names = new Set<string>();
-  const seen = new Set<object>();
-
-  function walk(value: unknown, depth: number): void {
-    if (!value || typeof value !== "object" || depth > 8 || seen.has(value)) return;
-    seen.add(value);
-    if (Array.isArray(value)) {
-      for (const item of value) walk(item, depth + 1);
-      return;
-    }
-    const record = value as Record<string, unknown>;
-    if (record.provider === "NASA" && typeof record.dataset === "string" && record.dataset.trim() !== "") {
-      names.add(record.dataset.trim());
-    }
-    for (const key of Object.keys(record)) walk(record[key], depth + 1);
-  }
-
-  for (const field of fields) walk(field, 0);
-  return names.size;
 }
