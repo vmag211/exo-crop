@@ -51,6 +51,27 @@ export function dayToIso(dayNumber: number): string {
   return `${String(y).padStart(4, "0")}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 }
 
+const MONTH_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+/** A day number as "April 16" (month in words, day without a leading zero). */
+export function monthDayLabel(dayNumber: number): string {
+  const { m, d } = civilFromDays(dayNumber);
+  return `${MONTH_NAMES[m - 1]} ${d}`;
+}
+
 /** 1 to 366: the day of the year, counting 1 January as 1. */
 export function dayOfYear(dayNumber: number): number {
   const { y } = civilFromDays(dayNumber);

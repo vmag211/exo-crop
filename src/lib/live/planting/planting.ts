@@ -21,7 +21,7 @@
 import type { Planting, PlantingDay, RiskLevel } from "../../types";
 import { AnalogBaseline, buildSamples, DRY_DAY_MM, DRY_SPELL_DAYS, HORIZON_DAYS, type BaselineResult } from "./baseline";
 import { DEFAULT_CAPACITY_MM, planBucket, STALE_DAYS, type StartSource } from "./bucket";
-import { dayOfYear, dayToIso, daysFromCivil, daysInMonth, isoToDay, yearOf } from "./calendar";
+import { dayOfYear, dayToIso, daysFromCivil, daysInMonth, isoToDay, monthDayLabel, yearOf } from "./calendar";
 import type { ForecastDaily } from "./forecast";
 import { indexForecast, toSeries, type ClimateInput } from "./series";
 import { depth, percent, plural, temperature } from "./text";
@@ -72,7 +72,13 @@ export type PlantingMeta = {
   /** Calendar years of past rain the look-alike seasons were drawn from. */
   recordYears: number;
   crop: string;
+  /** True when the crop's usual planting window overlaps the 14 days. False means no window is open (see windowNote). */
   inWindow: boolean;
+  /**
+   * When usual planting windows exist and none is open in the 14 days: the plain sentence saying so (it is also
+   * the first sentence of the planting note). Null when a window is open or there are no readable windows.
+   */
+  windowNote: string | null;
 };
 
 export function levelFor(risk: number): RiskLevel {
@@ -108,42 +114,53 @@ function intervalsFor(w: PlantingWindow, start: number): Interval[] {
   return out;
 }
 
+/** What chooseCrop answers: the crop, whether its window is open, and (when it is not) the day number it next opens. */
+export type CropChoice = { crop: string; inWindow: boolean; opensOn: number | null };
+
+/** The sentence for "no window is open": it never lets a closed window pass for the season. */
+export function noWindowSentence(crop: string, opensOn: number | null): string {
+  const opens = opensOn === null ? "" : `; it usually opens around ${monthDayLabel(opensOn)}`;
+  return `No planting window for ${crop} is open in these ${DAYS} days${opens}. The days are rated for rain risk only.`;
+}
+
 /**
- * The crop to rate the 14 days for. The preferred crop if its window overlaps the 14 days; else the
- * crop whose window overlaps them most (ties go to the earlier one in the list); else the crop whose
- * window opens next, with inWindow false. With no windows at all the preferred crop is kept (or the
- * word "crop") and inWindow is false.
+ * The crop to rate the 14 days for. Only crops whose window overlaps the 14 days are chosen while one
+ * exists: the preferred crop if its window overlaps them, else the crop whose window overlaps them most
+ * (ties go to the earlier one in the list). When none overlaps, the crop whose window opens soonest after
+ * the start date is kept as the crop, with inWindow false and opensOn the day number it opens (null when
+ * no window opens later). With no windows at all the preferred crop is kept (or the word "crop"),
+ * inWindow is false and opensOn is null.
  */
-export function chooseCrop(
-  windows: PlantingWindow[],
-  startDate: string,
-  preferredCrop?: string | null,
-): { crop: string; inWindow: boolean } {
+export function chooseCrop(windows: PlantingWindow[], startDate: string, preferredCrop?: string | null): CropChoice {
   const start = isoToDay(startDate);
   const preferred = preferredCrop?.trim() || null;
-  if (start === null || windows.length === 0) return { crop: preferred ?? "crop", inWindow: false };
+  if (start === null || windows.length === 0) return { crop: preferred ?? "crop", inWindow: false, opensOn: null };
   const last = start + DAYS - 1;
   const rows = windows.flatMap((w) => {
     const intervals = intervalsFor(w, start);
     if (intervals.length === 0) return []; // dates we cannot read say nothing about the season
     let overlap = 0;
-    let opensIn = Number.POSITIVE_INFINITY;
+    let opensOn = Number.POSITIVE_INFINITY;
     for (const { from, by } of intervals) {
       overlap = Math.max(overlap, Math.max(0, Math.min(by, last) - Math.max(from, start) + 1));
-      if (from > last) opensIn = Math.min(opensIn, from - start);
+      if (from > last) opensOn = Math.min(opensOn, from);
     }
-    return [{ crop: w.crop, overlap, opensIn }];
+    return [{ crop: w.crop, overlap, opensOn }];
   });
-  if (rows.length === 0) return { crop: preferred ?? windows[0].crop, inWindow: false };
-  const wanted = preferred?.toLowerCase();
-  const pick = wanted ? rows.find((r) => r.crop.trim().toLowerCase() === wanted && r.overlap > 0) : undefined;
-  if (pick) return { crop: pick.crop, inWindow: true };
-  let best = rows[0];
-  for (const r of rows) if (r.overlap > best.overlap) best = r;
-  if (best.overlap > 0) return { crop: best.crop, inWindow: true };
+  if (rows.length === 0) return { crop: preferred ?? windows[0].crop, inWindow: false, opensOn: null };
+  // Only crops that can be sown in these 14 days are candidates while there is one.
+  const open = rows.filter((r) => r.overlap > 0);
+  if (open.length > 0) {
+    const wanted = preferred?.toLowerCase();
+    const pick = wanted ? open.find((r) => r.crop.trim().toLowerCase() === wanted) : undefined;
+    if (pick) return { crop: pick.crop, inWindow: true, opensOn: null };
+    let best = open[0];
+    for (const r of open) if (r.overlap > best.overlap) best = r;
+    return { crop: best.crop, inWindow: true, opensOn: null };
+  }
   let next = rows[0];
-  for (const r of rows) if (r.opensIn < next.opensIn) next = r;
-  return { crop: next.crop, inWindow: false };
+  for (const r of rows) if (r.opensOn < next.opensOn) next = r;
+  return { crop: next.crop, inWindow: false, opensOn: Number.isFinite(next.opensOn) ? next.opensOn : null };
 }
 
 // ---------------------------------------------------------------- forecast part
@@ -304,7 +321,9 @@ export function buildPlantingDetailed(input: PlantingInput): { planting: Plantin
     }
   }
 
-  const { crop, inWindow } = chooseCrop(input.windows, input.startDate, input.preferredCrop);
+  const { crop, inWindow, opensOn } = chooseCrop(input.windows, input.startDate, input.preferredCrop);
+  const hasWindows = input.windows.some((w) => intervalsFor(w, start).length > 0);
+  const windowNote = hasWindows && !inWindow ? noWindowSentence(crop, opensOn) : null;
   const forecastUsed = forecastDays > 0;
   const note = buildNote({
     engine,
@@ -316,9 +335,7 @@ export function buildPlantingDetailed(input: PlantingInput): { planting: Plantin
     plan,
     capacityDefaulted,
     us,
-    crop,
-    inWindow,
-    hasWindows: input.windows.some((w) => intervalsFor(w, start).length > 0),
+    windowNote,
   });
 
   const planting: Planting = {
@@ -342,6 +359,7 @@ export function buildPlantingDetailed(input: PlantingInput): { planting: Plantin
     recordYears: baseline ? baseline.recordYears : 0,
     crop,
     inWindow,
+    windowNote,
   };
   return { planting, meta };
 }
@@ -364,13 +382,13 @@ type NoteArgs = {
   plan: ReturnType<typeof planBucket>;
   capacityDefaulted: boolean;
   us: boolean;
-  crop: string;
-  inWindow: boolean;
-  hasWindows: boolean;
+  /** Said first when no usual planting window is open in the 14 days. */
+  windowNote: string | null;
 };
 
 function buildNote(a: NoteArgs): string {
   const parts: string[] = [];
+  if (a.windowNote) parts.push(a.windowNote);
   const thr = depth(DRY_DAY_MM, a.us);
   const spell = `A dry spell is ${DRY_SPELL_DAYS} or more days in a row with under ${thr} of rain a day, starting within ${HORIZON_DAYS} days of sowing.`;
   if (a.engine === "look-alike" && a.baseline) {
@@ -430,8 +448,5 @@ function buildNote(a: NoteArgs): string {
     parts.push("Soil water cannot be estimated here, so the gauge shows a neutral 50% that is not a measurement.");
   }
   if (a.capacityDefaulted) parts.push("Soil water capacity is a typical value: no soil survey here.");
-  if (a.hasWindows && !a.inWindow) {
-    parts.push(`Outside the usual planting window for ${a.crop}: these risks show what sowing now would face.`);
-  }
   return parts.join(" ");
 }

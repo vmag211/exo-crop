@@ -28,7 +28,7 @@
 // 5. Sorted by fit descending; ties keep the input order. Nothing is filtered out, so the current
 //    rotation is always present (it is never dropped, only ranked).
 
-import type { Priorities, PriorityKey, ScoreKey, Strategy, StrategyScores } from "@/lib/types";
+import type { Priorities, PriorityKey, ScoreKey, Strategy, StrategyScores } from "./types";
 
 export const BASELINE_WEIGHT = 1;
 

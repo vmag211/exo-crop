@@ -6,8 +6,11 @@ import { dryLabel } from "./baseline";
 import { extraterrestrialRadiation, hargreavesEt0, stepBucket } from "./bucket";
 import { dayToIso, isoToDay } from "./calendar";
 import type { ForecastDaily } from "./forecast";
-import { buildPlanting, buildPlantingDetailed, chooseCrop, levelFor, type ClimateDaily, type PlantingInput } from "./planting";
+import { buildPlanting, buildPlantingDetailed, chooseCrop, levelFor, noWindowSentence, type ClimateDaily, type PlantingInput } from "./planting";
+import { regionFor } from "../../regions";
 import type { Planting } from "../../types";
+import { buildSavedAnswers } from "../answers";
+import { plantingWindows } from "../rotation";
 
 /** A repeatable number in [0, 1) from an index and a salt (the sine hash used in shaders). */
 function unit(i: number, salt: number): number {
@@ -136,7 +139,11 @@ export function runSelfTest(): string[] {
   check(b.bucket.capacityMm === 150, `no forecast: capacity should default to 150, got ${b.bucket.capacityMm}`);
   check(b.modelNote.includes("Soil water capacity is a typical value: no soil survey here."), "no forecast: default capacity must be said");
   check(b.modelNote.includes("No forecast was available"), "no forecast: note must say so");
-  check(b.modelNote.includes("Outside the usual planting window for wheat: these risks show what sowing now would face."), "no forecast: outside-window sentence missing");
+  check(
+    b.modelNote.startsWith("No planting window for wheat is open in these 14 days; it usually opens around March 1. The days are rated for rain risk only."),
+    `no forecast: the no-window sentence should come first, got "${b.modelNote.slice(0, 140)}"`,
+  );
+  check(!buildPlantingDetailed(noForecast).meta.inWindow && buildPlantingDetailed(noForecast).meta.windowNote !== null, "no forecast: meta should say no window is open");
   check(b.bucket.forecastMm === 0, "no forecast: forecastMm should be 0");
 
   // 3. A dry forecast makes the dry spell show up.
@@ -225,6 +232,7 @@ export function runSelfTest(): string[] {
   check(pick("2026-06-10").crop === "maize" && pick("2026-06-10").inWindow, "chooseCrop: maize overlaps 10-23 Jun");
   const gap = pick("2026-07-01");
   check(gap.crop === "sorghum" && !gap.inWindow, `chooseCrop: sorghum opens next after 1 Jul, got ${gap.crop} ${gap.inWindow}`);
+  check(gap.opensOn === isoToDay("2026-08-10"), `chooseCrop: sorghum opens 10 Aug, got ${gap.opensOn}`);
   const wrapGap = pick("2026-02-01");
   check(wrapGap.crop === "maize" && !wrapGap.inWindow, `chooseCrop: maize opens next after 1 Feb, got ${wrapGap.crop}`);
   const best = chooseCrop(
@@ -239,8 +247,66 @@ export function runSelfTest(): string[] {
   const unreadable = chooseCrop([{ crop: "oats", plantFrom: "autumn", plantBy: "winter" }], "2026-11-15");
   check(unreadable.crop === "oats" && !unreadable.inWindow, "chooseCrop: unreadable window dates keep the crop but claim no window");
   const unreadableNote = buildPlanting({ ...base, windows: [{ crop: "oats", plantFrom: "autumn", plantBy: "winter" }] }).modelNote;
-  check(!unreadableNote.includes("Outside the usual planting window"), "unreadable windows must not produce an outside-window claim");
+  check(!unreadableNote.includes("No planting window for"), "unreadable windows must not produce a no-window claim");
+  check(buildPlantingDetailed({ ...base, windows: [{ crop: "oats", plantFrom: "autumn", plantBy: "winter" }] }).meta.windowNote === null, "unreadable windows: no windowNote");
+  // A window open in the 14 days gives no no-window sentence and no windowNote.
+  check(detail.meta.windowNote === null && !a.modelNote.includes("No planting window for"), "full: beans are in window, so no no-window sentence");
+  check(buildPlantingDetailed(base).meta.windowNote === null && buildPlantingDetailed(base).meta.inWindow, "full: meta windowNote null and inWindow true");
+  // A window that opens later is named with its date; one with no later opening gives no date.
+  check(noWindowSentence("barley", null) === "No planting window for barley is open in these 14 days. The days are rated for rain risk only.", "noWindowSentence without a date");
+  const pastOnly = chooseCrop([{ crop: "rye", plantFrom: "2020-10-01", plantBy: "2020-10-31" }], "2026-11-15");
+  check(pastOnly.crop === "rye" && !pastOnly.inWindow && pastOnly.opensOn === null, "chooseCrop: a window that only lay in the past has no opening date");
   check(a.modelNote.includes("under 1 mm of rain a day"), "full: the dry-day threshold should read '1 mm' in SI units");
+
+  // 10b. A Kansas point in mid-November: no US plains window (corn from 16 April, wheat from 16 September) is
+  // open, so corn is kept as the crop that opens soonest, but nothing may say or imply it is in season.
+  const kansasRegion = regionFor(37.3, -97.4, "US");
+  const kansas: PlantingInput = { ...base, lat: 37.3, startDate: "2026-11-16", us: true, windows: plantingWindows(kansasRegion, 0) };
+  const ks = buildPlantingDetailed(kansas);
+  checkPlanting("kansas", ks.planting, kansas);
+  check(kansasRegion === "plains", `kansas: the point should be in the plains region, got ${kansasRegion}`);
+  check(ks.planting.crop === "corn" && !ks.meta.inWindow, `kansas: corn opens soonest but is not in window, got ${ks.planting.crop} inWindow=${ks.meta.inWindow}`);
+  check(
+    ks.planting.modelNote.startsWith("No planting window for corn is open in these 14 days; it usually opens around April 16. The days are rated for rain risk only."),
+    `kansas: the note must open with the no-window sentence, got "${ks.planting.modelNote.slice(0, 150)}"`,
+  );
+  check(!/in season|is in window|usual planting window right now/i.test(ks.planting.modelNote), "kansas: the note must not call corn in season");
+  const climateSource = { dataset: "test", provider: "NASA" as const, url: "https://example.invalid/test" };
+  const ksAnswers = buildSavedAnswers({
+    strategies: [],
+    planting: ks.planting,
+    plantingMeta: ks.meta,
+    summary: null,
+    region: kansasRegion,
+    us: true,
+    irrigated: false,
+    growingMonths: [4, 5, 6, 7, 8, 9],
+    cropHistoryAssumed: false,
+    bareMonthsBasis: "crop-calendar",
+    missing: [],
+    sources: { climate: climateSource, forecast: null, soil: null, slope: null, cover: null, cropHistory: null },
+  });
+  const ksWhen = ksAnswers.find((x) => x.question.startsWith("When should I plant"));
+  check(
+    !!ksWhen && ksWhen.answer.startsWith("No planting window for corn is open in these 14 days; it usually opens around April 16."),
+    `kansas: the 'when to plant' answer must start with the no-window sentence, got "${ksWhen?.answer.slice(0, 150)}"`,
+  );
+  // The same answer for an in-window crop does not carry the sentence.
+  const inWhen = buildSavedAnswers({
+    strategies: [],
+    planting: a,
+    plantingMeta: detail.meta,
+    summary: null,
+    region: "dry-corridor",
+    us: false,
+    irrigated: false,
+    growingMonths: [5, 6, 7, 8, 9, 10],
+    cropHistoryAssumed: false,
+    bareMonthsBasis: "crop-calendar",
+    missing: [],
+    sources: { climate: climateSource, forecast: null, soil: null, slope: null, cover: null, cropHistory: null },
+  }).find((x) => x.question.startsWith("When should I plant"));
+  check(!!inWhen && !inWhen.answer.includes("No planting window for"), "full: an in-window crop must not get the no-window sentence in the answer");
 
   // 11. The pieces.
   check(isoToDay("2026-02-29") === null && isoToDay("2024-02-29") !== null, "calendar: leap day check");

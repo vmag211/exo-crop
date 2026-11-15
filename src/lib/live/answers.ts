@@ -14,7 +14,7 @@ import { REGION_LABEL } from "../regions";
 import { DEFAULT_PRIORITIES, rankStrategies, type RankedStrategy } from "../ranking";
 import type { Planting, SavedAnswer, ScoreKey, Source, Strategy } from "../types";
 import type { ClimateSummary } from "./analysis";
-import { MONTH_LONG, capitalize, lengthText, monthDayWords } from "./analysis/format";
+import { MONTH_LONG, lengthText, monthDayWords } from "./analysis/format";
 import type { PlantingMeta } from "./planting";
 
 /** The longest an answer may be, in words. */
@@ -163,11 +163,16 @@ function plantingAnswer(inputs: AnswerInputs): SavedAnswer {
   const { planting, plantingMeta, sources } = inputs;
   const question = `When should I plant ${planting.crop}?`;
   const climateSources = dedupeSources([sources.forecast, sources.climate, sources.soil]);
+  // No usual window open in these days: say so first, so the crop named in the question is never read as in season.
+  const windowSentence = plantingMeta.inWindow
+    ? null
+    : (plantingMeta.windowNote ?? "No usual planting window is on file for this place, so the days are rated for rain risk only.");
 
   if (plantingMeta.engine === "none") {
     return {
       question,
       answer: joinWithin([
+        windowSentence,
         "There is not enough rainfall record or forecast for this place to rate planting days, so no day looks better than another.",
         `Ask your local extension office when growers here usually sow ${planting.crop}.`,
       ]),
@@ -180,9 +185,8 @@ function plantingAnswer(inputs: AnswerInputs): SavedAnswer {
   const total = planting.days.length;
   const date = monthDayWords(best.date.slice(5));
   const sentences = [
+    windowSentence,
     `Your best day in the next ${total} is ${date}, with ${best.level} dry-spell risk (modelled at about ${pct(best.risk)}%).`,
-    !plantingMeta.inWindow &&
-      `${capitalize(planting.crop)} is outside its usual planting window right now, so treat this as a rough guide.`,
     best.reasons[0] ? `Main reason: ${best.reasons[0]}` : null,
     `${low} of the ${total} days are rated low risk.`,
     plantingMeta.engine === "forecast-only"
