@@ -12,7 +12,7 @@ import type { LoadedField } from "@/lib/content";
 const HEADING_ID = "story-glance";
 
 /** Literal class names so Tailwind sees them: one column per figure shown. */
-const COLUMNS = ["", "grid-cols-1", "grid-cols-2", "grid-cols-3", "grid-cols-4"];
+const COLUMNS = ["", "grid-cols-1", "grid-cols-2", "grid-cols-1 sm:grid-cols-3", "grid-cols-2 lg:grid-cols-4"];
 
 /** "High risk" in the risk colour: the word first, the colour second. A bare "High" would say nothing out of context. */
 function RiskChip({ level }: { level: NonNullable<KeyFigure["level"]> }) {
@@ -32,12 +32,12 @@ export function AtAGlance({ field }: { field: LoadedField }) {
       <h2 id={HEADING_ID} className="eyebrow">
         At a glance
       </h2>
-      <ul className={`mt-3 grid divide-x divide-line overflow-hidden rounded-card border border-line bg-paper shadow-card ${COLUMNS[figures.length]}`}>
+      <ul className={`mt-3 grid gap-px overflow-hidden rounded-card border border-line bg-line shadow-card ${COLUMNS[figures.length]}`}>
         {figures.map((f) => (
-          <li key={f.id} className="grid min-w-0">
+          <li key={f.id} className="grid min-w-0 bg-paper">
             <a
               href={`#finding-${f.id}`}
-              className="flex h-full min-w-0 flex-col gap-3 p-6 text-loam no-underline transition-colors duration-150 hover:bg-teal-soft/50 focus-visible:-outline-offset-2"
+              className="flex h-full min-w-0 flex-col gap-3 p-4 text-loam sm:p-6 no-underline transition-colors duration-150 hover:bg-teal-soft/50 focus-visible:-outline-offset-2"
             >
               <span className="flex min-h-6 items-center justify-between gap-3">
                 <span className="truncate text-[14px] font-medium text-loam-2">{f.label}</span>
@@ -50,7 +50,7 @@ export function AtAGlance({ field }: { field: LoadedField }) {
                 <span className="flex min-h-[44px] items-end">
                   <span
                     className={`font-sans font-medium tabular-nums text-loam ${
-                      /\d/.test(f.value) ? "text-[44px] leading-none tracking-[-0.03em]" : "text-h3"
+                      /\d/.test(f.value) ? "text-[clamp(1.875rem,1.2rem+2.8vw,2.75rem)] leading-none tracking-[-0.03em]" : "text-h3"
                     }`}
                   >
                     {f.value}

@@ -139,8 +139,8 @@ export function AskView({ field }: AskViewProps) {
         </p>
       </header>
 
-      <div className="mt-8 grid grid-cols-[17.5rem_minmax(0,1fr)] gap-8">
-        <aside aria-labelledby="ask-suggested-heading" className="sticky top-24 -mx-1 max-h-[calc(100vh-7rem)] self-start overflow-y-auto px-1 pb-2">
+      <div className="mt-6 grid grid-cols-1 gap-8 md:mt-8 lg:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[17.5rem_minmax(0,1fr)]">
+        <aside aria-labelledby="ask-suggested-heading" className="-mx-1 self-start px-1 pb-2 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto">
           <h2 id="ask-suggested-heading" className="sr-only">
             Suggested questions
           </h2>
@@ -156,7 +156,7 @@ export function AskView({ field }: AskViewProps) {
           />
         </aside>
 
-        <div className="flex min-h-[34rem] min-w-0 flex-col">
+        <div className="flex min-w-0 flex-col lg:min-h-[34rem]">
           <div className="flex min-h-10 items-center justify-between gap-4">
             <h2 className="text-h4">Conversation</h2>
             {turns.length > 0 ? (
@@ -169,7 +169,7 @@ export function AskView({ field }: AskViewProps) {
 
           <div className="mt-4 flex-1">
             {turns.length === 0 ? (
-              <div className="flex flex-col items-start gap-3 rounded-card border border-dashed border-line bg-paper/60 px-8 py-9">
+              <div className="flex flex-col items-start gap-3 rounded-card border border-dashed border-line bg-paper/60 px-5 py-6 sm:px-8 sm:py-9">
                 <span className="flex size-11 items-center justify-center rounded-full bg-teal-soft text-teal">
                   <OrbitMark size={24} />
                 </span>
@@ -191,7 +191,7 @@ export function AskView({ field }: AskViewProps) {
             </ol>
           </div>
 
-          <div className="sticky bottom-0 mt-6 bg-cream pb-4 pt-1">
+          <div className="sticky bottom-0 mt-6 bg-cream pb-[max(1rem,env(safe-area-inset-bottom))] pt-1">
             <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-6 h-6 bg-linear-to-t from-cream to-cream/0" />
             <Composer
               value={draft}

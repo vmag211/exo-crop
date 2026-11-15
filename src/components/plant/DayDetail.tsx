@@ -51,7 +51,7 @@ export function DayDetail({
     <section
       id={id}
       aria-label={`${formatDay(day.date)} in detail`}
-      className="mt-6 grid grid-cols-[13rem_minmax(0,1fr)] gap-x-8 border-t border-line pt-6"
+      className="mt-6 grid grid-cols-1 gap-x-8 gap-y-5 border-t border-line pt-6 md:grid-cols-[13rem_minmax(0,1fr)]"
     >
       <div>
         <p className="eyebrow">Selected day</p>
@@ -66,7 +66,7 @@ export function DayDetail({
           {isPast ? <Chip tone="outline">Already past</Chip> : null}
         </div>
         <p className="mt-5">
-          <span className="figure block text-[44px] font-medium leading-none text-loam">{percentLabel(riskPercent(day.risk))}</span>
+          <span className="figure block text-[clamp(1.875rem,1.2rem+2.8vw,2.75rem)] font-medium leading-none text-loam">{percentLabel(riskPercent(day.risk))}</span>
           <span className="mt-2 block text-small text-loam-2">chance of a damaging dry spell if you sow {crop} on this day</span>
         </p>
       </div>

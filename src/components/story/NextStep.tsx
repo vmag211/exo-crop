@@ -49,8 +49,8 @@ export function NextStep({ field }: { field: LoadedField }) {
   return (
     <section
       aria-labelledby={HEADING_ID}
-      className={`on-dark grid items-center gap-12 rounded-card bg-teal-deep p-10 shadow-lift ${
-        ordered.length > 0 ? "grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]" : "grid-cols-1"
+      className={`on-dark grid items-center gap-8 rounded-card bg-teal-deep p-6 shadow-lift sm:p-10 md:gap-12 ${
+        ordered.length > 0 ? "grid-cols-1 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]" : "grid-cols-1"
       }`}
     >
       <div className="min-w-0">

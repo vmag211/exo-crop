@@ -21,7 +21,7 @@ export function Hero({
 }) {
   return (
     <section aria-labelledby="data-heading" className="on-dark bg-teal-deep">
-      <div className="mx-auto grid w-full max-w-[1600px] grid-cols-[minmax(0,1fr)_460px] items-center gap-x-16 px-8 pb-20 pt-16">
+      <div className="mx-auto grid w-full max-w-[1600px] grid-cols-1 items-center gap-x-16 gap-y-10 px-4 pb-16 pt-12 sm:px-6 md:pb-20 md:pt-16 lg:grid-cols-[minmax(0,1fr)_400px] lg:px-8 xl:grid-cols-[minmax(0,1fr)_460px]">
         <div className="min-w-0">
           <p className="eyebrow">Methods</p>
           <h1 id="data-heading" className="mt-4 text-display">
@@ -33,7 +33,7 @@ export function Hero({
             {facts.map((fact) => (
               <div key={fact.label}>
                 <dt className="text-caption font-medium text-on-dark-muted">{fact.label}</dt>
-                <dd className="figure mt-2.5 whitespace-nowrap text-[32px] font-medium leading-none text-paper">
+                <dd className="figure mt-2.5 whitespace-nowrap text-[clamp(1.5rem,1.2rem+1.3vw,2rem)] font-medium leading-none text-paper">
                   {fact.value}
                 </dd>
               </div>
@@ -47,7 +47,7 @@ export function Hero({
             </p>
           ) : null}
         </div>
-        <div className="justify-self-end">{globe}</div>
+        <div className="w-full min-w-0 lg:justify-self-end">{globe}</div>
       </div>
     </section>
   );

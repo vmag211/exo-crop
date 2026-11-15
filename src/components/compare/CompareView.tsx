@@ -449,14 +449,14 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
     <div className="flex flex-col gap-4">
       {/* The answer in words: who wins for this field, and what it is worth against what grows now. */}
       <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 px-1">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-[22rem]">
           <p className="eyebrow">Compare rotations</p>
           <h1 className="mt-1 text-h1 text-loam">Rotations for your field</h1>
           <p className="mt-3 text-h4 font-medium text-loam">
             {onlyOne ? "Your rotation: " : "Best fit: "}
             <RotationName name={best.name} />
           </p>
-          <p aria-live="polite" className="mt-2 text-[20px] leading-normal text-loam-2">
+          <p aria-live="polite" className="mt-2 text-[18px] leading-normal text-loam-2 sm:text-[20px]">
             {onlyOne ? (
               <>
                 <span className="figure font-medium text-loam">{best.fit}</span> out of 100 for your priorities.
@@ -500,7 +500,7 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
       {scenarioActive ? (
         <div
           role="status"
-          className="flex items-center gap-4 rounded-card border border-sage bg-teal-soft px-5 py-3.5 text-loam"
+          className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-card border border-sage bg-teal-soft px-4 py-3.5 text-loam sm:flex-nowrap sm:px-5"
         >
           <Icon name="layers" size={20} className="shrink-0 text-teal" />
           <p className="max-w-[44em] flex-1 text-[16px]">
@@ -532,14 +532,14 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
           ref={pairRef}
           tabIndex={-1}
           aria-label="Two rotations side by side"
-          className="scroll-mt-20 outline-none"
+          className="scroll-mt-36 outline-none lg:scroll-mt-20"
         >
           <CompareTwo a={pa} b={pb} fieldId={field.id} region={region} scenario={scenarioKey} onClose={closePair} />
         </section>
       ) : null}
 
       <section aria-labelledby="ranked-title">
-        <div className="flex items-end justify-between gap-6 px-1">
+        <div className="flex flex-col items-start justify-between gap-2 px-1 md:flex-row md:items-end md:gap-6">
           <h2
             id="ranked-title"
             ref={titleRef}
@@ -548,13 +548,13 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
           >
             {onlyOne ? `1 rotation for ${field.name}` : `${ranked.length} rotations for ${field.name}, best fit first`}
           </h2>
-          <p aria-live="polite" className="max-w-[32em] shrink-0 text-right text-small text-muted">
+          <p aria-live="polite" className="max-w-[32em] shrink-0 text-small text-muted md:text-right">
             <RotationName name={pickStatus} />
           </p>
         </div>
         {/* Two columns keep the explanation, the key and the two "what does this mean" links above the
             first card without pushing its season bars off a 1280 x 720 screen. */}
-        <div className="mt-2 grid grid-cols-2 items-start gap-x-10 gap-y-2 px-1">
+        <div className="mt-2 grid grid-cols-1 items-start gap-x-10 gap-y-4 px-1 md:grid-cols-2 md:gap-y-2">
           <div className="flex min-w-0 flex-col gap-1.5">
             <p className="max-w-[34em] text-small text-loam-2">
               Scores are Exo Crop estimates that rank your options, not yield forecasts. Fit is one 0 to 100 score:

@@ -87,10 +87,13 @@ export function DayCalendar({
 
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>, i: number) {
     let next = i;
+    // Four columns on a phone, seven from 640 px: read the grid so up and down move one row either way.
+    const grid = event.currentTarget.parentElement;
+    const cols = grid ? getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length || COLUMNS : COLUMNS;
     if (event.key === "ArrowRight") next = Math.min(days.length - 1, i + 1);
     else if (event.key === "ArrowLeft") next = Math.max(0, i - 1);
-    else if (event.key === "ArrowDown") next = Math.min(days.length - 1, i + COLUMNS);
-    else if (event.key === "ArrowUp") next = Math.max(0, i - COLUMNS);
+    else if (event.key === "ArrowDown") next = Math.min(days.length - 1, i + cols);
+    else if (event.key === "ArrowUp") next = Math.max(0, i - cols);
     else if (event.key === "Home") next = 0;
     else if (event.key === "End") next = days.length - 1;
     else return;
@@ -102,7 +105,7 @@ export function DayCalendar({
 
   return (
     // pt-3 leaves room for the "Best day" chip that sits on the top edge of the first row.
-    <div role="radiogroup" aria-label={label} className="grid grid-cols-7 gap-x-2 gap-y-4 pt-3 min-[1440px]:gap-x-2.5">
+    <div role="radiogroup" aria-label={label} className="grid grid-cols-4 gap-x-2 gap-y-4 pt-3 sm:grid-cols-7 min-[1440px]:gap-x-2.5">
       {days.map((day, i) => {
         const date = parseDay(day.date);
         const isBest = day.date === bestDate;

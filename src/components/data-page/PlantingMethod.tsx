@@ -51,7 +51,7 @@ const MODEL = {
 } as const;
 
 function Fig({ children }: { children: ReactNode }) {
-  return <span className="figure whitespace-nowrap text-[0.94em] text-loam">{children}</span>;
+  return <span className="figure text-[0.94em] sm:whitespace-nowrap text-loam">{children}</span>;
 }
 
 /** The one-sentence definition the whole method hangs on. */
@@ -95,12 +95,13 @@ function WindowDiagram({ sources }: { sources: Source[] }) {
           <p className="mt-1 text-small text-muted">Days before and after a sowing day, drawn to scale.</p>
         </figcaption>
 
+        <div className="relative -mx-1 overflow-x-auto px-1">
         <div
           role="img"
           aria-label={`A timeline of ${total} days. The ${MODEL.historyDays} days before the sowing day are split into four windows the model reads: ${MODEL.windows
             .map(([from, to]) => `${to} to ${from} days back`)
             .join(", ")}. The ${MODEL.horizonDays} days after the sowing day are the outlook: the model is asked whether a run of ${MODEL.drySpellDays} dry days starts there.`}
-          className="mt-5"
+          className="mt-5 min-w-[38rem]"
         >
           <div className="relative h-6 text-[13px] font-medium text-loam">
             <span className="absolute left-0 top-0">Reads the last {MODEL.historyDays} days</span>
@@ -166,8 +167,9 @@ function WindowDiagram({ sources }: { sources: Source[] }) {
             </span>
           </div>
         </div>
+        </div>
 
-        <dl className="mt-5 grid grid-cols-[168px_minmax(0,1fr)] gap-x-4 gap-y-1.5 border-t border-line pt-4 text-[15px] leading-[1.45]">
+        <dl className="mt-5 grid grid-cols-1 sm:grid-cols-[168px_minmax(0,1fr)] gap-x-4 gap-y-1.5 border-t border-line pt-4 text-[15px] leading-[1.45]">
           <dt className="text-muted">In each of the four windows</dt>
           <dd className="text-loam-2">Total rain, and average soil moisture in the root zone.</dd>
           <dt className="text-muted">From the last 14 days</dt>
@@ -283,7 +285,7 @@ function YearSplit({
 
 function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
   return (
-    <li className="grid grid-cols-[44px_minmax(0,1fr)] border-t border-line py-7 first:border-t-0 first:pt-0">
+    <li className="grid grid-cols-[32px_minmax(0,1fr)] border-t border-line py-7 sm:grid-cols-[44px_minmax(0,1fr)] first:border-t-0 first:pt-0">
       <span aria-hidden="true" className="figure pt-0.5 text-[15px] text-muted">
         {String(n).padStart(2, "0")}
       </span>
@@ -388,7 +390,7 @@ export function PlantingMethod({
             on Honduras: a place it never saw, not just years.
           </p>
           <YearSplit rain={rain} soil={soil} />
-          <dl className="grid max-w-[70ch] grid-cols-[144px_minmax(0,1fr)] gap-x-4 gap-y-2 text-base leading-[1.5]">
+          <dl className="grid max-w-[70ch] grid-cols-1 gap-x-4 sm:grid-cols-[144px_minmax(0,1fr)] gap-y-2 text-base leading-[1.5]">
             <dt className="font-medium text-loam">Brier score</dt>
             <dd>The average squared gap between the chance we gave and what happened. Zero is perfect.</dd>
             <dt className="font-medium text-loam">Brier skill score</dt>

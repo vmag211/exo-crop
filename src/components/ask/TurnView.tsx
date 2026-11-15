@@ -86,7 +86,7 @@ export function TurnView({
 }) {
   const online = useOnline();
   return (
-    <li ref={ref} className="scroll-mb-64 scroll-mt-24 space-y-3">
+    <li ref={ref} className="scroll-mb-64 scroll-mt-36 lg:scroll-mt-24 space-y-3">
       <div className="flex justify-end">
         <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-card rounded-br-md bg-teal-soft px-4 py-3 text-body text-loam">
           <span className="sr-only">You asked: </span>

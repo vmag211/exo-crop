@@ -503,17 +503,17 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
   // top the card body scrolls on its own, so the map and its action button stay put whatever the
   // search returns. `minmax(0,1fr)` is what lets the row be clamped like that.
   return (
-    <section id="find" aria-labelledby="find-heading" className="scroll-mt-20 py-20">
-      <div className="mx-auto w-full max-w-[1280px] px-10">
+    <section id="find" aria-labelledby="find-heading" className="scroll-mt-20 py-14 md:py-20">
+      <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-10">
         <p className="text-[14px] font-medium text-teal">Find your field</p>
-        <h2 id="find-heading" className="mt-3 font-display text-[40px] font-semibold leading-[1.06] tracking-[-0.03em] text-loam">
+        <h2 id="find-heading" className="mt-3 font-display text-[clamp(1.75rem,1.15rem+2.5vw,2.5rem)] font-semibold leading-[1.06] tracking-[-0.03em] text-loam">
           Start with your own field.
         </h2>
         <p className="mt-4 max-w-[40em] text-[18px] leading-snug text-loam-2">
           Search by address, by 15-digit USDA field ID, or by your location. Anywhere else, pick a spot on the globe.
         </p>
 
-        <div className="mt-10 grid min-h-[600px] max-h-[680px] grid-cols-[45fr_55fr] grid-rows-[minmax(0,1fr)] gap-10">
+        <div className="mt-8 grid grid-cols-1 gap-6 md:mt-10 lg:max-h-[680px] lg:min-h-[600px] lg:grid-cols-[45fr_55fr] lg:grid-rows-[minmax(0,1fr)] lg:gap-10">
           {/* Left: the search. */}
           <div className="flex min-h-0 min-w-0 flex-col">
             <SearchCard
@@ -556,7 +556,7 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
 
           {/* Right: the map, and the one action that follows from choosing something on it. */}
           <div className="flex min-h-0 min-w-0 flex-col gap-3">
-            <div className={`${CARD_CLASS} relative min-h-0 flex-1 overflow-hidden`}>
+            <div className={`${CARD_CLASS} relative h-[min(75svh,540px)] min-h-[360px] overflow-hidden lg:h-auto lg:min-h-0 lg:flex-1`}>
               <div className="absolute inset-0">
                 <WelcomeMap
                   demoFields={demoFields}
@@ -579,7 +579,7 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
               </div>
             </div>
 
-            <div className={`${CARD_CLASS} flex shrink-0 items-center justify-between gap-4 px-5 py-3.5`}>
+            <div className={`${CARD_CLASS} flex shrink-0 flex-col items-stretch justify-between gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:gap-4 sm:px-5`}>
               <div aria-live="polite" className="min-w-0 flex-1">
                 {showNotAnalysed ? (
                   <>

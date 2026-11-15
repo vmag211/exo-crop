@@ -25,7 +25,7 @@ export default function AppError({ error, retry }: { error: unknown; retry: () =
       <Header />
       <main className="relative flex min-h-[640px] flex-1 items-center overflow-hidden">
         <PlanetArt className="pointer-events-none absolute right-8 top-1/2 size-[600px] -translate-y-1/2" />
-        <div className="relative mx-auto w-full max-w-[1600px] px-8 py-28">
+        <div className="relative mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-8 py-16 md:py-28">
           <div className="max-w-2xl">
             <p className="eyebrow">Something went wrong</p>
             <h1 className="mt-5 text-h1">We could not show this page.</h1>

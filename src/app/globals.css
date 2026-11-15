@@ -151,15 +151,6 @@
     overflow-x: clip;
   }
 
-  /* iOS zooms into any field under 16 px: inputs stay at 16 px on touch screens. */
-  @media (pointer: coarse) {
-    input,
-    select,
-    textarea {
-      font-size: max(16px, 1em);
-    }
-  }
-
   h1,
   h2,
   h3,
@@ -225,6 +216,18 @@
   .on-dark :focus-visible,
   .on-dark:focus-visible {
     outline-color: var(--color-on-dark);
+  }
+}
+
+/*
+  iOS zooms into any field under 16 px: on touch screens inputs stay at 16 px or more. Unlayered on
+  purpose, so it wins over a text-[15px] utility on the control.
+*/
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1em);
   }
 }
 

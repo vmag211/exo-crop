@@ -109,7 +109,7 @@ export function RotationCard({
     >
       {/* Header: rank, name, chips, fit. The top recommendation's is a teal-deep band with white text. */}
       <div
-        className={`flex items-center gap-x-5 px-7 ${
+        className={`flex flex-wrap items-center gap-x-3 gap-y-2 px-4 sm:flex-nowrap sm:gap-x-5 sm:px-7 ${
           band ? "on-dark bg-teal-deep py-4 text-paper" : "border-b border-line py-4"
         }`}
       >
@@ -117,7 +117,7 @@ export function RotationCard({
           <span className="sr-only">Rank </span>
           {pad(s.rank)}
         </span>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-[12rem]">
           {band ? <p className="eyebrow">Best fit for your priorities</p> : null}
           <h3 id={titleId} className={`text-h4 ${band ? "mt-0.5 text-paper" : "text-loam"}`}>
             <RotationName name={s.name} />
@@ -130,7 +130,7 @@ export function RotationCard({
         ) : null}
         <p className="flex shrink-0 items-baseline gap-1.5">
           <span
-            className={`figure text-[34px] font-medium leading-none tracking-[-0.03em] ${
+            className={`figure text-[clamp(1.625rem,1.3rem+1.4vw,2.125rem)] font-medium leading-none tracking-[-0.03em] ${
               band ? "text-paper" : faded ? "text-loam-2" : "text-loam"
             }`}
           >
@@ -141,10 +141,10 @@ export function RotationCard({
         </p>
       </div>
 
-      <div className="px-7 pb-5 pt-4">
+      <div className="px-4 pb-5 pt-4 sm:px-7">
         <p className="max-w-[66ch] text-[15px] leading-normal text-loam-2">{why}</p>
 
-        <div className="mt-5 grid grid-cols-[minmax(0,1fr)_minmax(0,300px)] gap-x-10">
+        <div className="mt-5 grid grid-cols-1 gap-x-10 gap-y-5 md:grid-cols-[minmax(0,1fr)_minmax(0,300px)]">
           {/* Left: the two-year season bars */}
           <div className="min-w-0">
             <SeasonBars sequence={s.sequence} region={region} seasonShift={seasonShift} size="md" risk={risk ?? undefined} />
@@ -206,7 +206,7 @@ export function RotationCard({
       </div>
 
       {reason || penalties.length > 0 || bonuses.length > 0 ? (
-        <div className="flex flex-wrap gap-2 px-7 pb-4">
+        <div className="flex flex-wrap gap-2 px-4 pb-4 sm:px-7">
           {reason ? (
             <p className="inline-flex items-start gap-2 rounded-lg bg-teal-soft px-3 py-1.5 text-small text-loam">
               <Icon name="compare" size={16} className="mt-0.5 shrink-0 text-teal" />
@@ -234,10 +234,10 @@ export function RotationCard({
         </div>
       ) : null}
 
-      <div className="flex items-center gap-3 border-t border-line bg-cream/50 px-7 py-3.5">
+      <div className="flex flex-wrap items-center gap-3 border-t border-line bg-cream/50 px-4 py-3 sm:px-7 sm:py-3.5">
         {canPick ? (
           <label
-            className={`mr-auto inline-flex items-center gap-2.5 text-[15px] ${pickDisabled ? "cursor-not-allowed text-muted" : "cursor-pointer text-loam"}`}
+            className={`mr-auto inline-flex min-h-11 items-center gap-2.5 text-[15px] ${pickDisabled ? "cursor-not-allowed text-muted" : "cursor-pointer text-loam"}`}
           >
             <input
               type="checkbox"

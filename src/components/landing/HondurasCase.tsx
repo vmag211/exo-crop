@@ -199,7 +199,7 @@ function coarsestSource(findings: readonly Finding[]): { resolution: string; sho
 
 function ChangeRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <li className="grid grid-cols-[148px_minmax(0,1fr)] gap-4 py-3.5">
+    <li className="grid grid-cols-1 gap-1 py-3.5 sm:grid-cols-[148px_minmax(0,1fr)] sm:gap-4">
       <span className="text-[15px] font-medium text-paper">{label}</span>
       <span className="text-[15px] leading-snug text-paper/80">{children}</span>
     </li>
@@ -251,7 +251,7 @@ function FindingsCard({ findings }: { findings: Finding[] }) {
   const shown = SHOWN_FINDINGS.map((id) => findings.find((f) => f.id === id)).filter((f): f is Finding => !!f);
   const sources = uniqueFirstSources(shown);
   return (
-    <div className="rounded-card bg-paper p-7 text-loam shadow-lift">
+    <div className="rounded-card bg-paper p-5 text-loam shadow-lift sm:p-7">
       <h3 className="text-[22px] leading-tight">What the satellites show</h3>
       <p className="mt-1.5 text-[15px] text-loam-2">Read from NASA and public data for this part of Choluteca.</p>
       {shown.length > 0 ? (
@@ -293,7 +293,7 @@ function RotationsCard({ strategies }: { strategies: Strategy[] }) {
   }
 
   return (
-    <div className="rounded-card bg-paper p-7 text-loam shadow-lift">
+    <div className="rounded-card bg-paper p-5 text-loam shadow-lift sm:p-7">
       <h3 className="text-[22px] leading-tight">Rotations compared</h3>
       <p className="mt-1.5 text-[15px] text-loam-2">
         Month by month over two years. &ldquo;Today&rdquo; marks what is assumed now.
@@ -358,14 +358,14 @@ export function HondurasCase({ field }: { field: LoadedField | null }) {
   const hasPlace = !!field && Number.isFinite(field.lat) && Number.isFinite(field.lon);
 
   return (
-    <section id="honduras" aria-labelledby="honduras-heading" className="scroll-mt-20 bg-teal-deep py-24 text-paper">
-      <div className="mx-auto w-full max-w-[1280px] px-10">
+    <section id="honduras" aria-labelledby="honduras-heading" className="scroll-mt-20 bg-teal-deep py-16 text-paper md:py-24">
+      <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-10">
         <header>
           <p className="m-0 text-[14px] font-medium text-teal-soft">Honduras sample case · Choluteca</p>
-          <div className="mt-4 flex items-start gap-5">
+          <div className="mt-4 flex flex-wrap items-start gap-x-5 gap-y-2">
             <h2
               id="honduras-heading"
-              className="m-0 max-w-[20ch] font-display text-[44px] font-semibold leading-[1.06] tracking-[-0.03em] text-paper"
+              className="m-0 max-w-[20ch] font-display text-[clamp(1.875rem,1.2rem+2.8vw,2.75rem)] font-semibold leading-[1.06] tracking-[-0.03em] text-paper"
             >
               The same method, where there is no USDA crop history.
             </h2>
@@ -391,8 +391,8 @@ export function HondurasCase({ field }: { field: LoadedField | null }) {
         </header>
 
         {field ? (
-          <div className="mt-14 grid grid-cols-12 items-start gap-12">
-            <div className="sticky top-24 col-span-5 flex flex-col gap-8 self-start">
+          <div className="mt-10 grid grid-cols-1 items-start gap-10 md:mt-14 lg:grid-cols-12 lg:gap-12">
+            <div className="flex flex-col gap-8 self-start lg:sticky lg:top-24 lg:col-span-5">
               {hasPlace ? <Locator lat={field.lat} lon={field.lon} place="Choluteca" /> : null}
 
               <div>
@@ -411,7 +411,7 @@ export function HondurasCase({ field }: { field: LoadedField | null }) {
               </div>
             </div>
 
-            <div className="col-span-7 flex flex-col gap-6">
+            <div className="flex min-w-0 flex-col gap-6 lg:col-span-7">
               <FindingsCard findings={findings} />
               <RotationsCard strategies={strategies} />
             </div>

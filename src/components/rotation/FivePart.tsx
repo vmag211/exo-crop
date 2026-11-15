@@ -124,7 +124,8 @@ const TH = "py-2 text-left font-mono text-[12px] font-medium uppercase tracking-
 
 function EvidenceTable({ id, rows, strategyName }: { id: string; rows: Evidence[]; strategyName: string }) {
   return (
-    <table className="w-full table-fixed border-collapse border-y border-loam/40 text-left">
+    <div className="relative overflow-x-auto">
+    <table className="w-full min-w-[34rem] table-fixed border-collapse border-y border-loam/40 text-left">
       <caption className="sr-only">
         Evidence for {strategyName}: each fact, with the dataset, years and resolution it comes from
       </caption>
@@ -155,6 +156,7 @@ function EvidenceTable({ id, rows, strategyName }: { id: string; rows: Evidence[
         ))}
       </tbody>
     </table>
+    </div>
   );
 }
 

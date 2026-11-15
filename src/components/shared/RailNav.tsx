@@ -38,7 +38,7 @@ export function RailNavList({ fieldId, active, scenario }: { fieldId: string; ac
     const list = listRef.current;
     const item = list?.querySelector<HTMLElement>('[aria-current="page"]');
     if (!list || !item || list.scrollWidth <= list.clientWidth) return;
-    const left = item.offsetLeft - list.offsetLeft;
+    const left = item.offsetLeft;
     if (left < list.scrollLeft || left + item.offsetWidth > list.scrollLeft + list.clientWidth) {
       list.scrollLeft = Math.max(0, left - 16);
     }
@@ -46,7 +46,7 @@ export function RailNavList({ fieldId, active, scenario }: { fieldId: string; ac
 
   return (
     <nav aria-label="Field views">
-      <ul ref={listRef} className="flex gap-1 overflow-x-auto px-4 py-1.5 [scrollbar-width:none] sm:px-6 lg:block lg:space-y-1 lg:overflow-visible lg:p-0">
+      <ul ref={listRef} className="relative flex gap-1 overflow-x-auto px-4 py-1.5 [scrollbar-width:none] sm:px-6 lg:block lg:space-y-1 lg:overflow-visible lg:p-0">
         {VIEWS.map((v) => {
           const isActive = v === active;
           return (

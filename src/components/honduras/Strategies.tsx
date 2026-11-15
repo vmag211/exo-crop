@@ -28,7 +28,7 @@ export function Strategies({ field, glossary }: { field: LoadedField; glossary: 
   }
 
   return (
-    <section aria-labelledby="strategies-title" className="mx-auto w-full max-w-[1200px] px-8 pt-24">
+    <section aria-labelledby="strategies-title" className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-16 md:pt-24">
       <SectionHeading
         id="strategies-title"
         eyebrow="What you could grow"
@@ -46,7 +46,7 @@ export function Strategies({ field, glossary }: { field: LoadedField; glossary: 
             ))}
           </ul>
 
-          <div className="mt-5 grid grid-cols-3 items-stretch gap-6">
+          <div className="mt-5 grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
             {ordered.map((s) => (
               <StrategyCard
                 key={s.id}

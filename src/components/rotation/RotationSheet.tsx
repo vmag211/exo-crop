@@ -73,8 +73,8 @@ export function RotationSheet({ field, strategy, glossary, scenarios }: Rotation
 
   return (
     <article aria-labelledby="rotation-title" className="mx-auto flex w-full max-w-[980px] flex-col gap-6">
-      <header className="on-dark rounded-card bg-teal-deep px-10 pb-10 pt-7 text-paper shadow-lift">
-        <div className="flex items-center justify-between gap-4">
+      <header className="on-dark rounded-card bg-teal-deep px-5 pb-8 pt-6 text-paper shadow-lift sm:px-10 sm:pb-10 sm:pt-7">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <p className="eyebrow">Rotation</p>
           <BackToCompare fieldId={field.id} />
         </div>

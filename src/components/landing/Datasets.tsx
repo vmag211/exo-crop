@@ -66,7 +66,7 @@ function DatasetCard({ item, axis, lead }: { item: ResolvedDataset; axis: YearAx
   // A single cited dataset reads as the lead: the words on the left, the coverage on the right.
   if (lead) {
     return (
-      <li className={`${CARD_CLASS} col-span-2 grid grid-cols-2 items-center gap-12 p-8`}>
+      <li className={`${CARD_CLASS} grid grid-cols-1 items-center gap-6 p-6 md:col-span-2 md:grid-cols-2 md:gap-12 md:p-8`}>
         <div>
           <h3 className="font-display text-[24px] font-semibold leading-tight tracking-[-0.02em] text-loam">{item.short}</h3>
           <p className="mt-1 text-[14px] text-muted">{item.kind}</p>
@@ -106,12 +106,12 @@ export function DatasetsSection({ fields }: { fields: readonly LoadedField[] }) 
   const sampleData = metaShown && fields.some((f) => f._meta?.mock === true);
 
   return (
-    <section id="datasets" aria-labelledby="datasets-heading" className="scroll-mt-20 py-20">
-      <div className="mx-auto w-full max-w-[1280px] px-10">
+    <section id="datasets" aria-labelledby="datasets-heading" className="scroll-mt-20 py-14 md:py-20">
+      <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-10">
         <p className="text-[14px] font-medium text-teal">The data</p>
         <h2
           id="datasets-heading"
-          className="mt-3 max-w-[22ch] font-display text-[40px] font-semibold leading-[1.06] tracking-[-0.03em] text-loam"
+          className="mt-3 max-w-[22ch] font-display text-[clamp(1.75rem,1.15rem+2.5vw,2.5rem)] font-semibold leading-[1.06] tracking-[-0.03em] text-loam"
         >
           The NASA data behind the numbers
         </h2>
@@ -121,7 +121,7 @@ export function DatasetsSection({ fields }: { fields: readonly LoadedField[] }) 
         </p>
 
         {cited.length > 0 ? (
-          <ul aria-label="NASA datasets used in the example fields" className="mt-12 grid grid-cols-2 gap-6">
+          <ul aria-label="NASA datasets used in the example fields" className="mt-10 grid grid-cols-1 gap-4 md:mt-12 md:grid-cols-2 md:gap-6">
             {cited.map((item) => (
               <DatasetCard key={item.key} item={item} axis={axis} lead={cited.length === 1} />
             ))}
@@ -155,7 +155,7 @@ export function DatasetsSection({ fields }: { fields: readonly LoadedField[] }) 
             </h3>
             <ul
               aria-labelledby="datasets-planned-heading"
-              className="m-0 mt-4 grid list-none grid-cols-3 gap-x-8 gap-y-4 p-0"
+              className="m-0 mt-4 grid list-none grid-cols-1 gap-x-8 gap-y-4 p-0 sm:grid-cols-2 lg:grid-cols-3"
             >
               {planned.map((item) => (
                 <li key={item.key}>
