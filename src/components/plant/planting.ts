@@ -79,7 +79,7 @@ export function readPlanting(planting: unknown): PlantingRead {
   };
 }
 
-/** 0.38 -> 38 (shown as "38 %"). */
+/** 0.38 -> 38 (shown as "38%"). */
 export function riskPercent(risk: number): number {
   return Math.round(risk * 100);
 }
@@ -93,9 +93,12 @@ export function shortDay(iso: string): string {
   return new Date(y, (m ?? 1) - 1, d ?? 1).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
-/** "38 %", kept on one line. */
+/**
+ * "38%". No space before the sign: figures are set in the mono face, where even a non-breaking
+ * space is a full letter wide and "38 %" reads as two separate things.
+ */
 export function percentLabel(value: number): string {
-  return `${value}${NBSP}%`;
+  return `${value}%`;
 }
 
 export function sameCrop(a: string | null | undefined, b: string | null | undefined): boolean {

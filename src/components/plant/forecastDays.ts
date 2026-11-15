@@ -7,7 +7,7 @@
 // (https://open-meteo.com/en/docs): precipitation_sum, precipitation_probability_max,
 // temperature_2m_max, temperature_2m_min.
 
-import { NBSP, percentLabel } from "@/components/plant/planting";
+import { percentLabel } from "@/components/plant/planting";
 import { MM_PER_INCH, mmToInches } from "@/components/shared/format";
 import type { Forecast } from "@/components/shared/routes";
 import type { Source } from "@/lib/types";
@@ -17,9 +17,9 @@ export type DayWeather = {
   rainMm: number | null;
   /** "0.31 in" */
   rain: string | null;
-  /** "45 %" */
+  /** "45%" */
   rainChance: string | null;
-  /** "64 °F" */
+  /** "64°F" */
   high: string | null;
   low: string | null;
 };
@@ -67,7 +67,8 @@ function temperatureScale(unit: string): "C" | "F" | null {
 function fahrenheit(value: number | null, scale: "C" | "F" | null): string | null {
   if (value === null || scale === null) return null;
   const f = scale === "C" ? (value * 9) / 5 + 32 : value;
-  return `${Math.round(f)}${NBSP}°F`;
+  // No space before the unit sign, as for percentages: in the mono face a space is a full letter wide.
+  return `${Math.round(f)}°F`;
 }
 
 export function readForecast(fc: Forecast, dates: readonly string[]): ForecastRead {

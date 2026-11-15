@@ -72,13 +72,10 @@ function statusSentence(status: ForecastStatus): string {
     return "Saved with the field data. No live or saved day-by-day forecast was available, so nothing here was refreshed.";
   }
   const name = status.source ? sourceLine(status.source) : "the forecast service";
-  const base =
-    status.kind === "live"
-      ? `Live forecast from ${name}${status.fetched ? `, fetched ${status.fetched}` : ""}.`
-      : `Saved forecast from ${name}${status.fetched ? `, saved ${status.fetched}` : ", with no save time recorded"}. A live forecast was not available.`;
-  return status.read.covered === 0
-    ? `${base} It does not cover these planting days, so the tiles show the saved field data only.`
-    : base;
+  // When the forecast misses the planting days, the note under the calendar says so (once).
+  return status.kind === "live"
+    ? `Live forecast from ${name}${status.fetched ? `, fetched ${status.fetched}` : ""}.`
+    : `Saved forecast from ${name}${status.fetched ? `, saved ${status.fetched}` : ", with no save time recorded"}. A live forecast was not available.`;
 }
 
 // Secondary button look for next/link. The colour and radius are marked important because the
@@ -155,6 +152,8 @@ export function PlantView({ field, glossary }: PlantViewProps) {
   const selected = days.find((d) => d.date === picked) ?? best ?? days[0] ?? null;
   const savedAnswer = plantingAnswer(field.savedAnswers, plan.crop);
   const isSample = field._meta?.mock === true;
+  // The glossary's own words for a dry spell, quoted under the headline so the percentage has a meaning.
+  const dryEntry = glossary["dry-spell"];
   const askHref = (question: string) => fieldHref(field.id, { view: "ask", scenario: scenarioParam, q: question });
   const compareHref = fieldHref(field.id, { view: "compare", scenario: scenarioParam });
 
@@ -253,6 +252,26 @@ export function PlantView({ field, glossary }: PlantViewProps) {
               </span>
               <RiskLevel level={best.level} />
             </p>
+            {dryEntry || plan.modelNote ? (
+              <p className="mt-2 max-w-[40em] text-[15px] leading-snug text-muted">
+                {dryEntry ? (
+                  <>
+                    <span className="font-medium text-loam-2">{dryEntry.term}:</span> {dryEntry.plain}
+                  </>
+                ) : null}
+                {plan.modelNote ? (
+                  <>
+                    {dryEntry ? " " : null}
+                    {isSample ? (
+                      <span className="me-1.5 inline-block rounded-full border border-dashed border-line px-2 align-[1px] text-[13px] leading-[18px] text-loam-2">
+                        Sample data
+                      </span>
+                    ) : null}
+                    {plan.modelNote}
+                  </>
+                ) : null}
+              </p>
+            ) : null}
             {plan.counts.low === 0 ? (
               <p className="mt-2 text-[15px] text-loam-2">
                 None of these {n} days is rated low risk, so even the best day carries real risk. It may be worth waiting,
@@ -354,79 +373,72 @@ export function PlantView({ field, glossary }: PlantViewProps) {
         />
 
         <div className="mt-5 space-y-1.5 border-t border-line pt-4">
-          <p className="max-w-[92ch] text-[15px] leading-snug text-loam-2">
-            Risk is the chance of a damaging dry spell after sowing. The levels come from the planting model saved with
-            your field data and do not change with the live forecast. This is advice from a forecast, and you decide when
-            to sow.
-          </p>
-          {read !== null && read.covered === 0 ? (
-            <p className="text-[15px] leading-snug text-loam-2">
-              The forecast we got does not cover these {n} days, so the tiles show the saved field data only.
+          {/* One short measure (about 70 characters) for the notes; the source line below runs on. */}
+          <div className="max-w-[32em] space-y-1.5 text-[15px] leading-snug text-loam-2">
+            <p>
+              Risk is the chance of a damaging dry spell after planting, worked out from past seasons’ rain records. It does
+              not change with the live forecast, which only fills in each day’s weather. You decide when to sow.
             </p>
-          ) : null}
-          {read !== null && read.covered > 0 && forecastRainMm === null ? (
-            <p className="text-[15px] leading-snug text-loam-2">
-              The forecast has rain for {read.rainDays} of these {n} days, so the soil water gauge keeps the rain total saved
-              with your field data.
-            </p>
-          ) : null}
-          {plan.dropped > 0 ? (
-            <p className="text-[15px] leading-snug text-loam-2">
-              {plan.dropped} {plan.dropped === 1 ? "day" : "days"} in the field data could not be read and {plan.dropped === 1 ? "is" : "are"} left out.
-            </p>
-          ) : null}
-          <SourceCaption
-            sources={sources}
-            note={`Risk levels: Exo Crop planting model, saved with the data for ${field.name}.${
-              isSample ? " Sample data for now: placeholder numbers until the pipeline writes the real ones." : ""
-            }`}
-          />
+            {read !== null && read.covered === 0 ? (
+              <p>The forecast we got does not cover these {n} days, so the tiles show the saved field data only.</p>
+            ) : null}
+            {read !== null && read.covered > 0 && forecastRainMm === null ? (
+              <p>
+                The forecast has rain for {read.rainDays} of these {n} days, so the soil water gauge keeps the rain total
+                saved with your field data.
+              </p>
+            ) : null}
+            {plan.dropped > 0 ? (
+              <p>
+                {plan.dropped} {plan.dropped === 1 ? "day" : "days"} in the field data could not be read and{" "}
+                {plan.dropped === 1 ? "is" : "are"} left out.
+              </p>
+            ) : null}
+          </div>
+          <SourceCaption sources={sources} note={`Risk levels: Exo Crop planting model, saved with the data for ${field.name}.`} />
         </div>
       </section>
 
-      <div className="grid grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-start gap-6">
-        <div className="min-w-0">
-          {plan.bucket ? (
-            <SoilBucket
-              bucket={plan.bucket}
-              crop={plan.crop}
-              bestDate={best?.date ?? selected.date}
-              forecastMm={forecastRainMm}
-              forecastSource={forecastRainMm !== null && status.kind === "live" ? "live" : "saved"}
-              glossary={glossary}
-            />
-          ) : (
-            <EmptyState>
-              The soil water numbers for {field.name} are missing from the field data, so the soil water gauge is not drawn.
-            </EmptyState>
-          )}
-        </div>
+      {plan.bucket ? (
+        <SoilBucket
+          bucket={plan.bucket}
+          crop={plan.crop}
+          bestDate={best?.date ?? selected.date}
+          forecastMm={forecastRainMm}
+          forecastSource={forecastRainMm !== null && status.kind === "live" ? "live" : "saved"}
+          forecastWindow={{ first: shortDay(first), last: shortDay(last), days: n }}
+          glossary={glossary}
+        />
+      ) : (
+        <EmptyState>
+          The soil water numbers for {field.name} are missing from the field data, so the soil water gauge is not drawn.
+        </EmptyState>
+      )}
 
-        <div className="min-w-0 space-y-4">
-          <HowSure
-            modelNote={plan.modelNote}
-            isSample={isSample}
-            day={selected}
-            forecastSentence={statusSentence(status)}
-            glossary={glossary}
-          />
-          {!isBaseline(scenario) ? (
-            <p className="px-1 text-[14px] leading-snug text-muted">
-              The what-if you picked ({scenario.name}) changes the rotation scores in Compare. It does not change this {n}-day
-              planting forecast.
-            </p>
-          ) : null}
-          <div className="flex flex-wrap gap-2">
-            <Link href={askHref(savedAnswer?.question ?? `When should I sow ${plan.crop}?`)} className={LINK_BUTTON}>
-              <Icon name="chat" />
-              Ask about this
-            </Link>
-            <Link href={compareHref} className={LINK_BUTTON}>
-              <Icon name="compare" />
-              Compare rotations
-            </Link>
-          </div>
-        </div>
+      <HowSure
+        modelNote={plan.modelNote}
+        isSample={isSample}
+        day={selected}
+        forecastSentence={statusSentence(status)}
+        glossary={glossary}
+      />
+
+      {!isBaseline(scenario) ? (
+        <p className="px-1 text-[14px] leading-snug text-muted">
+          The what-if you picked ({scenario.name}) changes the rotation scores in Compare. It does not change this {n}-day
+          planting forecast.
+        </p>
+      ) : null}
+
+      <div className="flex flex-wrap gap-2">
+        <Link href={askHref(savedAnswer?.question ?? `When should I sow ${plan.crop}?`)} className={LINK_BUTTON}>
+          <Icon name="chat" />
+          Ask about this
+        </Link>
+        <Link href={compareHref} className={LINK_BUTTON}>
+          <Icon name="compare" />
+          Compare rotations
+        </Link>
       </div>
     </div>
   );
