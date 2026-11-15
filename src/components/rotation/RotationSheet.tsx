@@ -1,18 +1,25 @@
-// One rotation, explained: a white sheet (max 860 px) with the rotation's name, its two-year season
-// bars, the actions, the seven scores and the five-part explanation. Server component; the parts
-// that read ?scenario= or the clipboard are small client components (RotationActions,
-// RotationScores, ShareLinkButton), each inside its own Suspense boundary.
+// One rotation, explained: a teal-deep hero band with white text (the eyebrow "Rotation", the name, the
+// one-sentence summary and "Back to compare"), then white cards on the cream page: the two-year
+// calendar with the actions, the seven scores, and the five numbered parts (01 to 05) with their
+// source captions. Server component; the parts that read ?scenario= or the clipboard are small client
+// components (RotationActions, RotationScores, ShareLinkButton), each inside its own Suspense boundary.
+//
+// The field can be a live one analysed on demand, so the rotation may lack a crop order, scores,
+// evidence, benefits, gaps or local checks: each part says "Not enough data" and why. The region (which
+// season windows and which market note) and the units (acres or hectares) come from fieldInfo(field).
 
 import { FivePart } from "@/components/rotation/FivePart";
 import { BackToCompare, RotationActions } from "@/components/rotation/RotationActions";
 import { RotationScores } from "@/components/rotation/RotationScores";
+import { CARD_CLASS } from "@/components/shared/Card";
+import { Chip } from "@/components/shared/Chip";
 import { CropLegend } from "@/components/shared/CropSwatch";
-import { formatAcres } from "@/components/shared/format";
-import { Icon } from "@/components/shared/Icon";
+import { fieldInfo } from "@/components/shared/fieldMeta";
 import { drySpellRisk } from "@/components/shared/riskStrip";
-import { SEASON_BARS_NOTE, SeasonBars } from "@/components/shared/SeasonBars";
-import { layoutSeasons, type Region } from "@/components/shared/seasons";
+import { SEASON_BARS_NOTE, SeasonBars, seasonWindowsNote } from "@/components/shared/SeasonBars";
+import { layoutSeasons } from "@/components/shared/seasons";
 import { EmptyState } from "@/components/shared/States";
+import { formatArea } from "@/components/shared/units";
 import type { FieldScenarios, LoadedField } from "@/lib/content";
 import type { Glossary, Strategy, StrategyScores } from "@/lib/types";
 
@@ -20,15 +27,15 @@ export type RotationSheetProps = {
   field: LoadedField;
   strategy: Strategy;
   glossary: Glossary;
-  /** This field's what-if scores (scenario key -> strategy id -> scores), from loadFieldScenarios. */
+  /** This field's what-if scores (scenario key -> strategy id -> scores), from loadFieldScenarios. Empty for a live field. */
   scenarios?: FieldScenarios;
 };
 
-const INCOME_NOTE_US =
+const INCOME_NOTE_PIEDMONT =
   "Income uses USDA NASS prices received in North Carolina (5-year marketing-year average) times yield. It is gross revenue, not profit.";
-const INCOME_NOTE_PLAIN = "Income is gross revenue, not profit.";
-
-const SECTION_RULE = "mt-9 border-t border-line pt-9";
+// Outside the Piedmont the prices behind the market score are still North Carolina's: say so.
+const INCOME_NOTE_ELSEWHERE =
+  "Market score uses North Carolina prices from USDA NASS: treat it as a rough guide here. Income is gross revenue, not profit.";
 
 /**
  * The rotation's name with each hyphenated word ("double-crop") kept whole, so a line never breaks
@@ -37,7 +44,7 @@ const SECTION_RULE = "mt-9 border-t border-line pt-9";
 function NoBreakName({ name }: { name: string }) {
   return (
     <>
-      {name.split(/([A-Za-z]+(?:[-\u2013][A-Za-z]+)+)/).map((part, i) =>
+      {name.split(/([A-Za-z]+(?:[-–][A-Za-z]+)+)/).map((part, i) =>
         i % 2 === 1 ? (
           <span key={i} className="whitespace-nowrap">
             {part}
@@ -51,88 +58,87 @@ function NoBreakName({ name }: { name: string }) {
 }
 
 export function RotationSheet({ field, strategy, glossary, scenarios }: RotationSheetProps) {
-  const region: Region = field.id === "choluteca" || field._meta?.coarse ? "choluteca" : "piedmont";
+  const info = fieldInfo(field);
+  const region = info.region;
   const hasSequence = Array.isArray(strategy.sequence) && strategy.sequence.length > 0;
   const kinds = hasSequence ? Array.from(new Set(layoutSeasons(strategy.sequence, region).segments.map((s) => s.kind))) : [];
-  const acres = formatAcres(field.acres);
+  const area = formatArea(field.acres, info.units);
   const summary = typeof strategy.summary === "string" ? strategy.summary.trim() : "";
 
   const scenarioScores: Record<string, StrategyScores> = {};
   for (const [key, byStrategy] of Object.entries(scenarios ?? {})) {
-    const scores = byStrategy[strategy.id];
+    const scores = byStrategy?.[strategy.id];
     if (scores) scenarioScores[key] = scores;
   }
 
   return (
-    <article aria-labelledby="rotation-title" className="mx-auto w-full max-w-[860px]">
-      <div className="mb-3">
-        <BackToCompare fieldId={field.id} />
-      </div>
-
-      <div className="rounded-card border border-line bg-paper p-10 shadow-card">
-        <header>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            {strategy.isCurrent ? (
-              <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-teal-soft pl-2.5 pr-3 text-[13px] font-medium text-loam">
-                <Icon name="leaf" size={16} className="text-teal" />
-                What you grow now
-              </span>
-            ) : (
-              <span className="inline-flex h-7 items-center rounded-full border border-line px-3 text-[13px] font-medium text-loam-2">
-                A rotation to consider
-              </span>
-            )}
-            <span className="text-[14px] text-muted">
-              {field.name}
-              {acres ? (
-                <>
-                  {" · "}
-                  <span className="figure">{acres}</span>
-                </>
-              ) : null}
-            </span>
-          </div>
-          <h1 id="rotation-title" className="mt-4 font-display text-[34px] font-semibold">
-            <NoBreakName name={strategy.name} />
-          </h1>
-          {summary ? <p className="mt-3 max-w-[58ch] text-[18px] leading-[1.55] text-loam-2">{summary}</p> : null}
-        </header>
-
-        <section aria-labelledby="rotation-seasons" className="mt-8">
-          <h2 id="rotation-seasons" className="font-display text-[22px] font-semibold">
-            A typical two-year calendar
-          </h2>
-          <p className="mt-1 text-[15px] text-loam-2">
-            Month by month: what is growing and when the soil is bare, drawn from typical planting windows for this area, not measured on your field.
-          </p>
-          {hasSequence ? (
-            <div className="mt-4">
-              <SeasonBars sequence={strategy.sequence} region={region} size="lg" risk={drySpellRisk(field) ?? undefined} />
-              <CropLegend kinds={kinds} className="mt-3" />
-              <p className="mt-2 text-[13px] text-muted">{SEASON_BARS_NOTE}</p>
-            </div>
+    <article aria-labelledby="rotation-title" className="mx-auto flex w-full max-w-[980px] flex-col gap-6">
+      <header className="on-dark rounded-card bg-teal-deep px-10 pb-10 pt-7 text-paper shadow-lift">
+        <div className="flex items-center justify-between gap-4">
+          <p className="eyebrow">Rotation</p>
+          <BackToCompare fieldId={field.id} />
+        </div>
+        <div className="mt-7 flex flex-wrap items-center gap-x-3 gap-y-2">
+          {strategy.isCurrent ? (
+            <Chip tone="soft" icon="leaf">
+              Your current rotation
+            </Chip>
           ) : (
-            <EmptyState className="mt-4">This rotation has no crop order on file, so we can&rsquo;t draw its seasons.</EmptyState>
+            <Chip tone="inverse">A rotation to consider</Chip>
           )}
-        </section>
+          <span className="text-small text-on-dark-muted">
+            {field.name}
+            {area ? (
+              <>
+                {" · "}
+                <span className="figure">{area}</span>
+              </>
+            ) : null}
+          </span>
+        </div>
+        <h1 id="rotation-title" className="mt-4 text-h1 text-paper">
+          <NoBreakName name={strategy.name} />
+        </h1>
+        {summary ? <p className="mt-4 max-w-[52ch] text-lede text-on-dark-muted">{summary}</p> : null}
+      </header>
 
-        <div className="mt-8">
+      <section aria-labelledby="rotation-seasons" className={`${CARD_CLASS} p-10`}>
+        <p className="eyebrow">Calendar</p>
+        <h2 id="rotation-seasons" className="mt-1 text-h3 text-loam">
+          A typical two-year calendar
+        </h2>
+        <p className="mt-2 max-w-[44em] text-[15px] text-loam-2">
+          Month by month: what is growing and when the soil is bare, drawn from typical planting windows for this area, not measured on your field.
+        </p>
+        {hasSequence ? (
+          <div className="mt-5">
+            <SeasonBars sequence={strategy.sequence} region={region} size="lg" risk={drySpellRisk(field) ?? undefined} />
+            <CropLegend kinds={kinds} className="mt-3" />
+            <p className="mt-2 text-caption text-muted">
+              {SEASON_BARS_NOTE} {seasonWindowsNote(region)}
+            </p>
+          </div>
+        ) : (
+          <EmptyState className="mt-5">This rotation has no crop order on file, so we can&rsquo;t draw its seasons.</EmptyState>
+        )}
+
+        <div className="mt-8 border-t border-line pt-6">
           <RotationActions fieldId={field.id} strategyName={strategy.name} />
         </div>
+      </section>
 
-        <div className={SECTION_RULE}>
-          <RotationScores
-            fieldId={field.id}
-            strategyId={strategy.id}
-            scores={strategy.scores}
-            scenarioScores={scenarioScores}
-            incomeNote={region === "choluteca" ? INCOME_NOTE_PLAIN : INCOME_NOTE_US}
-          />
-        </div>
+      <div className={`${CARD_CLASS} p-10`}>
+        <RotationScores
+          fieldId={field.id}
+          strategyId={strategy.id}
+          scores={strategy.scores}
+          scenarioScores={scenarioScores}
+          incomeNote={region === "piedmont" ? INCOME_NOTE_PIEDMONT : INCOME_NOTE_ELSEWHERE}
+        />
+      </div>
 
-        <div className={SECTION_RULE}>
-          <FivePart strategy={strategy} glossary={glossary} />
-        </div>
+      <div className={`${CARD_CLASS} p-10`}>
+        <FivePart strategy={strategy} glossary={glossary} />
       </div>
     </article>
   );
