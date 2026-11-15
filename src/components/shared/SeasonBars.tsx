@@ -8,7 +8,7 @@
 //   the short mid-month ticks.
 // - Labels are chips (paper on a crop fill, cream on bare soil) so they pass 4.5:1 on every fill:
 //   loam on the double-crop soybean and sorghum fills is only about 3.7:1 and white about 4:1, and
-//   the cover-crop stripes would cut through white text. Each segment offers its label from long to
+//   the cover-crop stripes would cut through bare text. Each segment offers its label from long to
 //   short; CSS container-query units pick the longest one that fits, or none. A label never sits
 //   across a year line (it moves to the longer side), and never gets cut mid-word.
 // - A rotation longer than the bar is cut at the bar's end with a chevron; the note under the bar

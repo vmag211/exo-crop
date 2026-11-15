@@ -236,7 +236,10 @@
   }
 }
 
-/* Bare soil: cream with a diagonal hatch in line. Cover crops: crop-cover with a fine stripe. */
+/*
+  Bare soil: cream with a diagonal hatch in line. Cover crops: sage with a fine teal stripe, so a cover
+  crop never reads as the dark green of double-crop soybean (the crop-cover token is no longer painted).
+*/
 .fill-bare-hatch {
   background-color: var(--color-cream);
   background-image: repeating-linear-gradient(
@@ -246,11 +249,11 @@
   );
 }
 .fill-cover-stripe {
-  background-color: var(--color-crop-cover);
+  background-color: var(--color-sage);
   background-image: repeating-linear-gradient(
     90deg,
     transparent 0 3px,
-    rgb(255 255 255 / 0.28) 3px 4px
+    color-mix(in oklab, var(--color-teal) 55%, transparent) 3px 4px
   );
 }
 

@@ -37,7 +37,7 @@ export const CROP_STYLES: Record<CropKind, CropStyle> = {
   },
   sorghum: { kind: "sorghum", family: "Sorghum", color: "var(--color-crop-sorghum)", fillClass: "bg-crop-sorghum" },
   hay: { kind: "hay", family: "Hay or pasture", color: "var(--color-crop-hay)", fillClass: "bg-crop-hay" },
-  cover: { kind: "cover", family: "Cover crop", color: "var(--color-crop-cover)", fillClass: "fill-cover-stripe" },
+  cover: { kind: "cover", family: "Cover crop", color: "var(--color-sage)", fillClass: "fill-cover-stripe" },
   bare: { kind: "bare", family: "Bare soil", color: "var(--color-cream)", fillClass: "fill-bare-hatch" },
   // Added for live fields in regions beyond the demo. Loam text passes 4.5:1 on every one of these
   // fills (line 10.8, sky 5.4, teal-soft 12.8, sage 8.2), so none is in WHITE_TEXT_FILLS.
@@ -63,8 +63,8 @@ export const CROP_KIND_ORDER: CropKind[] = [
   "other",
 ];
 
-/** Text on a crop fill is loam, except on these, where only white passes 4.5:1. */
-export const WHITE_TEXT_FILLS: ReadonlySet<CropKind> = new Set<CropKind>(["cover"]);
+/** Text on a crop fill is loam, except on these, where only white passes 4.5:1. None today: the cover-crop fill is sage (loam 8.2:1). */
+export const WHITE_TEXT_FILLS: ReadonlySet<CropKind> = new Set<CropKind>();
 
 // USDA Cropland Data Layer class codes -> crop kind.
 // Source: https://www.nass.usda.gov/Research_and_Science/Cropland/metadata/meta.php (CDL legend)

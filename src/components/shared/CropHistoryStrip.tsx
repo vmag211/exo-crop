@@ -42,8 +42,8 @@ export function CropHistoryStrip({
               {row.parts.map((p, i) => {
                 const style = p.kind ? CROP_STYLES[p.kind] : null;
                 // Loam text on the double-crop soybean and sorghum fills is only about 3.7:1, so the label
-                // sits on a paper chip (about 16:1) on every fill except cover, which keeps its white text.
-                // Bare soil is the hatch and its label sits on the chip too, so the hatch never runs under letters.
+                // sits on a paper chip (about 16:1) on every fill (the cover-crop stripe too, so the stripe never
+                // runs under letters). Bare soil is the hatch and its label sits on the chip too.
                 const chip = p.kind !== null && !WHITE_TEXT_FILLS.has(p.kind);
                 // A split block is narrow: trim its padding and type so the whole word still has room.
                 const split = row.parts.length > 1;
