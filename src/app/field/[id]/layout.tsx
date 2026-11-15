@@ -76,10 +76,14 @@ async function Rail({ params }: Pick<LayoutProps<"/field/[id]">, "params">) {
         <FieldTag info={info} className="mt-3" />
       </div>
 
+      <Suspense fallback={<RailNavList fieldId={field.id} active={null} />}>
+        <RailNav fieldId={field.id} />
+      </Suspense>
+
       <div>
         {info.inSixCounties ? (
-          <div className="overflow-hidden rounded-control border border-line bg-cream">
-            <FieldLocator lat={field.lat} lon={field.lon} label={`${field.name}, located in ${info.place}`} size={206} />
+          <div className="w-fit overflow-hidden rounded-control border border-line bg-cream">
+            <FieldLocator lat={field.lat} lon={field.lon} label={`${field.name}, located in ${info.place}`} size={150} />
           </div>
         ) : (
           <SatelliteTile
@@ -87,7 +91,7 @@ async function Rail({ params }: Pick<LayoutProps<"/field/[id]">, "params">) {
             lon={field.lon}
             label={`Satellite view around ${field.name}`}
             halfWidthKm={5}
-            size={206}
+            size={150}
             layer="truecolor"
             caption
           />
@@ -105,10 +109,6 @@ async function Rail({ params }: Pick<LayoutProps<"/field/[id]">, "params">) {
           </ul>
         </div>
       ) : null}
-
-      <Suspense fallback={<RailNavList fieldId={field.id} active={null} />}>
-        <RailNav fieldId={field.id} />
-      </Suspense>
 
       <div className="mt-auto flex flex-col gap-3">
         {info.sample ? (
