@@ -1,16 +1,12 @@
 // Crop history strip: one block per year in the crop colours, the year below.
-// A year with two crops ("wheat/soybean") is split in two, in planting order.
+// A year with two crops ("wheat/soybean") is split in two, in planting order. Each half is too narrow
+// for a word, so a split year is two plain colour blocks with no text; the legend, the title and the
+// screen-reader line name both crops.
 // Crop colours are the fixed crop-* tokens (CROP_STYLES) and bare soil is the hatch; labels and
 // years are set in Geist Mono.
 
 import { CropLegend } from "@/components/shared/CropSwatch";
 import { CROP_STYLES, WHITE_TEXT_FILLS, cropLabel, historyParts, type CropKind } from "@/components/shared/crops";
-
-/** Two crops share one year's block, so each gets a short whole word, never a cut-off one. */
-function shortLabel(name: string): string {
-  if (/soy/i.test(name)) return "Soy";
-  return cropLabel(name.split(" ").pop() ?? name);
-}
 
 export function CropHistoryStrip({
   history,
@@ -41,21 +37,20 @@ export function CropHistoryStrip({
             >
               {row.parts.map((p, i) => {
                 const style = p.kind ? CROP_STYLES[p.kind] : null;
+                const fill = style ? style.fillClass : "bg-paper";
+                // A year with two crops is a pair of plain colour blocks: no room for a label.
+                if (row.parts.length > 1) return <div key={i} className={`min-w-0 flex-1 ${fill}`} />;
                 // Loam text on the double-crop soybean and sorghum fills is only about 3.7:1, so the label
-                // sits on a paper chip (about 16:1) on every fill except cover, which keeps its white text.
-                // Bare soil is the hatch and its label sits on the chip too, so the hatch never runs under letters.
+                // sits on a paper chip (about 16:1) on every fill (the cover-crop stripe too, so the stripe never
+                // runs under letters). Bare soil is the hatch and its label sits on the chip too.
                 const chip = p.kind !== null && !WHITE_TEXT_FILLS.has(p.kind);
-                // A split block is narrow: trim its padding and type so the whole word still has room.
-                const split = row.parts.length > 1;
                 return (
                   <div
                     key={i}
-                    className={`flex min-w-0 flex-1 items-end pb-1 font-mono leading-tight tracking-tight ${
-                      split ? "px-1 text-[11px]" : "px-1.5 text-[12px]"
-                    } ${style ? style.fillClass : "bg-paper"} ${p.kind && WHITE_TEXT_FILLS.has(p.kind) ? "text-paper" : "text-loam"}`}
+                    className={`flex min-w-0 flex-1 items-end px-1.5 pb-1 font-mono text-[12px] leading-tight tracking-tight ${fill} ${p.kind && WHITE_TEXT_FILLS.has(p.kind) ? "text-paper" : "text-loam"}`}
                   >
-                    <span className={chip ? `truncate rounded-[4px] bg-paper py-px text-loam ${split ? "px-[3px]" : "px-1"}` : "truncate"}>
-                      {split ? shortLabel(p.name) : cropLabel(p.name)}
+                    <span className={chip ? "truncate rounded-[4px] bg-paper px-1 py-px text-loam" : "truncate"}>
+                      {cropLabel(p.name)}
                     </span>
                   </div>
                 );

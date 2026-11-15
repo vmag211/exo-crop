@@ -8,7 +8,7 @@
 //   the short mid-month ticks.
 // - Labels are chips (paper on a crop fill, cream on bare soil) so they pass 4.5:1 on every fill:
 //   loam on the double-crop soybean and sorghum fills is only about 3.7:1 and white about 4:1, and
-//   the cover-crop stripes would cut through white text. Each segment offers its label from long to
+//   the cover-crop stripes would cut through bare text. Each segment offers its label from long to
 //   short; CSS container-query units pick the longest one that fits, or none. A label never sits
 //   across a year line (it moves to the longer side), and never gets cut mid-word.
 // - A rotation longer than the bar is cut at the bar's end with a chevron; the note under the bar
@@ -17,8 +17,9 @@
 //   the windows follow (NC State Extension for the Piedmont, the primera and postrera rains for the dry
 //   corridor, "not yet checked by a local extension service" for any other region).
 // - Optional `risk`: a thin strip under the month ticks, one cell per month on the same grid, darker
-//   where more years had a dry spell (see riskStrip.ts). Hover titles and the aria-label carry the
-//   numbers, so colour is never the only cue.
+//   where more years had a dry spell (see riskStrip.ts). A percentage runs on its own 0 to 100% scale,
+//   like the bar charts beside it, so a 40% peak looks lighter than a 93% one. Hover titles and the
+//   aria-label carry the numbers, so colour is never the only cue.
 
 import type { CSSProperties } from "react";
 import { CROP_STYLES, WHITE_TEXT_FILLS } from "@/components/shared/crops";
@@ -276,7 +277,11 @@ function RiskStrip({
   const peak = values.indexOf(max);
   const cells = Math.ceil(bar - EPS);
   const pct = (t: number) => `${((t / bar) * 100).toFixed(4)}%`;
-  const description = `${label}, by month (${unit}), the same in each year. Highest in ${MONTH_LONG[peak]}: ${max} ${unit}.`;
+  // "% of years" is a share of 100, so it prints with no space before the % ("93% of years") and
+  // its darkness is the value itself. Any other unit is scaled to the field's own peak.
+  const percent = unit.trim().startsWith("%");
+  const withUnit = (v: number) => (percent ? `${v}${unit.trim()}` : `${v} ${unit}`);
+  const description = `${label}, by month (${unit}), the same in each year. Highest in ${MONTH_LONG[peak]}: ${withUnit(max)}.`;
 
   return (
     <div className="mt-0.5">
@@ -288,11 +293,11 @@ function RiskStrip({
       >
         {Array.from({ length: cells }, (_, m) => {
           const value = values[m % 12];
-          const strength = max > 0 ? (value / max) * 100 : 0;
+          const strength = percent ? Math.min(100, Math.max(0, value)) : max > 0 ? (value / max) * 100 : 0;
           return (
             <span
               key={m}
-              title={`${MONTH_SHORT[m % 12]}: ${value} ${unit}`}
+              title={`${MONTH_SHORT[m % 12]}: ${withUnit(value)}`}
               className="absolute inset-y-0 block"
               style={{
                 left: pct(m),
@@ -310,10 +315,10 @@ function RiskStrip({
         ))}
       </div>
       <p aria-hidden="true" className="mt-1 text-caption text-muted">
-        {label}: darker means more years
+        {label}: darker means more years{percent ? ", on a scale of 0 to 100%" : ""}
         {max > 0 ? (
           <>
-            ; the most in {MONTH_LONG[peak]}, <span className="figure text-loam-2">{max} {unit}</span>
+            ; the most in {MONTH_LONG[peak]}, <span className="figure text-loam-2">{withUnit(max)}</span>
           </>
         ) : null}
         .
