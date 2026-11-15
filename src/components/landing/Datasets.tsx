@@ -1,5 +1,6 @@
-// Landing section "The data": the NASA datasets behind every number, as a 3-column grid of white cards,
-// then one compact line for the USDA and other sources.
+// Landing section "The data": the NASA data the example fields actually cite, as white cards with the
+// years each record covers, then a short plain list of the NASA datasets that are catalogued but not yet
+// used in a field, then one compact line for the USDA and other sources.
 //
 // Truth rule: names, years and resolutions are not written here. The list comes from the shared
 // catalogue (src/components/data-page/catalog.ts) and buildRegistry(fields), which reads the Source
@@ -46,75 +47,86 @@ function MetaItem({ label, value }: { label: string; value: string }) {
   );
 }
 
-function DatasetCard({
-  item,
-  axis,
-  anyFields,
-}: {
-  item: ResolvedDataset;
-  axis: YearAxis | null;
-  /** False when no field file was passed: then no card has a Source to read, so none shows a meta row. */
-  anyFields: boolean;
-}) {
+function DatasetCard({ item, axis, lead }: { item: ResolvedDataset; axis: YearAxis | null; lead: boolean }) {
   // Years and resolution come only from a Source object cited in a field file, never from the catalogue.
   const years = item.fromData && item.source.years ? tidyYears(item.source.years) : null;
   const resolution = item.fromData && item.source.resolution ? item.source.resolution : null;
   const bar = item.fromData && item.span && axis ? <CoverageBar span={item.span} axis={axis} /> : null;
+  const meta =
+    years || resolution ? (
+      <>
+        {bar}
+        <dl className={`flex flex-wrap gap-x-8 gap-y-2 ${bar ? "mt-3" : ""}`}>
+          {years ? <MetaItem label="Years" value={years} /> : null}
+          {resolution ? <MetaItem label="Resolution" value={resolution} /> : null}
+        </dl>
+      </>
+    ) : null;
+
+  // A single cited dataset reads as the lead: the words on the left, the coverage on the right.
+  if (lead) {
+    return (
+      <li className={`${CARD_CLASS} col-span-2 grid grid-cols-2 items-center gap-12 p-8`}>
+        <div>
+          <h3 className="font-display text-[24px] font-semibold leading-tight tracking-[-0.02em] text-loam">{item.short}</h3>
+          <p className="mt-1 text-[14px] text-muted">{item.kind}</p>
+          <p className="mt-4 max-w-[34em] text-[16px] leading-relaxed text-loam-2">{item.measures}</p>
+        </div>
+        {meta ? <div>{meta}</div> : null}
+      </li>
+    );
+  }
+
   return (
     <li className={`${CARD_CLASS} flex flex-col p-6`}>
       <h3 className="font-display text-[20px] font-semibold leading-tight tracking-[-0.02em] text-loam">{item.short}</h3>
       <p className="mt-1 text-[14px] text-muted">{item.kind}</p>
       <p className="mt-4 text-[15px] leading-relaxed text-loam-2">{item.measures}</p>
-      {years || resolution ? (
-        <div className="mt-auto pt-6">
-          {bar}
-          <dl className={`flex flex-wrap gap-x-8 gap-y-2 ${bar ? "mt-3" : ""}`}>
-            {years ? <MetaItem label="Years" value={years} /> : null}
-            {resolution ? <MetaItem label="Resolution" value={resolution} /> : null}
-          </dl>
-        </div>
-      ) : anyFields && !item.fromData ? (
-        <p className="mt-auto pt-6 text-[13px] leading-snug text-muted">Not yet cited in an example field.</p>
-      ) : null}
+      {meta ? <div className="mt-auto pt-6">{meta}</div> : null}
     </li>
   );
 }
 
 export function DatasetsSection({ fields }: { fields: readonly LoadedField[] }) {
   const registry = buildRegistry(fields);
-  const anyFields = fields.length > 0;
 
   // The NASA grid is the evidence behind the numbers. The globe picture is NASA too, but no number comes from it.
   const nasa = registry.groups.nasa.filter((d) => !SITE_ONLY.has(d.key));
+  // Cited: a field file names this dataset, so its years and resolution are real. Planned: catalogued only.
+  const cited = nasa.filter((d) => d.fromData);
+  const planned = nasa.filter((d) => !d.fromData);
   const others = [...registry.groups.usda, ...registry.groups.other].map((d) => d.short);
   const picture = registry.groups.nasa.find((d) => d.key === "blue-marble");
 
   const axis = registry.axis;
-  const barsShown = axis !== null && nasa.some((d) => d.fromData && d.span);
-  const metaShown = nasa.some((d) => d.fromData && (d.source.years || d.source.resolution));
+  // The scale caption only helps when there are bars to compare with each other.
+  const barsShown = axis !== null && cited.filter((d) => d.span).length > 1;
+  const metaShown = cited.some((d) => d.source.years || d.source.resolution);
   // The years and resolutions in the pipeline's sample files are placeholders: say so, as /data does.
   const sampleData = metaShown && fields.some((f) => f._meta?.mock === true);
 
   return (
-    <section id="datasets" aria-labelledby="datasets-heading" className="scroll-mt-20 py-24">
+    <section id="datasets" aria-labelledby="datasets-heading" className="scroll-mt-20 py-20">
       <div className="mx-auto w-full max-w-[1280px] px-10">
-        <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-teal">The data</p>
+        <p className="text-[14px] font-medium text-teal">The data</p>
         <h2
           id="datasets-heading"
           className="mt-3 max-w-[22ch] font-display text-[40px] font-semibold leading-[1.06] tracking-[-0.03em] text-loam"
         >
-          NASA datasets behind every number
+          The NASA data behind the numbers
         </h2>
-        <p className="mt-4 max-w-[62ch] text-[18px] leading-relaxed text-loam-2">
+        <p className="mt-4 max-w-[34em] text-[18px] leading-relaxed text-loam-2">
           Each figure on the site names its dataset, the years it covers and how much ground one reading covers, so you
           can see how far to trust it for your field.
         </p>
 
-        <ul aria-label="NASA datasets" className="mt-12 grid grid-cols-3 gap-6">
-          {nasa.map((item) => (
-            <DatasetCard key={item.key} item={item} axis={axis} anyFields={anyFields} />
-          ))}
-        </ul>
+        {cited.length > 0 ? (
+          <ul aria-label="NASA datasets used in the example fields" className="mt-12 grid grid-cols-2 gap-6">
+            {cited.map((item) => (
+              <DatasetCard key={item.key} item={item} axis={axis} lead={cited.length === 1} />
+            ))}
+          </ul>
+        ) : null}
 
         {barsShown || sampleData ? (
           <div className="mt-5 space-y-2 text-[13px] leading-snug text-muted">
@@ -136,8 +148,27 @@ export function DatasetsSection({ fields }: { fields: readonly LoadedField[] }) 
           </div>
         ) : null}
 
+        {planned.length > 0 ? (
+          <div className={cited.length > 0 ? "mt-12" : "mt-10"}>
+            <h3 id="datasets-planned-heading" className="text-[16px] font-medium text-loam">
+              {cited.length > 0 ? "Also catalogued" : "Catalogued"}, not yet used in the example fields
+            </h3>
+            <ul
+              aria-labelledby="datasets-planned-heading"
+              className="m-0 mt-4 grid list-none grid-cols-3 gap-x-8 gap-y-4 p-0"
+            >
+              {planned.map((item) => (
+                <li key={item.key}>
+                  <span className="font-medium text-loam">{item.short}</span>
+                  <span className="block text-[14px] text-muted">{item.kind}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+
         {others.length > 0 ? (
-          <p className="mt-10 max-w-[96ch] border-t border-line pt-6 text-[16px] leading-relaxed text-loam-2">
+          <p className="mt-10 max-w-[40em] border-t border-line pt-6 text-[16px] leading-relaxed text-loam-2">
             <span className="font-medium text-loam">USDA and other sources:</span> {LIST.format(others)}.
             {picture ? ` The globe is NASA's ${picture.short} picture: no number comes from it.` : null}
           </p>

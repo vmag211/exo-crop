@@ -217,39 +217,63 @@ function SourceLink({ source }: { source: Source }) {
 }
 
 function FindingRow({ finding }: { finding: Finding }) {
-  const first = Array.isArray(finding.sources) ? finding.sources[0] : undefined;
+  const hasSource = Array.isArray(finding.sources) && finding.sources.length > 0;
+  // The source itself is named once in the card's foot; a row only says what is specific to it.
+  const notes = [
+    hasSource ? null : "No source on file for this finding.",
+    finding.confidence ? `Confidence: ${finding.confidence}.` : null,
+  ].filter((n): n is string => n !== null);
   return (
     <li className="py-5 first:pt-0 last:pb-0">
       <div className="flex items-start justify-between gap-5">
         <p className="m-0 text-[17px] font-medium leading-snug text-loam">{finding.headline}</p>
         {finding.level ? <RiskLevel level={finding.level} className="shrink-0" /> : null}
       </div>
-      <p className="mt-2 text-[13px] leading-snug text-muted">
-        {first ? (
-          <>
-            Source: <SourceLink source={first} />.
-          </>
-        ) : (
-          "No source on file for this finding."
-        )}
-        {finding.confidence ? ` Confidence: ${finding.confidence}.` : ""}
-      </p>
+      {notes.length > 0 ? <p className="mt-2 text-[13px] leading-snug text-muted">{notes.join(" ")}</p> : null}
     </li>
   );
 }
 
+/** The first source of each shown finding, one per dataset, in the order the findings appear. */
+function uniqueFirstSources(findings: readonly Finding[]): Source[] {
+  const seen = new Set<string>();
+  const out: Source[] = [];
+  for (const f of findings) {
+    const first = Array.isArray(f.sources) ? f.sources[0] : undefined;
+    if (!first || typeof first.dataset !== "string" || seen.has(first.dataset)) continue;
+    seen.add(first.dataset);
+    out.push(first);
+  }
+  return out;
+}
+
 function FindingsCard({ findings }: { findings: Finding[] }) {
   const shown = SHOWN_FINDINGS.map((id) => findings.find((f) => f.id === id)).filter((f): f is Finding => !!f);
+  const sources = uniqueFirstSources(shown);
   return (
     <div className="rounded-card bg-paper p-7 text-loam shadow-lift">
       <h3 className="text-[22px] leading-tight">What the satellites show</h3>
-      <p className="mt-1.5 text-[15px] text-loam-2">Read from NASA data for this part of Choluteca. Each line names its source.</p>
+      <p className="mt-1.5 text-[15px] text-loam-2">Read from NASA and public data for this part of Choluteca.</p>
       {shown.length > 0 ? (
-        <ul className="m-0 mt-5 list-none divide-y divide-line p-0">
-          {shown.map((f) => (
-            <FindingRow key={f.id} finding={f} />
-          ))}
-        </ul>
+        <>
+          <ul className="m-0 mt-5 list-none divide-y divide-line p-0">
+            {shown.map((f) => (
+              <FindingRow key={f.id} finding={f} />
+            ))}
+          </ul>
+          {sources.length > 0 ? (
+            <p className="mt-5 border-t border-line pt-3 text-[13px] leading-snug text-muted">
+              Sources:{" "}
+              {sources.map((s, i) => (
+                <span key={s.dataset}>
+                  {i > 0 ? "; " : ""}
+                  <SourceLink source={s} />
+                </span>
+              ))}
+              .
+            </p>
+          ) : null}
+        </>
       ) : (
         <p className="mt-5 rounded-control bg-teal-soft px-4 py-3 text-[15px] text-loam-2">
           Not enough data: no findings on file for the rainy-season risk, the rainfall trend or erosion here.
@@ -337,9 +361,7 @@ export function HondurasCase({ field }: { field: LoadedField | null }) {
     <section id="honduras" aria-labelledby="honduras-heading" className="scroll-mt-20 bg-teal-deep py-24 text-paper">
       <div className="mx-auto w-full max-w-[1280px] px-10">
         <header>
-          <p className="m-0 text-[13px] font-semibold uppercase tracking-[0.14em] text-teal-soft">
-            Sample case · Choluteca, Honduras
-          </p>
+          <p className="m-0 text-[14px] font-medium text-teal-soft">Honduras sample case · Choluteca</p>
           <div className="mt-4 flex items-start gap-5">
             <h2
               id="honduras-heading"
@@ -356,14 +378,13 @@ export function HondurasCase({ field }: { field: LoadedField | null }) {
               </span>
             ) : null}
           </div>
-          <p className="mt-6 max-w-[62ch] text-[18px] leading-relaxed text-paper/80">
+          <p className="mt-6 max-w-[34em] text-[18px] leading-relaxed text-paper/80">
             Maize growers in Honduras&rsquo;s dry corridor have no field-by-field crop record to start from. The USDA
             Cropland Data Layer stops at the US border, so Exo Crop works from NASA&rsquo;s global records and says
             plainly what it assumes.
           </p>
           {note ? (
-            <p className="mt-3 max-w-[62ch] text-[16px] leading-relaxed text-paper/80">
-              <span className="font-medium text-paper">What we assume: </span>
+            <p className="mt-3 max-w-[34em] text-[16px] leading-relaxed text-paper/80">
               {note}
             </p>
           ) : null}
@@ -371,7 +392,7 @@ export function HondurasCase({ field }: { field: LoadedField | null }) {
 
         {field ? (
           <div className="mt-14 grid grid-cols-12 items-start gap-12">
-            <div className="col-span-5 flex flex-col gap-8">
+            <div className="sticky top-24 col-span-5 flex flex-col gap-8 self-start">
               {hasPlace ? <Locator lat={field.lat} lon={field.lon} place="Choluteca" /> : null}
 
               <div>
@@ -406,7 +427,7 @@ export function HondurasCase({ field }: { field: LoadedField | null }) {
             href="/honduras"
             className={`inline-flex h-12 items-center gap-2 rounded-control bg-paper px-5 font-medium text-teal-deep no-underline hover:bg-teal-soft ${FOCUS_ON_DARK}`}
           >
-            See the Honduras case
+            See the Honduras sample case
             <Icon name="arrowRight" />
           </Link>
           {field ? (
