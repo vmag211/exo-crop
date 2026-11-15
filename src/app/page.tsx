@@ -104,15 +104,16 @@ export default async function WelcomePage() {
           <HondurasCase field={choluteca} />
           <FindField demoFields={demoFields} />
 
-          <section id="examples" aria-labelledby="examples-heading" className="scroll-mt-20 pb-24">
+          <section id="examples" aria-labelledby="examples-heading" className="scroll-mt-20 pb-20">
             <div className="mx-auto w-full max-w-[1280px] px-10">
               <div className="flex items-end justify-between gap-8">
                 <div>
+                  <p className="text-[14px] font-medium text-teal">Example fields</p>
                   <h2
                     id="examples-heading"
-                    className="font-display text-[32px] font-semibold leading-[1.1] tracking-[-0.03em] text-loam"
+                    className="mt-3 font-display text-[40px] font-semibold leading-[1.06] tracking-[-0.03em] text-loam"
                   >
-                    Or open an example field
+                    Open a field we have already read
                   </h2>
                   <p className="mt-2 max-w-xl text-[17px] text-loam-2">
                     Each one opens the full tool. No search needed.
