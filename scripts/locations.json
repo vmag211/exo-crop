@@ -1,59 +1,63 @@
 [
   {
     "id": "union-corn",
-    "name": "Union County corn field",
-    "lat": 34.98,
-    "lon": -80.47,
+    "name": "Union County field",
+    "lat": 34.968,
+    "lon": -80.464,
     "region": "piedmont",
     "country": "United States",
     "countryCode": "US",
     "admin": "North Carolina",
     "county": "Union County, NC",
     "index": true,
-    "evidence": "USDA SSURGO soil map unit at point: Chewacla silt loam, 0 to 2 percent slopes, frequently flooded; farmland class: Prime farmland if drained and either protected from flooding or not frequently flooded during the growing season. Census county check: Union County, NC. No NASS Crop Sequence Boundary polygon was returned at this point (that ArcGIS layer returned Minnesota polygons only), so no field boundary or CDL crop history is available here.",
-    "evidenceUrl": "https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest"
+    "evidence": "USDA NASS CropScape (Cropland Data Layer) point query at 34.968, -80.464 (https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue?year=YYYY&x=&y=, EPSG:5070 metres): 2024 Dbl Crop WinWht/Soybeans, 2023 Soybeans, 2022 Dbl Crop WinWht/Soybeans. Moved 1.4 km from 34.98, -80.47, where CropScape's 2024 class was Deciduous Forest, not a crop, to the nearest point that is an annual crop in 2024 and cropland in 2023 and 2022 (3x3 neighbouring pixels checked). USDA SSURGO soil map unit at point (https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest): Cid channery silt loam, 1 to 5 percent slopes; farmland class: Farmland of statewide importance. Census county check: Union County, NC. No field boundary: the NASS Crop Sequence Boundary layer this app reads covers Minnesota only.",
+    "evidenceUrl": "https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue",
+    "currentCrop": "wheat/soybean"
   },
   {
     "id": "rowan-soy",
     "name": "Rowan County soybean field",
-    "lat": 35.65,
-    "lon": -80.72,
+    "lat": 35.641,
+    "lon": -80.712,
     "region": "piedmont",
     "country": "United States",
     "countryCode": "US",
     "admin": "North Carolina",
     "county": "Rowan County, NC",
     "index": true,
-    "evidence": "USDA SSURGO soil map unit at point: Chewacla loam, 0 to 2 percent slopes, frequently flooded; farmland class: Prime farmland if drained and either protected from flooding or not frequently flooded during the growing season. Census county check: Rowan County, NC. No NASS Crop Sequence Boundary polygon was returned at this point (that ArcGIS layer returned Minnesota polygons only), so no field boundary or CDL crop history is available here.",
-    "evidenceUrl": "https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest"
+    "evidence": "USDA NASS CropScape (Cropland Data Layer) point query at 35.641, -80.712 (https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue?year=YYYY&x=&y=, EPSG:5070 metres): 2024 Dbl Crop WinWht/Soybeans, 2023 Soybeans, 2022 Soybeans. Moved 1.2 km from 35.65, -80.72, where CropScape's 2024 class was Grass/Pasture, not a crop, to the nearest point that is an annual crop in 2024 and cropland in 2023 and 2022 (3x3 neighbouring pixels checked). USDA SSURGO soil map unit at point (https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest): Cecil sandy clay loam, 2 to 8 percent slopes, moderately eroded; farmland class: All areas are prime farmland. Census county check: Rowan County, NC. No field boundary: the NASS Crop Sequence Boundary layer this app reads covers Minnesota only.",
+    "evidenceUrl": "https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue",
+    "currentCrop": "wheat/soybean"
   },
   {
     "id": "iredell-wheat",
-    "name": "Iredell County wheat field",
+    "name": "Iredell County field",
     "lat": 35.95,
-    "lon": -80.77,
+    "lon": -80.759,
     "region": "piedmont",
     "country": "United States",
     "countryCode": "US",
     "admin": "North Carolina",
     "county": "Iredell County, NC",
     "index": true,
-    "evidence": "USDA SSURGO soil map unit at point: Clifford sandy clay loam, 6 to 10 percent slopes, moderately eroded; farmland class: Farmland of statewide importance (not prime farmland). Census county check: Iredell County, NC. No NASS Crop Sequence Boundary polygon was returned at this point (that ArcGIS layer returned Minnesota polygons only), so no field boundary or CDL crop history is available here.",
-    "evidenceUrl": "https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest"
+    "evidence": "USDA NASS CropScape (Cropland Data Layer) point query at 35.95, -80.759 (https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue?year=YYYY&x=&y=, EPSG:5070 metres): 2024 Soybeans, 2023 Corn, 2022 Soybeans. Moved 991 m from 35.95, -80.77, where CropScape's 2024 class was Deciduous Forest, not a crop, to the nearest point that is an annual crop in 2024 and cropland in 2023 and 2022 (3x3 neighbouring pixels checked). USDA SSURGO soil map unit at point (https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest): Clifford sandy clay loam, 2 to 6 percent slopes, moderately eroded; farmland class: All areas are prime farmland. Census county check: Iredell County, NC. No field boundary: the NASS Crop Sequence Boundary layer this app reads covers Minnesota only.",
+    "evidenceUrl": "https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue",
+    "currentCrop": "soybean"
   },
   {
     "id": "cabarrus-field",
     "name": "Cabarrus County field",
-    "lat": 35.36,
-    "lon": -80.43,
+    "lat": 35.367,
+    "lon": -80.428,
     "region": "piedmont",
     "country": "United States",
     "countryCode": "US",
     "admin": "North Carolina",
     "county": "Cabarrus County, NC",
     "index": true,
-    "evidence": "USDA SSURGO soil map unit at point: Chewacla sandy loam, 0 to 2 percent slopes, frequently flooded; farmland class: Prime farmland if drained and either protected from flooding or not frequently flooded during the growing season. Census county check: Cabarrus County, NC. No NASS Crop Sequence Boundary polygon was returned at this point (that ArcGIS layer returned Minnesota polygons only), so no field boundary or CDL crop history is available here.",
-    "evidenceUrl": "https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest"
+    "evidence": "USDA NASS CropScape (Cropland Data Layer) point query at 35.367, -80.428 (https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue?year=YYYY&x=&y=, EPSG:5070 metres): 2024 Corn, 2023 Soybeans, 2022 Soybeans. Moved 800 m from 35.36, -80.43, where CropScape's 2024 class was Deciduous Forest, not a crop, to the nearest point that is an annual crop in 2024 and cropland in 2023 and 2022 (3x3 neighbouring pixels checked). USDA SSURGO soil map unit at point (https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest): Tarrus silt loam, 2 to 8 percent slopes; farmland class: All areas are prime farmland. Census county check: Cabarrus County, NC. No field boundary: the NASS Crop Sequence Boundary layer this app reads covers Minnesota only.",
+    "evidenceUrl": "https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue",
+    "currentCrop": "corn"
   },
   {
     "id": "stanly-field",
@@ -66,40 +70,28 @@
     "admin": "North Carolina",
     "county": "Stanly County, NC",
     "index": true,
-    "evidence": "USDA SSURGO soil map unit at point: Kirksey silt loam, 0 to 6 percent slopes; farmland class: All areas are prime farmland. Census county check: Stanly County, NC. No NASS Crop Sequence Boundary polygon was returned at this point (that ArcGIS layer returned Minnesota polygons only), so no field boundary or CDL crop history is available here.",
-    "evidenceUrl": "https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest"
-  },
-  {
-    "id": "mecklenburg-field",
-    "name": "Mecklenburg County field",
-    "lat": 35.1,
-    "lon": -80.9,
-    "region": "piedmont",
-    "country": "United States",
-    "countryCode": "US",
-    "admin": "North Carolina",
-    "county": "Mecklenburg County, NC",
-    "index": true,
-    "evidence": "USDA SSURGO soil map unit at point: Monacan loam, 0 to 2 percent slopes, frequently flooded; farmland class: Prime farmland if drained and either protected from flooding or not frequently flooded during the growing season. Census county check: Mecklenburg County, NC. No NASS Crop Sequence Boundary polygon was returned at this point (that ArcGIS layer returned Minnesota polygons only), so no field boundary or CDL crop history is available here.",
-    "evidenceUrl": "https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest"
+    "evidence": "USDA NASS CropScape (Cropland Data Layer) point query at 35.3, -80.26 (https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue?year=YYYY&x=&y=, EPSG:5070 metres): 2024 Soybeans, 2023 Cotton, 2022 Corn. Point kept: CropScape shows an annual crop here in 2024. USDA SSURGO soil map unit at point (https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest): Kirksey silt loam, 0 to 6 percent slopes; farmland class: All areas are prime farmland. Census county check: Stanly County, NC. No field boundary: the NASS Crop Sequence Boundary layer this app reads covers Minnesota only.",
+    "evidenceUrl": "https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue",
+    "currentCrop": "soybean"
   },
   {
     "id": "story-corn",
-    "name": "Story County corn field",
-    "lat": 42.0312,
-    "lon": -93.4521,
+    "name": "Story County field",
+    "lat": 42.033,
+    "lon": -93.452,
     "region": "cornbelt",
     "country": "United States",
     "countryCode": "US",
     "admin": "Iowa",
     "county": "Story County, IA",
     "index": true,
-    "evidence": "USDA SSURGO soil map unit at point: Webster clay loam, Bemis moraine, 0 to 2 percent slopes; farmland class: Prime farmland if drained. Census county check: Story County, IA. No NASS Crop Sequence Boundary polygon was returned at this point (that ArcGIS layer returned Minnesota polygons only), so no field boundary or CDL crop history is available here.",
-    "evidenceUrl": "https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest"
+    "evidence": "USDA NASS CropScape (Cropland Data Layer) point query at 42.033, -93.452 (https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue?year=YYYY&x=&y=, EPSG:5070 metres): 2024 Soybeans, 2023 Corn, 2022 Soybeans. Moved 223 m from 42.0312, -93.4521, where CropScape's 2024 class was Developed/Low Intensity, not a crop, to the nearest point that is an annual crop in 2024 and cropland in 2023 and 2022 (3x3 neighbouring pixels checked). USDA SSURGO soil map unit at point (https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest): Nicollet loam, 1 to 3 percent slopes; farmland class: All areas are prime farmland. Census county check: Story County, IA. No field boundary: the NASS Crop Sequence Boundary layer this app reads covers Minnesota only.",
+    "evidenceUrl": "https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue",
+    "currentCrop": "soybean"
   },
   {
     "id": "webster-corn",
-    "name": "Webster County corn field",
+    "name": "Webster County field",
     "lat": 42.41,
     "lon": -94.1,
     "region": "cornbelt",
@@ -108,8 +100,9 @@
     "admin": "Iowa",
     "county": "Webster County, IA",
     "index": true,
-    "evidence": "USDA SSURGO soil map unit at point: Le Sueur loam, 1 to 3 percent slopes; farmland class: All areas are prime farmland. Census county check: Webster County, IA. No NASS Crop Sequence Boundary polygon was returned at this point (that ArcGIS layer returned Minnesota polygons only), so no field boundary or CDL crop history is available here.",
-    "evidenceUrl": "https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest"
+    "evidence": "USDA NASS CropScape (Cropland Data Layer) point query at 42.41, -94.1 (https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue?year=YYYY&x=&y=, EPSG:5070 metres): 2024 Soybeans, 2023 Corn, 2022 Soybeans. Point kept: CropScape shows an annual crop here in 2024. USDA SSURGO soil map unit at point (https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest): Le Sueur loam, 1 to 3 percent slopes; farmland class: All areas are prime farmland. Census county check: Webster County, IA. No field boundary: the NASS Crop Sequence Boundary layer this app reads covers Minnesota only.",
+    "evidenceUrl": "https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue",
+    "currentCrop": "soybean"
   },
   {
     "id": "mclean-corn",
@@ -122,13 +115,14 @@
     "admin": "Illinois",
     "county": "McLean County, IL",
     "index": true,
-    "evidence": "USDA SSURGO soil map unit at point: Sawmill silty clay loam, 0 to 2 percent slopes, occasionally flooded; farmland class: Prime farmland if drained. Census county check: McLean County, IL. No NASS Crop Sequence Boundary polygon was returned at this point (that ArcGIS layer returned Minnesota polygons only), so no field boundary or CDL crop history is available here.",
-    "evidenceUrl": "https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest"
+    "evidence": "USDA NASS CropScape (Cropland Data Layer) point query at 40.45, -88.8 (https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue?year=YYYY&x=&y=, EPSG:5070 metres): 2024 Corn, 2023 Soybeans, 2022 Corn. Point kept: CropScape shows an annual crop here in 2024. USDA SSURGO soil map unit at point (https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest): Sawmill silty clay loam, 0 to 2 percent slopes, occasionally flooded; farmland class: Prime farmland if drained. Census county check: McLean County, IL. No field boundary: the NASS Crop Sequence Boundary layer this app reads covers Minnesota only.",
+    "evidenceUrl": "https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue",
+    "currentCrop": "corn"
   },
   {
     "id": "champaign-soy",
-    "name": "Champaign County soybean field",
-    "lat": 40.0,
+    "name": "Champaign County field",
+    "lat": 40,
     "lon": -88.2,
     "region": "cornbelt",
     "country": "United States",
@@ -136,22 +130,24 @@
     "admin": "Illinois",
     "county": "Champaign County, IL",
     "index": true,
-    "evidence": "USDA SSURGO soil map unit at point: Drummer silty clay loam, 0 to 2 percent slopes; farmland class: Prime farmland if drained. Census county check: Champaign County, IL. No NASS Crop Sequence Boundary polygon was returned at this point (that ArcGIS layer returned Minnesota polygons only), so no field boundary or CDL crop history is available here.",
-    "evidenceUrl": "https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest"
+    "evidence": "USDA NASS CropScape (Cropland Data Layer) point query at 40, -88.2 (https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue?year=YYYY&x=&y=, EPSG:5070 metres): 2024 Corn, 2023 Soybeans, 2022 Corn. Point kept: CropScape shows an annual crop here in 2024. USDA SSURGO soil map unit at point (https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest): Drummer silty clay loam, 0 to 2 percent slopes; farmland class: Prime farmland if drained. Census county check: Champaign County, IL. No field boundary: the NASS Crop Sequence Boundary layer this app reads covers Minnesota only.",
+    "evidenceUrl": "https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue",
+    "currentCrop": "corn"
   },
   {
     "id": "york-corn",
     "name": "York County corn field",
-    "lat": 40.87,
-    "lon": -97.6,
+    "lat": 40.877,
+    "lon": -97.602,
     "region": "cornbelt",
     "country": "United States",
     "countryCode": "US",
     "admin": "Nebraska",
     "county": "York County, NE",
     "index": true,
-    "evidence": "USDA SSURGO soil map unit at point: Hord silt loam, 0 to 1 percent slopes, warm; farmland class: All areas are prime farmland. Census county check: York County, NE. No NASS Crop Sequence Boundary polygon was returned at this point (that ArcGIS layer returned Minnesota polygons only), so no field boundary or CDL crop history is available here.",
-    "evidenceUrl": "https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest"
+    "evidence": "USDA NASS CropScape (Cropland Data Layer) point query at 40.877, -97.602 (https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue?year=YYYY&x=&y=, EPSG:5070 metres): 2024 Corn, 2023 Soybeans, 2022 Corn. Moved 797 m from 40.87, -97.6, where CropScape's 2024 class was Developed/Low Intensity, not a crop, to the nearest point that is an annual crop in 2024 and cropland in 2023 and 2022 (3x3 neighbouring pixels checked). USDA SSURGO soil map unit at point (https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest): Hastings silt loam, 0 to 1 percent slopes; farmland class: All areas are prime farmland. Census county check: York County, NE. No field boundary: the NASS Crop Sequence Boundary layer this app reads covers Minnesota only.",
+    "evidenceUrl": "https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue",
+    "currentCrop": "corn"
   },
   {
     "id": "renville-corn",
@@ -165,7 +161,7 @@
     "county": "Renville County, MN",
     "currentCrop": "soybean",
     "index": true,
-    "evidence": "USDA SSURGO soil map unit at point: Crippin loam, 1 to 3 percent slopes; farmland class: All areas are prime farmland. Census county check: Renville County, MN. NASS Crop Sequence Boundary CSBID 271724000505808 (308.7 acres) returned at this point; CDL 2022 corn, 2023 soybean, 2024 soybean (1 = corn, 5 = soybean).",
+    "evidence": "USDA NASS CropScape (Cropland Data Layer) point query at 44.7, -94.9 (https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue?year=YYYY&x=&y=, EPSG:5070 metres): 2024 Soybeans, 2023 Soybeans, 2022 Corn. Point kept: CropScape shows an annual crop here in 2024. USDA SSURGO soil map unit at point (https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest): Crippin loam, 1 to 3 percent slopes; farmland class: All areas are prime farmland. Census county check: Renville County, MN. NASS Crop Sequence Boundary CSBID 271724000505808 (308.7 acres) returned at this point; CDL 2022 corn, 2023 soybean, 2024 soybean (1 = corn, 5 = soybean).",
     "evidenceUrl": "https://services3.arcgis.com/g6eV2CrSSwCZj8Mc/arcgis/rest/services/NASS_Crop_Sequence_Boundaries_2024/FeatureServer/0/query"
   },
   {
@@ -180,26 +176,27 @@
     "county": "Blue Earth County, MN",
     "currentCrop": "corn",
     "index": true,
-    "evidence": "USDA SSURGO soil map unit at point: Minnetonka silty clay loam; farmland class: Prime farmland if drained. Census county check: Blue Earth County, MN. NASS Crop Sequence Boundary CSBID 271724000167820 (63.1 acres) returned at this point; CDL 2022, 2023 and 2024 all corn (1 = corn).",
+    "evidence": "USDA NASS CropScape (Cropland Data Layer) point query at 44.02, -94.02 (https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue?year=YYYY&x=&y=, EPSG:5070 metres): 2024 Corn, 2023 Corn, 2022 Corn. Point kept: CropScape shows an annual crop here in 2024. USDA SSURGO soil map unit at point (https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest): Minnetonka silty clay loam; farmland class: Prime farmland if drained. Census county check: Blue Earth County, MN. NASS Crop Sequence Boundary CSBID 271724000167820 (63.1 acres) returned at this point; CDL 2022, 2023 and 2024 all corn (1 = corn).",
     "evidenceUrl": "https://services3.arcgis.com/g6eV2CrSSwCZj8Mc/arcgis/rest/services/NASS_Crop_Sequence_Boundaries_2024/FeatureServer/0/query"
   },
   {
     "id": "sumner-wheat",
     "name": "Sumner County field",
     "lat": 37.3,
-    "lon": -97.4,
+    "lon": -97.403,
     "region": "plains",
     "country": "United States",
     "countryCode": "US",
     "admin": "Kansas",
     "county": "Sumner County, KS",
     "index": true,
-    "evidence": "USDA SSURGO soil map unit at point: Elandco silty clay loam, rarely flooded; farmland class: All areas are prime farmland. Census county check: Sumner County, KS. No NASS Crop Sequence Boundary polygon was returned at this point (that ArcGIS layer returned Minnesota polygons only), so no field boundary or CDL crop history is available here.",
-    "evidenceUrl": "https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest"
+    "evidence": "USDA NASS CropScape (Cropland Data Layer) point query at 37.3, -97.403 (https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue?year=YYYY&x=&y=, EPSG:5070 metres): 2024 Soybeans, 2023 Dbl Crop WinWht/Soybeans, 2022 Corn. Moved 266 m from 37.3, -97.4, where CropScape's 2024 class was Grass/Pasture, not a crop, to the nearest point that is an annual crop in 2024 and cropland in 2023 and 2022 (3x3 neighbouring pixels checked). USDA SSURGO soil map unit at point (https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest): Kirkland silt loam, 1 to 3 percent slopes; farmland class: All areas are prime farmland. Census county check: Sumner County, KS. No field boundary: the NASS Crop Sequence Boundary layer this app reads covers Minnesota only.",
+    "evidenceUrl": "https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue",
+    "currentCrop": "soybean"
   },
   {
     "id": "finney-sorghum",
-    "name": "Finney County irrigated field",
+    "name": "Finney County field",
     "lat": 38.01,
     "lon": -100.8,
     "region": "plains",
@@ -208,8 +205,9 @@
     "admin": "Kansas",
     "county": "Finney County, KS",
     "index": true,
-    "evidence": "USDA SSURGO soil map unit at point: Ulysses silt loam, 1 to 3 percent slopes; farmland class: Prime farmland if irrigated. Census county check: Finney County, KS. No NASS Crop Sequence Boundary polygon was returned at this point (that ArcGIS layer returned Minnesota polygons only), so no field boundary or CDL crop history is available here.",
-    "evidenceUrl": "https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest"
+    "evidence": "USDA NASS CropScape (Cropland Data Layer) point query at 38.01, -100.8 (https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue?year=YYYY&x=&y=, EPSG:5070 metres): 2024 Winter Wheat, 2023 Fallow/Idle Cropland, 2022 Winter Wheat. Point kept: CropScape shows an annual crop here in 2024. USDA SSURGO soil map unit at point (https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest): Ulysses silt loam, 1 to 3 percent slopes; farmland class: Prime farmland if irrigated. Census county check: Finney County, KS. No field boundary: the NASS Crop Sequence Boundary layer this app reads covers Minnesota only.",
+    "evidenceUrl": "https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue",
+    "currentCrop": "wheat"
   },
   {
     "id": "garfield-wheat",
@@ -222,22 +220,24 @@
     "admin": "Oklahoma",
     "county": "Garfield County, OK",
     "index": true,
-    "evidence": "USDA SSURGO soil map unit at point: Grant silt loam, 1 to 3 percent slopes, shallow; farmland class: All areas are prime farmland. Census county check: Garfield County, OK. No NASS Crop Sequence Boundary polygon was returned at this point (that ArcGIS layer returned Minnesota polygons only), so no field boundary or CDL crop history is available here.",
-    "evidenceUrl": "https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest"
+    "evidence": "USDA NASS CropScape (Cropland Data Layer) point query at 36.3, -97.9 (https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue?year=YYYY&x=&y=, EPSG:5070 metres): 2024 Winter Wheat, 2023 Winter Wheat, 2022 Winter Wheat. Point kept: CropScape shows an annual crop here in 2024. USDA SSURGO soil map unit at point (https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest): Grant silt loam, 1 to 3 percent slopes, shallow; farmland class: All areas are prime farmland. Census county check: Garfield County, OK. No field boundary: the NASS Crop Sequence Boundary layer this app reads covers Minnesota only.",
+    "evidenceUrl": "https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue",
+    "currentCrop": "wheat"
   },
   {
     "id": "kay-wheat",
     "name": "Kay County field",
-    "lat": 36.61,
-    "lon": -97.15,
+    "lat": 36.609,
+    "lon": -97.159,
     "region": "plains",
     "country": "United States",
     "countryCode": "US",
     "admin": "Oklahoma",
     "county": "Kay County, OK",
     "index": true,
-    "evidence": "USDA SSURGO soil map unit at point: Ashport silt loam, 0 to 1 percent slopes, occasionally flooded; farmland class: All areas are prime farmland. Census county check: Kay County, OK. No NASS Crop Sequence Boundary polygon was returned at this point (that ArcGIS layer returned Minnesota polygons only), so no field boundary or CDL crop history is available here.",
-    "evidenceUrl": "https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest"
+    "evidence": "USDA NASS CropScape (Cropland Data Layer) point query at 36.609, -97.159 (https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue?year=YYYY&x=&y=, EPSG:5070 metres): 2024 Winter Wheat, 2023 Soybeans, 2022 Dbl Crop WinWht/Soybeans. Moved 812 m from 36.61, -97.15, where CropScape's 2024 class was Grass/Pasture, not a crop, to the nearest point that is an annual crop in 2024 and cropland in 2023 and 2022 (3x3 neighbouring pixels checked). USDA SSURGO soil map unit at point (https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest): Reinach loam, 0 to 1 percent slopes, rarely flooded; farmland class: All areas are prime farmland. Census county check: Kay County, OK. No field boundary: the NASS Crop Sequence Boundary layer this app reads covers Minnesota only.",
+    "evidenceUrl": "https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue",
+    "currentCrop": "wheat"
   },
   {
     "id": "poinsett-rice",
@@ -250,8 +250,9 @@
     "admin": "Arkansas",
     "county": "Poinsett County, AR",
     "index": true,
-    "evidence": "USDA SSURGO soil map unit at point: Mhoon silt loam; farmland class: Prime farmland if drained and either protected from flooding or not frequently flooded during the growing season. Census county check: Poinsett County, AR. No NASS Crop Sequence Boundary polygon was returned at this point (that ArcGIS layer returned Minnesota polygons only), so no field boundary or CDL crop history is available here.",
-    "evidenceUrl": "https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest"
+    "evidence": "USDA NASS CropScape (Cropland Data Layer) point query at 35.58, -90.55 (https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue?year=YYYY&x=&y=, EPSG:5070 metres): 2024 Soybeans, 2023 Soybeans, 2022 Soybeans. Point kept: CropScape shows an annual crop here in 2024. USDA SSURGO soil map unit at point (https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest): Mhoon silt loam; farmland class: Prime farmland if drained and either protected from flooding or not frequently flooded during the growing season. Census county check: Poinsett County, AR. No field boundary: the NASS Crop Sequence Boundary layer this app reads covers Minnesota only.",
+    "evidenceUrl": "https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue",
+    "currentCrop": "soybean"
   },
   {
     "id": "phillips-soy",
@@ -264,8 +265,9 @@
     "admin": "Arkansas",
     "county": "Phillips County, AR",
     "index": true,
-    "evidence": "USDA SSURGO soil map unit at point: Sharkey silty clay; farmland class: Prime farmland if drained. Census county check: Phillips County, AR. No NASS Crop Sequence Boundary polygon was returned at this point (that ArcGIS layer returned Minnesota polygons only), so no field boundary or CDL crop history is available here.",
-    "evidenceUrl": "https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest"
+    "evidence": "USDA NASS CropScape (Cropland Data Layer) point query at 34.4, -90.75 (https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue?year=YYYY&x=&y=, EPSG:5070 metres): 2024 Soybeans, 2023 Rice, 2022 Soybeans. Point kept: CropScape shows an annual crop here in 2024. USDA SSURGO soil map unit at point (https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest): Sharkey silty clay; farmland class: Prime farmland if drained. Census county check: Phillips County, AR. No field boundary: the NASS Crop Sequence Boundary layer this app reads covers Minnesota only.",
+    "evidenceUrl": "https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue",
+    "currentCrop": "soybean"
   },
   {
     "id": "sunflower-cotton",
@@ -278,8 +280,9 @@
     "admin": "Mississippi",
     "county": "Sunflower County, MS",
     "index": true,
-    "evidence": "USDA SSURGO soil map unit at point: Dundee silt loam, 0 to 3 percent slopes, rarely flooded; farmland class: All areas are prime farmland. Census county check: Sunflower County, MS. No NASS Crop Sequence Boundary polygon was returned at this point (that ArcGIS layer returned Minnesota polygons only), so no field boundary or CDL crop history is available here.",
-    "evidenceUrl": "https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest"
+    "evidence": "USDA NASS CropScape (Cropland Data Layer) point query at 33.6, -90.6 (https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue?year=YYYY&x=&y=, EPSG:5070 metres): 2024 Soybeans, 2023 Soybeans, 2022 Soybeans. Point kept: CropScape shows an annual crop here in 2024. USDA SSURGO soil map unit at point (https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest): Dundee silt loam, 0 to 3 percent slopes, rarely flooded; farmland class: All areas are prime farmland. Census county check: Sunflower County, MS. No field boundary: the NASS Crop Sequence Boundary layer this app reads covers Minnesota only.",
+    "evidenceUrl": "https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue",
+    "currentCrop": "soybean"
   },
   {
     "id": "bolivar-soy",
@@ -292,8 +295,9 @@
     "admin": "Mississippi",
     "county": "Bolivar County, MS",
     "index": true,
-    "evidence": "USDA SSURGO soil map unit at point: Sharkey clay, 0.5 to 3 percent slopes, rarely flooded; farmland class: All areas are prime farmland. Census county check: Bolivar County, MS. No NASS Crop Sequence Boundary polygon was returned at this point (that ArcGIS layer returned Minnesota polygons only), so no field boundary or CDL crop history is available here.",
-    "evidenceUrl": "https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest"
+    "evidence": "USDA NASS CropScape (Cropland Data Layer) point query at 33.71, -90.9 (https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue?year=YYYY&x=&y=, EPSG:5070 metres): 2024 Soybeans, 2023 Soybeans, 2022 Soybeans. Point kept: CropScape shows an annual crop here in 2024. USDA SSURGO soil map unit at point (https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest): Sharkey clay, 0.5 to 3 percent slopes, rarely flooded; farmland class: All areas are prime farmland. Census county check: Bolivar County, MS. No field boundary: the NASS Crop Sequence Boundary layer this app reads covers Minnesota only.",
+    "evidenceUrl": "https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue",
+    "currentCrop": "soybean"
   },
   {
     "id": "yolo-field",
@@ -306,50 +310,54 @@
     "admin": "California",
     "county": "Yolo County, CA",
     "index": true,
-    "evidence": "USDA SSURGO soil map unit at point: Brentwood silty clay loam, 0 to 2 percent slopes; farmland class: Prime farmland if irrigated. Census county check: Yolo County, CA. No NASS Crop Sequence Boundary polygon was returned at this point (that ArcGIS layer returned Minnesota polygons only), so no field boundary or CDL crop history is available here.",
-    "evidenceUrl": "https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest"
+    "evidence": "USDA NASS CropScape (Cropland Data Layer) point query at 38.7, -121.8 (https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue?year=YYYY&x=&y=, EPSG:5070 metres): 2024 Winter Wheat, 2023 Tomatoes, 2022 Winter Wheat. Point kept: CropScape shows an annual crop here in 2024. USDA SSURGO soil map unit at point (https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest): Brentwood silty clay loam, 0 to 2 percent slopes; farmland class: Prime farmland if irrigated. Census county check: Yolo County, CA. No field boundary: the NASS Crop Sequence Boundary layer this app reads covers Minnesota only.",
+    "evidenceUrl": "https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue",
+    "currentCrop": "wheat"
   },
   {
     "id": "fresno-field",
     "name": "Fresno County field",
-    "lat": 36.59,
-    "lon": -119.8,
+    "lat": 36.615,
+    "lon": -119.847,
     "region": "california",
     "country": "United States",
     "countryCode": "US",
     "admin": "California",
     "county": "Fresno County, CA",
     "index": true,
-    "evidence": "USDA SSURGO soil map unit at point: Hesperia sandy loam, very deep; farmland class: Prime farmland if irrigated. Census county check: Fresno County, CA. No NASS Crop Sequence Boundary polygon was returned at this point (that ArcGIS layer returned Minnesota polygons only), so no field boundary or CDL crop history is available here.",
-    "evidenceUrl": "https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest"
+    "evidence": "USDA NASS CropScape (Cropland Data Layer) point query at 36.615, -119.847 (https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue?year=YYYY&x=&y=, EPSG:5070 metres): 2024 Dbl Crop Triticale/Corn, 2023 Dbl Crop Triticale/Corn, 2022 Dbl Crop Triticale/Corn. Moved 5.0 km from 36.59, -119.8, where CropScape's 2024 class was Grapes, a perennial crop that a rotation does not apply to, to the nearest point that is an annual crop in 2024 and cropland in 2023 and 2022 (3x3 neighbouring pixels checked). USDA SSURGO soil map unit at point (https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest): Hesperia fine sandy loam, very deep; farmland class: Prime farmland if irrigated. Census county check: Fresno County, CA. No field boundary: the NASS Crop Sequence Boundary layer this app reads covers Minnesota only.",
+    "evidenceUrl": "https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue",
+    "currentCrop": "triticale/corn"
   },
   {
     "id": "mitchell-field",
     "name": "Mitchell County field",
-    "lat": 31.25,
-    "lon": -84.18,
+    "lat": 31.255,
+    "lon": -84.178,
     "region": "southeast",
     "country": "United States",
     "countryCode": "US",
     "admin": "Georgia",
     "county": "Mitchell County, GA",
     "index": true,
-    "evidence": "USDA SSURGO soil map unit at point: Norfolk loamy sand, 0 to 2 percent slopes; farmland class: All areas are prime farmland. Census county check: Mitchell County, GA. No NASS Crop Sequence Boundary polygon was returned at this point (that ArcGIS layer returned Minnesota polygons only), so no field boundary or CDL crop history is available here.",
-    "evidenceUrl": "https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest"
+    "evidence": "USDA NASS CropScape (Cropland Data Layer) point query at 31.255, -84.178 (https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue?year=YYYY&x=&y=, EPSG:5070 metres): 2024 Cotton, 2023 Cotton, 2022 Peanuts. Moved 588 m from 31.25, -84.18, where CropScape's 2024 class was Evergreen Forest, not a crop, to the nearest point that is an annual crop in 2024 and cropland in 2023 and 2022 (3x3 neighbouring pixels checked). USDA SSURGO soil map unit at point (https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest): Norfolk loamy sand, 0 to 2 percent slopes; farmland class: All areas are prime farmland. Census county check: Mitchell County, GA. No field boundary: the NASS Crop Sequence Boundary layer this app reads covers Minnesota only.",
+    "evidenceUrl": "https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue",
+    "currentCrop": "cotton"
   },
   {
     "id": "tift-field",
     "name": "Tift County field",
-    "lat": 31.43,
-    "lon": -83.6,
+    "lat": 31.433,
+    "lon": -83.598,
     "region": "southeast",
     "country": "United States",
     "countryCode": "US",
     "admin": "Georgia",
     "county": "Tift County, GA",
     "index": true,
-    "evidence": "USDA SSURGO soil map unit at point: Tifton loamy sand, 2 to 5 percent slopes; farmland class: All areas are prime farmland. Census county check: Tift County, GA. No NASS Crop Sequence Boundary polygon was returned at this point (that ArcGIS layer returned Minnesota polygons only), so no field boundary or CDL crop history is available here.",
-    "evidenceUrl": "https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest"
+    "evidence": "USDA NASS CropScape (Cropland Data Layer) point query at 31.433, -83.598 (https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue?year=YYYY&x=&y=, EPSG:5070 metres): 2024 Cotton, 2023 Peanuts, 2022 Cotton. Moved 384 m from 31.43, -83.6, where CropScape's 2024 class was Evergreen Forest, not a crop, to the nearest point that is an annual crop in 2024 and cropland in 2023 and 2022 (3x3 neighbouring pixels checked). USDA SSURGO soil map unit at point (https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest): Tifton loamy sand, 0 to 2 percent slopes; farmland class: All areas are prime farmland. Census county check: Tift County, GA. No field boundary: the NASS Crop Sequence Boundary layer this app reads covers Minnesota only.",
+    "evidenceUrl": "https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue",
+    "currentCrop": "cotton"
   },
   {
     "id": "choluteca",
@@ -432,7 +440,7 @@
     "admin": "El Paraíso",
     "county": "El Paraíso, Honduras",
     "index": true,
-    "evidence": "No field-level crop map exists for Honduras. Point checked with OpenStreetMap reverse geocoding (Danlí, El Paraíso department) and Open-Meteo Copernicus DEM elevation 570 m. The Dry Corridor is a region FAO describes as characterised by recurrent droughts.",
+    "evidence": "No field-level crop map exists for Honduras, so cropland is not verified here (USDA CropScape covers the United States only). Point checked with OpenStreetMap Nominatim reverse geocoding (https://nominatim.openstreetmap.org/reverse, zoom 14): Danlí, El Paraíso department. Nominatim's Danlí town centre is 14.032, -86.568, 15.7 km from this point (at least 5 km required). Open-Meteo Copernicus DEM elevation 570 m, under 1,000 m (https://api.open-meteo.com/v1/elevation). The Dry Corridor is a region FAO describes as characterised by recurrent droughts.",
     "evidenceUrl": "https://www.fao.org/fileadmin/user_upload/rlc/docs/DryCorridor.pdf"
   },
   {
@@ -460,7 +468,7 @@
     "admin": "Jutiapa",
     "county": "Jutiapa, Guatemala",
     "index": true,
-    "evidence": "No field-level crop map exists for Guatemala. Point checked with OpenStreetMap reverse geocoding (Jutiapa, Jutiapa department) and Open-Meteo Copernicus DEM elevation 942 m. The Dry Corridor is a region FAO describes as characterised by recurrent droughts.",
+    "evidence": "No field-level crop map exists for Guatemala, so cropland is not verified here (USDA CropScape covers the United States only). Point checked with OpenStreetMap Nominatim reverse geocoding (https://nominatim.openstreetmap.org/reverse, zoom 14): Canoas, Jutiapa department. Nominatim's Jutiapa town centre is 14.288, -89.894, 12.2 km from this point (at least 5 km required). Open-Meteo Copernicus DEM elevation 942 m, under 1,000 m (https://api.open-meteo.com/v1/elevation). The Dry Corridor is a region FAO describes as characterised by recurrent droughts.",
     "evidenceUrl": "https://www.fao.org/fileadmin/user_upload/rlc/docs/DryCorridor.pdf"
   },
   {
@@ -480,7 +488,7 @@
   {
     "id": "esteli-ni",
     "name": "Estelí field",
-    "lat": 13.0,
+    "lat": 13,
     "lon": -86.3,
     "region": "dry-corridor",
     "country": "Nicaragua",
@@ -488,21 +496,21 @@
     "admin": "Estelí",
     "county": "Estelí, Nicaragua",
     "index": true,
-    "evidence": "No field-level crop map exists for Nicaragua. Point checked with OpenStreetMap reverse geocoding (Estelí, Estelí department) and Open-Meteo Copernicus DEM elevation 927 m. The Dry Corridor is a region FAO describes as characterised by recurrent droughts.",
+    "evidence": "No field-level crop map exists for Nicaragua, so cropland is not verified here (USDA CropScape covers the United States only). Point checked with OpenStreetMap Nominatim reverse geocoding (https://nominatim.openstreetmap.org/reverse, zoom 14): Las Lajitas, Estelí department. Nominatim's Estelí town centre is 13.093, -86.356, 12.0 km from this point (at least 5 km required). Open-Meteo Copernicus DEM elevation 927 m, under 1,000 m (https://api.open-meteo.com/v1/elevation). The Dry Corridor is a region FAO describes as characterised by recurrent droughts.",
     "evidenceUrl": "https://www.fao.org/fileadmin/user_upload/rlc/docs/DryCorridor.pdf"
   },
   {
     "id": "leon-ni",
     "name": "León field",
-    "lat": 12.4,
-    "lon": -86.9,
+    "lat": 12.461,
+    "lon": -86.943,
     "region": "dry-corridor",
     "country": "Nicaragua",
     "countryCode": "NI",
     "admin": "León",
     "county": "León, Nicaragua",
     "index": true,
-    "evidence": "No field-level crop map exists for Nicaragua. Point checked with OpenStreetMap reverse geocoding (León, León department) and Open-Meteo Copernicus DEM elevation 78 m. The Dry Corridor is a region FAO describes as characterised by recurrent droughts.",
+    "evidence": "No field-level crop map exists for Nicaragua, so cropland is not verified here (USDA CropScape covers the United States only). Moved from 12.4, -86.9, which was 4.5 km from the León town centre (under the 5 km minimum), to 12.461, -86.943, 7.5 km from it, on flat ground (elevation within 4 m over 500 m). Point checked with OpenStreetMap Nominatim reverse geocoding (https://nominatim.openstreetmap.org/reverse, zoom 14): El Rosario, Las Pampas, León department. Nominatim's León town centre is 12.435, -86.879, 7.5 km from this point (at least 5 km required). Open-Meteo Copernicus DEM elevation 57 m, under 1,000 m (https://api.open-meteo.com/v1/elevation). The Dry Corridor is a region FAO describes as characterised by recurrent droughts.",
     "evidenceUrl": "https://www.fao.org/fileadmin/user_upload/rlc/docs/DryCorridor.pdf"
   }
 ]
