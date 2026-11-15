@@ -1,12 +1,17 @@
 "use client";
 
 // Compare rotations (?view=compare): the core screen. It opens with the answer in words (the best
-// fit against what you grow now). Priority chips, limit switches and the climate chips feed
-// rankStrategies; the cards re-rank live with a 250 ms slide (FLIP) and say why each one moved, and
-// each alternative says what changes against what you grow now.
+// fit against what you grow now). The six priority sliders (0 to 5), the limit switches and the
+// climate chips feed rankStrategies; the cards re-rank live with a 250 ms slide (FLIP) and say why
+// each one moved, and each alternative says what changes against what you grow now.
 // Choices live in sessionStorage per field so they survive switching views. An active what-if
 // scenario (?scenario=, set by the climate chips or the map view) replaces the card scores with
 // data/scenarios.json.
+//
+// Any field can arrive here, including a live one analysed on demand: its strategies may be empty
+// (Not enough data, no priorities) or hold only the current rotation (shown with a note), and its
+// scenarios may be {} (the climate chips are switched off and say why). The region, units and place
+// come from fieldInfo(field), never from the field's id.
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -14,10 +19,11 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 
 import { CompareTwo } from "@/components/compare/CompareTwo";
 import {
+  BALANCED_WEIGHT,
   CHIPS,
-  CHOSEN_WEIGHT,
   DEFAULT_CHOICES,
   isDefaultChoices,
+  MAX_WEIGHT,
   moveReasons,
   changeSummary,
   parseChoices,
@@ -36,13 +42,15 @@ import { CLOSE_CALL_POINTS } from "@/components/compare/two/diff";
 import { Button } from "@/components/shared/Button";
 import { CropLegend } from "@/components/shared/CropSwatch";
 import type { CropKind } from "@/components/shared/crops";
+import { fieldInfo } from "@/components/shared/fieldMeta";
 import { Icon } from "@/components/shared/Icon";
 import { fieldHref } from "@/components/shared/nav";
+import { NotEnoughData } from "@/components/shared/NotEnoughData";
 import { drySpellRisk } from "@/components/shared/riskStrip";
-import { isBaseline, scenarioFromParam } from "@/components/shared/scenarios";
+import { hasWhatIfs, isBaseline, scenarioFromParam } from "@/components/shared/scenarios";
 import { layoutSeasons, type Region } from "@/components/shared/seasons";
+import { SEASON_BARS_NOTE, seasonWindowsNote } from "@/components/shared/SeasonBars";
 import { SourceCaption } from "@/components/shared/SourceCaption";
-import { EmptyState } from "@/components/shared/States";
 import { WhatDoesThisMean } from "@/components/shared/WhatDoesThisMean";
 import type { FieldScenarios, LoadedField } from "@/lib/content";
 import { BASELINE_WEIGHT, LIVESTOCK_FORAGE_BONUS, PENALTY, rankStrategies, type RankedStrategy } from "@/lib/ranking";
@@ -52,6 +60,9 @@ import type { Glossary, LimitKey, PriorityKey, ScoreKey, Strategy, StrategyScore
 export type CompareViewProps = { field: LoadedField; scenarios: FieldScenarios; glossary: Glossary };
 
 const SCORE_KEYS: ScoreKey[] = ["water", "soil", "erosion", "nitrogen", "pests", "climateFit", "market"];
+
+/** The market score is built on North Carolina prices (USDA NASS), so outside the Piedmont it is only a rough guide. */
+const MARKET_NOTE = "Market score uses North Carolina prices from USDA NASS: treat it as a rough guide here.";
 
 function isScores(v: unknown): v is StrategyScores {
   if (!v || typeof v !== "object") return false;
@@ -70,10 +81,6 @@ function isStrategy(v: unknown): v is Strategy {
   );
 }
 
-function regionOf(field: LoadedField): Region {
-  return /choluteca|honduras/i.test(`${field.id} ${field.county}`) ? "choluteca" : "piedmont";
-}
-
 /** Months the satellite saw bare, from the field story's "months" finding; null when it is not on file. */
 function satelliteBareMonths(field: LoadedField): number | null {
   const finding = Array.isArray(field.findings) ? field.findings.find((f) => f?.chart?.kind === "months") : undefined;
@@ -85,7 +92,8 @@ function satelliteBareMonths(field: LoadedField): number | null {
 
 /**
  * The seven scores in plain words, from the METHOD block of pipeline/rotation/scoring.py. Income is
- * worded for the region: the USDA NASS prices behind it are North Carolina's.
+ * worded for the region: the USDA NASS prices behind it are North Carolina's, so anywhere but the
+ * Piedmont it says so and calls the score a rough guide.
  */
 function scoreMeanings(region: Region): { label: string; text: string }[] {
   return [
@@ -116,9 +124,9 @@ function scoreMeanings(region: Region): { label: string; text: string }[] {
     {
       label: "Income",
       text:
-        region === "choluteca"
-          ? "How easy the crops are to sell (a rough estimate here, as no local price source is on file), plus extra harvests a year, minus cover-crop costs. Gross revenue, not profit."
-          : "How easy the crops are to sell, from USDA NASS prices in North Carolina, plus extra harvests a year, minus cover-crop costs. Gross revenue, not profit.",
+        region === "piedmont"
+          ? "How easy the crops are to sell, from USDA NASS prices in North Carolina, plus extra harvests a year, minus cover-crop costs. Gross revenue, not profit."
+          : `How easy the crops are to sell (a rough estimate here, as no local price source is on file), plus extra harvests a year, minus cover-crop costs. Gross revenue, not profit. ${MARKET_NOTE}`,
     },
   ];
 }
@@ -127,12 +135,12 @@ function scoreMeanings(region: Region): { label: string; text: string }[] {
 function FitExplainer({ region }: { region: Region }) {
   return (
     <details className="group min-w-0 text-base open:basis-full">
-      <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-md font-medium text-teal hover:underline [&::-webkit-details-marker]:hidden">
+      <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-md text-small font-medium text-teal hover:underline [&::-webkit-details-marker]:hidden">
         <Icon name="info" size={16} />
         How is fit worked out?
         <Icon name="chevronDown" size={16} className="transition-transform duration-150 group-open:rotate-180" />
       </summary>
-      <div className="mt-2 flex max-w-[34em] flex-col gap-2.5 rounded-lg bg-paper px-4 py-3.5 text-[15px] leading-snug text-loam shadow-card">
+      <div className="mt-2 flex max-w-[34em] flex-col gap-2.5 rounded-control border border-line bg-paper px-4 py-3.5 text-[15px] leading-snug text-loam shadow-card">
         <p>Each card shows seven scores out of 100. Here is what each one counts:</p>
         <dl className="grid grid-cols-[88px_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-[14px]">
           {scoreMeanings(region).map((row) => (
@@ -147,10 +155,11 @@ function FitExplainer({ region }: { region: Region }) {
           records. What-ifs change heat, dry-spell and water inputs by simple rules; they are not a climate model.
         </p>
         <p>
-          Fit is a weighted blend of the seven scores, out of 100, using your priorities. Each priority you pick counts{" "}
-          {CHOSEN_WEIGHT} times as much as one you leave off; with none picked, every priority counts the same. Pests
-          and climate fit always count {BASELINE_WEIGHT === 1 ? "once" : `${BASELINE_WEIGHT} times`}, so the basics
-          never drop out.
+          Fit is a weighted blend of the seven scores, out of 100, using your priorities. Each of the six sliders runs
+          from 0 to {MAX_WEIGHT}: a priority at {MAX_WEIGHT} counts {MAX_WEIGHT} times as much as one at 1, and a
+          priority at 0 is left out. With all six at {BALANCED_WEIGHT}, where they start, every priority counts the
+          same. Pests and climate fit always count {BASELINE_WEIGHT === 1 ? "once" : `${BASELINE_WEIGHT} times`}, so
+          the basics never drop out.
         </p>
         <p>
           Feed livestock uses a forage score: 100 for hay or pasture, 60 for a cover crop livestock can graze, 20 for
@@ -221,7 +230,7 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
   // Only scenario rows with a full set of scores count; anything else falls back to today.
   const scenarioScores = useMemo(() => {
     if (!scenarioKey) return null;
-    const slice = scenarios[scenarioKey];
+    const slice = scenarios?.[scenarioKey];
     if (!slice || typeof slice !== "object") return null;
     const out: Record<string, StrategyScores> = {};
     for (const [id, sc] of Object.entries(slice)) if (isScores(sc)) out[id] = sc;
@@ -232,7 +241,11 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
     () => (Array.isArray(field.strategies) ? field.strategies.filter(isStrategy) : []),
     [field.strategies],
   );
-  const region = regionOf(field);
+  // The region (which season windows and which market note apply) comes from the field's own metadata,
+  // not from its id: a live field anywhere on Earth names its region there.
+  const info = useMemo(() => fieldInfo(field), [field]);
+  const region = info.region;
+  const whatIfsAvailable = hasWhatIfs(scenarios);
 
   // Choices: sessionStorage via an external store (server render and first paint use defaults).
   const raw = useSyncExternalStore(
@@ -273,10 +286,10 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
     [strategies, choices, scenarioScores, scenarioKey, field.id],
   );
 
-  const onChip = (key: PriorityKey) => {
-    const on = !choices.chips.includes(key);
-    const chips = on ? [...choices.chips, key] : choices.chips.filter((k) => k !== key);
-    apply({ ...choices, chips }, { type: "chip", key, on });
+  const onWeight = (key: PriorityKey, weight: number) => {
+    const from = choices.weights[key];
+    if (weight === from) return;
+    apply({ ...choices, weights: { ...choices.weights, [key]: weight } }, { type: "weight", key, from, to: weight });
   };
   const onLimit = (key: LimitKey) => {
     const on = !choices.limits[key];
@@ -344,9 +357,10 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
     return [...kinds];
   }, [strategies, region]);
 
+  // The score bars a grower raised above the balanced start get a dot and a heavier label.
   const focus = useMemo(
-    () => CHIPS.filter((c) => choices.chips.includes(c.key) && c.score).map((c) => c.score as ScoreKey),
-    [choices.chips],
+    () => CHIPS.filter((c) => c.score && choices.weights[c.key] > BALANCED_WEIGHT).map((c) => c.score as ScoreKey),
+    [choices.weights],
   );
 
   // "What you grow now", for the "Compared with what you grow now" block on the other cards.
@@ -362,7 +376,7 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
   }, [now, region, field]);
 
   const evidenceSources = useMemo(
-    () => strategies.flatMap((s) => (Array.isArray(s.evidence) ? s.evidence.map((e) => e.source) : [])).filter(Boolean),
+    () => strategies.flatMap((s) => (Array.isArray(s.evidence) ? s.evidence.map((e) => e?.source) : [])).filter(Boolean),
     [strategies],
   );
 
@@ -381,12 +395,25 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
     pairRef.current?.focus({ preventScroll: true });
   }, [pairKey]);
 
+  // No rotation could be scored (a live field where the public services had nothing for this spot):
+  // say so plainly, with the reason, and show no priorities, since there is nothing for them to rank.
   if (strategies.length === 0) {
     return (
-      <EmptyState className="mt-2">
-        There are no rotations on file for this field yet, so there is nothing to compare. The field story still shows
-        what grows here now.
-      </EmptyState>
+      <div className="flex flex-col gap-4">
+        <header className="px-1">
+          <p className="eyebrow">Compare rotations</p>
+          <h1 className="mt-1 text-h2 text-loam">Rotations for your field</h1>
+        </header>
+        <NotEnoughData field={field} part="strategies">
+          <p>
+            No rotation could be scored for this spot, so there is nothing to compare. The{" "}
+            <Link href={fieldHref(field.id, { view: "story" })} className="font-medium">
+              Field story
+            </Link>{" "}
+            shows what we could read here.
+          </p>
+        </NotEnoughData>
+      </div>
     );
   }
 
@@ -409,17 +436,25 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
 
   const best = ranked[0];
   const bestIsNow = best.isCurrent;
+  // A live field can have only one rotation that could be scored: there is nothing to rank or compare.
+  const onlyOne = ranked.length === 1;
 
   return (
     <div className="flex flex-col gap-4">
       {/* The answer in words: who wins for this field, and what it is worth against what grows now. */}
       <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 px-1">
         <div className="min-w-0 flex-1">
-          <h1 className="text-[32px]">
-            Best fit for your field: <RotationName name={best.name} />
+          <p className="eyebrow">Compare rotations</p>
+          <h1 className="mt-1 text-h2 text-loam">
+            {onlyOne ? "Your rotation: " : "Best fit for your field: "}
+            <RotationName name={best.name} />
           </h1>
-          <p aria-live="polite" className="mt-1.5 text-[16px] leading-normal text-loam-2">
-            {bestIsNow ? (
+          <p aria-live="polite" className="mt-2 text-[16px] leading-normal text-loam-2">
+            {onlyOne ? (
+              <>
+                <span className="figure font-medium text-loam">{best.fit}</span> out of 100 for your priorities.
+              </>
+            ) : bestIsNow ? (
               "What you grow now is already your best fit."
             ) : now ? (
               <>
@@ -435,7 +470,7 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
             )}
           </p>
         </div>
-        {!bestIsNow && now ? (
+        {!onlyOne && !bestIsNow && now ? (
           <Button variant="secondary" size="sm" onClick={() => setPicked([best.id, now.id])} className="shrink-0">
             <Icon name="compare" size={16} />
             See the two side by side
@@ -445,13 +480,14 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
 
       <PriorityPanel
         choices={choices}
-        onChip={onChip}
+        onWeight={onWeight}
         onLimit={onLimit}
         onReset={onReset}
         canReset={!isDefaultChoices(choices)}
         summary={summary}
         scenarioKey={scenarioKey}
         onScenario={onScenario}
+        whatIfsAvailable={whatIfsAvailable}
       />
 
       {scenarioActive ? (
@@ -501,11 +537,11 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
             id="ranked-title"
             ref={titleRef}
             tabIndex={-1}
-            className="font-display text-[20px] font-semibold tracking-[-0.01em] text-loam outline-none"
+            className="text-h3 text-loam outline-none"
           >
-            {ranked.length} rotations for {field.name}, best fit first
+            {onlyOne ? `1 rotation for ${field.name}` : `${ranked.length} rotations for ${field.name}, best fit first`}
           </h2>
-          <p aria-live="polite" className="max-w-[32em] shrink-0 text-right text-[14px] text-muted">
+          <p aria-live="polite" className="max-w-[32em] shrink-0 text-right text-small text-muted">
             <RotationName name={pickStatus} />
           </p>
         </div>
@@ -513,19 +549,23 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
             first card without pushing its season bars off a 1280 x 720 screen. */}
         <div className="mt-2 grid grid-cols-2 items-start gap-x-10 gap-y-2 px-1">
           <div className="flex min-w-0 flex-col gap-1.5">
-            <p className="max-w-[34em] text-[14px] leading-snug text-loam-2">
+            <p className="max-w-[34em] text-small text-loam-2">
               Scores are Exo Crop estimates that rank your options, not yield forecasts. Fit is one 0 to 100 score:
-              the seven scores on each card, weighted by what you picked above. A gap under {CLOSE_CALL_POINTS} points
-              is a close call, by our rule of thumb.
+              the seven scores on each card, weighted by your sliders above.
+              {onlyOne ? null : ` A gap under ${CLOSE_CALL_POINTS} points is a close call, by our rule of thumb.`}
             </p>
             {legendKinds.includes("dcsoy") ? (
-              <p className="max-w-[34em] text-[13px] leading-snug text-muted">
+              <p className="max-w-[34em] text-caption text-muted">
                 Double-crop soybean: soybean planted right after wheat is cut, in the same year.
               </p>
             ) : null}
           </div>
           <div className="flex min-w-0 flex-col gap-2">
             <CropLegend kinds={legendKinds} className="min-w-0" />
+            {/* The season bars on every card are typical windows: say whose calendar they follow. */}
+            <p className="max-w-[34em] text-caption text-muted">
+              {SEASON_BARS_NOTE} {seasonWindowsNote(region)}
+            </p>
             <div className="flex flex-wrap items-start gap-x-5 gap-y-2">
               <WhatDoesThisMean
                 glossary={glossary}
@@ -537,7 +577,23 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
           </div>
         </div>
 
-        <ul className="relative mt-3 flex flex-col gap-4 p-0">
+        {/* One scored rotation: say so, so the single card does not read as a ranking. */}
+        {onlyOne ? (
+          <p
+            role="note"
+            className="mt-3 flex items-start gap-2.5 rounded-control border border-line bg-paper px-4 py-3 text-small text-loam"
+          >
+            <Icon name="info" size={20} className="mt-px shrink-0 text-teal" />
+            <span>
+              {best.isCurrent
+                ? "Only your current rotation could be scored for this spot."
+                : "Only one rotation could be scored for this spot, and it is not the one you grow now."}{" "}
+              There are no alternatives to rank, so there is nothing to compare yet.
+            </span>
+          </p>
+        ) : null}
+
+        <ul className="relative mt-3 flex list-none flex-col gap-4 p-0">
           {ranked.map((s) => (
             <RotationCard
               key={s.id}
@@ -555,20 +611,21 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
               picked={picked.includes(s.id)}
               pickDisabled={picked.length >= 2 && !picked.includes(s.id)}
               onPick={() => togglePick(s.id)}
+              canPick={!onlyOne}
             />
           ))}
         </ul>
       </section>
 
       <footer className="flex flex-col gap-3 border-t border-line px-1 pt-5 text-[15px] text-loam-2">
-        {region === "choluteca" ? (
+        {region === "piedmont" ? (
           <p className="max-w-[32em]">
-            Income here is a rough estimate. USDA NASS prices received in North Carolina do not apply to Honduras, and
-            no local price source is on file. It is gross revenue, not profit.
+            Income uses USDA NASS prices received in North Carolina (5-year marketing-year average) times yield. It is
+            gross revenue, not profit.
           </p>
         ) : (
           <p className="max-w-[32em]">
-            Income uses USDA NASS prices received in North Carolina (5-year marketing-year average) times yield. It is
+            {MARKET_NOTE} No local price source is on file for this region, so income here is a rough estimate. It is
             gross revenue, not profit.
           </p>
         )}

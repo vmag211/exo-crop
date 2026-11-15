@@ -8,6 +8,14 @@ import { BASELINE_SCENARIO } from "@/components/shared/nav";
 // it can be corrected in one place once the pipeline owner confirms.
 export const SCENARIO_TEMP_UNIT = "°F";
 
+/** What the what-if picker says while it is switched off (a field with no data/scenarios.json rows). */
+export const NO_WHAT_IFS_NOTE = "What-ifs are worked out for the sample fields only.";
+
+/** True when at least one what-if has scores for this field (live fields have none: scenarios is {}). */
+export function hasWhatIfs(scenarios: Record<string, unknown> | null | undefined): boolean {
+  return !!scenarios && typeof scenarios === "object" && Object.keys(scenarios).length > 0;
+}
+
 export type ScenarioDef = {
   key: string;
   /** Button label. */

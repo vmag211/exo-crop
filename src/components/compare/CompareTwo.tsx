@@ -2,9 +2,9 @@
 
 // Two ranked rotations side by side, aligned row by row: name, fit, two-year season bars on one
 // calendar, bare months, the seven scores, then what you gain, what we don't know and what to
-// check locally. The better side of every row carries a tick and the difference in words
-// ("12 points better on erosion"); ties say "Same". The darker cap on a score bar is the lead
-// itself, drawn to scale.
+// check locally. Two columns with a hairline divider. The better side of every row is tinted
+// teal-soft and carries a tick and the difference in words ("12 points better on erosion"); ties
+// say "Same". The darker cap on a score bar is the lead itself, drawn to scale.
 //
 // A self-contained Card: CompareView can place it inline or inside a dialog. It moves focus to
 // its heading when it opens, closes on Escape, and hands focus back to whatever opened it.
@@ -21,7 +21,7 @@ import { Icon } from "@/components/shared/Icon";
 import { rotationHref } from "@/components/shared/nav";
 import { RotationName } from "@/components/shared/RotationName";
 import { isBaseline, scenarioFromParam } from "@/components/shared/scenarios";
-import { SEASON_BARS_NOTE, SeasonBars } from "@/components/shared/SeasonBars";
+import { SEASON_BARS_NOTE, SeasonBars, seasonWindowsNote } from "@/components/shared/SeasonBars";
 import type { Region } from "@/components/shared/seasons";
 import { SourceCaption } from "@/components/shared/SourceCaption";
 import { EmptyState } from "@/components/shared/States";
@@ -29,6 +29,7 @@ import type { RankedStrategy } from "@/lib/ranking";
 
 import {
   bareMonths,
+  CLOSE_CALL_POINTS,
   countWord,
   evidenceSources,
   fitAdjustments,
@@ -40,6 +41,7 @@ import {
   toScore,
   type Adjustment,
   type BareMonths,
+  type Gap,
   type Side,
   type Summary,
 } from "./two/diff";
@@ -62,9 +64,17 @@ const TH = `${LINE} pl-7 pr-4 text-left align-top font-normal`;
 // A and B have the same content width (1 px border + 19 px = 20 px left, 28 px right on both), so a
 // bar of the same value is the same length in both columns.
 const TD_A = `${LINE} pl-5 pr-7 align-top`;
-const TD_B = `${LINE} border-l pl-[19px] pr-7 align-top`;
+const TD_B = `${LINE} border-l border-line pl-[19px] pr-7 align-top`;
 const TD_BOTH = `${LINE} pl-5 pr-7 align-top`;
 const BAND = "bg-cream/70";
+/** The better side of a row: the difference is highlighted in teal-soft. */
+const LEAD = "bg-teal-soft/60";
+
+/** Which side a row highlights: the better one, once the gap is more than a close call (or a tie). */
+function leadSide(gap: Gap, minPoints = 0): Side | null {
+  return (gap.better === "a" || gap.better === "b") && gap.by >= minPoints && gap.by > 0 ? gap.better : null;
+}
+const tint = (lead: Side | null, side: Side) => (lead === side ? LEAD : "");
 
 const ENTER =
   "transition-[opacity,translate] duration-200 ease-out starting:opacity-0 motion-safe:starting:translate-y-2";
@@ -87,7 +97,7 @@ function spokenName(strategy: RankedStrategy, startsSentence: boolean): ReactNod
 }
 
 function SummaryLine({ summary, a, b }: { summary: Summary; a: RankedStrategy; b: RankedStrategy }) {
-  const className = "mt-2.5 max-w-[34em] text-[18px] leading-[1.5] text-loam";
+  const className = "mt-2.5 max-w-[34em] text-[18px] leading-[1.5] tracking-[-0.01em] text-loam";
   if (summary.kind === "none") {
     return (
       <p className={className}>
@@ -120,10 +130,10 @@ function Identity({ side, strategy }: { side: Side; strategy: RankedStrategy }) 
     <>
       <span className="flex min-h-6 flex-wrap items-center gap-1.5">
         <SideChip side={side} />
-        {strategy.isCurrent ? <Tag tone="current">What you grow now</Tag> : null}
+        {strategy.isCurrent ? <Tag tone="current">Your current rotation</Tag> : null}
         {strategy.isBestFit ? <Tag tone="best">Best fit for you</Tag> : null}
       </span>
-      <span className="mt-2.5 block text-balance font-display text-[19px] font-semibold leading-[1.22] tracking-[-0.02em] text-loam">
+      <span className="mt-2.5 block text-balance font-display text-h4 text-loam">
         <RotationName name={strategy.name} />
       </span>
       {typeof strategy.summary === "string" && strategy.summary ? (
@@ -155,7 +165,7 @@ function FitNotes({ adjustments }: { adjustments: readonly Adjustment[] }) {
 function SeasonRow({ side, name, info, region, yearLabels }: { side: Side; name: string; info: BareMonths; region: Region; yearLabels: boolean }) {
   return (
     <div>
-      <p className="mb-1.5 flex items-center gap-2 text-[14px] leading-snug text-loam">
+      <p className="mb-1.5 flex items-center gap-2 text-small leading-snug text-loam">
         <SideChip side={side} />
         <span className="min-w-0 truncate font-medium" title={name}>
           {name}
@@ -178,7 +188,9 @@ function longCycleYears(info: BareMonths): number {
 /**
  * The note under the season bars. It says where the bare months come from, so they are never read
  * as a measurement: an average over the whole rotation, counted from typical planting windows. It
- * points to Field story for what satellites saw, and names the planting calendars for the Piedmont.
+ * points to Field story for what satellites saw, and says whose calendars the windows follow: NC State
+ * Extension for the Piedmont, the primera and postrera rains for the dry corridor, and for any other
+ * region that no local extension service has checked them yet.
  */
 function bareSoilNote(nameA: string, a: BareMonths, nameB: string, b: BareMonths, region: Region): string {
   const parts = [
@@ -195,7 +207,7 @@ function bareSoilNote(nameA: string, a: BareMonths, nameB: string, b: BareMonths
     const [name, years] = yearsA > 0 ? [nameA, yearsA] : [nameB, yearsB];
     parts.push(`The bar shows the first two years; ${name} repeats every ${years} years, so its average covers all ${years}.`);
   }
-  if (region === "piedmont") parts.push("Windows follow NC State Extension Piedmont planting calendars.");
+  parts.push(seasonWindowsNote(region));
   parts.push("Field story shows the months satellites saw bare.");
   return parts.join(" ");
 }
@@ -260,7 +272,7 @@ export function CompareTwo({ a, b, fieldId, region = "piedmont", scenario = null
     return (
       <section ref={panelRef} aria-labelledby={titleId} className={`${CARD_CLASS} scroll-mt-24 p-7 ${ENTER}`}>
         <div className="flex items-start justify-between gap-8">
-          <h2 id={titleId} ref={headingRef} tabIndex={-1} className="w-fit text-[26px]">
+          <h2 id={titleId} ref={headingRef} tabIndex={-1} className="w-fit text-h3">
             Two rotations, side by side
           </h2>
           {closeButton}
@@ -279,10 +291,13 @@ export function CompareTwo({ a, b, fieldId, region = "piedmont", scenario = null
   const fitA = toScore(a.fit);
   const fitB = toScore(b.fit);
   const fitGap = higherIsBetter(fitA, fitB);
+  // A fit gap under CLOSE_CALL_POINTS is a close call: no side is highlighted (see FitCell).
+  const fitLead = leadSide(fitGap, CLOSE_CALL_POINTS);
 
   const bareA = bareMonths(a.sequence, region);
   const bareB = bareMonths(b.sequence, region);
   const bareGap = lowerIsBetter(bareA.months, bareB.months);
+  const bareLead = leadSide(bareGap);
   const kinds: CropKind[] = [...bareA.layout.segments, ...bareB.layout.segments].map((s) => s.kind);
 
   const words: Record<WordsKind, [string[], string[]]> = {
@@ -300,7 +315,7 @@ export function CompareTwo({ a, b, fieldId, region = "piedmont", scenario = null
     <section ref={panelRef} aria-labelledby={titleId} className={`${CARD_CLASS} scroll-mt-24 ${ENTER}`}>
       <header className="flex items-start justify-between gap-8 px-7 pb-6 pt-6">
         <div className="min-w-0">
-          <h2 id={titleId} ref={headingRef} tabIndex={-1} className="w-fit text-[26px]">
+          <h2 id={titleId} ref={headingRef} tabIndex={-1} className="w-fit text-h3">
             Two rotations, side by side
           </h2>
           <SummaryLine summary={summary} a={a} b={b} />
@@ -342,11 +357,11 @@ export function CompareTwo({ a, b, fieldId, region = "piedmont", scenario = null
             <th scope="row" className={`${TH} py-5`}>
               <RowLabel title="Fit for your priorities" sub="Out of 100" />
             </th>
-            <td className={`${TD_A} py-5`}>
+            <td className={`${TD_A} ${tint(fitLead, "a")} py-5`}>
               <FitCell fit={fitA} gap={fitGap} side="a" />
               <FitNotes adjustments={fitAdjustments(a.adjustments)} />
             </td>
-            <td className={`${TD_B} py-5`}>
+            <td className={`${TD_B} ${tint(fitLead, "b")} py-5`}>
               <FitCell fit={fitB} gap={fitGap} side="b" />
               <FitNotes adjustments={fitAdjustments(b.adjustments)} />
             </td>
@@ -372,10 +387,10 @@ export function CompareTwo({ a, b, fieldId, region = "piedmont", scenario = null
             <th scope="row" className={`${TH} py-4`}>
               <RowLabel title="Bare soil" sub="From typical planting windows" />
             </th>
-            <td className={`${TD_A} py-4`}>
+            <td className={`${TD_A} ${tint(bareLead, "a")} py-4`}>
               <BareCell info={bareA} gap={bareGap} side="a" />
             </td>
-            <td className={`${TD_B} py-4`}>
+            <td className={`${TD_B} ${tint(bareLead, "b")} py-4`}>
               <BareCell info={bareB} gap={bareGap} side="b" />
             </td>
           </tr>
@@ -399,10 +414,10 @@ export function CompareTwo({ a, b, fieldId, region = "piedmont", scenario = null
               <th scope="row" className={`${TH} py-3`}>
                 <RowLabel title={row.label} sub={row.gloss} />
               </th>
-              <td className={`${TD_A} py-3`}>
+              <td className={`${TD_A} ${tint(leadSide(row), "a")} py-3`}>
                 <ScoreCell row={row} side="a" />
               </td>
-              <td className={`${TD_B} py-3`}>
+              <td className={`${TD_B} ${tint(leadSide(row), "b")} py-3`}>
                 <ScoreCell row={row} side="b" />
               </td>
             </tr>
@@ -456,11 +471,12 @@ export function CompareTwo({ a, b, fieldId, region = "piedmont", scenario = null
                 : "No sources are listed for these two rotations in the data."
             }
           />
-          <p className="text-[13px] leading-snug text-muted">
-            Income uses USDA NASS prices received in North Carolina (5-year marketing-year average) times yield. It is
-            gross revenue, not profit.
+          <p className="text-caption text-muted">
+            {region === "piedmont"
+              ? "Income uses USDA NASS prices received in North Carolina (5-year marketing-year average) times yield. It is gross revenue, not profit."
+              : "Market score uses North Carolina prices from USDA NASS: treat it as a rough guide here. It is gross revenue, not profit."}
           </p>
-          <p className="text-[13px] leading-snug text-muted">
+          <p className="text-caption text-muted">
             Advice only: you and your extension agent make the call. Satellites see kilometres, not your fence line:
             check locally.
           </p>

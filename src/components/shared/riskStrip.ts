@@ -27,8 +27,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 /** Null when the field has no "risky-seasons" finding, no recent dry-spell series, or not 12 numbers. */
 export function drySpellRisk(field: LoadedField): DrySpellRisk | null {
-  const finding = field.findings.find((f) => f.id === "risky-seasons");
-  const data = finding?.chart.data;
+  // A live field analysed from a service with no weather has no findings at all: no strip, no throw.
+  if (!Array.isArray(field.findings)) return null;
+  const finding = field.findings.find((f) => f?.id === "risky-seasons");
+  const data = finding?.chart?.data;
   if (!isRecord(data) || !Array.isArray(data.series)) return null;
 
   const series: unknown = data.series.find((s: unknown) => isRecord(s) && s.key === SERIES_KEY);
