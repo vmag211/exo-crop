@@ -102,7 +102,7 @@ export function DayCalendar({
 
   return (
     // pt-3 leaves room for the "Best day" chip that sits on the top edge of the first row.
-    <div role="radiogroup" aria-label={label} className="grid grid-cols-7 gap-x-2.5 gap-y-4 pt-3">
+    <div role="radiogroup" aria-label={label} className="grid grid-cols-7 gap-x-2 gap-y-4 pt-3 min-[1440px]:gap-x-2.5">
       {days.map((day, i) => {
         const date = parseDay(day.date);
         const isBest = day.date === bestDate;
@@ -122,7 +122,7 @@ export function DayCalendar({
             tabIndex={isSelected ? 0 : -1}
             onClick={() => onSelect(day.date)}
             onKeyDown={(event) => onKeyDown(event, i)}
-            className={`relative flex min-w-0 flex-col rounded-control border px-2 pb-2 pt-3 text-left transition-[background-color,border-color,box-shadow] duration-150 ${frameClass(isBest, isSelected, isPast)} ${ground}`}
+            className={`relative flex min-w-0 flex-col rounded-control border px-1.5 pb-2 pt-3 text-left min-[1440px]:px-2 transition-[background-color,border-color,box-shadow] duration-150 ${frameClass(isBest, isSelected, isPast)} ${ground}`}
           >
             {isBest ? (
               <Chip tone="teal" size="sm" className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2">
@@ -131,10 +131,10 @@ export function DayCalendar({
             ) : null}
 
             <span className="text-caption leading-none text-muted">{date.toLocaleDateString("en-US", { weekday: "short" })}</span>
-            <span className="figure mt-1.5 text-[19px] font-medium leading-none text-loam">{shortDay(day.date)}</span>
+            <span className="figure mt-1.5 text-[15px] font-medium leading-none text-loam min-[1440px]:text-[19px]">{shortDay(day.date)}</span>
 
-            <span className={`mt-2.5 flex flex-col rounded-md px-2 py-1.5 ${RISK_FILL[day.level]}`}>
-              <span className="text-[13px] font-medium leading-4">{RISK_WORD[day.level]}</span>
+            <span className={`mt-2.5 flex flex-col rounded-md px-1.5 py-1.5 min-[1440px]:px-2 ${RISK_FILL[day.level]}`}>
+              <span className="text-[12px] font-medium leading-4 min-[1440px]:text-[13px]">{RISK_WORD[day.level]}</span>
               <span className="figure text-[12px] leading-4">{percentLabel(riskPercent(day.risk))}</span>
             </span>
 
@@ -143,7 +143,7 @@ export function DayCalendar({
               className={`grid transition-[grid-template-rows] duration-200 ease-out ${rainOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
             >
               <span className="min-h-0 overflow-hidden">
-                <span className="mt-1.5 block whitespace-nowrap rounded-[5px] bg-sky/15 px-1.5 py-0.5 text-center">
+                <span className="mt-1.5 block whitespace-nowrap rounded-[5px] bg-sky/15 px-0.5 py-0.5 text-center">
                   <span className="figure text-[12px] leading-4 text-loam">{w?.rain ?? "–"}</span>
                 </span>
               </span>

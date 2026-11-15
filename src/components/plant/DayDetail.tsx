@@ -96,7 +96,7 @@ export function DayDetail({
             <p className="mt-2 text-[15px] leading-snug text-muted">Checking for a live forecast…</p>
           ) : shown.length > 0 ? (
             <>
-              <dl className="mt-2.5 grid grid-cols-4 gap-2.5">
+              <dl className="mt-2.5 grid grid-cols-2 gap-2.5 min-[1440px]:grid-cols-4">
                 {shown.map(([name, value]) => (
                   <div key={name} className="min-w-0 rounded-control bg-cream px-3 py-2.5">
                     <dt className="text-caption text-muted">{name}</dt>

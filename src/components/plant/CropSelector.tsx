@@ -33,7 +33,7 @@ export function CropSelector({
   if (crops.length === 1) {
     return (
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-        <p className="eyebrow text-muted">Crop to sow</p>
+        <p className="font-mono text-eyebrow uppercase text-muted">Crop to sow</p>
         <span className="inline-flex h-9 items-center gap-2 rounded-full border border-teal bg-teal-soft ps-3 pe-3.5 text-[15px] font-medium text-loam">
           <Swatch crop={crops[0]} />
           {cropLabel(crops[0])}
@@ -45,7 +45,7 @@ export function CropSelector({
 
   return (
     <div role="group" aria-label="Crop to sow" className="flex flex-wrap items-center gap-x-3 gap-y-2">
-      <p aria-hidden="true" className="eyebrow text-muted">
+      <p aria-hidden="true" className="font-mono text-eyebrow uppercase text-muted">
         Crop to sow
       </p>
       <ul className="flex min-w-0 flex-wrap gap-1.5">

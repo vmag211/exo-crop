@@ -40,7 +40,7 @@ import { SoilBucket } from "@/components/plant/SoilBucket";
 import { OPEN_METEO_FALLBACK, plantingSources } from "@/components/plant/sources";
 import { Button, buttonClass } from "@/components/shared/Button";
 import { CARD_CLASS } from "@/components/shared/Card";
-import { fetchedOn, fieldInfo, missingSources, notEnoughDataReason, SOURCE_LABEL } from "@/components/shared/fieldMeta";
+import { fetchedOn, fieldInfo, missingSources, notEnoughDataReason } from "@/components/shared/fieldMeta";
 import { FieldTag } from "@/components/shared/FieldTag";
 import { formatDay, sourceLine } from "@/components/shared/format";
 import { Icon } from "@/components/shared/Icon";
@@ -252,13 +252,13 @@ export function PlantView({ field, glossary }: PlantViewProps) {
       : null;
 
   // ---- Sources, as the field data says, minus the services that had nothing for this spot.
+  // Rain history (NASA POWER) feeds the risk levels and the water in the soil; the USDA soil survey
+  // sizes the bucket, and it covers the United States only.
   const cited = plantingSources(field);
-  const unavailable = new Set(missingSources(info, "planting"));
-  const powerOk = !unavailable.has(SOURCE_LABEL.power);
-  const ssurgoOk = !unavailable.has(SOURCE_LABEL.ssurgo);
+  const powerOk = missingSources(info, "risky-seasons").length === 0;
+  const ssurgoOk = missingSources(info, "soil").length === 0 && units === "us";
   const forecastSrc: Source | null =
     status.kind === "live" || status.kind === "snapshot" ? (status.source ?? OPEN_METEO_FALLBACK) : null;
-  const gapReason = unavailable.size > 0 ? notEnoughDataReason(info, "planting") : "";
   const sampleNote = isSample ? "Placeholder numbers for this sample field, not measurements: the sources are what the real analysis reads." : "";
   const analysedOn = info.live ? fetchedOn(info) : null;
   const riskSources: Source[] = [...(savedAnswer?.sources ?? []), ...(powerOk ? [cited.power] : []), ...(forecastSrc ? [forecastSrc] : [])];
@@ -266,7 +266,7 @@ export function PlantView({ field, glossary }: PlantViewProps) {
     info.live
       ? `Risk levels from the Exo Crop planting model, worked out for this spot${analysedOn ? ` on ${analysedOn}` : ""}.`
       : `Risk levels from the Exo Crop planting model, saved with the data for ${field.name}.`,
-    gapReason,
+    powerOk ? "" : notEnoughDataReason(info, "risky-seasons"),
     sampleNote,
   ]
     .filter(Boolean)
@@ -276,7 +276,13 @@ export function PlantView({ field, glossary }: PlantViewProps) {
     ...(powerOk ? [cited.power] : []),
     ...(forecastRainMm !== null && forecastSrc ? [forecastSrc] : []),
   ];
-  const bucketNote = [gapReason, sampleNote].filter(Boolean).join(" ");
+  const bucketNote = [
+    ssurgoOk ? "" : notEnoughDataReason(info, "soil"),
+    powerOk ? "" : notEnoughDataReason(info, "water-trend"),
+    sampleNote,
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   // The forecast is missing for these days: say so once, next to the tiles, with the reason when a source is listed as down.
   const forecastGone = weatherState === "none";
@@ -304,6 +310,7 @@ export function PlantView({ field, glossary }: PlantViewProps) {
               <RiskLevel level={best.level} />
               <FieldTag info={info} />
             </div>
+            <SourceCaption sources={powerOk ? [cited.power] : []} note="Risk from past seasons’ rain." className="mt-3 max-w-[56ch]" />
             {plan.counts.low === 0 ? (
               <p className="mt-3 max-w-[56ch] text-small text-loam-2">
                 None of these {n} days is rated low risk, so even the best day carries real risk. It may be worth waiting, or
@@ -331,7 +338,7 @@ export function PlantView({ field, glossary }: PlantViewProps) {
         <CropSelector crops={crops} selected={plan.crop} onSelect={selectCrop} />
       </header>
 
-      <div className="grid grid-cols-[minmax(0,1fr)_21rem] items-start gap-6">
+      <div className="grid grid-cols-[minmax(0,1fr)_20rem] items-start gap-6 min-[1440px]:grid-cols-[minmax(0,1fr)_21rem]">
         {/* ---- Main column: the calendar and the selected day, then the method note. */}
         <div className="min-w-0 space-y-6">
           <section aria-labelledby={`${detailId}-title`} className={`${CARD_CLASS} p-6`}>

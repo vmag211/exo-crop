@@ -18,7 +18,7 @@ const HORIZON_DAYS = 30;
 export function MethodNote({ units }: { units: UnitSystem }) {
   const dryDay = formatRain(DRY_DAY_MM, units, units === "us" ? 2 : 0);
   return (
-    <aside aria-label="How the planting advice works" className={`${CARD_DARK_CLASS} flex items-center justify-between gap-8 p-6`}>
+    <aside aria-label="How the planting advice works" className={`${CARD_DARK_CLASS} flex flex-col items-start gap-5 p-6 min-[1440px]:flex-row min-[1440px]:items-center min-[1440px]:justify-between min-[1440px]:gap-8`}>
       <div className="min-w-0 max-w-[40rem]">
         <p className="eyebrow">How the method works</p>
         <h2 className="mt-2 text-h3 text-paper">The risk comes from past seasons, not a guess</h2>
