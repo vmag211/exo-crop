@@ -1,7 +1,7 @@
 "use client";
 
 // One ranked rotation as a wide card: name, fit and why (left), two-year season bars (middle),
-// seven score bars (right), then the actions and the "Compare two" pick along the bottom.
+// seven score bars (right), then the actions and the "Add to compare" pick along the bottom.
 
 import Link from "next/link";
 import type { Ref } from "react";
@@ -12,6 +12,9 @@ import { Icon } from "@/components/shared/Icon";
 import { fieldHref, rotationHref } from "@/components/shared/nav";
 import { SeasonBars } from "@/components/shared/SeasonBars";
 import { layoutSeasons, type Region } from "@/components/shared/seasons";
+import { BaselineBlock } from "@/components/compare/BaselineBlock";
+import { countOf, type RotationBaseline } from "@/components/compare/baseline";
+import { RotationName } from "@/components/compare/RotationName";
 import { ScoreBars } from "@/components/compare/ScoreBars";
 import type { RankedStrategy } from "@/lib/ranking";
 import type { ScoreKey } from "@/lib/types";
@@ -27,6 +30,8 @@ export type RotationCardProps = {
   /** Today's scores shown as a change when a scenario replaced them. */
   showScenarioChange: boolean;
   focus: readonly ScoreKey[];
+  /** "What you grow now", for the "Compared with what you grow now" block (and its satellite count). */
+  baseline?: RotationBaseline;
   reason?: string;
   picked: boolean;
   pickDisabled: boolean;
@@ -42,6 +47,7 @@ export function RotationCard({
   plantingCrop,
   showScenarioChange,
   focus,
+  baseline,
   reason,
   picked,
   pickDisabled,
@@ -62,6 +68,13 @@ export function RotationCard({
   // layout.bareMonthsPerYear averages the full cycle, but the bar shows only the first two years.
   const longCycle = layout.cycleMonths > 24;
   const bare = layout.bareMonthsPerYear;
+  const placed = layout.unknown.length === 0;
+  const satelliteBare = baseline?.satelliteBare ?? null;
+  // The same three counts "See why" opens in full; each is left out when the data has no such list.
+  const counts =
+    Array.isArray(s.evidence) && Array.isArray(s.gaps) && Array.isArray(s.checkLocally)
+      ? `${countOf(s.evidence.length, "sourced fact", "sourced facts")}, ${countOf(s.gaps.length, "unknown", "unknowns")}, ${countOf(s.checkLocally.length, "thing to check", "things to check")}.`
+      : null;
 
   return (
     <li
@@ -81,7 +94,7 @@ export function RotationCard({
         <span aria-hidden="true" className="absolute inset-y-6 left-0 w-[3px] rounded-r-full bg-field-green" />
       ) : null}
 
-      <div className="grid grid-cols-[minmax(0,208px)_minmax(0,1fr)_minmax(0,248px)] gap-x-6 px-7 pb-5 pt-6">
+      <div className="grid grid-cols-[minmax(0,208px)_minmax(0,1fr)_minmax(0,272px)] gap-x-6 px-7 pb-5 pt-6">
         {/* Left: who, how well, why */}
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -103,7 +116,7 @@ export function RotationCard({
           </div>
 
           <h3 id={titleId} className="mt-3 font-display text-[18px] font-semibold leading-snug tracking-[-0.01em] text-loam">
-            {s.name}
+            <RotationName name={s.name} />
           </h3>
 
           <p className="mt-3 flex items-baseline gap-1.5">
@@ -128,18 +141,50 @@ export function RotationCard({
               {longCycle
                 ? `, averaged over the full ${layout.cycleMonths / 12}-year rotation; the bar shows the first 2 years`
                 : ""}
+              {s.isCurrent ? (
+                satelliteBare !== null ? (
+                  <>
+                    ; satellites measured <span className="figure font-medium text-loam">{satelliteBare}</span>{" "}
+                    {satelliteBare === 1 ? "month" : "months"} bare on your field (see{" "}
+                    <Link href={fieldHref(fieldId, { view: "story", scenario })} className="font-medium">
+                      Field story
+                    </Link>
+                    )
+                  </>
+                ) : null
+              ) : (
+                "; an estimate, not measured"
+              )}
+              .
             </span>
           </p>
+          {!s.isCurrent && baseline ? (
+            <BaselineBlock scores={s.effectiveScores} baseline={baseline} bareMonths={placed ? bare : null} />
+          ) : null}
+          {counts ? (
+            <p className="mt-3 text-[13px] leading-snug text-muted">
+              {counts}{" "}
+              <Link
+                href={rotationHref(fieldId, s.id, scenario)}
+                aria-label={`See why: sourced facts and unknowns for ${s.name}`}
+                className="font-medium"
+              >
+                See why
+              </Link>
+              .
+            </p>
+          ) : null}
         </div>
 
         {/* Right: the seven scores */}
         <div className="min-w-0">
-          <p className="mb-2 text-[13px] text-muted">Scores out of 100</p>
+          <p className="mb-2 text-[13px] text-muted">Scores out of 100. Higher is better.</p>
           <ScoreBars
             scores={s.effectiveScores}
             today={showScenarioChange ? s.scores : null}
             focus={focus}
             faded={faded}
+            scenarioActive={scenario !== null}
           />
         </div>
       </div>
@@ -149,7 +194,7 @@ export function RotationCard({
           {reason ? (
             <p className="inline-flex items-start gap-2 rounded-lg bg-sage-soft px-3 py-1.5 text-[14px] text-loam">
               <Icon name="compare" size={16} className="mt-0.5 shrink-0 text-field-green" />
-              {reason}
+              <RotationName name={reason} />
             </p>
           ) : null}
           {penalties.map((p) => (
@@ -182,10 +227,10 @@ export function RotationCard({
             checked={picked}
             disabled={pickDisabled}
             onChange={onPick}
-            aria-label={`Compare two: pick ${s.name}${pickDisabled ? " (two already picked)" : ""}`}
+            aria-label={`Add to compare: ${s.name}${pickDisabled ? " (two already picked)" : ""}`}
             className="size-[18px] cursor-pointer accent-field-green disabled:cursor-not-allowed"
           />
-          Compare two
+          Add to compare
           {pickDisabled ? <span className="text-[13px]">(two already picked)</span> : null}
         </label>
         <Link

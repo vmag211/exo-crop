@@ -8,7 +8,16 @@ import { Icon } from "@/components/shared/Icon";
 import { EmptyState } from "@/components/shared/States";
 import { scoreWord } from "@/components/shared/format";
 
-import { formatMonths, monthWord, pointsWord, type BareMonths, type Gap, type ScoreRow, type Side } from "./diff";
+import {
+  CLOSE_CALL_POINTS,
+  formatMonths,
+  monthWord,
+  pointsWord,
+  type BareMonths,
+  type Gap,
+  type ScoreRow,
+  type Side,
+} from "./diff";
 
 // --- markers ---------------------------------------------------------------------------------
 
@@ -79,11 +88,11 @@ export function BetterMark({ children }: { children: ReactNode }) {
   );
 }
 
-export function SameMark() {
+export function SameMark({ children = "Same" }: { children?: ReactNode }) {
   return (
-    <span className="inline-flex h-6 items-center gap-1 text-base leading-none text-muted">
+    <span className="inline-flex h-6 items-center gap-1 whitespace-nowrap text-base leading-none text-muted">
       <Glyph name="equals" />
-      Same
+      {children}
     </span>
   );
 }
@@ -130,18 +139,20 @@ const NUMBER = "figure w-[38px] text-right text-[20px] leading-none text-loam";
  */
 function ScoreBar({ value, lead }: { value: number; lead: number }) {
   const shared = value - lead;
+  // A Low score is clay, not green (the number and the word "Low" stay beside it).
+  const low = scoreWord(value) === "Low";
   return (
     <span aria-hidden="true" className="relative block h-3 min-w-0 flex-1 overflow-hidden rounded-[3px] bg-oat ring-1 ring-inset ring-line">
       {[25, 50, 75].map((tick) => (
         <span key={tick} className="absolute inset-y-0 w-px bg-line" style={{ left: `${tick}%` }} />
       ))}
       <span
-        className="absolute inset-y-0 left-0 bg-field-green/55 transition-[width] duration-200 ease-out"
+        className={`absolute inset-y-0 left-0 transition-[width] duration-200 ease-out ${low ? "bg-clay/55" : "bg-field-green/55"}`}
         style={{ width: `${shared}%` }}
       />
       {lead > 0 ? (
         <span
-          className="absolute inset-y-0 border-l border-paper bg-field-green transition-[left,width] duration-200 ease-out"
+          className={`absolute inset-y-0 border-l border-paper transition-[left,width] duration-200 ease-out ${low ? "bg-clay" : "bg-field-green"}`}
           style={{ left: `${shared}%`, width: `${lead}%` }}
         />
       ) : null}
@@ -196,15 +207,24 @@ export function FitCell({ fit, gap, side }: { fit: number | null; gap: Gap; side
     );
   }
   const lead = gap.better === side;
+  // A gap under CLOSE_CALL_POINTS is noise in an estimate, so it is not called "better": the same
+  // neutral mark as a tie, on both sides.
+  const close = (gap.better === "a" || gap.better === "b") && gap.by < CLOSE_CALL_POINTS;
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
       <p className="flex items-baseline gap-2">
-        <span className={`figure text-[40px] leading-none tracking-[-0.03em] text-loam ${lead ? "font-semibold" : "font-medium"}`}>
+        <span className={`figure text-[40px] leading-none tracking-[-0.03em] text-loam ${lead && !close ? "font-semibold" : "font-medium"}`}>
           {fit}
         </span>
         <span className="text-[14px] text-muted">out of 100</span>
       </p>
-      {lead ? <BetterMark>{pointsWord(gap.by)} better fit</BetterMark> : gap.better === "same" ? <SameMark /> : null}
+      {close ? (
+        <SameMark>Too close to call</SameMark>
+      ) : lead ? (
+        <BetterMark>{pointsWord(gap.by)} better fit</BetterMark>
+      ) : gap.better === "same" ? (
+        <SameMark />
+      ) : null}
     </div>
   );
 }

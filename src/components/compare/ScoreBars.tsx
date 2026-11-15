@@ -1,6 +1,12 @@
 // Seven labelled score bars in a fixed order (Water, Soil, Erosion, Nitrogen, Pests, Climate fit,
 // Income), each with its number and a word. The rows the grower chose as priorities are marked.
 // When a what-if scenario is active, each row also shows the change from today's score.
+//
+// Every bar is drawn to the same scale on every card: the label, number, word and change columns
+// are fixed widths that depend only on whether a what-if is active, so the track (and with it the
+// length of a given score) never varies from one card to the next.
+// A Low score (under 40) is filled in clay, not green, and always carries the number and the word
+// "Low": colour is never the only signal.
 
 import { scoreWord } from "@/components/shared/format";
 import { SCORE_ROWS } from "@/components/compare/compareState";
@@ -12,13 +18,26 @@ export type ScoreBarsProps = {
   today?: StrategyScores | null;
   focus?: readonly ScoreKey[];
   faded?: boolean;
+  /**
+   * A what-if is active, so every card keeps a column for the change from today. Defaults to
+   * whether `today` is given; pass it when some cards in the list have no what-if scores, so
+   * their bars still match the others.
+   */
+  scenarioActive?: boolean;
 };
 
 const valid = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
 
-export function ScoreBars({ scores, today, focus = [], faded = false }: ScoreBarsProps) {
+// label | track | number | word [| change]. Whole class names, so Tailwind can see them.
+const COLUMNS_TODAY = "grid-cols-[80px_minmax(0,1fr)_24px_36px]";
+const COLUMNS_SCENARIO = "grid-cols-[80px_minmax(0,1fr)_24px_36px_32px]";
+
+export function ScoreBars({ scores, today, focus = [], faded = false, scenarioActive }: ScoreBarsProps) {
+  const withChange = scenarioActive ?? !!today;
   return (
-    <dl className="grid grid-cols-[80px_1fr_24px_minmax(36px,auto)] items-center gap-x-2.5 gap-y-[7px] text-[14px]">
+    <dl
+      className={`grid ${withChange ? COLUMNS_SCENARIO : COLUMNS_TODAY} items-center gap-x-2 gap-y-[7px] text-[14px]`}
+    >
       {SCORE_ROWS.map((row) => {
         const raw = scores[row.key];
         const on = focus.includes(row.key);
@@ -26,13 +45,14 @@ export function ScoreBars({ scores, today, focus = [], faded = false }: ScoreBar
           return (
             <div key={row.key} className="contents">
               <dt className="text-loam-2">{row.label}</dt>
-              <dd className="col-span-3 m-0 text-[13px] text-muted">No score on file</dd>
+              <dd className="col-[2/-1] m-0 text-[13px] text-muted">No score on file</dd>
             </div>
           );
         }
         const n = Math.round(Math.min(100, Math.max(0, raw)));
         const was = today && valid(today[row.key]) ? Math.round(today[row.key]) : null;
         const delta = was === null ? 0 : n - was;
+        const fill = scoreWord(n) === "Low" ? "bg-clay" : on ? "bg-field-green" : "bg-field-green/60";
         return (
           <div key={row.key} className="contents">
             <dt className={`flex items-center gap-1.5 ${on ? "font-medium text-loam" : "text-loam-2"}`}>
@@ -45,35 +65,36 @@ export function ScoreBars({ scores, today, focus = [], faded = false }: ScoreBar
                 aria-hidden="true"
                 className={`relative block h-2 overflow-hidden rounded-full bg-line/60 transition-opacity duration-200 ${faded ? "opacity-55" : ""}`}
               >
+                <span
+                  className={`absolute inset-y-0 left-0 rounded-full transition-[width] duration-250 motion-reduce:transition-none ${fill}`}
+                  style={{ width: `${n}%` }}
+                />
+                {/* Today's score, drawn after the fill so the tick still shows when the score rose. */}
                 {was !== null && delta !== 0 ? (
                   <span
-                    className="absolute inset-y-0 left-0 rounded-full border-r-2 border-loam/40"
+                    className="absolute inset-y-0 left-0 border-r-2 border-loam/70"
                     style={{ width: `${Math.min(100, Math.max(0, was))}%` }}
                   />
                 ) : null}
-                <span
-                  className={`absolute inset-y-0 left-0 rounded-full transition-[width] duration-250 motion-reduce:transition-none ${
-                    on ? "bg-field-green" : "bg-field-green/60"
-                  }`}
-                  style={{ width: `${n}%` }}
-                />
               </span>
             </dd>
             <dd className="figure m-0 text-right font-medium text-loam">
               {n}
               <span className="sr-only"> out of 100</span>
             </dd>
-            <dd className="m-0 text-[13px] text-muted">
-              {scoreWord(n)}
-              {delta !== 0 ? (
-                <span className={`figure ml-1 ${delta < 0 ? "text-clay" : "text-field-green"}`}>
-                  <span aria-hidden="true">{delta > 0 ? `+${delta}` : `−${Math.abs(delta)}`}</span>
-                  <span className="sr-only">
-                    , {Math.abs(delta)} {delta > 0 ? "higher" : "lower"} than today ({was})
-                  </span>
-                </span>
-              ) : null}
-            </dd>
+            <dd className="m-0 text-[13px] text-muted">{scoreWord(n)}</dd>
+            {withChange ? (
+              <dd className={`figure m-0 text-right text-[13px] ${delta < 0 ? "text-clay" : "text-field-green"}`}>
+                {delta !== 0 ? (
+                  <>
+                    <span aria-hidden="true">{delta > 0 ? `+${delta}` : `−${Math.abs(delta)}`}</span>
+                    <span className="sr-only">
+                      , {Math.abs(delta)} {delta > 0 ? "higher" : "lower"} than today ({was})
+                    </span>
+                  </>
+                ) : null}
+              </dd>
+            ) : null}
           </div>
         );
       })}
