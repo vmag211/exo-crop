@@ -1,6 +1,8 @@
 // A compact raw WebGL1 Earth renderer shared by the globe and the descent.
-// One sphere mesh (64 x 32 segments), one equirectangular texture, one draw call per frame,
-// simple sunlight plus a sky-coloured fresnel rim. No per-frame allocations.
+// One sphere mesh (128 x 64 segments), one equirectangular texture, one draw call per frame,
+// simple sunlight plus a sky-coloured fresnel rim. No per-frame allocations. Two tones share one
+// program: "light" (pale, sunlit, as on /data and in the descent) and "dark" (for deep teal
+// sections: a dim night side, a soft light from the upper left and a thin atmosphere rim).
 //
 // Conventions (checked by hand, see notes inline):
 // - Sphere point for (lat, lon): x = cos(lat) sin(lon), y = sin(lat), z = cos(lat) cos(lon).
@@ -9,17 +11,20 @@
 //   WebGL samples v = 0 from the first uploaded row when UNPACK_FLIP_Y is false (the default).
 // - The view puts (view.lat, view.lon) at the centre: rotation M = Rx(lat) * Ry(-lon).
 // - Camera at (0, 0, dist) looking down -z. Earth radius is 1.
+// The pure math (writeRotation, projectToScreen, diskRadius, pickLatLon) lives in geo3d.ts, which
+// has no imports so it also runs under plain node; this file re-exports what callers already use.
 
 import { scaledEarth } from "@/components/globe/earth";
+import { writeRotation, type EarthView } from "@/components/globe/geo3d";
 
-export type EarthView = {
-  /** Longitude and latitude (degrees) at the centre of the view. */
-  lon: number;
-  lat: number;
-  /** Camera distance from the Earth's centre, in Earth radii (> 1). */
-  dist: number;
-  /** Vertical field of view, degrees. */
-  fovY: number;
+export { diskRadius, projectToScreen, writeRotation } from "@/components/globe/geo3d";
+export type { EarthView, ScreenPoint } from "@/components/globe/geo3d";
+
+export type EarthTone = "light" | "dark";
+
+export type EarthRendererOptions = {
+  /** "light" (default) is the pale sunlit look; "dark" suits a deep teal background. */
+  tone?: EarthTone;
 };
 
 export type EarthRenderer = {
@@ -30,8 +35,8 @@ export type EarthRenderer = {
   dispose: () => void;
 };
 
-const SEGMENTS = 64;
-const RINGS = 32;
+const SEGMENTS = 128;
+const RINGS = 64;
 const DEG = Math.PI / 180;
 
 const VERTEX = `
@@ -60,20 +65,34 @@ precision mediump float;
 uniform sampler2D uTex;
 uniform vec3 uSky;
 uniform vec3 uPaper;
+uniform vec3 uRimDark;
+uniform float uDark;
 uniform float uDist;
 varying vec2 vUv;
 varying vec3 vP;
 void main() {
   vec3 n = normalize(vP);
   vec3 c = texture2D(uTex, vUv).rgb;
-  // Gently brightened: lift the dark oceans so the Earth reads light and sunlit.
-  c = pow(c, vec3(0.8)) * 1.06;
-  vec3 sun = normalize(vec3(-0.35, 0.45, 0.82));
-  c *= mix(0.74, 1.1, max(dot(n, sun), 0.0));
   vec3 toCam = normalize(vec3(0.0, 0.0, uDist) - vP);
-  float rim = pow(1.0 - clamp(dot(n, toCam), 0.0, 1.0), 2.2);
-  c = mix(c, uSky, rim * 0.82);
-  c = mix(c, uPaper, 0.05);
+  float facing = clamp(dot(n, toCam), 0.0, 1.0);
+  if (uDark > 0.5) {
+    // Dark tone: a slight lift only, a soft light from the upper left so the far side stays
+    // readable but dim, and a thin pale atmosphere rim that is a little stronger on the lit side.
+    c = pow(c, vec3(0.92)) * 1.04;
+    vec3 sunD = normalize(vec3(-0.55, 0.45, 0.70));
+    float diffuse = smoothstep(-0.25, 0.45, dot(n, sunD));
+    c *= mix(0.28, 1.12, diffuse);
+    float rimD = pow(1.0 - facing, 3.0);
+    c = mix(c, uRimDark, rimD * 0.6 * mix(0.8, 1.0, diffuse));
+  } else {
+    // Gently brightened: lift the dark oceans so the Earth reads light and sunlit.
+    c = pow(c, vec3(0.8)) * 1.06;
+    vec3 sun = normalize(vec3(-0.35, 0.45, 0.82));
+    c *= mix(0.74, 1.1, max(dot(n, sun), 0.0));
+    float rim = pow(1.0 - facing, 2.2);
+    c = mix(c, uSky, rim * 0.82);
+    c = mix(c, uPaper, 0.05);
+  }
   gl_FragColor = vec4(min(c, vec3(1.0)), 1.0);
 }
 `;
@@ -119,73 +138,6 @@ function buildMesh(): { data: Float32Array; index: Uint16Array } {
   return { data, index };
 }
 
-/** Fill `out` (column-major mat3) with Rx(lat) * Ry(-lon). */
-export function writeRotation(out: Float32Array, lonDeg: number, latDeg: number): void {
-  const b = -lonDeg * DEG;
-  const a = latDeg * DEG;
-  const cb = Math.cos(b);
-  const sb = Math.sin(b);
-  const ca = Math.cos(a);
-  const sa = Math.sin(a);
-  // Rows: [cb, 0, sb], [sa*sb, ca, -sa*cb], [-ca*sb, sa, ca*cb]; stored by column.
-  out[0] = cb;
-  out[1] = sa * sb;
-  out[2] = -ca * sb;
-  out[3] = 0;
-  out[4] = ca;
-  out[5] = sa;
-  out[6] = sb;
-  out[7] = -sa * cb;
-  out[8] = ca * cb;
-}
-
-export type ScreenPoint = { x: number; y: number; visible: boolean; facing: number };
-
-/**
- * Where (lat, lon) lands on a cssWidth x cssHeight canvas for `view`, written into `out`.
- * `facing` is how far the point is in front of the horizon (0 at the limb, 1 at the centre).
- */
-export function projectToScreen(
-  lat: number,
-  lon: number,
-  view: EarthView,
-  cssWidth: number,
-  cssHeight: number,
-  out: ScreenPoint,
-): ScreenPoint {
-  const la = lat * DEG;
-  const lo = lon * DEG;
-  const px = Math.cos(la) * Math.sin(lo);
-  const py = Math.sin(la);
-  const pz = Math.cos(la) * Math.cos(lo);
-  const b = -view.lon * DEG;
-  const a = view.lat * DEG;
-  const cb = Math.cos(b);
-  const sb = Math.sin(b);
-  const ca = Math.cos(a);
-  const sa = Math.sin(a);
-  const x = cb * px + sb * pz;
-  const y = sa * sb * px + ca * py - sa * cb * pz;
-  const z = -ca * sb * px + sa * py + ca * cb * pz;
-  // Visible when the camera is above the point's tangent plane: dot(p, cam - p) > 0, |p| = 1.
-  const horizon = 1 / view.dist;
-  out.visible = z > horizon;
-  out.facing = Math.max(0, (z - horizon) / (1 - horizon));
-  const f = 1 / Math.tan((view.fovY * DEG) / 2);
-  const aspect = cssWidth / cssHeight;
-  const w = view.dist - z;
-  out.x = ((x * f) / aspect / w + 1) * 0.5 * cssWidth;
-  out.y = (1 - (y * f) / w) * 0.5 * cssHeight;
-  return out;
-}
-
-/** Screen radius of the Earth's disk in CSS px for a canvas `cssHeight` tall. */
-export function diskRadius(view: EarthView, cssHeight: number): number {
-  const s = 1 / view.dist;
-  const t = s / Math.sqrt(Math.max(1e-6, 1 - s * s));
-  return (t / Math.tan((view.fovY * DEG) / 2)) * 0.5 * cssHeight;
-}
-
 function compile(gl: WebGLRenderingContext, type: number, src: string): WebGLShader {
   const sh = gl.createShader(type);
   if (!sh) throw new Error("createShader failed");
@@ -200,7 +152,8 @@ function compile(gl: WebGLRenderingContext, type: number, src: string): WebGLSha
 }
 
 /**
- * Create a renderer on `canvas` with the loaded Earth image. Throws when WebGL is unavailable
+ * Create a renderer on `canvas` with the loaded Earth image. `options.tone` picks the look (light
+ * by default, which is what the descent and /data use). Throws when WebGL is unavailable
  * (callers show a still image instead). Survives context loss: drawing pauses, and on restore
  * the resources are rebuilt and `onRestored` is called so the caller can draw again.
  */
@@ -208,7 +161,9 @@ export function createEarthRenderer(
   canvas: HTMLCanvasElement,
   image: HTMLImageElement,
   onRestored?: () => void,
+  options: EarthRendererOptions = {},
 ): EarthRenderer {
+  const dark = options.tone === "dark";
   const maybe = canvas.getContext("webgl", {
     alpha: true,
     antialias: true,
@@ -228,6 +183,13 @@ export function createEarthRenderer(
     sky[0] * 0.62 + paper[0] * 0.38,
     sky[1] * 0.62 + paper[1] * 0.38,
     sky[2] * 0.62 + paper[2] * 0.38,
+  ];
+  // Dark tone rim: the pale teal and the sky token, half and half.
+  const tealSoft = tokenRgb("--color-teal-soft", [0.86, 0.92, 0.91]);
+  const rimDark: [number, number, number] = [
+    sky[0] * 0.5 + tealSoft[0] * 0.5,
+    sky[1] * 0.5 + tealSoft[1] * 0.5,
+    sky[2] * 0.5 + tealSoft[2] * 0.5,
   ];
   const rot = new Float32Array(9);
 
@@ -286,10 +248,19 @@ export function createEarthRenderer(
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    // Anisotropic filtering keeps the picture sharp where the surface meets the camera at a slant
+    // (near the limb and when zoomed in). Optional: most browsers have it.
+    const aniso = gl.getExtension("EXT_texture_filter_anisotropic");
+    if (aniso) {
+      const maxAniso = gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT) as number;
+      gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, maxAniso));
+    }
 
     gl.uniform1i(gl.getUniformLocation(p, "uTex"), 0);
     gl.uniform3f(gl.getUniformLocation(p, "uSky"), rim[0], rim[1], rim[2]);
     gl.uniform3f(gl.getUniformLocation(p, "uPaper"), paper[0], paper[1], paper[2]);
+    gl.uniform3f(gl.getUniformLocation(p, "uRimDark"), rimDark[0], rimDark[1], rimDark[2]);
+    gl.uniform1f(gl.getUniformLocation(p, "uDark"), dark ? 1 : 0);
     uRot = gl.getUniformLocation(p, "uRot");
     uDist = gl.getUniformLocation(p, "uDist");
     uProj = gl.getUniformLocation(p, "uProj");
