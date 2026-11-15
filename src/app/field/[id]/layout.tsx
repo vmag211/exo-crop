@@ -14,6 +14,7 @@ import { FieldTag } from "@/components/shared/FieldTag";
 import { Footer } from "@/components/shared/Footer";
 import { formatCoordinates } from "@/components/shared/format";
 import { Header } from "@/components/shared/Header";
+import { Icon } from "@/components/shared/Icon";
 import { RailNav, RailNavList } from "@/components/shared/RailNav";
 import { SatelliteTile } from "@/components/shared/SatelliteTile";
 import { formatArea } from "@/components/shared/units";
@@ -31,6 +32,14 @@ const HONDURAS_FIELD_ID = "choluteca";
  * map view's starting date (src/components/map/LocalMap.tsx).
  */
 const tileDate = (lat: number) => (lat > 30 ? "2025-08-15" : undefined);
+
+/**
+ * A service name as a grower can read it. The live analysis reports raw dataset titles
+ * ("MODIS/Terra Vegetation Indices 16-Day 250 m (MOD13Q1) via ORNL DAAC"), so the greenness one
+ * becomes plain words with what happens instead; any other name stays as given.
+ */
+const plainSourceLabel = (label: string) =>
+  /modis|mod13/i.test(label) ? "Satellite greenness (NASA MODIS); bare months use the crop calendar instead" : label;
 
 export default function FieldLayout({ children, params }: LayoutProps<"/field/[id]">) {
   return (
@@ -69,7 +78,7 @@ async function Rail({ params }: Pick<LayoutProps<"/field/[id]">, "params">) {
   const info = fieldInfo(field);
   const area = formatArea(field.acres, info.units);
   const readOn = info.live ? fetchedOn(info) : null;
-  const missing = [...new Set(info.sourcesUnavailable.map(sourceLabel))];
+  const missing = [...new Set(info.sourcesUnavailable.map((name) => plainSourceLabel(sourceLabel(name))))];
   const isHonduras = field.id === HONDURAS_FIELD_ID;
 
   return (
@@ -108,14 +117,17 @@ async function Rail({ params }: Pick<LayoutProps<"/field/[id]">, "params">) {
       </div>
 
       {missing.length > 0 ? (
-        <div className="px-1">
-          <p className="text-caption font-medium text-loam-2">Not available here:</p>
-          <ul className="mt-1 space-y-0.5 text-caption text-muted">
+        <details className="group px-1">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-md text-caption font-medium text-loam-2 hover:text-loam [&::-webkit-details-marker]:hidden">
+            No data for this spot ({missing.length})
+            <Icon name="chevronDown" size={16} className="transition-transform duration-150 group-open:rotate-180" />
+          </summary>
+          <ul className="mt-1.5 space-y-1 text-caption text-muted">
             {missing.map((label) => (
               <li key={label}>{label}</li>
             ))}
           </ul>
-        </div>
+        </details>
       ) : null}
 
       <div className="mt-auto flex flex-col gap-3">
