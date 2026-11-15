@@ -1,29 +1,18 @@
-// The sky-tinted honesty banner at the top of /honduras: coarser estimate, no field-level crop
-// history. The explanation under it is the cropHistoryNote from the Honduras data.
-// Server-safe.
+// The honesty band right under the hero: on cream, with a wheat rule on the left. It always says the
+// estimate is coarser (no field-level crop history outside the United States), gives the reason
+// from the field file's cropHistoryNote, and, while the file is marked as placeholder numbers
+// (_meta.mock), says that too. Server-safe.
 
-import { Icon } from "@/components/shared/Icon";
-
-export function CoarseBanner({ note, placeholder = false }: { note?: string; placeholder?: boolean }) {
+export function CoarseBanner({ note, sample }: { note: string; sample: boolean }) {
   return (
-    <section
-      aria-label="About this estimate"
-      className="flex items-start gap-4 rounded-card border border-sky bg-[color-mix(in_srgb,var(--color-sky)_14%,var(--color-paper))] px-6 py-5 text-loam"
-    >
-      <span
-        aria-hidden="true"
-        className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-full border border-sky bg-[color-mix(in_srgb,var(--color-sky)_22%,var(--color-paper))]"
-      >
-        <Icon name="info" size={20} />
-      </span>
-      <div className="min-w-0">
-        <p className="font-display text-[20px] font-semibold leading-snug tracking-tight">
-          Coarser estimate: no field-level crop history here.
-        </p>
-        {note ? <p className="mt-1 max-w-3xl text-[16px] text-loam-2">{note}</p> : null}
-        {placeholder ? (
-          <p className="mt-2 max-w-3xl text-[16px] text-loam-2">
-            The figures on this page are sample values until the real satellite numbers are added.
+    <section aria-label="About these figures" className="mx-auto w-full max-w-[1200px] px-8 pt-12">
+      <div className="max-w-3xl border-l-4 border-wheat py-1 pl-6">
+        <p className="eyebrow">Read this first</p>
+        <p className="mt-2 text-h4 text-loam">Coarser estimate: no field-level crop history here</p>
+        <p className="mt-1.5 text-body text-loam-2">{note}</p>
+        {sample ? (
+          <p className="mt-3 text-body text-loam-2">
+            <span className="font-medium text-loam">Sample values:</span> placeholders until the final NASA data run.
           </p>
         ) : null}
       </div>

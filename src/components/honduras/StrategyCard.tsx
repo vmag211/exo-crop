@@ -1,89 +1,117 @@
-// One strategy on /honduras. Left: name, summary, two-year season bars (Choluteca windows), the
-// seven scores. Right: the five-part explanation. The strategy that is already what you grow now
-// is labelled, and the others show how each score differs from it. Server-safe.
+// One way to farm the plot, as a card in the three-across row on /honduras: name, a one-line summary,
+// the two-year season bars (Choluteca windows), the seven scores, what you gain, what we do not
+// know, what to check locally, and a link to the full rotation sheet with the evidence.
+// What you grow now is labelled and the options show how each score differs from it. Server-safe.
 
-import { FivePart } from "@/components/rotation/FivePart";
-import { CARD_CLASS } from "@/components/shared/Card";
-import { Icon } from "@/components/shared/Icon";
+import Link from "next/link";
+
+import { ScoreRows } from "@/components/honduras/ScoreRows";
+import { buttonClass } from "@/components/shared/Button";
+import { Chip } from "@/components/shared/Chip";
 import { cropKind } from "@/components/shared/crops";
+import { Icon } from "@/components/shared/Icon";
+import { rotationHref } from "@/components/shared/nav";
 import { SeasonBars } from "@/components/shared/SeasonBars";
 import { WhatDoesThisMean } from "@/components/shared/WhatDoesThisMean";
-import type { Glossary, Planting, Strategy } from "@/lib/types";
+import type { Glossary, Strategy } from "@/lib/types";
 
-import { PlantingNote } from "./PlantingNote";
-import { ScoreRows } from "./ScoreRows";
+function textList(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string" && v.trim() !== "") : [];
+}
 
-export const EXPERT_LABEL = "your local extension technician";
+function Bullets({ items, icon }: { items: string[]; icon: "check" | "info" | "pin" }) {
+  return (
+    <ul className="m-0 flex list-none flex-col gap-2 p-0">
+      {items.map((item) => (
+        <li key={item} className="flex items-start gap-2.5 text-small text-loam">
+          <Icon name={icon} size={16} className="mt-[3px] text-teal" />
+          <span>{item}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function ListBlock({ title, items, icon }: { title: string; items: string[]; icon: "check" | "info" | "pin" }) {
+  if (items.length === 0) return null;
+  return (
+    <div>
+      <p className="eyebrow mb-2.5">{title}</p>
+      <Bullets items={items} icon={icon} />
+    </div>
+  );
+}
 
 export function StrategyCard({
+  fieldId,
   strategy,
   current,
-  planting,
   glossary,
 }: {
+  fieldId: string;
   strategy: Strategy;
   /** The strategy marked isCurrent, for comparison; undefined when this card is that strategy. */
   current?: Strategy;
-  /** Shown only when it is for this strategy's crop. */
-  planting?: Planting | null;
-  /** For the "What does this mean?" explanations of cover crop, nitrogen fixing and dry spell. */
+  /** For "What is a cover crop?" on strategies that include one. */
   glossary: Glossary;
 }) {
   const headingId = `strategy-${strategy.id}`;
   const sequence = Array.isArray(strategy.sequence) ? strategy.sequence : [];
-  const showPlanting =
-    !!planting && sequence.some((crop) => crop.trim().toLowerCase() === planting.crop.trim().toLowerCase());
   const hasCoverCrop = sequence.some((crop) => cropKind(crop) === "cover");
 
   return (
-    <article aria-labelledby={headingId} className={`${CARD_CLASS} grid grid-cols-[minmax(380px,440px)_minmax(0,1fr)]`}>
-      <div className="flex flex-col gap-6 border-r border-line p-7">
-        <header>
-          <span
-            className={`inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium ${
-              strategy.isCurrent ? "bg-teal-soft text-loam" : "border border-line bg-cream text-loam-2"
-            }`}
-          >
-            {strategy.isCurrent ? <Icon name="leaf" size={16} /> : null}
-            {strategy.isCurrent ? "What you grow now" : "Option to consider"}
-          </span>
-          <h3 id={headingId} className="mt-3 text-[26px] leading-[1.15]">
-            {strategy.name}
-          </h3>
-          {strategy.summary ? <p className="mt-2 text-[16px] text-loam-2">{strategy.summary}</p> : null}
-          {hasCoverCrop ? (
-            <div className="mt-3">
-              <WhatDoesThisMean glossary={glossary} glossaryKey="cover-crop" />
-              <WhatDoesThisMean glossary={glossary} glossaryKey="nitrogen-fixing" className="mt-2" />
-            </div>
-          ) : null}
-        </header>
+    <article
+      aria-labelledby={headingId}
+      className={`flex flex-col rounded-card border bg-paper p-6 shadow-card ${
+        strategy.isCurrent ? "border-teal" : "border-line"
+      }`}
+    >
+      <header>
+        {strategy.isCurrent ? (
+          <Chip tone="teal" icon="leaf">
+            What you grow now
+          </Chip>
+        ) : (
+          <Chip tone="outline">Option to consider</Chip>
+        )}
+        <h3 id={headingId} className="mt-4 text-h3">
+          {strategy.name}
+        </h3>
+        {strategy.summary ? <p className="mt-2 text-body text-loam-2">{strategy.summary}</p> : null}
+        {hasCoverCrop ? (
+          <div className="mt-3 space-y-2">
+            <WhatDoesThisMean glossary={glossary} glossaryKey="cover-crop" label="What is a cover crop?" />
+            <WhatDoesThisMean glossary={glossary} glossaryKey="nitrogen-fixing" label="What is nitrogen fixing?" />
+          </div>
+        ) : null}
+      </header>
 
-        <div>
-          <p className="mb-2 font-display text-[17px] font-semibold tracking-tight text-loam">Over two years</p>
-          <SeasonBars sequence={sequence} region="choluteca" size="md" />
-          <p className="mt-2 text-[14px] text-loam-2">
-            The bars show typical windows when each crop is in the ground. The bare-soil count in the findings above is
-            measured from satellite greenness and can differ; trust that count.
-          </p>
-        </div>
-
-        <div>
-          <p className="font-display text-[17px] font-semibold tracking-tight text-loam">How it scores</p>
-          <p className="mb-3.5 mt-0.5 text-[15px] text-loam-2">
-            Out of 100. Higher is always better for every row, so a low Erosion score means more erosion risk.
-            {current
-              ? ` The thin line marks ${current.name.toLowerCase()}, what you grow now; the signed number is the change from it.`
-              : ""}
-          </p>
-          <ScoreRows scores={strategy.scores} baseline={current?.scores} baselineName={current?.name} />
-        </div>
-
-        {showPlanting && planting ? <PlantingNote planting={planting} glossary={glossary} /> : null}
+      <div className="mt-6">
+        <p className="eyebrow mb-2.5">Over two years</p>
+        <SeasonBars sequence={sequence} region="choluteca" size="md" />
+        <p className="mt-1 text-caption text-muted">Typical planting and harvest windows</p>
       </div>
 
-      <div className="min-w-0 p-8">
-        <FivePart strategy={strategy} headingLevel={3} expertLabel={EXPERT_LABEL} />
+      <div className="mt-7">
+        <p className="eyebrow">How it scores</p>
+        <p className="mb-4 mt-1.5 text-caption text-muted">
+          Out of 100, higher is better on every row (a low Erosion score means more erosion risk).
+          {current ? ` The thin line marks ${current.name}, what you grow now.` : ""}
+        </p>
+        <ScoreRows scores={strategy.scores} baseline={current?.scores} baselineName={current?.name} />
+      </div>
+
+      <div className="mt-7 flex flex-col gap-6 border-t border-line pt-6">
+        <ListBlock title="What you gain" items={textList(strategy.benefits)} icon="check" />
+        <ListBlock title="What we do not know" items={textList(strategy.gaps)} icon="info" />
+        <ListBlock title="Check locally" items={textList(strategy.checkLocally)} icon="pin" />
+      </div>
+
+      <div className="mt-auto pt-7">
+        <Link href={rotationHref(fieldId, strategy.id)} className={buttonClass("secondary", "sm", "w-full")}>
+          See why, with evidence
+          <Icon name="arrowRight" size={16} />
+        </Link>
       </div>
     </article>
   );
