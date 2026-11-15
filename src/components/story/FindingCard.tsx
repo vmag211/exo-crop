@@ -16,6 +16,7 @@ import { LevelChart } from "@/components/story/charts/LevelChart";
 import { LineChart } from "@/components/story/charts/LineChart";
 import { MonthlyBarsChart } from "@/components/story/charts/MonthlyBarsChart";
 import { MonthsChart } from "@/components/story/charts/MonthsChart";
+import { DAYS_IN_YEAR, parseDateRange } from "@/components/story/charts/guards";
 import { ChartEmpty } from "@/components/story/charts/parts";
 import type { Finding, FindingId, Glossary } from "@/lib/types";
 
@@ -97,6 +98,14 @@ function FindingChart({ finding, units }: { finding: Finding; units: UnitSystem 
   }
 }
 
+/** True when the frost finding's own data says frost never occurs here: every day of the year is frost-free. */
+function neverFrosts(finding: Finding): boolean {
+  const chart = finding.chart;
+  if (typeof chart !== "object" || chart === null || chart.kind !== "dateRange") return false;
+  const parsed = parseDateRange(chart.data);
+  return parsed.ok && parsed.data.frostFreeDays === DAYS_IN_YEAR;
+}
+
 const CONFIDENCE: Record<Finding["confidence"], { word: string; filled: number; hint?: string }> = {
   high: { word: "High confidence", filled: 3 },
   medium: { word: "Medium confidence", filled: 2 },
@@ -135,10 +144,18 @@ export function FindingCard({ finding, glossary, units = "us" }: FindingCardProp
     >
       <div className="flex min-h-7 items-center justify-between gap-3">
         <FindingEyebrow id={finding.id} />
-        {finding.level ? <RiskLevel level={finding.level} /> : null}
+        {neverFrosts(finding) ? (
+          // Frost never happens here (365 frost-free days), and the headline says heat is the risk.
+          // A green "Low risk" pill beside that would read as the whole verdict, so it says what is true.
+          <span className="inline-flex h-7 items-center rounded-full border border-line bg-paper px-3 text-[13px] font-medium text-loam-2">
+            No frost
+          </span>
+        ) : finding.level ? (
+          <RiskLevel level={finding.level} />
+        ) : null}
       </div>
 
-      <h3 id={headingId} className="mt-3 text-h4">
+      <h3 id={headingId} className="mt-3 max-w-[34em] text-h4 font-medium [text-wrap:pretty]">
         {finding.headline}
       </h3>
 

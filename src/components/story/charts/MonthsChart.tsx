@@ -1,6 +1,8 @@
 // Bare months: a 12-month strip (bare / partly covered / crop growing), month initials, the bare
-// count as a figure, and the satellite greenness (NDVI) for every month as a teal line with its
-// values written under it. Server component: no state, nothing is read from the clock.
+// count as a figure, and, when the field has a satellite greenness (NDVI) reading, that value for
+// every month as a teal line with its values written under it. Without a reading the strip comes
+// from the usual crop calendar and the subtitle says so. Server component: no state, nothing is
+// read from the clock.
 
 import { AXIS_TEXT, ChartEmpty, ChartSubtitle, INK, Legend, LegendItem } from "@/components/story/charts/parts";
 import { bareRuns, parseMonths, type CoverState } from "@/components/story/charts/guards";
@@ -40,7 +42,11 @@ export function MonthsChart({ data }: { data: unknown }) {
 
   return (
     <div>
-      <ChartSubtitle>Ground cover by month, read from satellite greenness (NDVI)</ChartSubtitle>
+      <ChartSubtitle>
+        {ndvi
+          ? "Ground cover by month, read from satellite greenness (NDVI)"
+          : "Ground cover by month, from the usual crop calendar for this area (no satellite reading)"}
+      </ChartSubtitle>
 
       <div className="mt-3 flex items-end justify-between gap-4">
         <p className="flex items-baseline gap-2">
@@ -129,9 +135,7 @@ export function MonthsChart({ data }: { data: unknown }) {
             ))}
           </div>
         </div>
-      ) : (
-        <p className="mt-4 text-[13px] text-muted">Greenness values are not on file for this field, so only the cover is shown.</p>
-      )}
+      ) : null}
     </div>
   );
 }

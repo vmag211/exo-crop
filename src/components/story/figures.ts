@@ -16,9 +16,9 @@ export type KeyFigure = {
   label: string;
   /** The number as written, with its sign or percent: "5", "−51", "96%". */
   value: string;
-  /** What the number counts, in the data's own unit: "months bare", "mm per decade", "of years". */
+  /** What the number counts, in the data's own unit: "months bare", "mm per decade", "of years in May". */
   unit: string;
-  /** One line of context, from the same data: "Dec to Apr", "Dry spells 2011–2025, highest in Feb". */
+  /** One line of context, from the same data: "Dec to Apr", "Dry spells 2011–2025". */
   detail: string | null;
   level: RiskLevel | null;
 };
@@ -35,8 +35,41 @@ function withPercent(n: number, unit: string): { value: string; unit: string } {
 function monthsPhrase(at: readonly number[], months: readonly string[]): string {
   if (at.length === 1) return months[at[0]];
   if (at.length === 2) return `${months[at[0]]} and ${months[at[1]]}`;
+  // A run of months in a row ("May to Jul"); scattered ones are counted.
+  if (at.every((m, i) => i === 0 || m === at[i - 1] + 1)) return `${months[at[0]]} to ${months[at[at.length - 1]]}`;
   return `${at.length} months, including ${months[at[0]]}`;
 }
+
+const FULL_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"] as const;
+
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * The months (0 to 11) a headline names in its first sentence, matched on whole words against the
+ * full name and the name the chart data uses ("May", "September"). "May to July" names June too.
+ * The later sentences talk about heat days, not about the month the figure is for. "May" is matched
+ * with its capital only, so the verb "may" is never read as a month.
+ */
+function monthsNamedIn(headline: string, months: readonly string[]): number[] {
+  const sentence = headline.split(/\.\s/)[0] ?? headline;
+  const found = new Set<number>();
+  for (let i = 0; i < 12; i++) {
+    const names = [...new Set([FULL_MONTHS[i], months[i]])].map(escapeRegExp);
+    if (new RegExp(`\\b(?:${names.join("|")})\\b`, i === 4 ? "" : "i").test(sentence)) found.add(i);
+  }
+  const alt = FULL_MONTHS.join("|");
+  for (const run of sentence.matchAll(new RegExp(`\\b(${alt}) to (${alt})\\b`, "g"))) {
+    const end = FULL_MONTHS.findIndex((m) => m === run[2]);
+    for (let i = FULL_MONTHS.findIndex((m) => m === run[1]), n = 0; i !== end && n < 12; n++) {
+      i = (i + 1) % 12;
+      found.add(i);
+    }
+  }
+  return [...found].sort((a, b) => a - b);
+}
+
+/** "inches" -> "inch" for exactly one; every other unit is shown as written. */
+const unitFor = (unitWord: string, amount: number) => (unitWord === "inches" && Math.abs(amount) === 1 ? "inch" : unitWord);
 
 function readingOf(finding: Finding): Reading | null {
   const chart = finding.chart;
@@ -68,10 +101,28 @@ function readingOf(finding: Finding): Reading | null {
       if (!p.ok || !p.data.trend) return null;
       const { metric, unit, points, trend } = p.data;
       const amount = trend.perDecade;
+      const first = points[0].year;
+      const last = points[points.length - 1].year;
+      // "in" reads as a preposition on its own; the other units ("mm") are shown as written.
+      const unitWord = unit.startsWith("%") ? "percentage points" : unit === "in" ? "inches" : unit;
+      // When the card says the fitted rate cannot be told apart from year-to-year swings, the tile
+      // must not set a bold signed rate beside it: it says so, and keeps the rate as a plain footnote.
+      const headline = typeof finding.headline === "string" ? finding.headline : "";
+      const unclear = trend.direction === "flat" || /cannot be told apart|roughly steady|no clear trend/i.test(headline);
+      if (unclear) {
+        const size = Math.abs(amount);
+        // Written like the card's headline ("about 47 mm", "about 0.2 inches"): whole numbers from 10 up.
+        const text = formatNumber(size, size >= 10 ? 0 : decimalsOf(size, 1));
+        return {
+          value: "No clear trend",
+          unit: `since ${first}`,
+          detail: `About ${text} ${unitFor(unitWord, Number(text.replace(/,/g, "")))} per decade, ${metric}, ${first} to ${last}`,
+        };
+      }
       return {
         value: formatSigned(amount, decimalsOf(amount, 2)),
-        unit: `${unit.startsWith("%") ? "percentage points" : unit} per decade`,
-        detail: `${metric}, ${points[0].year} to ${points[points.length - 1].year}`,
+        unit: `${unitFor(unitWord, amount)} per decade`,
+        detail: `${metric}, ${first} to ${last}`,
       };
     }
     case "monthlyBars": {
@@ -83,13 +134,25 @@ function readingOf(finding: Finding): Reading | null {
         series.find((s) => s.key.toLowerCase().includes("recent")) ??
         series.find((s) => !s.key.toLowerCase().includes("heat")) ??
         series[0];
-      const peak = Math.max(...chosen.values);
-      const at = chosen.values.flatMap((v, i) => (v === peak ? [i] : []));
+      // The card's headline names the month (or run of months) the story is about, and its percent is
+      // that month's value (the mean of the run); the tile shows the same, so the two agree. With no
+      // month named, or none with a risk, it is the year's highest month. Either way the month goes
+      // in the unit, so the number is never read as "every year".
+      const headline = typeof finding.headline === "string" ? finding.headline : "";
+      const named = monthsNamedIn(headline, months);
+      const mean = (at: readonly number[]) => Math.round(at.reduce((sum, i) => sum + chosen.values[i], 0) / at.length);
+      let at: number[];
+      let peak: number;
+      if (named.length > 0 && mean(named) > 0) {
+        at = named;
+        peak = mean(named);
+      } else {
+        peak = Math.max(...chosen.values);
+        at = chosen.values.flatMap((v, i) => (v === peak ? [i] : []));
+      }
       const shown = withPercent(peak, unit);
-      return {
-        ...shown,
-        detail: peak > 0 ? `${chosen.label}, highest in ${monthsPhrase(at, months)}` : `${chosen.label}, none in any month`,
-      };
+      if (peak <= 0) return { ...shown, detail: `${chosen.label}, none in any month` };
+      return { value: shown.value, unit: `${shown.unit} in ${monthsPhrase(at, months)}`.trim(), detail: chosen.label };
     }
     case "level": {
       const p = parseLevel(data);
@@ -99,11 +162,23 @@ function readingOf(finding: Finding): Reading | null {
       if (!slope) return null;
       const { figure, rest } = splitFigure(slope.value);
       if (!figure) return null;
-      const other = p.data.reasons.find((r) => r !== slope);
+      // The soil is already in the field header's SOIL row, so it is never repeated in the tile.
+      const next = p.data.reasons.find((r) => r !== slope && r.label.trim().toLowerCase() !== "soil");
+      const assumed = /typical|assumed/i.test(rest);
+      const modelled = !assumed && /elevation (?:model|map)/i.test(rest);
+      const resolution = /\b(\d+(?:\.\d+)?)\s?m\b[^,;]*\belevation\b/i.exec(rest)?.[1];
       return {
         value: figure,
-        unit: `${rest.trim()} slope`.trim(),
-        detail: other ? `${other.label}: ${other.value}` : null,
+        unit: assumed ? "assumed slope" : /average/i.test(rest) ? "average slope" : "slope",
+        detail: modelled
+          ? resolution
+            ? `From a ${resolution} m elevation map`
+            : "From an elevation map"
+          : assumed
+            ? "A typical value: no elevation reading here"
+            : next
+              ? `${next.label}: ${next.value}`
+              : null,
       };
     }
     default:
