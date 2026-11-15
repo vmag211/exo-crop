@@ -3,10 +3,12 @@
 /**
  * The descent: plays once per session per field when the URL has ?from=welcome, then removes
  * that param (other params kept, no scroll). A fixed overlay over the already-rendered page:
- * the light Earth turns, one eased camera move goes from orbit to North Carolina, the county and
- * the field, then cross-fades into a flat map of the six counties with the field's approximate
- * outline, and fades out to reveal the Field Story. Under 4 seconds. Skip button and Esc end it
- * at once. Never blocks: no WebGL, a slow texture (over 1.5 s) or reduced motion shows a still
+ * the light Earth turns, one slow eased camera move goes from orbit to North Carolina, the county
+ * and the field, then cross-fades into a flat map of the six counties where a square lens closes in
+ * on the field's point, and fades out to reveal the Field Story. About 6 seconds. Skip button and
+ * Esc end it at once. The lens marks where the field is, not its boundary: the data has a point
+ * and an acreage, no outline.
+ * Never blocks: no WebGL, a slow texture (over 1.5 s) or reduced motion shows a still
  * caption for 1 second instead.
  */
 
@@ -19,7 +21,7 @@ import { HALO_BACKGROUND, HALO_RATIO, SKY_BACKGROUND, prefersReducedMotion } fro
 import { buttonClass } from "@/components/shared/Button";
 import { formatAcres } from "@/components/shared/format";
 import { CountyBase } from "@/components/shared/geo/CountyBase";
-import { SIX_COUNTY_BBOX, approximateOutline, bboxAround, makeProjection } from "@/components/shared/geo/projection";
+import { SIX_COUNTY_BBOX, bboxAround, makeProjection } from "@/components/shared/geo/projection";
 
 export type DescentProps = {
   field: { id: string; name: string; county: string; acres?: number; lat: number; lon: number };
@@ -79,20 +81,21 @@ export function Descent({ field }: DescentProps) {
   return <DescentOverlay field={field} onEnd={onEnd} />;
 }
 
-// Timeline, in milliseconds from the first drawn frame.
-const SPIN_END = 700;
-const POSITION_END = 2600;
-const MOVE_END = 3050;
-const MAP_IN_START = 2200;
-const MAP_IN_END = 2700;
-const LABEL_IN_START = 2500; // fully opaque by MAP_IN_END, so it reads for 0.6 s before the fade
-const FADE_START = 3300;
-const TOTAL = 3700; // counted from mount: a late texture joins the move part-way, never extends it
+// Timeline, in milliseconds from mount.
+const SPIN_END = 1200;
+const POSITION_END = 4300;
+const MOVE_END = 5000;
+const MAP_IN_START = 3700;
+const MAP_IN_END = 4500;
+const LENS_IN_START = 4100; // the lens closes in once the map is mostly there
+const LENS_IN_END = 5100;
+const FADE_START = 6000; // the settled lens reads for about 0.9 s before the fade
+const TOTAL = 6600; // counted from mount: a late texture joins the move part-way, never extends it
 const TEXTURE_TIMEOUT = 1500;
 const STILL_FOR = 1000;
 
 const ALT_START = 6.4; // Earth radii above the surface
-const ALT_END = 0.012; // about 75 km: the end altitude when there is no outline to frame
+const ALT_END = 0.012; // about 75 km: the end altitude when the field has no acreage
 const CAPTION_SWITCH_ALT = 0.45;
 const FOV = 36;
 const MAX_DPR = 1.5; // full-viewport canvas: keep fill rate modest on integrated GPUs
@@ -100,13 +103,16 @@ const MAX_DPR = 1.5; // full-viewport canvas: keep fill rate modest on integrate
 // Flat map frame (CSS "slice" fit, so it always covers the viewport).
 const MAP_W = 1600;
 const MAP_H = 900;
-const MAP_KM = 24; // half-height of the frame (km) when there is no outline to frame
+const MAP_KM = 24; // half-height of the frame (km) when the field has no acreage
 const MAP_KM_MIN = 3;
-const MAP_ZOOM = 1.7;
-const OUTLINE_ASPECT = 1.5; // approximateOutline's width : height
+const MAP_ZOOM = 1.5;
 const SQ_M_PER_ACRE = 4046.86;
-const FRAME_PER_OUTLINE = 5; // the frame is about five outline-widths across
+const FRAME_PER_FIELD = 6; // the frame is about six field-widths across, so the field sits inside the lens
 const KM_PER_ALT = 2070; // visible half-height in km per Earth radius of altitude at FOV 36
+
+// The lens: a square viewfinder in screen pixels, centred on the field point.
+const LENS = 168;
+const LENS_FROM = 2.4; // starting scale: it closes in from wide to LENS
 
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const easeInOutCubic = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
@@ -125,7 +131,7 @@ function DescentOverlay({ field, onEnd }: DescentProps & { onEnd: () => void }) 
   const hostRef = useRef<HTMLDivElement>(null);
   const haloRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<HTMLDivElement>(null);
-  const labelRef = useRef<HTMLDivElement>(null);
+  const lensRef = useRef<HTMLDivElement>(null);
   const skipRef = useRef<HTMLButtonElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const endRef = useRef<() => void>(() => {});
@@ -138,9 +144,9 @@ function DescentOverlay({ field, onEnd }: DescentProps & { onEnd: () => void }) 
   const withMap = inSixCounties(field.lat, field.lon);
   const acres = formatAcres(field.acres);
 
-  // The flat map is framed on the field: about five outline-widths across, so the outline is a
-  // clear shape on screen and the globe's last frame matches it. With no usable acreage there is
-  // no outline (and no "Approximate outline" label): only the field point on the wide frame.
+  // The flat map is framed on the field: about six field-widths across (from its acreage), so the
+  // lens sits on a clear patch of county and the globe's last frame matches it. With no usable
+  // acreage the frame falls back to MAP_KM.
   const map = useMemo(() => {
     if (!withMap) return null;
     const acresValue =
@@ -148,20 +154,13 @@ function DescentOverlay({ field, onEnd }: DescentProps & { onEnd: () => void }) 
     let frameKm = MAP_KM;
     let altEnd = ALT_END;
     if (acresValue !== null) {
-      const widthKm = Math.sqrt(acresValue * SQ_M_PER_ACRE * OUTLINE_ASPECT) / 1000;
-      frameKm = Math.min(MAP_KM, Math.max(MAP_KM_MIN, widthKm * FRAME_PER_OUTLINE));
+      const widthKm = Math.sqrt(acresValue * SQ_M_PER_ACRE) / 1000;
+      frameKm = Math.min(MAP_KM, Math.max(MAP_KM_MIN, widthKm * FRAME_PER_FIELD));
       altEnd = frameKm / KM_PER_ALT;
     }
     const projection = makeProjection(bboxAround(field.lat, field.lon, frameKm), MAP_W, MAP_H);
-    let outline: string | null = null;
-    let halfH = 0;
-    if (acresValue !== null) {
-      const rings = approximateOutline(field.lat, field.lon, acresValue);
-      for (const p of rings[0]) halfH = Math.max(halfH, Math.abs(projection.project(p)[1] - MAP_H / 2));
-      outline = projection.path(rings);
-    }
     const [cx, cy] = projection.project([field.lon, field.lat]);
-    return { projection, outline, halfH, cx, cy, altEnd };
+    return { projection, cx, cy, altEnd };
   }, [field.acres, field.lat, field.lon, withMap]);
 
   useEffect(() => {
@@ -263,12 +262,12 @@ function DescentOverlay({ field, onEnd }: DescentProps & { onEnd: () => void }) 
         const zoom = 1 + (MAP_ZOOM - 1) * easeOutCubic(clamp01((t - MAP_IN_START) / (TOTAL - MAP_IN_START)));
         mapRef.current.style.opacity = String(k);
         mapRef.current.style.transform = `scale(${zoom.toFixed(4)})`;
-        const label = labelRef.current;
-        if (label) {
-          const slice = Math.max(w / MAP_W, h / MAP_H);
-          const below = map.halfH * zoom * slice + 14;
-          label.style.opacity = String(clamp01((t - LABEL_IN_START) / (MAP_IN_END - LABEL_IN_START)));
-          label.style.transform = `translate(-50%, ${below.toFixed(1)}px)`;
+        const lens = lensRef.current;
+        if (lens) {
+          const p = clamp01((t - LENS_IN_START) / (LENS_IN_END - LENS_IN_START));
+          const scale = lerp(LENS_FROM, 1, easeOutCubic(p));
+          lens.style.opacity = String(clamp01(p * 2.5));
+          lens.style.transform = `translate(-50%, -50%) scale(${scale.toFixed(4)})`;
         }
       }
 
@@ -389,16 +388,6 @@ function DescentOverlay({ field, onEnd }: DescentProps & { onEnd: () => void }) 
             className="absolute inset-0 h-full w-full"
           >
             <CountyBase projection={map.projection} />
-            {map.outline ? (
-              <path
-                d={map.outline}
-                fill="color-mix(in srgb, var(--color-field-green) 18%, transparent)"
-                stroke="var(--color-field-green)"
-                strokeWidth={2}
-                strokeLinejoin="round"
-                vectorEffect="non-scaling-stroke"
-              />
-            ) : null}
             <circle
               cx={map.cx}
               cy={map.cy}
@@ -411,15 +400,19 @@ function DescentOverlay({ field, onEnd }: DescentProps & { onEnd: () => void }) 
           </svg>
         </div>
       ) : null}
-      {map?.outline ? (
-        // Outside the scaled map layer (its offset already includes the zoom), centred on the field.
+      {map ? (
+        // The lens sits outside the scaled map layer, centred on the field point (the map is framed on
+        // it), so it keeps a crisp pixel size while the map zooms underneath.
         <div
-          ref={labelRef}
+          ref={lensRef}
           aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-1/2 whitespace-nowrap rounded-control border border-line bg-paper/90 px-2 py-0.5 text-[13px] font-medium text-loam-2 shadow-card"
-          style={{ opacity: 0 }}
+          className="pointer-events-none absolute left-1/2 top-1/2"
+          style={{ width: LENS, height: LENS, opacity: 0, transformOrigin: "center", willChange: "transform, opacity" }}
         >
-          Approximate outline
+          <Lens />
+          <div className="absolute left-1/2 top-full mt-3 -translate-x-1/2 whitespace-nowrap rounded-control border border-line bg-paper/90 px-2.5 py-0.5 text-[13px] font-medium text-loam-2 shadow-card">
+            Your field
+          </div>
         </div>
       ) : null}
 
@@ -460,5 +453,44 @@ function DescentOverlay({ field, onEnd }: DescentProps & { onEnd: () => void }) 
         </div>
       </div>
     </div>
+  );
+}
+
+/** A square viewfinder: corner brackets, a faint frame, and crosshair ticks that stop short of the centre. */
+function Lens() {
+  const n = LENS;
+  const arm = 30; // corner bracket length
+  const inset = 1.5;
+  const c = n / 2;
+  const tick = 14;
+  const gap = 10;
+  const corners = [
+    `M${inset} ${inset + arm}V${inset}H${inset + arm}`,
+    `M${n - inset - arm} ${inset}H${n - inset}V${inset + arm}`,
+    `M${n - inset} ${n - inset - arm}V${n - inset}H${n - inset - arm}`,
+    `M${inset + arm} ${n - inset}H${inset}V${n - inset - arm}`,
+  ];
+  return (
+    <svg width={n} height={n} viewBox={`0 0 ${n} ${n}`} className="block overflow-visible">
+      <rect
+        x={inset}
+        y={inset}
+        width={n - 2 * inset}
+        height={n - 2 * inset}
+        fill="color-mix(in srgb, var(--color-field-green) 7%, transparent)"
+        stroke="color-mix(in srgb, var(--color-field-green) 35%, transparent)"
+        strokeWidth={1}
+        strokeDasharray="3 5"
+      />
+      <g fill="none" stroke="var(--color-field-green)" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
+        {corners.map((d) => (
+          <path key={d} d={d} />
+        ))}
+      </g>
+      <g stroke="var(--color-field-green)" strokeWidth={1.6} strokeLinecap="round">
+        <path d={`M${c} ${c - gap - tick}V${c - gap}M${c} ${c + gap}V${c + gap + tick}`} />
+        <path d={`M${c - gap - tick} ${c}H${c - gap}M${c + gap} ${c}H${c + gap + tick}`} />
+      </g>
+    </svg>
   );
 }
