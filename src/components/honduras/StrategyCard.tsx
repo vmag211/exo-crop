@@ -187,11 +187,11 @@ export async function StrategyCard({
 function Details({ open, label, less, children }: { open: boolean; label: string; less: string; children: ReactNode }) {
   if (open) return <>{children}</>;
   return (
-    <details className="group mt-4">
+    <details className="group/more mt-4">
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-control border border-line px-4 text-small font-medium text-teal hover:border-teal [&::-webkit-details-marker]:hidden">
-        <span className="group-open:hidden">{label}</span>
-        <span className="hidden group-open:inline">{less}</span>
-        <Icon name="chevronDown" size={20} className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+        <span className="group-open/more:hidden">{label}</span>
+        <span className="hidden group-open/more:inline">{less}</span>
+        <Icon name="chevronDown" size={20} className="shrink-0 transition-transform duration-150 group-open/more:rotate-180 motion-reduce:transition-none" />
       </summary>
       {children}
     </details>
