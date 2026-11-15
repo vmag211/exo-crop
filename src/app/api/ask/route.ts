@@ -1,5 +1,5 @@
 // POST /api/ask: "Ask Exo Crop" (F7).
-// Body: { fieldId: string (a frozen slug or a live id such as "p-34980-n80470"), question: string (1-500 chars), context?: string | object }
+// Body: { fieldId: string (a frozen slug or a live id such as "p-34980-n80470"), question: string (1-500 chars), context?: string | object, lang?: "en" | "es" }
 // 200:  { mode: "saved" | "live", answer, sources, label: "AI-written from NASA data", matchedQuestion? }
 // 400 bad input · 404 unknown field · 502 live answer failed and no saved answer fits · 503 no key and no saved answer fits
 //
@@ -7,11 +7,15 @@
 // Otherwise Claude answers from data/fields/<id>.json only; if the key is missing, the network
 // fails or Claude declines, the closest saved answer is returned when it is close enough.
 // The API key is read from process.env only and is never logged or returned.
+// lang "es": the field (and its saved answers) is read in Spanish (data/i18n/es/, English fallback per
+// string), a saved question matches in either language, Claude is told to answer in Spanish and the
+// error messages are Spanish. Missing or unknown lang means English.
 
 import type { NextRequest } from "next/server";
 
 import { ANSWER_LABEL, SYSTEM_PROMPT, buildUserMessage, collectSources } from "@/lib/ai/prompt";
 import { loadField } from "@/lib/content";
+import { toLocale, type Locale } from "@/lib/i18n/locales";
 import type { Field, SavedAnswer, Source } from "@/lib/types";
 
 // Anthropic Messages API, called with fetch (no SDK): https://docs.anthropic.com/en/api/messages
@@ -47,7 +51,9 @@ export async function POST(request: NextRequest) {
     return error(400, "bad_json", "Send a JSON body: { fieldId, question }.");
   }
   if (!body || typeof body !== "object") return error(400, "bad_body", "Send a JSON body: { fieldId, question }.");
-  const { fieldId, question: rawQuestion, context: rawContext } = body as Record<string, unknown>;
+  const { fieldId, question: rawQuestion, context: rawContext, lang: rawLang } = body as Record<string, unknown>;
+  const locale = toLocale(rawLang);
+  const say = (key: keyof (typeof MESSAGES)["en"]) => MESSAGES[locale][key];
 
   if (typeof fieldId !== "string" || !FIELD_ID.test(fieldId)) {
     return error(400, "bad_field_id", "fieldId must be a field id such as \"union-corn\".");
@@ -63,24 +69,27 @@ export async function POST(request: NextRequest) {
   }
 
   let field: Field | null;
+  let englishSaved: SavedAnswer[] = [];
   try {
     // A frozen id reads data/fields/<id>.json; a live id ("p-34980-n80470") is analysed on demand and cached.
-    field = await loadField(fieldId);
+    field = await loadField(fieldId, locale);
+    // The English saved questions too, so an English question still finds its (translated) answer.
+    if (field && locale !== "en") englishSaved = (await loadField(fieldId))?.savedAnswers ?? [];
   } catch {
     return error(500, "field_data_invalid", `The data file for field "${fieldId}" could not be read.`);
   }
   if (!field) return error(404, "field_not_found", `No field with id "${fieldId}".`);
 
-  const best = bestSavedAnswer(field.savedAnswers ?? [], question);
+  const best = bestSavedAnswer(field.savedAnswers ?? [], question, englishSaved);
   if (best && best.score >= SAVED_DIRECT) return Response.json(savedResponse(best.saved));
 
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {
     if (best && best.score >= SAVED_FALLBACK) return Response.json(savedResponse(best.saved));
-    return error(503, "live_unavailable", "Live answers need internet. Try a suggested question.", suggestions(field));
+    return error(503, "live_unavailable", say("unavailable"), suggestions(field));
   }
 
-  const live = await askClaude(apiKey, field, question, context);
+  const live = await askClaude(apiKey, field, question, context, locale);
   if (live.ok) {
     const response: AskResponse = {
       mode: "live",
@@ -93,7 +102,7 @@ export async function POST(request: NextRequest) {
 
   console.warn(`[api/ask] live answer failed: ${live.reason}`);
   if (best && best.score >= SAVED_FALLBACK) return Response.json(savedResponse(best.saved));
-  return error(502, "live_failed", "Couldn't get an answer. Try a suggested question.", suggestions(field));
+  return error(502, "live_failed", say("failed"), suggestions(field));
 }
 
 // ---------------------------------------------------------------------------
@@ -106,7 +115,22 @@ type MessagesResponse = {
   stop_reason?: string | null;
 };
 
-async function askClaude(apiKey: string, field: Field, question: string, context?: string): Promise<LiveResult> {
+/** Added after the system prompt for a Spanish answer. */
+const SPANISH_INSTRUCTION =
+  "Answer in Spanish: natural, plain Latin-American Spanish for a farmer, using \"usted\". Keep dataset names (NASA POWER, SMAP, USDA Cropland Data Layer...) as they are. Keep numbers and units as in the data.";
+
+const MESSAGES = {
+  en: {
+    unavailable: "Live answers need internet. Try a suggested question.",
+    failed: "Couldn't get an answer. Try a suggested question.",
+  },
+  es: {
+    unavailable: "Las respuestas en vivo necesitan internet. Pruebe una pregunta sugerida.",
+    failed: "No pudimos obtener una respuesta. Pruebe una pregunta sugerida.",
+  },
+} satisfies Record<Locale, Record<string, string>>;
+
+async function askClaude(apiKey: string, field: Field, question: string, context: string | undefined, locale: Locale): Promise<LiveResult> {
   let res: Response;
   try {
     // https://docs.anthropic.com/en/api/messages
@@ -124,7 +148,7 @@ async function askClaude(apiKey: string, field: Field, question: string, context
         model: MODEL,
         fallbacks: "default",
         max_tokens: MAX_TOKENS,
-        system: SYSTEM_PROMPT,
+        system: locale === "es" ? `${SYSTEM_PROMPT}\n\n${SPANISH_INSTRUCTION}` : SYSTEM_PROMPT,
         // Short plain-language answers: no extended thinking (between_tools is Sonnet 5.5's
         // thinking-off mode; there are no tools here), low effort for fast replies.
         thinking: { type: "between_tools" },
@@ -228,11 +252,17 @@ function similarity(a: string, b: string): number {
   return (2 * shared) / (ta.size + tb.size);
 }
 
-function bestSavedAnswer(saved: SavedAnswer[], question: string): { saved: SavedAnswer; score: number } | null {
+/** `english` (same order as `saved`) holds the English wording of translated saved questions; either may match. */
+function bestSavedAnswer(
+  saved: SavedAnswer[],
+  question: string,
+  english: SavedAnswer[] = [],
+): { saved: SavedAnswer; score: number } | null {
   let best: { saved: SavedAnswer; score: number } | null = null;
-  for (const s of saved) {
+  for (const [i, s] of saved.entries()) {
     if (typeof s?.question !== "string" || typeof s.answer !== "string") continue;
-    const score = similarity(question, s.question);
+    const other = english[i]?.question;
+    const score = Math.max(similarity(question, s.question), typeof other === "string" ? similarity(question, other) : 0);
     if (!best || score > best.score) best = { saved: s, score };
   }
   return best;

@@ -1,0 +1,12 @@
+{
+  "_comment": "Object keys whose string values (or arrays of strings) are prose to translate in data/*.json. Shared by scripts/translate-data.mjs (which builds data/i18n/es/**) and src/lib/i18n/data.ts (which swaps the strings in at load time). Everything else (ids, codes, crop codes, month codes, dataset names, URLs, dates, units of measure) stays English.",
+  "keys": [
+    "headline", "label", "metric", "note", "value", "indexUnit", "unit", "reasons", "modelNote",
+    "answer", "question", "benefits", "checkLocally", "text", "gaps", "name", "summary", "why",
+    "cropHistoryNote", "title", "low", "high", "term", "plain", "rotationLabel"
+  ],
+  "_skipUnder": "Keys whose whole subtree is never translated.",
+  "skipUnder": ["sources", "source", "_meta", "outline", "sourcesUnavailable", "nameAdjusted", "units"],
+  "_metaKeys": "Inside _meta, only these are translated.",
+  "metaKeys": ["note", "cropHistoryNote"]
+}

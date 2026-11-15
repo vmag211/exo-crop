@@ -7,11 +7,17 @@
 // - frozen slugs ("union-corn"): read from data/, cached for good, no network (the offline demo path);
 // - live ids ("p-34980-n80470", see src/lib/fieldId.ts): analysed on demand by src/lib/live/analyze.ts,
 //   which caches its own results (a day, or minutes when NASA POWER failed).
+//
+// Language: the loaders take an optional locale (default English). For Spanish, prose strings are
+// swapped for the frozen companions in data/i18n/es/ (src/lib/i18n/data.ts), with English as the
+// per-string fallback; a live field's text is translated on demand. Ids and codes never change.
 
 import { cacheLife } from "next/cache";
 
 import { getField, getFieldIndex, getGlossary, getMapLayer, getScenarios } from "@/lib/data";
 import { isLiveFieldId, parseLiveFieldId } from "@/lib/fieldId";
+import { loadTranslations, localizeData, proseStrings, translateStrings } from "@/lib/i18n/data";
+import type { Locale } from "@/lib/i18n/locales";
 import { analyzeLivePoint, type LiveAnalysis } from "@/lib/live";
 import type { Field, FieldIndex, Glossary, MapLayer, MapLayerId, StrategyScores } from "@/lib/types";
 import { MAP_LAYERS } from "@/lib/types";
@@ -59,17 +65,28 @@ export type FieldMeta = {
 };
 export type LoadedField = Field & { _meta?: FieldMeta };
 
-export async function loadFieldIndex(): Promise<FieldIndex> {
+export async function loadFieldIndex(locale: Locale = "en"): Promise<FieldIndex> {
   "use cache";
   cacheLife("max");
-  return (await getFieldIndex()) ?? [];
+  return localizeData((await getFieldIndex()) ?? [], await loadTranslations("fields/index.json", locale));
 }
 
 /** A frozen field from data/fields/<id>.json. Cached for good: the file only changes with a rebuild. */
-async function loadFrozenField(id: string): Promise<LoadedField | null> {
+async function loadFrozenField(id: string, locale: Locale): Promise<LoadedField | null> {
   "use cache";
   cacheLife("max");
-  return getField(id);
+  const field = await getField(id);
+  return field ? localizeData(field, await loadTranslations(`fields/${id}.json`, locale)) : null;
+}
+
+/** A live analysis in another language: its prose strings translated (cached), English where that fails. */
+async function localizeLive(field: LoadedField, locale: Locale): Promise<LoadedField> {
+  if (locale === "en") return field;
+  try {
+    return localizeData(field, await translateStrings(proseStrings(field), locale));
+  } catch {
+    return field;
+  }
 }
 
 // A field page asks for the same live field several times at once (the rail, the metadata, the views, the
@@ -104,24 +121,32 @@ function loadLive(id: string): Promise<LiveAnalysis | null> {
  * One field by id: a frozen slug or a live id. Unknown or malformed ids give null.
  * No "use cache" on this function itself: an explicit cacheLife("max") out here would freeze live results forever.
  */
-export async function loadField(id: string): Promise<LoadedField | null> {
-  if (isLiveFieldId(id)) return (await loadLive(id))?.field ?? null;
-  return loadFrozenField(id);
+export async function loadField(id: string, locale: Locale = "en"): Promise<LoadedField | null> {
+  if (isLiveFieldId(id)) {
+    const field = (await loadLive(id))?.field ?? null;
+    return field ? localizeLive(field, locale) : null;
+  }
+  return loadFrozenField(id, locale);
 }
 
-export async function loadGlossary(): Promise<Glossary> {
+export async function loadGlossary(locale: Locale = "en"): Promise<Glossary> {
   "use cache";
   cacheLife("max");
-  return (await getGlossary()) ?? {};
+  return localizeData((await getGlossary()) ?? {}, await loadTranslations("glossary.json", locale));
 }
 
 export type LoadedMapLayer = MapLayer & { title?: string; unit?: string };
 
 /** All four map layers; a missing file is simply absent from the record. */
-export async function loadMapLayers(): Promise<Partial<Record<MapLayerId, LoadedMapLayer>>> {
+export async function loadMapLayers(locale: Locale = "en"): Promise<Partial<Record<MapLayerId, LoadedMapLayer>>> {
   "use cache";
   cacheLife("max");
-  const entries = await Promise.all(MAP_LAYERS.map(async (id) => [id, await getMapLayer(id)] as const));
+  const entries = await Promise.all(
+    MAP_LAYERS.map(async (id) => {
+      const layer = await getMapLayer(id);
+      return [id, layer ? localizeData(layer, await loadTranslations(`maps/${id}.json`, locale)) : null] as const;
+    }),
+  );
   const out: Partial<Record<MapLayerId, LoadedMapLayer>> = {};
   for (const [id, layer] of entries) if (layer) out[id] = layer;
   return out;
