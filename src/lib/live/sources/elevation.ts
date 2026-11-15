@@ -64,9 +64,10 @@ export function fetchSlope(lat: number, lon: number): Promise<Fetched<SlopeInfo>
     },
     "The elevation service",
   ).then((res): Fetched<SlopeInfo> => {
-    if (!res.ok) return res;
-    if (res.data === "water") return unavailable(SOURCE, "This point looks like open water.");
-    return { ok: true, data: res.data, source: res.source };
+    if (res.ok === false) return res;
+    const data = res.data;
+    if (typeof data === "string") return unavailable(SOURCE, "This point looks like open water.");
+    return { ok: true, data, source: res.source };
   });
 }
 

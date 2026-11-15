@@ -79,15 +79,17 @@ function classify(err: unknown, timeoutMs: number): SourceError {
 
 async function request(url: string, opts: FetchOptions, accept: string): Promise<string> {
   const timeoutMs = opts.timeoutMs;
+  const timeout = AbortSignal.timeout(timeoutMs);
+  const signal = opts.signal ? AbortSignal.any([timeout, opts.signal]) : timeout;
   let res: Response;
   try {
     res = await fetch(url, {
       method: opts.method ?? "GET",
       body: opts.body,
       headers: { "user-agent": USER_AGENT, accept, ...opts.headers },
-      signal: opts.signal ? AbortSignal.any([AbortSignal.timeout(timeoutMs), opts.signal]) : AbortSignal.timeout(timeoutMs),
-      // These are live lookups; the caller decides how long to cache the finished analysis.
-      cache: "no-store",
+      signal,
+      // No cache option on purpose: with Cache Components a fetch is live unless it runs inside a "use cache"
+      // scope, and the caller decides how long to cache the finished analysis there.
     });
   } catch (err) {
     throw classify(err, timeoutMs);
