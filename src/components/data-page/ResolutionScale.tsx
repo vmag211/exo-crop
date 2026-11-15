@@ -44,7 +44,7 @@ export function ResolutionScale({
   if (placed.length < 3) {
     return (
       <EmptyState>
-        Fewer than three of the datasets cited by the field files state a resolution in metres or kilometres, so
+        Fewer than three of the datasets listed here state a resolution in metres or kilometres, so
         there is nothing to compare on a scale. Each dataset&apos;s resolution is listed with it above.
       </EmptyState>
     );

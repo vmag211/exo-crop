@@ -125,7 +125,7 @@ function DatasetRow({ item, axis }: { item: ResolvedDataset; axis: YearAxis | nu
         {item.uncited ? (
           <p className="mt-3 flex items-start gap-1.5 text-[14px] leading-snug text-loam-2">
             <Icon name="info" size={16} className="mt-px" />
-            No field in this build cites it, so its name and years come from our pipeline notes.
+            None of the example fields cite this dataset yet, so the name and years are from our own notes.
           </p>
         ) : null}
       </div>

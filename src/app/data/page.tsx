@@ -130,9 +130,8 @@ export default async function DataPage() {
               <p className="mt-5 flex max-w-[66ch] items-start gap-2.5 text-base leading-[1.5] text-loam-2">
                 <Icon name="info" className="mt-[3px] shrink-0 text-muted" />
                 <span>
-                  Dataset names and links are the real ones. Years and resolutions come from the sample field files for
-                  now and are confirmed after the final data run. The numbers inside the example fields are sample
-                  values.
+                  Dataset names and links are real. Years and resolutions are sample values until the final data run
+                  is confirmed.
                 </span>
               </p>
             ) : null}
@@ -161,7 +160,7 @@ export default async function DataPage() {
                 <DatasetList items={groups[group]} axis={registry.axis} label={GROUP_COPY[group].title} />
                 {group === "other" && registry.references.length > 0 ? (
                   <div className="mt-10">
-                    <h3 className="text-[19px]">Guides the field files also cite</h3>
+                    <h3 className="text-[19px]">Guides the example fields also cite</h3>
                     <p className="mb-3 mt-1 max-w-[60ch] text-base leading-[1.5] text-loam-2">
                       Reference guides rather than data, used for the crop facts behind the rotation scores.
                     </p>
