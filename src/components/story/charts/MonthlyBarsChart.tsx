@@ -26,10 +26,10 @@ function lookFor(series: BarSeries, index: number): Look {
   return [{ fill: INK.skyPale, edge: INK.skyDeep }, { fill: INK.skyDeep }, { fill: INK.clay }][index % 3];
 }
 
-function Swatch({ look }: { look: Look }) {
+function Swatch({ look, className = "" }: { look: Look; className?: string }) {
   return (
     <FillKey
-      className={look.edge ? "border" : ""}
+      className={`${look.edge ? "border" : ""} ${className}`}
       style={{ background: look.fill, borderColor: look.edge }}
     />
   );
@@ -40,6 +40,26 @@ function peakLabel(peakAt: readonly number[], months: readonly string[]): string
   if (peakAt.length === 1) return months[peakAt[0]];
   if (peakAt.length === 2) return `${months[peakAt[0]]} and ${months[peakAt[1]]}`;
   return `${peakAt.length} months, including ${months[peakAt[0]]}`;
+}
+
+/**
+ * A value for the key rows, split so only the number and its sign are set in the figure face:
+ * "95% of years" -> { figure: "95%", rest: " of years" }. Other units stay whole in the figure.
+ */
+function keyValue(value: number, unit: string): { figure: string; rest: string } {
+  if (unit.startsWith("%")) return { figure: `${value}%`, rest: unit.slice(1) };
+  return { figure: `${value} ${unit}`, rest: "" };
+}
+
+/** "95%" in mono, " of years" in sans, and the two never split across lines. */
+function KeyValue({ value, unit }: { value: number; unit: string }) {
+  const { figure, rest } = keyValue(value, unit);
+  return (
+    <span className="whitespace-nowrap">
+      <span className="figure text-loam">{figure}</span>
+      {rest}
+    </span>
+  );
 }
 
 const PLOT_H = "h-[156px]";
@@ -111,26 +131,29 @@ export function MonthlyBarsChart({ data }: { data: unknown }) {
         </div>
       </div>
 
-      {/* The key doubles as the summary: each series, with its highest month. */}
-      <ul className="mt-4 border-t border-line">
+      {/* The key doubles as the summary: each series, with its highest month. In a narrow card
+          (three-up on the Honduras page) the sentence drops under the series name. */}
+      <ul className="@container mt-4 border-t border-line">
         {series.map((s, si) => {
           const peak = Math.max(...s.values);
           const peakAt = s.values.flatMap((v, i) => (v === peak ? [i] : []));
           return (
-            <li key={s.key} className="flex items-center gap-2.5 border-b border-line py-2 text-[14px] leading-snug">
-              <Swatch look={looks[si]} />
-              <span className="text-loam">{s.label}</span>
-              <span className="ml-auto text-right text-[13px] text-muted">
-                {peak > 0 ? (
-                  <>
-                    Highest in {peakLabel(peakAt, months)}: <span className="figure text-loam">{withUnit(String(peak), unit)}</span>
-                  </>
-                ) : (
-                  <>
-                    <span className="figure text-loam">{withUnit("0", unit)}</span> in every month
-                  </>
-                )}
-              </span>
+            <li key={s.key} className="flex items-start gap-2.5 border-b border-line py-2 text-[14px] leading-snug">
+              <Swatch look={looks[si]} className="mt-1" />
+              <div className="flex min-w-0 flex-1 items-baseline justify-between gap-x-3 @max-[26rem]:flex-col @max-[26rem]:items-start @max-[26rem]:gap-y-0.5">
+                <span className="shrink-0 whitespace-nowrap text-loam">{s.label}</span>
+                <span className="text-pretty text-right text-[13px] text-muted @max-[26rem]:text-left">
+                  {peak > 0 ? (
+                    <>
+                      Highest in {peakLabel(peakAt, months)}: <KeyValue value={peak} unit={unit} />
+                    </>
+                  ) : (
+                    <>
+                      <KeyValue value={0} unit={unit} /> in every month
+                    </>
+                  )}
+                </span>
+              </div>
             </li>
           );
         })}
