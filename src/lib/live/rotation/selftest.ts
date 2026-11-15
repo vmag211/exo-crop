@@ -175,6 +175,11 @@ export function runSelfTest(): string[] {
     [13.3, -87.2, "HN", "dry-corridor"],
     [40.4, -3.7, "ES", "temperate"],
     [0, 0, undefined, "tropical"],
+    [37.9, 114.7, "CN", "north-china-plain"],
+    [43.5, 124.8, "CN", "northeast-china"],
+    [35.2, 107.7, "CN", "loess-plateau"],
+    [31.6, 120.7, "CN", "yangtze"],
+    [23.1, 113.3, "CN", "tropical"], // Guangdong: outside the four grain-region boxes
   ];
   for (const [lat, lon, cc, want] of points) {
     const got = regionFor(lat, lon, cc);

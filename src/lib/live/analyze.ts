@@ -76,6 +76,8 @@ const inCsbCoverage = (lat: number, lon: number) =>
 // FAO GIEWS country brief (Honduras crop calendar): https://www.fao.org/giews/countrybrief/country.jsp?code=HND
 const NASS_DATES = "https://esmis.nal.usda.gov/publication/usual-planting-and-harvesting-dates-us-field-crops";
 const GIEWS_HND = "https://www.fao.org/giews/countrybrief/country.jsp?code=HND";
+const GIEWS_CHN = "https://www.fao.org/giews/countrybrief/country.jsp?code=CHN";
+const CHINA_REGIONS: readonly Region[] = ["north-china-plain", "northeast-china", "loess-plateau", "yangtze"];
 
 const round3 = (x: number) => Math.round(x * 1000) / 1000 + 0; // "+ 0" turns -0 into 0
 
@@ -258,7 +260,7 @@ async function analyzeRounded(lat: number, lon: number): Promise<LiveAnalysis | 
     bareMonths = modelled.bareMonths;
     basis = "crop-calendar";
     const tropics = region === "choluteca" || region === "dry-corridor" || region === "tropical";
-    calendarSource = referenceSource(tropics ? GIEWS_HND : NASS_DATES);
+    calendarSource = referenceSource(tropics ? GIEWS_HND : CHINA_REGIONS.includes(region) ? GIEWS_CHN : NASS_DATES);
   }
   const rotationWords = rotationPhrase(rotation.label, cropHistoryAssumed);
 
@@ -290,7 +292,9 @@ async function analyzeRounded(lat: number, lon: number): Promise<LiveAnalysis | 
   const erosion = findings.find((f) => f.id === "erosion");
   const erosionLevel: RiskLevel = erosion?.level ?? REGION_DEFAULTS[region].erosion;
   const soilData = soil && soil.ok ? soil.data : null;
-  const irrigated = region === "california";
+  // Regions whose fields are normally irrigated (REGION_DEFAULTS.irrigated): the Central Valley, the North China
+  // Plain (winter wheat on groundwater) and lower Yangtze paddy rice.
+  const irrigated = REGION_DEFAULTS[region].irrigated;
   const metrics: FieldMetrics = {
     region,
     us,

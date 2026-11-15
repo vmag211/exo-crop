@@ -78,6 +78,11 @@ export type RegionDefaults = {
 //   plains       Wichita KS     about 850 mm, about 65 days at 90 F or hotter, frost-free about 190 days
 //   delta        Memphis TN     about 1,400 mm, about 85 days at 90 F or hotter, frost-free about 225 days
 //   california   Fresno CA      about 280 mm (almost none from June to September), about 105 days at 90 F or hotter
+// The Chinese regions are rounded guesses from the climate of a representative city, not station normals:
+//   north-china-plain  Shijiazhuang  about 550 mm, mostly July-August; winter wheat is irrigated from groundwater
+//   northeast-china    Changchun     about 600 mm, frost-free about 145 days
+//   loess-plateau      Changwu       about 580 mm, dryland, erodible loess
+//   yangtze            Nanjing       about 1,050 mm, frost-free about 230 days; paddy rice is irrigated
 // Dry-spell shares are rough: the point is the order (plains drier than the Corn Belt), not the second digit.
 export const REGION_DEFAULTS: Record<Region, RegionDefaults> = {
   piedmont: {
@@ -111,6 +116,22 @@ export const REGION_DEFAULTS: Record<Region, RegionDefaults> = {
   "dry-corridor": {
     dryShare: 0.45, heatDays: 200, frostFreeDays: 365, lastSpringFrost: null, firstFallFrost: null,
     firstFallFrostEarly: null, erosion: "medium", annualRainMm: 1400, irrigated: false,
+  },
+  "north-china-plain": {
+    dryShare: 0.4, heatDays: 45, frostFreeDays: 200, lastSpringFrost: "04-01", firstFallFrost: "10-25",
+    firstFallFrostEarly: "10-15", erosion: "low", annualRainMm: 550, irrigated: true,
+  },
+  "northeast-china": {
+    dryShare: 0.25, heatDays: 5, frostFreeDays: 145, lastSpringFrost: "05-05", firstFallFrost: "09-28",
+    firstFallFrostEarly: "09-18", erosion: "medium", annualRainMm: 600, irrigated: false,
+  },
+  "loess-plateau": {
+    dryShare: 0.45, heatDays: 10, frostFreeDays: 170, lastSpringFrost: "04-20", firstFallFrost: "10-10",
+    firstFallFrostEarly: "09-30", erosion: "high", annualRainMm: 580, irrigated: false,
+  },
+  yangtze: {
+    dryShare: 0.15, heatDays: 40, frostFreeDays: 230, lastSpringFrost: "03-20", firstFallFrost: "11-15",
+    firstFallFrostEarly: "11-05", erosion: "low", annualRainMm: 1050, irrigated: true,
   },
   temperate: {
     dryShare: 0.25, heatDays: 25, frostFreeDays: 180, lastSpringFrost: "04-15", firstFallFrost: "10-25",

@@ -142,6 +142,49 @@ const CALIFORNIA: Record<string, Window> = {
   cover: { plantFrom: 9.5, plantBy: 11.5, length: 5.5 }, // winter cover: mid Oct -> end Mar
 };
 
+// China. Rounded, hand-set windows (months 0-based: 9 = 1 October). Sources: USDA FAS IPAD crop calendars and
+// production maps for China (https://ipad.fas.usda.gov/rssiws/al/che_cropprod.aspx) and the ChinaCropPhen1km phenology maps
+// (Luo et al. 2020, https://doi.org/10.5194/essd-12-197-2020). North China Plain: winter wheat sown early to mid
+// October and cut in early June, summer maize (or soybean) sown straight after it in June and harvested late
+// September to early October. Northeast China: one crop, sown late April to May, harvested September to October.
+// Loess Plateau: dryland winter wheat sown in September and cut in late June, then a summer fallow; spring maize
+// under plastic film from late April. Lower Yangtze: rice transplanted in June after the winter wheat and
+// harvested late October, wheat sown in November and cut in late May.
+const NORTH_CHINA_PLAIN: Record<string, Window> = {
+  wheat: { plantFrom: 9.1, plantBy: 9.7, length: 8 }, // early Oct -> early Jun
+  corn: { plantFrom: 5.2, plantBy: 5.8, length: 3.7 }, // summer maize: early Jun -> end Sep
+  soybean: { plantFrom: 5.2, plantBy: 5.8, length: 3.5 }, // summer soybean after wheat
+  dcsoy: { plantFrom: 5.2, plantBy: 5.8, length: 3.5 },
+  cotton: { plantFrom: 3.6, plantBy: 4.3, length: 5.5 }, // spring cotton: late Apr -> Oct
+  sorghum: { plantFrom: 5.2, plantBy: 5.8, length: 3.7 },
+  cover: { plantFrom: 9.1, plantBy: 10, length: 6 },
+};
+
+const NORTHEAST_CHINA: Record<string, Window> = {
+  corn: { plantFrom: 3.8, plantBy: 4.6, length: 5 }, // late Apr -> late Sep
+  soybean: { plantFrom: 4, plantBy: 4.8, length: 4.6 }, // May -> late Sep
+  rice: { plantFrom: 4.4, plantBy: 5, length: 4.5 }, // transplanted mid May -> end Sep
+  sorghum: { plantFrom: 4, plantBy: 4.8, length: 4.5 },
+  cover: { plantFrom: 8.5, plantBy: 9.5, length: 8 },
+};
+
+const LOESS_PLATEAU: Record<string, Window> = {
+  wheat: { plantFrom: 8.2, plantBy: 9, length: 9.5 }, // dryland winter wheat: early Sep -> late Jun
+  corn: { plantFrom: 3.6, plantBy: 4.3, length: 5 }, // spring maize under film: late Apr -> late Sep
+  soybean: { plantFrom: 4, plantBy: 5, length: 4.5 },
+  sorghum: { plantFrom: 4, plantBy: 5, length: 4.5 },
+  cover: { plantFrom: 8.5, plantBy: 9.5, length: 7 },
+};
+
+const YANGTZE: Record<string, Window> = {
+  rice: { plantFrom: 5.1, plantBy: 5.7, length: 4.6 }, // transplanted early Jun -> late Oct
+  wheat: { plantFrom: 10, plantBy: 10.8, length: 6.8 }, // Nov -> late May
+  corn: { plantFrom: 5.1, plantBy: 5.7, length: 3.7 }, // summer maize after wheat
+  soybean: { plantFrom: 5.1, plantBy: 5.8, length: 4 },
+  dcsoy: { plantFrom: 5.1, plantBy: 5.8, length: 4 },
+  cover: { plantFrom: 9.8, plantBy: 10.8, length: 6 }, // a winter green manure after rice -> Apr
+};
+
 /**
  * Hay or pasture is seeded in late summer to autumn (Sep to mid Nov), then held. The same in every
  * region: alfalfa is seeded in spring in the north, so treat this as typical, not exact.
@@ -208,6 +251,10 @@ const TABLES: Record<Region, Record<string, Window>> = {
   delta: DELTA,
   california: CALIFORNIA,
   "dry-corridor": CHOLUTECA,
+  "north-china-plain": NORTH_CHINA_PLAIN,
+  "northeast-china": NORTHEAST_CHINA,
+  "loess-plateau": LOESS_PLATEAU,
+  yangtze: YANGTZE,
   temperate: TEMPERATE,
   tropical: CHOLUTECA,
 };

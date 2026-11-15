@@ -14,6 +14,10 @@ export const REGIONS = [
   "delta",
   "california",
   "dry-corridor",
+  "north-china-plain",
+  "northeast-china",
+  "loess-plateau",
+  "yangtze",
   "temperate",
   "tropical",
 ] as const;
@@ -33,6 +37,10 @@ export const REGION_LABEL: Record<Region, string> = {
   delta: "Mississippi Delta",
   california: "California Central Valley",
   "dry-corridor": "Central American Dry Corridor",
+  "north-china-plain": "North China Plain",
+  "northeast-china": "Northeast China",
+  "loess-plateau": "Loess Plateau, China",
+  yangtze: "Lower Yangtze, China",
   temperate: "Temperate latitudes",
   tropical: "Tropical latitudes",
 };
@@ -46,6 +54,7 @@ export function isUsRegion(region: Region): boolean {
 
 const DRY_CORRIDOR_CODES = ["GT", "SV", "HN", "NI"];
 const DRY_CORRIDOR_NAMES = ["GUATEMALA", "EL SALVADOR", "HONDURAS", "NICARAGUA"];
+const CHINA_NAMES = ["CN", "CHN", "CHINA", "PEOPLE'S REPUBLIC OF CHINA"];
 const US_NAMES = ["US", "USA", "UNITED STATES", "UNITED STATES OF AMERICA"];
 
 type Box = { lat: [number, number]; lon: [number, number] };
@@ -63,16 +72,34 @@ const PLAINS: Box[] = [
 const PIEDMONT: Box = { lat: [33.6, 37.5], lon: [-83.5, -77.8] };
 const SOUTHEAST: Box = { lat: [29.5, 35], lon: [-88.5, -76] };
 
+// China's main grain regions, as rough boxes (first match wins). They follow the cropping-system zones of
+// the crop-phenology literature (for example ChinaCropPhen1km, Luo et al. 2020, https://doi.org/10.5194/essd-12-197-2020):
+// the Northeast plain (one summer crop), the Loess Plateau west of the Taihang mountains (dryland), the North
+// China Plain between the Taihang mountains and the sea, south to about the Huai River (33 degrees N) (winter wheat then summer
+// maize), and the lower and middle Yangtze south of it (rice then a winter crop).
+const NORTHEAST_CHINA: Box = { lat: [40.5, 53.5], lon: [119, 135.5] };
+const LOESS_PLATEAU: Box = { lat: [33.8, 40.5], lon: [101, 112.8] };
+const NORTH_CHINA_PLAIN: Box = { lat: [33, 40.5], lon: [112.8, 122.8] };
+const YANGTZE: Box = { lat: [27.5, 33], lon: [108, 122.5] };
+
 /**
  * The region for a point. `countryCode` (ISO-2, or a country name) is optional: Guatemala, El Salvador,
  * Honduras and Nicaragua are the whole Dry Corridor for this demo; a country other than the US skips
- * the US boxes (the Corn Belt box would otherwise swallow part of Ontario). Never returns "choluteca":
+ * the US boxes (the Corn Belt box would otherwise swallow part of Ontario). China ("CN") or no country at all
+ * checks the four Chinese grain-region boxes; other Chinese land falls through to "temperate" or "tropical". Never returns "choluteca":
  * only the frozen demo field uses it. Beyond 60 degrees of latitude there is no growing calendar that
  * fits, so the result is "temperate" and callers should say the calendar is a poor match.
  */
 export function regionFor(lat: number, lon: number, countryCode?: string | null): Region {
   const cc = typeof countryCode === "string" ? countryCode.trim().toUpperCase() : "";
   if (DRY_CORRIDOR_CODES.includes(cc) || DRY_CORRIDOR_NAMES.includes(cc)) return "dry-corridor";
+  const china = CHINA_NAMES.includes(cc);
+  if ((china || cc === "") && Number.isFinite(lat) && Number.isFinite(lon)) {
+    if (inBox(lat, lon, NORTHEAST_CHINA)) return "northeast-china";
+    if (inBox(lat, lon, LOESS_PLATEAU)) return "loess-plateau";
+    if (inBox(lat, lon, NORTH_CHINA_PLAIN)) return "north-china-plain";
+    if (inBox(lat, lon, YANGTZE)) return "yangtze";
+  }
   const notUs = cc !== "" && !US_NAMES.includes(cc);
   if (!notUs && Number.isFinite(lat) && Number.isFinite(lon)) {
     if (inBox(lat, lon, CALIFORNIA)) return "california";
@@ -150,6 +177,11 @@ const GROWING: Record<Region, number[]> = {
   california: range(4, 10), // irrigated season
   choluteca: range(5, 10), // May-October rains (the pipeline's Honduras growing season)
   "dry-corridor": range(5, 10),
+  // Winter wheat greens up in March, summer maize is harvested around the start of October.
+  "north-china-plain": range(3, 9),
+  "northeast-china": range(5, 9), // one summer crop, sown late April-May, harvested September-October
+  "loess-plateau": range(3, 9), // winter wheat's spring growth, then the summer rains (fallow or spring maize)
+  yangtze: range(6, 10), // rice season
   temperate: range(4, 9),
   tropical: range(5, 10), // the Central American calendar, moved by `shift`
 };
