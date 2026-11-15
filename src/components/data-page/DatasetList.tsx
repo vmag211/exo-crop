@@ -127,7 +127,7 @@ function DatasetRow({ item, axis }: { item: ResolvedDataset; axis: YearAxis | nu
               <dd className="mt-1.5 text-body text-loam">{item.measures}</dd>
             </div>
             <div>
-              <dt className={LABEL}>How Exo Crop uses it</dt>
+              <dt className={LABEL}>{item.uncited ? "Planned use" : "How Exo Crop uses it"}</dt>
               <dd className="mt-1.5 text-body text-loam-2">
                 {item.use}
                 {item.credit ? (
@@ -179,6 +179,9 @@ export function DatasetList({
   label: string;
 }) {
   const cutOff = axis ? items.filter((d) => d.span && d.span.start < axis.min).map((d) => d.short) : [];
+  // Datasets the example fields really cite come first; the ones we only list for now follow. The sort is stable,
+  // so the catalogue order holds inside each group.
+  const ordered = [...items].sort((a, b) => Number(a.uncited) - Number(b.uncited));
   return (
     <div>
       <div aria-hidden="true" className={`${CARD_GRID} mb-3 items-end font-mono text-[12px] text-muted`}>
@@ -194,7 +197,7 @@ export function DatasetList({
         )}
       </div>
       <ul aria-label={label} className="space-y-4">
-        {items.map((item) => (
+        {ordered.map((item) => (
           <DatasetRow key={item.key} item={item} axis={axis} />
         ))}
       </ul>
