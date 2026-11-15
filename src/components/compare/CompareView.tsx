@@ -1,9 +1,12 @@
 "use client";
 
-// Compare rotations (?view=compare): the core screen. Priority chips and limit switches feed
-// rankStrategies; the cards re-rank live with a 250 ms slide (FLIP) and say why each one moved.
+// Compare rotations (?view=compare): the core screen. It opens with the answer in words (the best
+// fit against what you grow now). Priority chips, limit switches and the climate chips feed
+// rankStrategies; the cards re-rank live with a 250 ms slide (FLIP) and say why each one moved, and
+// each alternative says what changes against what you grow now.
 // Choices live in sessionStorage per field so they survive switching views. An active what-if
-// scenario (?scenario=) replaces the card scores with data/scenarios.json.
+// scenario (?scenario=, set by the climate chips or the map view) replaces the card scores with
+// data/scenarios.json.
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
