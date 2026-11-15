@@ -27,6 +27,8 @@ export type RotationCardProps = {
   strategy: RankedStrategy;
   fieldId: string;
   region: Region;
+  /** Calendar shift for this place (fieldInfo(field).seasonShift). */
+  seasonShift?: number;
   /** Active scenario key (null for today), carried on every link. */
   scenario: string | null;
   /** The crop the planting view covers, matched against this sequence. */
@@ -53,6 +55,7 @@ export function RotationCard({
   strategy: s,
   fieldId,
   region,
+  seasonShift = 0,
   scenario,
   plantingCrop,
   showScenarioChange,
@@ -71,7 +74,7 @@ export function RotationCard({
   // A rotation the grower's limits take points off is drawn quieter, but the top card never is.
   const faded = penalties.length > 0 && !s.isBestFit;
   const band = s.isBestFit;
-  const layout = layoutSeasons(s.sequence, region, 24);
+  const layout = layoutSeasons(s.sequence, region, 24, seasonShift);
   const plantCrop = s.sequence.find((c) => c.trim().toLowerCase() === plantingCrop.trim().toLowerCase());
   const question = s.isCurrent
     ? `Why does ${s.name} score the way it does on my field?`
@@ -144,7 +147,7 @@ export function RotationCard({
         <div className="mt-5 grid grid-cols-[minmax(0,1fr)_minmax(0,300px)] gap-x-10">
           {/* Left: the two-year season bars */}
           <div className="min-w-0">
-            <SeasonBars sequence={s.sequence} region={region} size="md" risk={risk ?? undefined} />
+            <SeasonBars sequence={s.sequence} region={region} seasonShift={seasonShift} size="md" risk={risk ?? undefined} />
             <p className="mt-3 flex items-start gap-2 text-small leading-snug text-loam-2">
               <span aria-hidden="true" className="fill-bare-hatch mt-0.5 size-3.5 shrink-0 rounded-[4px] border border-loam/20" />
               <span>

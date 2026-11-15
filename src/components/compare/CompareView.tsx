@@ -353,9 +353,9 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
   const risk = useMemo(() => drySpellRisk(field), [field]);
   const legendKinds = useMemo(() => {
     const kinds = new Set<CropKind>();
-    for (const s of strategies) for (const seg of layoutSeasons(s.sequence, region, 24).segments) kinds.add(seg.kind);
+    for (const s of strategies) for (const seg of layoutSeasons(s.sequence, region, 24, info.seasonShift).segments) kinds.add(seg.kind);
     return [...kinds];
-  }, [strategies, region]);
+  }, [strategies, region, info.seasonShift]);
 
   // The score bars a grower raised above the balanced start get a dot and a heavier label.
   const focus = useMemo(
@@ -367,13 +367,13 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
   const now = useMemo(() => ranked.find((r) => r.isCurrent), [ranked]);
   const baseline = useMemo<RotationBaseline | undefined>(() => {
     if (!now) return undefined;
-    const layout = layoutSeasons(now.sequence, region, 24);
+    const layout = layoutSeasons(now.sequence, region, 24, info.seasonShift);
     return {
       scores: now.effectiveScores,
       bareMonths: layout.unknown.length === 0 ? layout.bareMonthsPerYear : null,
       satelliteBare: satelliteBareMonths(field),
     };
-  }, [now, region, field]);
+  }, [now, region, field, info.seasonShift]);
 
   const evidenceSources = useMemo(
     () => strategies.flatMap((s) => (Array.isArray(s.evidence) ? s.evidence.map((e) => e?.source) : [])).filter(Boolean),
@@ -601,6 +601,7 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
               strategy={s}
               fieldId={field.id}
               region={region}
+              seasonShift={info.seasonShift}
               risk={risk}
               scenario={scenarioKey}
               plantingCrop={field.planting?.crop ?? ""}

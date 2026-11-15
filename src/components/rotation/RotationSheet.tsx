@@ -61,7 +61,7 @@ export function RotationSheet({ field, strategy, glossary, scenarios }: Rotation
   const info = fieldInfo(field);
   const region = info.region;
   const hasSequence = Array.isArray(strategy.sequence) && strategy.sequence.length > 0;
-  const kinds = hasSequence ? Array.from(new Set(layoutSeasons(strategy.sequence, region).segments.map((s) => s.kind))) : [];
+  const kinds = hasSequence ? Array.from(new Set(layoutSeasons(strategy.sequence, region, 24, info.seasonShift).segments.map((s) => s.kind))) : [];
   const area = formatArea(field.acres, info.units);
   const summary = typeof strategy.summary === "string" ? strategy.summary.trim() : "";
 
@@ -112,7 +112,7 @@ export function RotationSheet({ field, strategy, glossary, scenarios }: Rotation
         </p>
         {hasSequence ? (
           <div className="mt-5">
-            <SeasonBars sequence={strategy.sequence} region={region} size="lg" risk={drySpellRisk(field) ?? undefined} />
+            <SeasonBars sequence={strategy.sequence} region={region} seasonShift={info.seasonShift} size="lg" risk={drySpellRisk(field) ?? undefined} />
             <CropLegend kinds={kinds} className="mt-3" />
             <p className="mt-2 text-caption text-muted">
               {SEASON_BARS_NOTE} {seasonWindowsNote(region)}

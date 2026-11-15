@@ -6,7 +6,7 @@ import { BASELINE_SCENARIO } from "@/components/shared/nav";
 // OPEN QUESTION FOR THE LEAD: data/README.md says the "t" number is degrees Celsius, while the
 // build prompt labels the same keys in degrees Fahrenheit. The unit lives in this one constant so
 // it can be corrected in one place once the pipeline owner confirms.
-export const SCENARIO_TEMP_UNIT = "°F";
+export const SCENARIO_TEMP_UNIT = "°C";
 
 /** What the what-if picker says while it is switched off (a field with no data/scenarios.json rows). */
 export const NO_WHAT_IFS_NOTE = "What-ifs are worked out for the sample fields only.";

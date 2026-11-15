@@ -23,7 +23,7 @@ function isCurrent(pathname: string | null, href: string): boolean {
 /** Also used as the Suspense fallback (no current page until the URL is known). */
 export function HeaderNavList({ changeField, pathname }: { changeField: boolean; pathname: string | null }) {
   const items: Item[] = [
-    ...(changeField ? [{ href: "/", label: "Change field" }] : []),
+    ...(changeField ? [{ href: "/#find", label: "Change field" }] : []),
     { href: "/data", label: "Our data" },
     { href: "/honduras", label: "Honduras sample case", chip: "Sample" },
   ];

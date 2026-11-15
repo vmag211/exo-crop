@@ -6,6 +6,8 @@
 // live analysis on the server) and its type in src/lib/content.ts may lag behind them, so it is read
 // here defensively through `unknown`: every key is type-checked and a wrong shape means "not given".
 
+import { seasonShiftOfField } from "@/components/shared/seasons";
+import { regionOfField } from "@/lib/regions";
 import type { LoadedField } from "@/lib/content";
 import { formatCoordinates } from "@/components/shared/format";
 import { SIX_COUNTY_BBOX } from "@/components/shared/geo/projection";
@@ -39,6 +41,8 @@ export type FieldInfo = {
   /** Only coarse (about 10 km) data is available here, so the field-scale claims are softer. */
   coarse: boolean;
   region: Region;
+  /** Months this place's calendar sits from its region's base calendar (pass to SeasonBars / layoutSeasons). */
+  seasonShift: number;
   /** Plain words for the region, for headings and captions. */
   regionLabel: string;
   country: string | null;
@@ -123,7 +127,8 @@ export function fieldInfo(field: LoadedField): FieldInfo {
   const coarse = meta.coarse === true;
 
   const metaRegion = text(meta.region);
-  const region = (metaRegion ?? (/choluteca|honduras/i.test(`${field.id} ${county ?? ""}`) ? "choluteca" : "piedmont")) as Region;
+  const region = regionOfField(field as Parameters<typeof regionOfField>[0]);
+  const seasonShift = seasonShiftOfField(field);
 
   const admin = text(meta.admin);
   const country = text(meta.country) ?? (region === "choluteca" ? "Honduras" : usStateFromPlace(county) ? "United States" : null);
@@ -153,6 +158,7 @@ export function fieldInfo(field: LoadedField): FieldInfo {
     : [];
 
   return {
+    seasonShift,
     live,
     sample,
     coarse,

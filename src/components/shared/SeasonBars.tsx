@@ -37,6 +37,8 @@ import {
 } from "@/components/shared/seasons";
 
 export type SeasonBarsProps = {
+  /** Months this place's calendar sits from its region's base calendar (fieldInfo(field).seasonShift). */
+  seasonShift?: number;
   sequence: readonly string[];
   region?: Region;
   /** Bar length in months. */
@@ -335,9 +337,10 @@ export function SeasonBars({
   yearLabels = true,
   showNote = false,
   risk,
+  seasonShift = 0,
   className = "",
 }: SeasonBarsProps) {
-  const layout = layoutSeasons(sequence, region, months);
+  const layout = layoutSeasons(sequence, region, months, seasonShift);
   const bar = layout.months;
   const cfg = SIZES[size];
   const years = Math.ceil(bar / 12);
