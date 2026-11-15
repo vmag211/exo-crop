@@ -181,11 +181,11 @@ function HondurasCard({ here }: { here: boolean }) {
         "has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-teal"
       }
     >
-      <p className="eyebrow">Sample case</p>
-      {here ? null : <p className="mt-1.5 text-small font-medium leading-snug">Choluteca, Honduras: the dry corridor</p>}
+      <p className="eyebrow">Honduras sample case</p>
+      {here ? null : <p className="mt-1.5 text-small font-medium leading-snug">Choluteca, in the Dry Corridor</p>}
       <p className={`${here ? "mt-1.5" : "mt-2"} text-small`}>
         <Link href="/honduras" className="font-medium after:absolute after:inset-0 after:rounded-control focus-visible:outline-none">
-          {here ? "Read the Honduras story" : "See the sample case"}
+          {here ? "Read the Honduras story" : "Open the Honduras sample case"}
         </Link>
       </p>
     </div>
