@@ -2,8 +2,8 @@
 
 export function Placeholder({ name }: { name: string }) {
   return (
-    <div className="rounded-card border border-dashed border-line bg-paper p-8 text-loam-2">
-      <p className="font-display text-xl font-semibold text-loam">{name}</p>
+    <div className="rounded-card border border-dashed border-line bg-paper p-8 text-body text-loam-2">
+      <p className="text-h4 text-loam">{name}</p>
       <p className="mt-1">This part is being built.</p>
     </div>
   );

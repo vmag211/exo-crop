@@ -1,16 +1,18 @@
 "use client";
 
-// The header's links. A small client component so the link for the page you are on can say so
-// (aria-current and the same selected style as the field rail), without any page passing a prop.
+// The header's links, white on the deep teal header. A small client component so the link for the
+// page you are on can say so (aria-current and a white pill), without any page passing a prop.
+// Honduras carries a small "Sample" chip: it is the worked example of the whole product.
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { Icon, type IconName } from "@/components/shared/Icon";
+import { Chip } from "@/components/shared/Chip";
 
-type Item = { href: string; label: string; icon: IconName };
+type Item = { href: string; label: string; chip?: string };
 
-const LINK = "inline-flex h-10 items-center gap-2 rounded-control px-3.5 no-underline transition-colors duration-150";
+const LINK =
+  "inline-flex h-10 items-center gap-2 rounded-control px-3.5 no-underline transition-colors duration-150 focus-visible:outline-paper";
 
 function isCurrent(pathname: string | null, href: string): boolean {
   if (pathname === null) return false;
@@ -21,12 +23,12 @@ function isCurrent(pathname: string | null, href: string): boolean {
 /** Also used as the Suspense fallback (no current page until the URL is known). */
 export function HeaderNavList({ changeField, pathname }: { changeField: boolean; pathname: string | null }) {
   const items: Item[] = [
-    ...(changeField ? [{ href: "/", label: "Change field", icon: "pin" as const }] : []),
-    { href: "/data", label: "Our data", icon: "globe" },
-    { href: "/honduras", label: "Where it goes next", icon: "arrowRight" },
+    ...(changeField ? [{ href: "/", label: "Change field" }] : []),
+    { href: "/data", label: "Our data" },
+    { href: "/honduras", label: "Honduras sample case", chip: "Sample" },
   ];
   return (
-    <nav aria-label="Site" className="flex items-center gap-1 text-[15px] font-medium">
+    <nav aria-label="Site" className="flex items-center gap-1 text-[15px] font-medium tracking-[-0.01em]">
       {items.map((item) => {
         const current = isCurrent(pathname, item.href);
         return (
@@ -34,10 +36,14 @@ export function HeaderNavList({ changeField, pathname }: { changeField: boolean;
             key={item.href}
             href={item.href}
             aria-current={current ? "page" : undefined}
-            className={`${LINK} ${current ? "bg-teal-soft text-teal" : "text-loam hover:bg-teal-soft"}`}
+            className={`${LINK} ${current ? "bg-paper/10 text-paper" : "text-paper/75 hover:bg-paper/5 hover:text-paper"}`}
           >
-            <Icon name={item.icon} />
             {item.label}
+            {item.chip ? (
+              <Chip tone="inverse" size="sm">
+                {item.chip}
+              </Chip>
+            ) : null}
           </Link>
         );
       })}

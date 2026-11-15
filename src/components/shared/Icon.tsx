@@ -1,5 +1,8 @@
 // Thin line icons on a 24 px grid (1.6 px stroke, round caps). Always shown beside a text label,
-// so they are hidden from screen readers.
+// so they are hidden from screen readers. They take their colour from the text (currentColor).
+// Names: search pin locate arrowRight arrowLeft chevronDown check close info alert story compare
+// calendar chat map layers leaf droplet globe link external field reset, and the newer plus minus
+// arrowUpRight sun cloud thermometer sprout chart orbit.
 
 const PATHS = {
   search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM20 20l-4-4",
@@ -25,6 +28,16 @@ const PATHS = {
   external: "M14 5h5v5M19 5l-8 8M11 7H5v12h12v-6",
   field: "M4 8l8-4 8 4v8l-8 4-8-4V8ZM4 8l8 4 8-4M12 12v8",
   reset: "M5 12a7 7 0 1 0 2-4.9M5 5v4h4",
+  // Added for the new look (landing page, sections, figures). Same 24 px grid.
+  plus: "M12 5v14M5 12h14",
+  minus: "M5 12h14",
+  arrowUpRight: "M7 17L17 7M8 7h9v9",
+  sun: "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4",
+  cloud: "M7 18h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.4 11.1 3.5 3.5 0 0 0 7 18Z",
+  thermometer: "M10 14V5a2 2 0 1 1 4 0v9a4 4 0 1 1-4 0Z",
+  sprout: "M12 21v-9M12 12C12 8 9.5 6 5 6c0 4 2.5 6 7 6ZM12 15c0-3.2 2-5 6-5 0 3.2-2 5-6 5Z",
+  chart: "M4 4v16h16M8 16v-5M12 16V8M16 16v-3",
+  orbit: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM21 12c0 2.2-4 4-9 4s-9-1.8-9-4 4-4 9-4 9 1.8 9 4Z",
 } as const;
 
 export type IconName = keyof typeof PATHS;

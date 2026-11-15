@@ -1,27 +1,54 @@
-// Site footer: advice, not orders, said calmly on every page.
+// Site footer on deep teal: who we are, the advice line (advice, not orders, said calmly on every
+// page), and the places to go. Pages can add a note above the advice line through children.
 
 import Link from "next/link";
 
+import { Wordmark } from "@/components/shared/Wordmark";
+
+const LINK = "rounded-sm no-underline hover:underline";
+
 export function Footer({ children }: { children?: React.ReactNode }) {
   return (
-    <footer className="mt-auto border-t border-line">
-      <div className="mx-auto flex w-full max-w-[1600px] flex-wrap items-baseline justify-between gap-x-10 gap-y-2 px-8 py-6 text-[14px] text-muted">
-        <div className="max-w-3xl space-y-1">
-          {children}
-          <p>
-            Exo Crop suggests options from NASA and USDA data. Advice only: you and your extension agent make the
-            call. Satellites see kilometres, not your fence line: check locally.
-          </p>
+    <footer className="on-dark mt-auto bg-teal-deep text-paper">
+      <div className="mx-auto w-full max-w-[1600px] px-8 pb-8 pt-14">
+        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1fr)] gap-x-16 gap-y-10">
+          <div>
+            <Link href="/" className="inline-block rounded-md no-underline" aria-label="Exo Crop: find your field">
+              <Wordmark tone="light" />
+            </Link>
+            <p className="mt-4 text-body text-on-dark-muted">From orbit to the furrow.</p>
+          </div>
+          <div className="max-w-xl space-y-3 text-small text-on-dark-muted">
+            {children}
+            <p>
+              Exo Crop suggests options from NASA and USDA data. Advice only: you and your extension agent make the
+              call. Satellites see kilometres, not your fence line: check locally.
+            </p>
+          </div>
+          <nav aria-label="More">
+            <p className="eyebrow">Explore</p>
+            <ul className="mt-4 space-y-2.5 text-small font-medium">
+              <li>
+                <Link href="/" className={LINK}>
+                  Find your field
+                </Link>
+              </li>
+              <li>
+                <Link href="/data" className={LINK}>
+                  Our data
+                </Link>
+              </li>
+              <li>
+                <Link href="/honduras" className={LINK}>
+                  Honduras sample case
+                </Link>
+              </li>
+            </ul>
+          </nav>
         </div>
-        <nav aria-label="More" className="flex items-center gap-5">
-          <Link href="/data" className="text-muted hover:text-teal">
-            Our data
-          </Link>
-          <Link href="/honduras" className="text-muted hover:text-teal">
-            Where it goes next: Honduras
-          </Link>
-          <span className="text-loam-2">From orbit to the furrow.</span>
-        </nav>
+        <p className="mt-12 border-t border-paper/10 pt-5 text-caption text-on-dark-muted">
+          Data: NASA, USDA, Open-Meteo. NASA Space Apps 2026.
+        </p>
       </div>
     </footer>
   );

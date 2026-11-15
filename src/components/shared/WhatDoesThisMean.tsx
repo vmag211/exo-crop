@@ -19,13 +19,13 @@ export function WhatDoesThisMean({
   const entry = glossaryKey ? glossary[glossaryKey] : undefined;
   if (!entry) return null;
   return (
-    <details className={`group text-base ${className}`}>
-      <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-md font-medium text-teal hover:underline [&::-webkit-details-marker]:hidden">
+    <details className={`group text-body ${className}`}>
+      <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-md text-small font-medium tracking-[-0.005em] text-teal hover:underline [&::-webkit-details-marker]:hidden">
         <Icon name="info" size={16} />
         {label}
         <Icon name="chevronDown" size={16} className="transition-transform duration-150 group-open:rotate-180" />
       </summary>
-      <p className="mt-2 rounded-lg bg-teal-soft px-3.5 py-3 text-loam">
+      <p className="mt-2 rounded-control border-l-2 border-teal bg-teal-soft px-4 py-3 text-body text-loam">
         <span className="font-medium">{entry.term}: </span>
         {entry.plain}
       </p>
