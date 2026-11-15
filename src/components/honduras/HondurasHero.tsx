@@ -76,7 +76,7 @@ export async function HondurasHero({ field, sample }: { field: LoadedField; samp
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={TRUECOLOR_SRC}
-                    alt={`NASA satellite picture of the land around ${pin}, Honduras, in true colour`}
+                    alt={`NASA satellite picture of the land around ${pin}, Honduras, in true color`}
                     className="block size-full object-cover"
                   />
                   <span

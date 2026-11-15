@@ -140,7 +140,7 @@ export const CATALOG: CatalogEntry[] = [
     // pipeline/sources/modis.py: MOD13Q1 16-day NDVI composites.
     measures: "How green the ground is, every 16 days, anywhere on Earth. Bare soil reads low; a growing crop reads high.",
     // findings.py: BARE_NDVI = 0.3 on the monthly median. modis.py: VIIRS VNP13A1 is the fallback.
-    use: "Finds the months your field sits bare: a month counts as bare when its usual greenness (NDVI) is under 0.3. VIIRS is the stand-by if the ageing Terra satellite stops sending MODIS data.",
+    use: "Finds the months your field sits bare: a month counts as bare when its usual greenness (NDVI) is under 0.3. VIIRS is the stand-by if the aging Terra satellite stops sending MODIS data.",
     show: "always",
     scope: "field",
     // Source: https://modis.ornl.gov/rst/api/v1/ (MOD13Q1 subsets; docs: https://modis.ornl.gov/data/modis_webservice.html).
@@ -190,7 +190,7 @@ export const CATALOG: CatalogEntry[] = [
     // pipeline/sources/grace.py: monthly terrestrial water storage anomaly.
     measures: "Month-by-month change in all the water held in and on the ground, weighed from orbit through tiny shifts in Earth's gravity.",
     // grace.py: "Treat this as a REGIONAL water trend, never a field-level value."
-    use: "Background for the water trend only. One reading spans hundreds of kilometres, so it describes the region, never one field.",
+    use: "Background for the water trend only. One reading spans hundreds of kilometers, so it describes the region, never one field.",
     show: "always",
     scope: "field",
     // pipeline/sources/grace.py SOURCE
@@ -270,7 +270,7 @@ export const CATALOG: CatalogEntry[] = [
     key: "ldas",
     group: "nasa",
     short: "NLDAS / GLDAS",
-    kind: "modelled soil moisture",
+    kind: "modeled soil moisture",
     match: /NLDAS|GLDAS/i,
     // pipeline/sources/ldas.py: Noah land surface model, NLDAS-2 in the US, GLDAS-2.1 elsewhere.
     measures: "Soil moisture and rain worked out by NASA land models from weather observations.",
@@ -331,7 +331,7 @@ export const CATALOG: CatalogEntry[] = [
     },
     // src/components/shared/SatelliteTile.tsx GIBS_LAYERS: MODIS layers 250 m, relief map 500 m. No years: each picture is dated.
     fallback: {
-      dataset: "NASA GIBS Web Map Service (MODIS Terra true colour and NDVI, Blue Marble shaded relief)",
+      dataset: "NASA GIBS Web Map Service (MODIS Terra true color and NDVI, Blue Marble shaded relief)",
       provider: "NASA",
       url: "https://nasa-gibs.github.io/gibs-api-docs/",
       resolution: "250-500 m",

@@ -22,7 +22,7 @@ export function Footer({ children }: { children?: React.ReactNode }) {
             {children}
             <p>
               Exo Crop suggests options from NASA and USDA data. Advice only: you and your extension agent make the
-              call. Satellites see kilometres, not your fence line: check locally.
+              call. Satellites see kilometers, not your fence line: check locally.
             </p>
           </div>
           <nav aria-label="More">

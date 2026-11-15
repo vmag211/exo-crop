@@ -450,7 +450,7 @@ export function PlantingMethod({
         <h3 className="text-h3">What the model leaves out</h3>
         <ul className="mt-3 max-w-[70ch] space-y-2 text-loam-2">
           {[
-            "Soil temperature, seed depth and crop variety are not modelled.",
+            "Soil temperature, seed depth and crop variety are not modeled.",
             "Good sowing days cluster inside the same wet week, so the model has seen fewer truly separate seasons than the count of days suggests.",
             `With ${soilName} as an input, the network can learn only from the years that record covers.`,
             "The held-back seasons also helped choose the model, so a score on them is a little optimistic.",

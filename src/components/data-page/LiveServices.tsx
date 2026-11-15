@@ -69,7 +69,7 @@ export function LiveServices({
   if (rows.length === 0) {
     return (
       <EmptyState>
-        No live service is listed in the catalogue yet, so there is nothing to show here. The example fields work
+        No live service is listed in the catalog yet, so there is nothing to show here. The example fields work
         without them.
       </EmptyState>
     );

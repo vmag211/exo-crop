@@ -18,7 +18,7 @@ export type GibsLayer = "truecolor" | "ndvi" | "relief";
 
 /** The GIBS layers used, with their coarse native resolution (for the caption). */
 export const GIBS_LAYERS: Record<GibsLayer, { id: string; format: "image/jpeg" | "image/png"; label: string; resolution: string; dated: boolean }> = {
-  truecolor: { id: "MODIS_Terra_CorrectedReflectance_TrueColor", format: "image/jpeg", label: "MODIS Terra true colour", resolution: "250 m", dated: true },
+  truecolor: { id: "MODIS_Terra_CorrectedReflectance_TrueColor", format: "image/jpeg", label: "MODIS Terra true color", resolution: "250 m", dated: true },
   ndvi: { id: "MODIS_Terra_NDVI_8Day", format: "image/png", label: "MODIS Terra greenness (NDVI), 8-day", resolution: "250 m", dated: true },
   relief: { id: "BlueMarble_ShadedRelief_Bathymetry", format: "image/jpeg", label: "Blue Marble shaded relief", resolution: "500 m", dated: false },
 };

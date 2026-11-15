@@ -1,4 +1,4 @@
-// "Satellites see kilometres, not your fence line", drawn to scale: the size of one reading on the
+// "Satellites see kilometers, not your fence line", drawn to scale: the size of one reading on the
 // ground for every dataset that states one, on a scale where each step is 10 times larger, with the
 // width of the example fields marked. Hand-built HTML and CSS; the rows are a real list, so the
 // names and sizes are read out in order.
@@ -45,7 +45,7 @@ export function ResolutionScale({
   if (placed.length < 3) {
     return (
       <EmptyState>
-        Fewer than three of the datasets listed here state a resolution in metres or kilometres, so
+        Fewer than three of the datasets listed here state a resolution in meters or kilometers, so
         there is nothing to compare on a scale. Each dataset&apos;s resolution is listed with it above.
       </EmptyState>
     );
@@ -160,7 +160,7 @@ export function ResolutionScale({
                   <li key={p.key} className={`${GRID} h-7 items-center`}>
                     <span className="truncate font-mono text-[12px] text-loam">{p.name}</span>
                     <span className="relative block h-full">
-                      {/* A track in line colour, filled teal up to the size of one reading. */}
+                      {/* A track in line color, filled teal up to the size of one reading. */}
                       <span
                         aria-hidden="true"
                         className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-line"

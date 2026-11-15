@@ -210,7 +210,7 @@ export default async function DataPage() {
               id="scale"
               eyebrow="Scale"
               title="How much ground one reading covers"
-              lede="Satellites see kilometres, not your fence line: check locally. Here is that sentence, drawn to scale."
+              lede="One reading covers far more than one field. Here it is drawn to scale."
             >
               <ResolutionScale datasets={all} fieldAcres={fieldAcres} />
             </Section>

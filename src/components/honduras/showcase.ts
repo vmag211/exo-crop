@@ -11,7 +11,7 @@ import { cacheLife } from "next/cache";
 
 /** Where the browser finds the picture (served from public/). */
 export const TRUECOLOR_SRC = "/showcase/choluteca-truecolor.jpg";
-export const TRUECOLOR_CAPTION = "NASA GIBS · MODIS Terra true colour · 10 Feb 2026";
+export const TRUECOLOR_CAPTION = "NASA GIBS · MODIS Terra true color · 10 Feb 2026";
 
 /** True when the picture file exists. Behind "use cache": the check runs when the page is built, not per visit. */
 export async function hasTrueColourPicture(): Promise<boolean> {
