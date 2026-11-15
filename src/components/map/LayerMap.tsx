@@ -265,7 +265,7 @@ export function LayerMap({ layer, yearIndex, field, others, fieldCell, titleId, 
     const where = formatLatLon(cell.lat, cell.lon);
     const yours = fieldCell?.index === cell.index ? " Your field is in this cell." : "";
     if (value === null || value === undefined) return `${where}: no data in ${year}.${yours}`;
-    return `${where}: ${valueWithUnit(layer, value)} in ${year}, step ${stepIndexOf(layer, value) + 1} of ${layer.steps.length}.${yours}`;
+    return `${where}: ${valueWithUnit(layer, value)} in ${year}, colour band ${layer.steps[stepIndexOf(layer, value)].label}.${yours}`;
   }
 
   const scaleBar = SCALE_BAR_KM * PROJECTION.pxPerKm;
@@ -500,7 +500,10 @@ function CellCard({ layer, cell, box, yearIndex, isFieldCell }: { layer: ParsedL
           </p>
           <p className="mt-1.5 text-[13px] leading-snug text-loam-2">{layer.unit ? unitAfter(value, layer.unit) : "Unit not recorded"}</p>
           <p className="mt-1 text-[13px] leading-snug text-loam-2">
-            {LAYER_LABEL[layer.id]}, <span className="figure">{year}</span> · step {step + 1} of {layer.steps.length}
+            {LAYER_LABEL[layer.id]}, <span className="figure">{year}</span>
+          </p>
+          <p className="mt-0.5 text-[13px] leading-snug text-loam-2">
+            Colour band: <span className="figure">{layer.steps[step].label}</span>
           </p>
         </>
       ) : (

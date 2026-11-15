@@ -1,15 +1,26 @@
-// Legend for the active map layer: the title and unit from the layer file, the 5 steps with their
-// numbers, the words for each end, and how many cells fall in each step in the year shown.
+// Legend for the active map layer: the title and unit from the layer file, the 5 colour bands with
+// their numbers, the words for each end, and how many squares fall in each band in the year shown.
 // Every number is read from the file: the scale runs from the lowest to the highest value in it.
 
-import { type ParsedLayer, formatValue, yearSpan, yearStats } from "@/components/map/layerModel";
+import { type ParsedLayer, formatValue, indexRange, yearSpan, yearStats } from "@/components/map/layerModel";
 
 const BAR_MAX_PX = 26;
+
+/** "Summer water stress (rain minus crop water use)" -> the name, and the bracketed part on its own line. */
+function splitTitle(title: string): { main: string; note: string | null } {
+  const at = title.indexOf(" (");
+  if (at <= 0 || !title.endsWith(")")) return { main: title, note: null };
+  return { main: title.slice(0, at), note: title.slice(at + 1) };
+}
 
 export function LayerLegend({ layer, yearIndex }: { layer: ParsedLayer; yearIndex: number }) {
   const stats = yearStats(layer, yearIndex);
   const year = layer.years[yearIndex];
   const count = layer.steps.length;
+  const { main: titleMain, note: titleNote } = splitTitle(layer.title);
+  // A unit written "index 0–1" is a score on that scale; any other unit is shown as the file gives it.
+  const range = indexRange(layer.unit);
+  const scaleLine = range ? `A score from ${range.lo} to ${range.hi}` : layer.unit ? `Unit: ${layer.unit}` : "Unit not recorded";
   const peak = stats ? Math.max(1, ...stats.counts) : 1;
   const edges = layer.edges;
   // Cells drawn hatched on the map: no number that year (every cell, when none has one).
@@ -20,11 +31,14 @@ export function LayerLegend({ layer, yearIndex }: { layer: ParsedLayer; yearInde
 
   return (
     <div className="rounded-control border border-line bg-paper px-4 py-3.5">
-      <h3 className="text-[16px] leading-snug">{layer.title}</h3>
-      <p className="mt-1 text-[13px] leading-snug text-muted">{layer.unit ? `Unit: ${layer.unit}` : "Unit not recorded"}</p>
+      <h3 className="text-[16px] leading-snug">
+        {titleMain}
+        {titleNote ? <span className="block text-[14px] font-normal text-muted">{titleNote}</span> : null}
+      </h3>
+      <p className="mt-1 text-[13px] leading-snug text-muted">{scaleLine}</p>
 
-      <p className="mt-3.5 text-[13px] leading-none text-muted">
-        Cells in each step, <span className="figure">{year}</span>
+      <p className="mt-3.5 text-[13px] leading-snug text-muted">
+        How many <span className="figure">{layer.cellKm}</span> km squares fall in each colour band, <span className="figure">{year}</span>
       </p>
       <ol className="mt-1.5 grid gap-x-0.5" style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}>
         {layer.steps.map((step, i) => {
@@ -49,8 +63,8 @@ export function LayerLegend({ layer, yearIndex }: { layer: ParsedLayer; yearInde
                 </span>
               )}
               <span className="sr-only">
-                Step {i + 1} of {count}: {step.label}
-                {layer.unit ? ` ${layer.unit}` : ""}. {cells} cells in {year}.
+                Colour band {step.label}
+                {layer.unit && !range ? ` ${layer.unit}` : ""}: {cells} {cells === 1 ? "square" : "squares"} in {year}.
               </span>
             </li>
           );
@@ -82,25 +96,31 @@ export function LayerLegend({ layer, yearIndex }: { layer: ParsedLayer; yearInde
         <p className="mt-2.5 flex items-center gap-2 text-[14px] leading-snug text-loam-2">
           <span aria-hidden="true" className="fill-bare-hatch h-3.5 w-6 shrink-0 rounded-[3px] border border-loam/10" />
           <span>
-            No data: <span className="figure">{noData}</span> {noData === 1 ? "cell" : "cells"} in <span className="figure">{year}</span>
+            No data: <span className="figure">{noData}</span> {noData === 1 ? "square" : "squares"} in <span className="figure">{year}</span>
           </span>
         </p>
       ) : null}
 
       <p className="mt-3 border-t border-line pt-3 text-[13px] leading-snug text-loam-2">
         {stats ? (
-          <>
-            In <span className="figure">{year}</span>: lowest <span className="figure">{formatValue(layer, stats.min)}</span>, highest{" "}
-            <span className="figure">{formatValue(layer, stats.max)}</span>.{" "}
-          </>
+          stats.min === stats.max ? (
+            <>
+              In <span className="figure">{year}</span> every square is <span className="figure">{formatValue(layer, stats.min)}</span>.{" "}
+            </>
+          ) : (
+            <>
+              In <span className="figure">{year}</span> the squares run from <span className="figure">{formatValue(layer, stats.min)}</span> to{" "}
+              <span className="figure">{formatValue(layer, stats.max)}</span>.{" "}
+            </>
+          )
         ) : (
           <>
-            No cell has a number in <span className="figure">{year}</span>.{" "}
+            No square has a number in <span className="figure">{year}</span>.{" "}
           </>
         )}
         {layer.years.length > 1 ? (
           <>
-            The scale covers every year, <span className="figure">{yearSpan(layer.years)}</span>: <span className="figure">{formatValue(layer, layer.min)}</span> to{" "}
+            The colours cover every year, <span className="figure">{yearSpan(layer.years)}</span>, from <span className="figure">{formatValue(layer, layer.min)}</span> to{" "}
             <span className="figure">{formatValue(layer, layer.max)}</span>.
           </>
         ) : null}

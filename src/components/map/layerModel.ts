@@ -299,13 +299,22 @@ export function formatValue(layer: ParsedLayer, value: number): string {
   return value.toFixed(layer.decimals);
 }
 
-/** The unit as it reads after a value: "1 month", "4 months". Units we do not know are left alone. */
+/** The two ends of a unit written "index 0–1" ({ lo: "0", hi: "1" }); null for any other unit. */
+export function indexRange(unit: string | null): { lo: string; hi: string } | null {
+  const match = unit?.trim().match(/^index\s+(-?\d+(?:\.\d+)?)\s*[–-]\s*(-?\d+(?:\.\d+)?)$/i);
+  return match ? { lo: match[1], hi: match[2] } : null;
+}
+
+/** The unit as it reads after a value: "1 month", "4 months", "out of 1". Units we do not know are left alone. */
 export function unitAfter(value: number, unit: string | null): string {
   if (!unit) return "";
+  // A score that starts at 0 reads best as "0.72 out of 1"; the word "index" means little to a grower.
+  const range = indexRange(unit);
+  if (range && Number(range.lo) === 0) return `out of ${range.hi}`;
   return value === 1 ? unit.replace(/^(month|day|week|year)s\b/, "$1") : unit;
 }
 
-/** "4 months", "0.72 index 0–1"; just the number when the file has no unit. */
+/** "4 months", "0.72 out of 1"; just the number when the file has no unit. */
 export function valueWithUnit(layer: ParsedLayer, value: number): string {
   const unit = unitAfter(value, layer.unit);
   return unit ? `${formatValue(layer, value)} ${unit}` : formatValue(layer, value);

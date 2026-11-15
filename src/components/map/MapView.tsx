@@ -244,9 +244,6 @@ function LayerPanel({
           About <span className="figure">{layer.cellKm}</span> km cells: satellites see kilometres, not your fence line.
         </p>
         <p className="mt-1 text-[13px] leading-snug text-muted">Point at a square, or tab to the map and use the arrow keys, to read its value.</p>
-        {layer.mock ? (
-          <p className="mt-1 text-[13px] leading-snug text-muted">These values are samples while the satellite results are added, not measurements.</p>
-        ) : null}
         {!onMap ? <p className="mt-1 text-[13px] leading-snug text-muted">Your field lies outside these six counties, so it is not marked.</p> : null}
         {onMap && !fieldCell ? (
           <p className="mt-1 text-[13px] leading-snug text-muted">No grid cell covers your field, so no value is outlined for it.</p>
