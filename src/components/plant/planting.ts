@@ -2,7 +2,8 @@
 // The block is typed, but the pipeline may still write something unexpected, so every value is
 // checked before it is drawn. Nothing here makes a number up: it only filters and counts.
 
-import type { Planting, PlantingDay, RiskLevel, SavedAnswer, Strategy } from "@/lib/types";
+import { parseDay } from "@/components/shared/format";
+import type { Planting, PlantingDay, RiskLevel, SavedAnswer } from "@/lib/types";
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const LEVELS: readonly string[] = ["low", "medium", "high"];
@@ -28,12 +29,17 @@ export function isPlantingDay(value: unknown): value is PlantingDay {
   );
 }
 
-function isBucket(value: unknown): value is Planting["bucket"] {
+/**
+ * The soil water numbers. The contract has all four, but a live analysis may lack the saved rain
+ * total, so that one is optional here: the gauge then draws the water in the soil with no rain stripe.
+ */
+export type PlantingBucket = Omit<Planting["bucket"], "forecastMm"> & { forecastMm?: number };
+
+function isBucket(value: unknown): value is PlantingBucket {
   if (!isRecord(value)) return false;
   return (
     isNumber(value.currentPct) &&
     isNumber(value.plantLinePct) &&
-    isNumber(value.forecastMm) &&
     isNumber(value.capacityMm) &&
     value.capacityMm > 0
   );
@@ -53,7 +59,7 @@ export type PlantingRead = {
   /** True when no other day has a lower risk than the best day (checked, not assumed). */
   bestIsLowest: boolean;
   counts: Record<RiskLevel, number>;
-  bucket: Planting["bucket"] | null;
+  bucket: PlantingBucket | null;
   modelNote: string;
 };
 
@@ -89,8 +95,7 @@ export const NBSP = String.fromCharCode(160);
 
 /** "2026-11-15" -> "Nov 15" (for ranges, where the weekday would only add commas). */
 export function shortDay(iso: string): string {
-  const [y, m, d] = iso.split("-").map(Number);
-  return new Date(y, (m ?? 1) - 1, d ?? 1).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return parseDay(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
 /**
@@ -106,21 +111,12 @@ export function sameCrop(a: string | null | undefined, b: string | null | undefi
 }
 
 /**
- * The crops the selector offers: the forecast crop first, then every crop named in this field's
- * strategies, in the order they first appear.
+ * The crops the selector offers: only those the field data holds a planting forecast for. The data
+ * has one forecast per field (planting.crop), so that is the whole list; other crops from the
+ * rotations are not offered, because their sowing days would have to be made up.
  */
-export function fieldCrops(strategies: readonly Strategy[] | undefined, forecastCrop: string): string[] {
-  const out: string[] = [];
-  const add = (name: unknown) => {
-    if (typeof name !== "string") return;
-    const clean = name.trim();
-    if (clean && !out.some((c) => sameCrop(c, clean))) out.push(clean);
-  };
-  add(forecastCrop);
-  for (const strategy of Array.isArray(strategies) ? strategies : []) {
-    for (const name of Array.isArray(strategy?.sequence) ? strategy.sequence : []) add(name);
-  }
-  return out;
+export function supportedCrops(plan: Pick<PlantingRead, "crop">): string[] {
+  return plan.crop ? [plan.crop] : [];
 }
 
 // "In 6 of 24 past years around this date, a 10-day dry spell followed", "Past seasons like this

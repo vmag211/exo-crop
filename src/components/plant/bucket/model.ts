@@ -1,13 +1,18 @@
 // The numbers behind the soil water bucket. Pure: no rendering, no dates, no randomness.
 // Everything is derived from Planting["bucket"] (percentages 0 to 100, depths in mm) and, when
 // the live forecast is in, the forecast rain passed by the plant view. Nothing is estimated here.
+// Depths are stored in mm and shown in the field's own units (inches for US fields, mm for the
+// rest) through shared/units.ts.
 
-import { mmToInches } from "@/components/shared/format";
-import type { Planting } from "@/lib/types";
+import type { PlantingBucket } from "@/components/plant/planting";
+import type { UnitSystem } from "@/components/shared/fieldMeta";
+import { convertRain, formatRain } from "@/components/shared/units";
 
 export type BucketVerdict = "ready" | "wait" | "dry";
 
 export type BucketModel = {
+  /** The unit system the depths are shown in. */
+  units: UnitSystem;
   /** Most water the root zone can hold, in mm: 100 % on the gauge. */
   capacityMm: number;
   /** Water in the root zone now, 0 to 100 % of capacity. */
@@ -52,7 +57,8 @@ const EPSILON = 1e-9;
  * checked: a missing or out-of-range number gives a reason instead of a wrong drawing.
  */
 export function buildBucketModel(
-  bucket: Planting["bucket"] | null | undefined,
+  bucket: PlantingBucket | null | undefined,
+  units: UnitSystem,
   forecastMm?: number | null,
   forecastSource?: "live" | "saved",
 ): BucketResult {
@@ -94,6 +100,7 @@ export function buildBucketModel(
   return {
     ok: true,
     model: {
+      units,
       capacityMm,
       currentPct,
       currentMm: (capacityMm * currentPct) / 100,
@@ -111,6 +118,7 @@ export function buildBucketModel(
   };
 }
 
+/** A non-breaking space (U+00A0): a figure never splits from its unit across lines. */
 const NBSP = " ";
 
 /**
@@ -123,26 +131,31 @@ export function formatPct(pct: number): string {
 }
 
 /**
- * 88.2 mm -> "3.5 in" (never breaks between the figure and its unit).
- * A trace too small for one decimal gets two ("0.04 in") rather than printing "0.0 in".
+ * 88.2 mm -> "3.5 in" for a US field, "88 mm" for the rest (never breaks between the figure and
+ * its unit). A trace too small to print says so ("under 0.01 in", "under 1 mm") rather than "0.0".
+ * US inches take one decimal, two for a trace; millimetres are whole, which is as fine as the
+ * gauge's 5 % ticks can be read.
  */
-export function formatDepth(mm: number): string {
-  const oneDecimal = mmToInches(mm);
-  const text = mm > 0 && Number.parseFloat(oneDecimal) === 0 ? mmToInches(mm, 2) : oneDecimal;
-  if (mm > 0 && Number.parseFloat(text) === 0) return `under 0.01${NBSP}in`;
-  return text.replace(" ", NBSP);
+export function formatDepth(mm: number, units: UnitSystem): string {
+  const text = units === "us" ? formatRain(mm, "us") : formatRain(mm, "metric", 0);
+  if (mm > 0 && Number.parseFloat(text) === 0) return units === "us" ? `under 0.01${NBSP}in` : `under 1${NBSP}mm`;
+  return text;
 }
+
+/** Millimetres in one printed step: 0.1 in for US fields, 1 mm for the rest. */
+const STEP_MM: Record<UnitSystem, number> = { us: 2.54, metric: 1 };
 
 /**
- * A depth in tenths of an inch, exactly as formatDepth prints it. Gaps ("0.2 in short") are worked
- * out from these so they agree with the figures shown on the gauge.
+ * A depth in printed steps (tenths of an inch, or whole millimetres), exactly as formatDepth
+ * prints it. Gaps ("0.2 in short") are worked out from these so they agree with the figures
+ * shown on the gauge.
  */
-export function depthTenths(mm: number): number {
-  return Math.round(Number.parseFloat(mmToInches(mm)) * 10);
+export function depthSteps(mm: number, units: UnitSystem): number {
+  return units === "us" ? Math.round(Number(convertRain(mm, "us").toFixed(1)) * 10) : Math.round(convertRain(mm, "metric"));
 }
 
-/** 2 -> "0.2 in"; 0 or less -> "less than 0.1 in". */
-export function formatTenths(tenths: number): string {
-  if (tenths < 1) return `less than 0.1${NBSP}in`;
-  return `${(tenths / 10).toFixed(1)}${NBSP}in`;
+/** 2 steps -> "0.2 in" or "2 mm"; 0 or less -> "less than 0.1 in" or "less than 1 mm". */
+export function formatSteps(steps: number, units: UnitSystem): string {
+  if (steps < 1) return units === "us" ? `less than 0.1${NBSP}in` : `less than 1${NBSP}mm`;
+  return formatRain(steps * STEP_MM[units], units, units === "us" ? 1 : 0);
 }

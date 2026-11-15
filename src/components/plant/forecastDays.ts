@@ -1,25 +1,28 @@
 // Matches the /api/forecast answer to the planting days, by date string. Pure, no I/O.
 // Units are read from the answer and never assumed: rain is shown only when its unit is mm or
-// inches, temperature only when its unit is °C (converted to °F) or °F. Anything else is left out
-// rather than guessed.
+// inches, temperature only when its unit is °C or °F. Anything else is left out rather than guessed.
+// What is shown is converted to the field's own unit system (inches and °F for US fields, mm and
+// °C for the rest) through shared/units.ts, so the tiles read the way the grower measures.
 //
 // Forecast variables are the Open-Meteo daily names the route passes through
 // (https://open-meteo.com/en/docs): precipitation_sum, precipitation_probability_max,
 // temperature_2m_max, temperature_2m_min.
 
 import { percentLabel } from "@/components/plant/planting";
-import { MM_PER_INCH, mmToInches } from "@/components/shared/format";
+import type { UnitSystem } from "@/components/shared/fieldMeta";
+import { MM_PER_INCH } from "@/components/shared/format";
 import type { Forecast } from "@/components/shared/routes";
+import { formatRain, formatTempC, formatTempF } from "@/components/shared/units";
 import type { Source } from "@/lib/types";
 
 export type DayWeather = {
   /** Forecast rain for the day in mm, for the running total. */
   rainMm: number | null;
-  /** "0.31 in" */
+  /** "0.31 in" for a US field, "8 mm" for the rest. */
   rain: string | null;
   /** "45%" */
   rainChance: string | null;
-  /** "64°F" */
+  /** "64 °F" for a US field, "18 °C" for the rest. */
   high: string | null;
   low: string | null;
 };
@@ -64,14 +67,19 @@ function temperatureScale(unit: string): "C" | "F" | null {
   return null;
 }
 
-function fahrenheit(value: number | null, scale: "C" | "F" | null): string | null {
+/** A forecast temperature in the field's units, whichever scale the answer used. */
+function temperature(value: number | null, scale: "C" | "F" | null, units: UnitSystem): string | null {
   if (value === null || scale === null) return null;
-  const f = scale === "C" ? (value * 9) / 5 + 32 : value;
-  // No space before the unit sign, as for percentages: in the mono face a space is a full letter wide.
-  return `${Math.round(f)}°F`;
+  return scale === "C" ? formatTempC(value, units) : formatTempF(value, units);
 }
 
-export function readForecast(fc: Forecast, dates: readonly string[]): ForecastRead {
+/** Rain for a day tile: two decimals of an inch ("0.00 in"); whole mm, one decimal below 10, for metric. */
+function dayRain(mm: number, units: UnitSystem): string {
+  if (units === "us") return formatRain(mm, "us", 2);
+  return mm === 0 ? formatRain(0, "metric", 0) : formatRain(mm, "metric");
+}
+
+export function readForecast(fc: Forecast, dates: readonly string[], units: UnitSystem): ForecastRead {
   const index = new Map<string, number>();
   fc.dates.forEach((d, i) => {
     if (typeof d === "string" && !index.has(d.slice(0, 10))) index.set(d.slice(0, 10), i);
@@ -100,10 +108,10 @@ export function readForecast(fc: Forecast, dates: readonly string[]): ForecastRe
     const rawChance = chance?.[i] ?? null;
     const day: DayWeather = {
       rainMm,
-      rain: rainMm !== null ? mmToInches(rainMm, 2) : null,
+      rain: rainMm !== null ? dayRain(rainMm, units) : null,
       rainChance: rawChance !== null ? percentLabel(Math.round(rawChance)) : null,
-      high: fahrenheit(tmax?.[i] ?? null, tmaxScale),
-      low: fahrenheit(tmin?.[i] ?? null, tminScale),
+      high: temperature(tmax?.[i] ?? null, tmaxScale, units),
+      low: temperature(tmin?.[i] ?? null, tminScale, units),
     };
     if (day.rain === null && day.rainChance === null && day.high === null && day.low === null) continue;
     byDate[date] = day;
