@@ -1,0 +1,58 @@
+// What a region's typical rotation is, and who a grower there should call. Used when a point has no
+// crop record (every point outside the US, and any US point the Cropland Data Layer does not cover),
+// and for the "ask ..." lines in the cards. Pure, no I/O.
+//
+// The assumed rotations are stated as assumptions everywhere they appear: nobody has measured what this
+// field grows, and a wrong guess changes the comparison, so the cards say so.
+
+import type { Region } from "../../regions";
+import type { Years } from "./years";
+
+export type Assumed = {
+  label: string;
+  years: Years;
+  /** "the usual Corn Belt rotation": completes "Assumed corn → soybean, ...". */
+  phrase: string;
+};
+
+export const ASSUMED: Record<Region, Assumed> = {
+  piedmont: { label: "Corn → Soybean", years: [["corn"], ["soybean"]], phrase: "a common North Carolina Piedmont rotation" },
+  choluteca: { label: "Maize every year", years: [["maize"]], phrase: "the usual practice around Choluteca" },
+  southeast: { label: "Cotton → Corn", years: [["cotton"], ["corn"]], phrase: "a common Southeastern rotation" },
+  cornbelt: { label: "Corn → Soybean", years: [["corn"], ["soybean"]], phrase: "the usual Corn Belt rotation" },
+  plains: { label: "Wheat every year", years: [["wheat"]], phrase: "the common dryland system on the Great Plains" },
+  delta: { label: "Soybean every year", years: [["soybean"]], phrase: "a common Mississippi Delta practice" },
+  california: {
+    label: "Corn silage every year",
+    years: [["corn-silage"]],
+    phrase: "a common dairy-region crop in the Central Valley",
+  },
+  "dry-corridor": { label: "Maize every year", years: [["maize"]], phrase: "the usual practice in the Dry Corridor" },
+  temperate: { label: "Maize → Soybean", years: [["corn"], ["soybean"]], phrase: "a common rotation on temperate cropland" },
+  tropical: { label: "Maize every year", years: [["maize"]], phrase: "a common staple crop in the tropics" },
+};
+
+/** The local people a grower should ask, by region. */
+export const CONTACT: Record<Region, string> = {
+  piedmont: "NC State Extension (your county center)",
+  choluteca: "DICTA, Honduras's agricultural technology agency",
+  southeast: "UGA Extension (or your state's extension service)",
+  cornbelt: "your state extension service (for example Iowa State Extension)",
+  plains: "K-State Research and Extension (or your state's extension service)",
+  delta: "University of Arkansas or Mississippi State Extension",
+  california: "UC Cooperative Extension",
+  "dry-corridor":
+    "your national agricultural institute (DICTA in Honduras, ICTA in Guatemala, CENTA in El Salvador, INTA in Nicaragua)",
+  temperate: "your local extension office",
+  tropical: "your local extension office",
+};
+
+/** Caveats that hold for every card in a region: a common crop the facts table has no row for. */
+export const REGION_GAPS: Partial<Record<Region, string[]>> = {
+  california: [
+    "Processing tomatoes, a major Central Valley crop, are not in our crop facts table, so they are not scored here.",
+  ],
+  southeast: [
+    "Peanut, a common cotton rotation partner in the Southeast, is not in our crop facts table, so it is not scored here.",
+  ],
+};

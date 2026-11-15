@@ -1,7 +1,19 @@
 // The fixed crop colour map: every strip, season bar, legend and map uses these and nothing else.
 // Colours are the --color-crop-* tokens in src/app/globals.css.
 
-export type CropKind = "corn" | "soybean" | "wheat" | "dcsoy" | "sorghum" | "hay" | "cover" | "bare";
+export type CropKind =
+  | "corn"
+  | "soybean"
+  | "wheat"
+  | "dcsoy"
+  | "sorghum"
+  | "hay"
+  | "cover"
+  | "bare"
+  | "cotton"
+  | "rice"
+  | "beans"
+  | "other";
 
 export type CropStyle = {
   kind: CropKind;
@@ -27,10 +39,29 @@ export const CROP_STYLES: Record<CropKind, CropStyle> = {
   hay: { kind: "hay", family: "Hay or pasture", color: "var(--color-crop-hay)", fillClass: "bg-crop-hay" },
   cover: { kind: "cover", family: "Cover crop", color: "var(--color-crop-cover)", fillClass: "fill-cover-stripe" },
   bare: { kind: "bare", family: "Bare soil", color: "var(--color-cream)", fillClass: "fill-bare-hatch" },
+  // Added for live fields in regions beyond the demo. Loam text passes 4.5:1 on every one of these
+  // fills (line 10.8, sky 5.4, teal-soft 12.8, sage 8.2), so none is in WHITE_TEXT_FILLS.
+  cotton: { kind: "cotton", family: "Cotton", color: "var(--color-line)", fillClass: "bg-line" },
+  rice: { kind: "rice", family: "Rice", color: "var(--color-sky)", fillClass: "bg-sky" },
+  beans: { kind: "beans", family: "Beans", color: "var(--color-teal-soft)", fillClass: "bg-teal-soft" },
+  other: { kind: "other", family: "Other crop", color: "var(--color-sage)", fillClass: "bg-sage" },
 };
 
 /** Legend order. */
-export const CROP_KIND_ORDER: CropKind[] = ["corn", "soybean", "wheat", "dcsoy", "sorghum", "hay", "cover", "bare"];
+export const CROP_KIND_ORDER: CropKind[] = [
+  "corn",
+  "soybean",
+  "wheat",
+  "dcsoy",
+  "sorghum",
+  "hay",
+  "cover",
+  "bare",
+  "cotton",
+  "rice",
+  "beans",
+  "other",
+];
 
 /** Text on a crop fill is loam, except on these, where only white passes 4.5:1. */
 export const WHITE_TEXT_FILLS: ReadonlySet<CropKind> = new Set<CropKind>(["cover"]);
@@ -46,6 +77,17 @@ export const CDL_CODE_TO_KIND: Record<number, CropKind> = {
   36: "hay", // alfalfa
   37: "hay", // other hay / non-alfalfa
   176: "hay", // grassland / pasture
+  2: "cotton",
+  3: "rice",
+  42: "beans", // dry beans
+  22: "wheat", // durum wheat
+  23: "wheat", // spring wheat
+  61: "bare", // fallow / idle cropland
+  21: "other", // barley
+  28: "other", // oats
+  6: "other", // sunflower
+  10: "other", // peanuts
+  43: "other", // potatoes
 };
 
 const NAME_RULES: [RegExp, CropKind][] = [
@@ -57,6 +99,12 @@ const NAME_RULES: [RegExp, CropKind][] = [
   [/wheat/i, "wheat"],
   [/sorghum|milo|maicillo/i, "sorghum"],
   [/hay|pasture|grass|alfalfa/i, "hay"],
+  // Rules below were added for live fields. They come last so every name above keeps its kind
+  // ("soybeans" is soy, "velvet bean" is a cover, "oats" stays a cover).
+  [/cotton/i, "cotton"],
+  [/\brice\b/i, "rice"],
+  [/\bbeans?\b|frijol|dry beans/i, "beans"],
+  [/barley|sunflower|peanut|potato|tomato|tobacco|canola|sugar ?cane|vegetable/i, "other"],
 ];
 
 /** Crop kind for a crop name as written in data/ (lowercase names such as "cereal rye"). */
