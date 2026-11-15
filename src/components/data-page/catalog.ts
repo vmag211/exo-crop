@@ -5,6 +5,11 @@
 // page follows the data when the pipeline rewrites it. The `fallback` on an entry is used only when
 // no field file cites that dataset, and each fallback is copied from the repo file named beside it.
 // Nothing here is a measurement: `measures` and `use` describe what the pipeline code does.
+//
+// `live` marks a service the app's server also calls for any point on Earth. Its `note` states a record
+// start or a grid size only where the provider documents it (the source URL sits in the comment beside
+// each one); where the documentation gives no precision, none is written. The page lists these services
+// and never calls them.
 
 export type DatasetGroup = "nasa" | "usda" | "other";
 
@@ -15,6 +20,23 @@ export type DatasetSource = {
   years?: string;
   resolution?: string;
   url: string;
+};
+
+/** Where a live service answers: everywhere, the United States only, or one state (Minnesota). */
+export type LiveCoverage = "global" | "us" | "minnesota";
+
+/**
+ * A public, keyless service the app calls from the server when someone searches for any point on Earth.
+ * The /data page lists these in "What we read live, and where it works". The page itself never calls them.
+ */
+export type LiveInfo = {
+  /** The URL the app calls, without a query string. */
+  endpoint: string;
+  coverage: LiveCoverage;
+  /** The provider's own documentation page for that service. */
+  docs: string;
+  /** One plain sentence on years or resolution, from the provider's documentation. Never a measurement. */
+  note?: string;
 };
 
 export type CatalogEntry = {
@@ -40,7 +62,27 @@ export type CatalogEntry = {
   where?: string[];
   /** A credit line the provider asks for. */
   credit?: { text: string; url: string };
+  /** Set when the app also reads this live, for any point on Earth (or the part of it the service covers). */
+  live?: LiveInfo;
 };
+
+/**
+ * The live services, in the order the table lists them: the field analysis first (weather, soil, crop
+ * history, greenness, terrain), then the forecast, then search and the maps. Each key must name a catalogue
+ * entry with a `live` block. To drop a row, remove its key here or its `live` block.
+ */
+export const LIVE_SERVICE_KEYS: string[] = [
+  "power",
+  "ssurgo",
+  "cdl",
+  "modis",
+  "open-meteo-elevation",
+  "csb",
+  "open-meteo",
+  "census-geocoder",
+  "open-meteo-geocoding",
+  "gibs",
+];
 
 export const GROUP_ORDER: DatasetGroup[] = ["nasa", "usda", "other"];
 
@@ -93,13 +135,22 @@ export const CATALOG: CatalogEntry[] = [
     group: "nasa",
     short: "MODIS / VIIRS",
     kind: "plant greenness",
-    match: /MOD13|MODIS|VNP13|VIIRS/i,
+    // Not a GIBS picture layer, which also has MODIS in its name.
+    match: /^(?!.*GIBS).*(?:MOD13|MODIS|VNP13|VIIRS)/i,
     // pipeline/sources/modis.py: MOD13Q1 16-day NDVI composites.
-    measures: "How green the ground is, every 16 days. Bare soil reads low; a growing crop reads high.",
+    measures: "How green the ground is, every 16 days, anywhere on Earth. Bare soil reads low; a growing crop reads high.",
     // findings.py: BARE_NDVI = 0.3 on the monthly median. modis.py: VIIRS VNP13A1 is the fallback.
     use: "Finds the months your field sits bare: a month counts as bare when its usual greenness (NDVI) is under 0.3. VIIRS is the stand-by if the ageing Terra satellite stops sending MODIS data.",
     show: "always",
     scope: "field",
+    // Source: https://modis.ornl.gov/rst/api/v1/ (MOD13Q1 subsets; docs: https://modis.ornl.gov/data/modis_webservice.html).
+    // 250 m and 16-day are the product's size and cadence, as in the fallback below; 2000 is its first year.
+    live: {
+      endpoint: "https://modis.ornl.gov/rst/api/v1/",
+      coverage: "global",
+      docs: "https://modis.ornl.gov/data/modis_webservice.html",
+      note: "A 250 m patch of ground every 16 days, from the year 2000.",
+    },
     // pipeline/sources/modis.py SOURCE
     fallback: {
       dataset: "MODIS Terra MOD13Q1 v061 NDVI",
@@ -178,12 +229,22 @@ export const CATALOG: CatalogEntry[] = [
     short: "NASA POWER",
     kind: "daily weather record",
     match: /\bPOWER\b/,
-    // pipeline/sources/power.py: T2M_MAX, T2M_MIN, RH2M, WS2M, ALLSKY_SFC_SW_DWN.
-    measures: "Daily highs and lows, humidity, wind and sunshine, from NASA's global weather record.",
+    // pipeline/sources/power.py: T2M_MAX, T2M_MIN, RH2M, WS2M, ALLSKY_SFC_SW_DWN. The live server code
+    // (src/lib/live/sources/power.ts) asks the same service for PRECTOTCORR (rain), T2M_MAX, T2M_MIN and GWETROOT.
+    measures: "Daily rain, highs and lows, humidity, wind, sunshine and root-zone soil wetness, from NASA's global weather record.",
     // findings.py: FROST_C = 0 (32 °F), HEAT_C = 32 (about 90 °F). dataset.py: tmax and VPD inputs.
-    use: "Sets your frost window (nights at 32 °F or colder) and counts heat days (highs near 90 °F or more). It also tells the planting model how hot and drying the air has been.",
+    use: "Sets your frost window (nights at 32 °F or colder), counts heat days (highs near 90 °F or more) and, for a field you search for, supplies the rain and soil wetness behind its dry-spell and water findings.",
     show: "always",
     scope: "field",
+    // Source: https://power.larc.nasa.gov/api/temporal/daily/point (docs: https://power.larc.nasa.gov/docs/services/api/temporal/daily/).
+    // "Since 1981" and "about 0.5 degrees" are POWER's documented record start and its MERRA-2 grid (0.5 x 0.625 deg).
+    // The app may read a shorter span, so no span of years that the app reads is claimed here.
+    live: {
+      endpoint: "https://power.larc.nasa.gov/api/temporal/daily/point",
+      coverage: "global",
+      docs: "https://power.larc.nasa.gov/docs/services/api/temporal/daily/",
+      note: "Daily values since 1981 on a grid about 0.5° wide (roughly 50 km).",
+    },
     // pipeline/sources/power.py SOURCE
     fallback: {
       dataset: "NASA POWER daily (Agroclimatology)",
@@ -233,7 +294,8 @@ export const CATALOG: CatalogEntry[] = [
     group: "nasa",
     short: "Blue Marble",
     kind: "Earth image",
-    match: /Blue Marble/i,
+    // Not a GIBS picture layer, one of which is also called Blue Marble.
+    match: /^(?!.*GIBS).*Blue Marble/i,
     // public/earth/README.md
     measures: "A picture of the whole Earth with land relief and ocean depth, the December 2004 edition.",
     use: "The globe on this page and the flight down to your field. It is a picture only: no advice comes from it.",
@@ -246,6 +308,33 @@ export const CATALOG: CatalogEntry[] = [
       provider: "NASA",
       url: "https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/",
       years: "December 2004",
+    },
+  },
+  {
+    key: "gibs",
+    group: "nasa",
+    short: "NASA GIBS",
+    kind: "satellite pictures",
+    match: /\bGIBS\b|Global Imagery Browse/i,
+    // src/components/shared/SatelliteTile.tsx: MODIS Terra true colour and greenness, and a Blue Marble relief map.
+    measures: "Satellite pictures of any place on Earth, drawn on request as a map by NASA's Global Imagery Browse Services.",
+    use: "Draws the satellite picture of your field's surroundings on the map outside the six Charlotte-area counties, and in the small locator beside the field pages.",
+    show: "always",
+    scope: "site",
+    where: ["The map outside the six counties", "The field locator"],
+    // Source: https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi (docs: https://nasa-gibs.github.io/gibs-api-docs/).
+    live: {
+      endpoint: "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi",
+      coverage: "global",
+      docs: "https://nasa-gibs.github.io/gibs-api-docs/",
+      note: "Pictures are coarse, 250 m to 500 m a pixel, so one field shows as a few pixels at most.",
+    },
+    // src/components/shared/SatelliteTile.tsx GIBS_LAYERS: MODIS layers 250 m, relief map 500 m. No years: each picture is dated.
+    fallback: {
+      dataset: "NASA GIBS Web Map Service (MODIS Terra true colour and NDVI, Blue Marble shaded relief)",
+      provider: "NASA",
+      url: "https://nasa-gibs.github.io/gibs-api-docs/",
+      resolution: "250-500 m",
     },
   },
 
@@ -262,6 +351,15 @@ export const CATALOG: CatalogEntry[] = [
     use: "Reads your field's crop history and names the rotation you grow now: the starting point for every comparison.",
     show: "always",
     scope: "field",
+    // Source: https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue (CropScape; docs:
+    // https://nassgeodata.gmu.edu/CropScape/devhelp/help.html, not reachable from the build machine, so unchecked).
+    // 30 m and 2008 are the figures in the task brief and the fallback below.
+    live: {
+      endpoint: "https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue",
+      coverage: "us",
+      docs: "https://nassgeodata.gmu.edu/CropScape/devhelp/help.html",
+      note: "The crop on a 30 m patch for each year since 2008. Nothing outside the United States.",
+    },
     // pipeline/sources/cdl.py SOURCE
     fallback: {
       dataset: "Cropland Data Layer (CDL)",
@@ -283,6 +381,17 @@ export const CATALOG: CatalogEntry[] = [
     show: "always",
     scope: "site",
     where: ["Find your field"],
+    // Source: https://services3.arcgis.com/g6eV2CrSSwCZj8Mc/arcgis/rest/services/NASS_Crop_Sequence_Boundaries_2024/FeatureServer/0/query
+    // (src/lib/live/sources/csb.ts). USDA publishes the boundaries only as a national download
+    // (https://www.nass.usda.gov/Research_and_Science/Crop-Sequence-Boundaries/index.php), so the live lookup uses a
+    // public 2024 copy on ArcGIS Online. Per that file's header it holds 477,079 of its 477,416 polygons in Minnesota.
+    live: {
+      endpoint:
+        "https://services3.arcgis.com/g6eV2CrSSwCZj8Mc/arcgis/rest/services/NASS_Crop_Sequence_Boundaries_2024/FeatureServer/0/query",
+      coverage: "minnesota",
+      docs: "https://www.nass.usda.gov/Research_and_Science/Crop-Sequence-Boundaries/index.php",
+      note: "A public copy of the 2024 USDA boundaries that holds almost only Minnesota. Elsewhere the field outline is left out.",
+    },
     // Years and resolution are not documented in the repo, so none are given.
     fallback: {
       dataset: "USDA NASS Crop Sequence Boundaries",
@@ -302,6 +411,15 @@ export const CATALOG: CatalogEntry[] = [
     use: "Sizes the soil water bucket on the planting page and supplies the soil part of the erosion risk.",
     show: "always",
     scope: "field",
+    // Source: https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest (Soil Data Access; docs:
+    // https://sdmdataaccess.sc.egov.usda.gov/WebServiceHelp.aspx). The survey is a map of soil units drawn at
+    // county-survey scale (see the fallback below), so no ground size in metres is stated.
+    live: {
+      endpoint: "https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest",
+      coverage: "us",
+      docs: "https://sdmdataaccess.sc.egov.usda.gov/WebServiceHelp.aspx",
+      note: "Soil units drawn on county survey maps. Nothing outside the United States.",
+    },
     // pipeline/sources/ssurgo.py SOURCE
     fallback: {
       dataset: "SSURGO (Soil Data Access)",
@@ -337,7 +455,8 @@ export const CATALOG: CatalogEntry[] = [
     group: "other",
     short: "Open-Meteo",
     kind: "weather forecast",
-    match: /Open-?Meteo/i,
+    // Not the elevation and geocoding entries below, which share the provider name: the whole text is checked.
+    match: /^(?!.*(?:Elevation|Geocoding)).*Open-?Meteo/i,
     // pipeline/sources/openmeteo.py DAILY_VARS: rain, temperature, reference ET, vapour pressure deficit.
     measures: "The weather forecast for the next 16 days: rain, temperature and how fast the air will dry the soil.",
     // src/app/api/forecast/route.ts: live when online, the saved snapshot otherwise.
@@ -345,6 +464,14 @@ export const CATALOG: CatalogEntry[] = [
     show: "always",
     scope: "site",
     where: ["When to plant"],
+    // Source: https://api.open-meteo.com/v1/forecast (docs: https://open-meteo.com/en/docs). 16 days is the span the
+    // planting calendar asks for (pipeline/sources/openmeteo.py).
+    live: {
+      endpoint: "https://api.open-meteo.com/v1/forecast",
+      coverage: "global",
+      docs: "https://open-meteo.com/en/docs",
+      note: "The next 16 days, for any point on Earth.",
+    },
     // openmeteo.py: CC BY 4.0, credit "Weather data by Open-Meteo.com" wherever the data are shown.
     credit: { text: "Weather data by Open-Meteo.com", url: "https://open-meteo.com/" },
     // pipeline/sources/openmeteo.py SOURCE
@@ -354,6 +481,62 @@ export const CATALOG: CatalogEntry[] = [
       url: "https://open-meteo.com/en/docs",
       years: "forecast",
       resolution: "best-match model, 1-25 km",
+    },
+  },
+  {
+    key: "open-meteo-elevation",
+    group: "other",
+    short: "Open-Meteo Elevation",
+    kind: "terrain height and slope",
+    match: /Open-?Meteo Elevation|Copernicus DEM/i,
+    // src/lib/live/sources/elevation.ts: nine heights 100 m apart give the slope (Horn's 3 x 3 method).
+    measures: "The height of the land above sea level, from the European Copernicus elevation model.",
+    use: "Gives the slope of a field you search for, which feeds its erosion risk, anywhere on Earth.",
+    show: "always",
+    scope: "site",
+    where: ["Fields you search for"],
+    // Open-Meteo asks for a credit wherever its data are shown (https://open-meteo.com/en/license).
+    credit: { text: "Data by Open-Meteo.com", url: "https://open-meteo.com/" },
+    // Source: https://api.open-meteo.com/v1/elevation (docs: https://open-meteo.com/en/docs/elevation-api).
+    live: {
+      endpoint: "https://api.open-meteo.com/v1/elevation",
+      coverage: "global",
+      docs: "https://open-meteo.com/en/docs/elevation-api",
+      note: "Heights on a 90 m grid.",
+    },
+    // src/lib/live/sources/elevation.ts SOURCE
+    fallback: {
+      dataset: "Copernicus DEM GLO-90 via the Open-Meteo Elevation API",
+      provider: "Open-Meteo",
+      url: "https://open-meteo.com/en/docs/elevation-api",
+      resolution: "90 m",
+    },
+  },
+  {
+    key: "open-meteo-geocoding",
+    group: "other",
+    short: "Open-Meteo Geocoding",
+    kind: "place search",
+    match: /Open-?Meteo Geocoding/i,
+    measures: "Matches the name of a town, region or country anywhere in the world to a point on the map.",
+    use: "The place-name search on the first page, for anywhere the US address search does not reach.",
+    show: "always",
+    scope: "site",
+    where: ["Find your field"],
+    // Open-Meteo asks for a credit wherever its data are shown (https://open-meteo.com/en/license).
+    credit: { text: "Data by Open-Meteo.com", url: "https://open-meteo.com/" },
+    // Source: https://geocoding-api.open-meteo.com/v1/search (docs: https://open-meteo.com/en/docs/geocoding-api).
+    live: {
+      endpoint: "https://geocoding-api.open-meteo.com/v1/search",
+      coverage: "global",
+      docs: "https://open-meteo.com/en/docs/geocoding-api",
+      note: "Place names worldwide, not street addresses.",
+    },
+    // Years and resolution are not documented for a search service, so none are given.
+    fallback: {
+      dataset: "Open-Meteo Geocoding API (place search)",
+      provider: "Open-Meteo",
+      url: "https://open-meteo.com/en/docs/geocoding-api",
     },
   },
   {
@@ -401,13 +584,20 @@ export const CATALOG: CatalogEntry[] = [
     group: "other",
     short: "US Census Geocoder",
     kind: "address search",
-    match: /Census Geocoder/i,
+    match: /Census (?:Bureau )?Geocoder/i,
     // docs/fable-build-prompt.md sections 5.1 and 6.
     measures: "Matches a US street address to a point on the map.",
     use: "The address search on the first page: we match what you type, then look for fields near that point.",
     show: "always",
     scope: "site",
     where: ["Find your field"],
+    // Source: https://geocoding.geo.census.gov/geocoder/ (docs: https://geocoding.geo.census.gov/geocoder/Geocoding_Services_API.html).
+    live: {
+      endpoint: "https://geocoding.geo.census.gov/geocoder/",
+      coverage: "us",
+      docs: "https://geocoding.geo.census.gov/geocoder/Geocoding_Services_API.html",
+      note: "Street addresses in the United States only.",
+    },
     fallback: {
       dataset: "Geocoder (address search)",
       provider: "US Census Bureau",
@@ -434,20 +624,26 @@ export const CATALOG: CatalogEntry[] = [
   },
 ];
 
-export const GROUP_COPY: Record<DatasetGroup, { id: string; title: string; lede: string }> = {
+export const GROUP_COPY: Record<DatasetGroup, { id: string; eyebrow: string; title: string; jump: string; lede: string }> = {
   nasa: {
     id: "nasa",
+    eyebrow: "NASA",
     title: "NASA satellites and models",
+    jump: "NASA",
     lede: "Resolution is the size of one reading on the ground. Years are the span each record covers.",
   },
   usda: {
     id: "usda",
+    eyebrow: "USDA",
     title: "USDA records",
+    jump: "USDA",
     lede: "What grew on your field, what the soil is like, and what crops yield and sell for nearby.",
   },
   other: {
     id: "more",
-    title: "Forecast, ground checks and maps",
-    lede: "The look ahead, the checks on the ground, and the lines the maps are drawn with.",
+    eyebrow: "More sources",
+    title: "Forecast, search, ground checks and maps",
+    jump: "Forecast and maps",
+    lede: "The look ahead, the place search, the terrain, the checks on the ground and the lines the maps are drawn with.",
   },
 };

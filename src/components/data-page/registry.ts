@@ -3,7 +3,14 @@
 // Pure functions, server side. Everything read from the field files is checked with type guards,
 // because the pipeline rewrites those files.
 
-import { CATALOG, GROUP_ORDER, type CatalogEntry, type DatasetGroup, type DatasetSource } from "@/components/data-page/catalog";
+import {
+  CATALOG,
+  GROUP_ORDER,
+  type CatalogEntry,
+  type DatasetGroup,
+  type DatasetSource,
+  type LiveInfo,
+} from "@/components/data-page/catalog";
 import type { LoadedField } from "@/lib/content";
 import type { FindingId, Source, SourceProvider } from "@/lib/types";
 
@@ -41,6 +48,10 @@ export type ResolvedDataset = {
   measures: string;
   use: string;
   credit?: { text: string; url: string };
+  /** "field": evidence cited in the field files. "site": used by the site itself (maps, search, pictures). */
+  scope: CatalogEntry["scope"];
+  /** Set when the app also reads this live, for a point you search for. */
+  live?: LiveInfo;
   /** Name, years, resolution and link: from the field files when cited, else the documented fallback. */
   source: DatasetSource;
   /** True when `source` came from a Source object in the field files. */
@@ -262,6 +273,8 @@ export function buildRegistry(fields: readonly LoadedField[]): Registry {
       measures: entry.measures,
       use: entry.use,
       credit: entry.credit,
+      scope: entry.scope,
+      live: entry.live,
       source,
       fromData: ranked.length > 0,
       variants: ranked.slice(1),

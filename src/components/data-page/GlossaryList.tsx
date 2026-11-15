@@ -1,5 +1,6 @@
 // Science terms in plain words, straight from data/glossary.json, so the page and the
-// "What does this mean?" panels in the app always say the same thing.
+// "What does this mean?" panels in the app always say the same thing. Two columns of small type,
+// read down the first column and then down the second.
 
 import { EmptyState } from "@/components/shared/States";
 import type { Glossary } from "@/lib/types";
@@ -15,11 +16,11 @@ export function GlossaryList({ glossary }: { glossary: Glossary }) {
   }
 
   return (
-    <dl className="divide-y divide-line border-y border-line">
+    <dl className="columns-2 gap-x-12">
       {entries.map((e) => (
-        <div key={e.key} id={`term-${e.key}`} className="grid grid-cols-[190px_minmax(0,1fr)] gap-x-6 py-4">
-          <dt className="font-display text-[18px] font-semibold leading-snug tracking-tight text-loam">{e.term}</dt>
-          <dd className="max-w-[62ch] text-base leading-[1.5] text-loam-2">{e.plain}</dd>
+        <div key={e.key} id={`term-${e.key}`} className="break-inside-avoid border-t border-line py-4">
+          <dt className="text-small font-semibold tracking-[-0.01em] text-loam">{e.term}</dt>
+          <dd className="mt-1 text-small text-loam-2">{e.plain}</dd>
         </div>
       ))}
     </dl>
