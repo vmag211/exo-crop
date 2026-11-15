@@ -1,67 +1,85 @@
-// Top of the field story, set like the head of a field report: the field's name, one sentence on
-// what is grown now, then a ruled row of facts (county, size, soil).
-// The Field type has no soil or summary key: the soil description is read from the erosion
-// finding and the sentence from the current strategy. Either is left out quietly when absent.
+// Top of the field story, set like the masthead of a field report: an eyebrow, the field's name,
+// one sentence on what is grown now, then a ruled row of facts (place, size, soil) in Geist Mono.
+// A live field carries its tag and the date it was read; a sample field says plainly that its
+// figures are placeholders. Facts the field file does not carry are left out quietly: the Field type
+// has no soil or summary key, so the soil description is read from the erosion finding and the
+// sentence from the current strategy.
 
-import { formatAcres } from "@/components/shared/format";
-import { Icon } from "@/components/shared/Icon";
+import type { ReactNode } from "react";
+
+import { fetchedOn, fieldInfo } from "@/components/shared/fieldMeta";
+import { FieldTag } from "@/components/shared/FieldTag";
+import { formatCoordinates } from "@/components/shared/format";
 import { SourceCaption } from "@/components/shared/SourceCaption";
-import { currentStrategy, formatCoordinates, soilDescription } from "@/components/story/story-data";
+import { formatArea } from "@/components/shared/units";
+import { currentStrategy, soilDescription } from "@/components/story/story-data";
 import type { LoadedField } from "@/lib/content";
 
+function Fact({ label, children, className = "" }: { label: string; children: ReactNode; className?: string }) {
+  return (
+    <div className={`min-w-0 ${className}`}>
+      <dt className="eyebrow [--eyebrow-color:var(--color-muted)]">{label}</dt>
+      <dd className="mt-2">{children}</dd>
+    </div>
+  );
+}
+
 export function StoryHeader({ field, titleId }: { field: LoadedField; titleId: string }) {
-  const acres = formatAcres(field.acres);
-  const county = typeof field.county === "string" ? field.county.trim() : "";
+  const info = fieldInfo(field);
   const coordinates = formatCoordinates(field.lat, field.lon);
+  const area = formatArea(field.acres, info.units);
   const soil = soilDescription(field);
   const summary = currentStrategy(field)?.summary?.trim();
-  const hasFacts = Boolean(county || coordinates || acres || soil);
+  const readOn = info.live ? fetchedOn(info) : null;
+  // The place falls back to the coordinates when nothing else is known: do not print them twice.
+  const placeIsCoordinates = coordinates !== null && info.place === coordinates;
 
   return (
     <header>
-      <div className="flex min-h-7 items-center justify-between gap-6">
-        <p className="text-[15px] font-medium text-teal">Field story</p>
-        {field._meta?.mock === true ? (
-          <p className="inline-flex min-h-7 items-center gap-1.5 rounded-full border border-line bg-paper py-1 ps-2.5 pe-3 leading-tight text-loam-2">
-            <Icon name="info" size={16} className="text-muted" />
-            Sample data: placeholder figures, not yet measured for this field.
-          </p>
-        ) : null}
+      <div className="flex min-h-7 flex-wrap items-center gap-x-4 gap-y-2">
+        <p className="eyebrow">Field story</p>
+        <FieldTag info={info} />
+        {readOn ? <p className="figure text-caption text-muted">Read on {readOn}</p> : null}
       </div>
 
-      <h1 id={titleId} className="mt-2 text-[40px]">
+      <h1 id={titleId} className="mt-4 text-h1">
         {field.name}
       </h1>
-      {summary ? <p className="mt-3 max-w-[60ch] text-xl leading-snug text-loam-2">{summary}</p> : null}
+      {summary ? <p className="mt-4 max-w-[62ch] text-lede text-loam-2">{summary}</p> : null}
 
-      {hasFacts ? (
-        <dl className="mt-7 flex border-t border-loam pt-5 [&>div+div]:ml-8 [&>div+div]:border-l [&>div+div]:border-line [&>div+div]:pl-8">
-          {county || coordinates ? (
-            <div className="shrink-0">
-              <dt className="text-[13px] text-muted">Location</dt>
-              {county ? <dd className="mt-1 font-medium">{county}</dd> : null}
-              {coordinates ? (
-                <dd className={`figure text-[13px] ${county ? "mt-1 text-muted" : "mt-1.5 text-loam"}`}>{coordinates}</dd>
-              ) : null}
-            </div>
-          ) : null}
-          {acres ? (
-            <div className="shrink-0">
-              <dt className="text-[13px] text-muted">Size</dt>
-              <dd className="figure mt-1 font-medium">{acres}</dd>
-            </div>
-          ) : null}
-          {soil ? (
-            <div className="min-w-0 flex-1">
-              <dt className="text-[13px] text-muted">Soil</dt>
-              <dd className="mt-1 max-w-[52ch] font-medium">{soil.text}</dd>
-              <dd className="mt-1">
-                <SourceCaption sources={soil.sources} note={soil.sources.length === 0 ? "From the erosion finding below, which lists its sources." : undefined} />
-              </dd>
-            </div>
-          ) : null}
-        </dl>
+      {info.sample ? (
+        <p className="mt-4 max-w-[62ch] text-caption text-muted">
+          Sample data: the figures on this page are placeholders, not yet measured for this field.
+        </p>
       ) : null}
+      {info.coarse ? (
+        <p className="mt-2 max-w-[62ch] text-caption text-muted">
+          Only coarse data (about 10 km per cell) is available here, so claims about this exact field are softer.
+        </p>
+      ) : null}
+
+      <dl className="mt-8 flex gap-10 border-t border-loam pt-5 text-[15px]">
+        <Fact label="Place" className="shrink-0">
+          <span className="block font-mono font-medium tracking-[-0.01em] text-loam">{info.place}</span>
+          <span className="mt-1 block text-[13px] text-muted">{info.regionLabel}</span>
+          {coordinates && !placeIsCoordinates ? <span className="figure mt-1 block text-[13px] text-muted">{coordinates}</span> : null}
+        </Fact>
+        {area ? (
+          <Fact label="Size" className="shrink-0">
+            <span className="figure block font-medium text-loam">{area}</span>
+          </Fact>
+        ) : null}
+        {soil ? (
+          <Fact label="Soil" className="flex-1">
+            <span className="block max-w-[52ch] font-medium text-loam">{soil.text}</span>
+            <SourceCaption
+              sources={soil.sources}
+              note={soil.sources.length === 0 ? "From the erosion finding below, which lists its sources." : undefined}
+              className="mt-1.5"
+            />
+          </Fact>
+        ) : null}
+      </dl>
     </header>
   );
 }

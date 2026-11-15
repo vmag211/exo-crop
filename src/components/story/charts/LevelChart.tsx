@@ -1,20 +1,16 @@
 // Erosion risk: the level as a three-step gauge (low, medium and high all labelled, steps up to the
-// current level filled in its colour), then the reasons as a ruled list: label, then the value with
-// its number set as a figure.
+// current level filled in its risk colour next to its risk word), then the reasons as a ruled list:
+// label, then the value with its number set as a figure in Geist Mono.
+// This is the one chart where risk colours appear, and always beside the word.
 
 import { RISK_COLOR } from "@/components/shared/RiskLevel";
 import { RISK_WORD } from "@/components/shared/format";
 import { ChartEmpty, ChartSubtitle } from "@/components/story/charts/parts";
 import { parseLevel } from "@/components/story/charts/guards";
+import { splitFigure } from "@/components/story/charts/scale";
 import type { RiskLevel } from "@/lib/types";
 
 const STEPS: readonly RiskLevel[] = ["low", "medium", "high"];
-
-/** "6% average" -> { figure: "6%", rest: " average" }. Text with no leading number has no figure. */
-function splitFigure(value: string): { figure: string | null; rest: string } {
-  const m = /^([+\-−]?\d[\d.,]*(?:\s?(?:%|°[CF]))?)(?=\s|$)([\s\S]*)$/.exec(value.trim());
-  return m ? { figure: m[1], rest: m[2] } : { figure: null, rest: value.trim() };
-}
 
 export function LevelChart({ data }: { data: unknown }) {
   const parsed = parseLevel(data);
@@ -34,10 +30,10 @@ export function LevelChart({ data }: { data: unknown }) {
               <span
                 aria-hidden="true"
                 className="block h-3 rounded-full"
-                style={{ background: isCurrent ? RISK_COLOR[step] : `color-mix(in srgb, ${RISK_COLOR[step]} 26%, var(--color-paper))` }}
+                style={{ background: isCurrent ? RISK_COLOR[step] : `color-mix(in srgb, ${RISK_COLOR[step]} 22%, var(--color-paper))` }}
               />
               <span
-                className={`mt-2 flex items-center gap-1.5 text-[14px] leading-none ${
+                className={`mt-2 flex items-center gap-1.5 font-mono text-[12px] uppercase leading-none tracking-[0.06em] ${
                   isCurrent ? "font-medium text-loam" : "text-muted"
                 }`}
               >
@@ -55,9 +51,9 @@ export function LevelChart({ data }: { data: unknown }) {
       </ol>
 
       <div className="mt-5">
-        <p className="text-[13px] font-medium text-loam-2">What sets this rating</p>
+        <p className="font-mono text-[12px] uppercase leading-none tracking-[0.06em] text-muted">What sets this rating</p>
         {reasons.length > 0 ? (
-          <dl className="mt-2 border-t border-line">
+          <dl className="mt-3 border-t border-line">
             {reasons.map((r, i) => {
               const { figure, rest } = splitFigure(r.value);
               return (

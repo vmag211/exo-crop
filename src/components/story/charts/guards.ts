@@ -51,6 +51,20 @@ export function parseMonths(data: unknown): Parsed<MonthsData> {
   };
 }
 
+/** "Nov to Apr": the runs of bare months, read round the year end ("Dec, Jan" is one run). "All year" when every month is bare. */
+export function bareRuns(cover: readonly CoverState[], months: readonly string[]): string {
+  const bare = cover.map((c) => c === "bare");
+  if (bare.every(Boolean)) return "All year";
+  const runs: string[] = [];
+  for (let i = 0; i < 12; i++) {
+    if (!bare[i] || bare[(i + 11) % 12]) continue;
+    let end = i;
+    while (bare[(end + 1) % 12]) end = (end + 1) % 12;
+    runs.push(end === i ? months[i] : `${months[i]} to ${months[end]}`);
+  }
+  return runs.join(", ");
+}
+
 // --- monthlyBars (risky-seasons) --------------------------------------------------------------
 
 export type BarSeries = { key: string; label: string; values: number[] };

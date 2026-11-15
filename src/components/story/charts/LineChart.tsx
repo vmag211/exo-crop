@@ -1,12 +1,23 @@
-// Water trend: one value per year as a line with a dot on every year, a faint grid, a labelled
-// y axis (with its unit) and year axis, the latest year emphasised and labelled, and the trend
-// written out in words from data.trend. The dashed line uses the slope stated in the file,
-// anchored on the average of the plotted years, and is left out if it would leave the axis.
+// Water trend: one value per year as a teal line with a dot on every year, a hairline grid, a
+// labelled y axis (with its unit) and year axis, the latest year emphasised and labelled on the
+// line itself, and the trend written out in words from data.trend. The dashed line uses the slope
+// stated in the file, anchored on the average of the plotted years, and is left out if it would
+// leave the axis. The sentence under the chart carries the key for the dashed line, so there is no
+// separate legend.
 
-import { ChartEmpty, ChartSubtitle, GridLine, INK, LineKey, Legend, LegendItem, YTick } from "@/components/story/charts/parts";
+import {
+  AXIS_TEXT,
+  ChartEmpty,
+  ChartSubtitle,
+  GridLine,
+  INK,
+  LineKey,
+  YTick,
+} from "@/components/story/charts/parts";
 import { parseLine, type TrendDirection } from "@/components/story/charts/guards";
-import { along, decimalsOf, formatNumber, niceAxis, pct, unitInWords } from "@/components/story/charts/scale";
+import { along, decimalsOf, formatNumber, niceAxis, pct, snap, unitInWords } from "@/components/story/charts/scale";
 
+const PLOT = 176;
 const PLOT_H = "h-[176px]";
 
 /** "2 inches", "51 millimetres", "1.4 percentage points": the unit a change is written in. */
@@ -26,7 +37,7 @@ function TrendArrow({ direction }: { direction: TrendDirection }) {
   const d = direction === "up" ? "M12 19V5M6 11l6-6 6 6" : direction === "down" ? "M12 5v14M6 13l6 6 6-6" : "M5 12h14M13 6l6 6-6 6";
   return (
     <svg aria-hidden="true" width={18} height={18} viewBox="0 0 24 24" className="mt-0.5 shrink-0 text-loam-2">
-      <path d={d} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+      <path d={d} fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -86,13 +97,13 @@ export function LineChart({ data }: { data: unknown }) {
       </ChartSubtitle>
 
       <div className="mt-3 grid grid-cols-[2.75rem_1fr_4.25rem] gap-x-2">
-        <p aria-hidden="true" className="col-span-3 mb-2 text-[12px] leading-none text-muted">
-          {cut ? `${unitInWords(unit)} · axis starts at ${tick(axis.lo)}` : unitInWords(unit)}
+        <p aria-hidden="true" className={`${AXIS_TEXT} col-span-3 mb-3`}>
+          {cut ? `${unit} · axis starts at ${tick(axis.lo)}` : unit}
         </p>
 
         <div aria-hidden="true" className={`relative ${PLOT_H}`}>
           {axis.ticks.map((t) => (
-            <YTick key={t} fromBottom={pct(y(t))}>
+            <YTick key={t} fromBottom={snap(y(t), PLOT)}>
               {tick(t)}
             </YTick>
           ))}
@@ -100,10 +111,11 @@ export function LineChart({ data }: { data: unknown }) {
 
         <div role="img" aria-label={summary} className={`relative ${PLOT_H}`}>
           {axis.ticks.map((t) => (
-            <GridLine key={t} fromBottom={pct(y(t))} strong={t === axis.lo && axis.lo === 0} dashed={t === axis.lo && cut} />
+            <GridLine key={t} fromBottom={snap(y(t), PLOT)} strong={t === axis.lo && axis.lo === 0} dashed={t === axis.lo && cut} />
           ))}
+          {/* Year ticks hang below the baseline. */}
           {years.map((yr) => (
-            <span key={yr} aria-hidden="true" className="absolute inset-y-0 w-px bg-line/60" style={{ left: pct(x(yr)) }} />
+            <span key={yr} aria-hidden="true" className="absolute -bottom-1 h-1 w-px bg-loam/30" style={{ left: pct(x(yr)) }} />
           ))}
 
           <svg
@@ -125,8 +137,8 @@ export function LineChart({ data }: { data: unknown }) {
             <path
               d={`M${path.join(" L")}`}
               fill="none"
-              stroke={INK.skyDeep}
-              strokeWidth={2}
+              stroke={INK.data}
+              strokeWidth={1.75}
               strokeLinejoin="round"
               strokeLinecap="round"
               vectorEffect="non-scaling-stroke"
@@ -138,16 +150,17 @@ export function LineChart({ data }: { data: unknown }) {
               key={p.year}
               aria-hidden="true"
               className="absolute size-[5px] -translate-x-1/2 translate-y-1/2 rounded-full"
-              style={{ left: pct(x(p.year)), bottom: pct(y(p.value)), background: INK.skyDeep }}
+              style={{ left: pct(x(p.year)), bottom: pct(y(p.value)), background: INK.data }}
             />
           ))}
           <span
             aria-hidden="true"
             className="absolute size-3 -translate-x-1/2 translate-y-1/2 rounded-full ring-[3px] ring-paper"
-            style={{ left: "100%", bottom: pct(y(last.value)), background: INK.skyDeep }}
+            style={{ left: "100%", bottom: pct(y(last.value)), background: INK.data }}
           />
         </div>
 
+        {/* The latest value is labelled on the line itself, at the height of its point. */}
         <div aria-hidden="true" className={`relative ${PLOT_H}`}>
           <p
             className="absolute left-2 -translate-y-1/2 leading-tight"
@@ -157,18 +170,14 @@ export function LineChart({ data }: { data: unknown }) {
               {fmt(last.value)}
               {inlineUnit(unit)}
             </span>
-            <span className="block text-[12px] text-muted">{last.year}</span>
+            <span className={`${AXIS_TEXT} mt-0.5 block`}>{last.year}</span>
           </p>
         </div>
 
         <span />
-        <div aria-hidden="true" className="relative mt-1.5 h-4">
+        <div aria-hidden="true" className="relative mt-2.5 h-4">
           {years.map((yr) => (
-            <span
-              key={yr}
-              className="figure absolute -translate-x-1/2 text-[12px] leading-none text-muted"
-              style={{ left: pct(x(yr)) }}
-            >
+            <span key={yr} className={`${AXIS_TEXT} absolute -translate-x-1/2`} style={{ left: pct(x(yr)) }}>
               {yr}
             </span>
           ))}
@@ -186,16 +195,17 @@ export function LineChart({ data }: { data: unknown }) {
               {formatNumber(amount, decimalsOf(amount, 2))} {changeUnit(unit, amount)}
             </span>{" "}
             per decade, {first.year} to {last.year}.
+            {trendPath ? (
+              <span className="ml-2 inline-flex translate-y-[2px] items-center gap-1.5 text-[13px] text-muted">
+                <LineKey color={INK.rule} dashed />
+                trend line
+              </span>
+            ) : null}
           </span>
         </p>
       ) : (
         <p className="mt-4 text-[14px] text-muted">No trend is stated for this record, so only the yearly values are shown.</p>
       )}
-
-      <Legend className="mt-2.5">
-        <LegendItem swatch={<LineKey color={INK.skyDeep} point />}>Yearly value</LegendItem>
-        {trendPath ? <LegendItem swatch={<LineKey color={INK.rule} dashed />}>Trend line</LegendItem> : null}
-      </Legend>
     </div>
   );
 }
