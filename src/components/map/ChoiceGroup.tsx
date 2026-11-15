@@ -38,7 +38,9 @@ export function RadioMark({ selected }: { selected: boolean }) {
 export const TILE_BASE =
   "flex cursor-pointer rounded-control border px-3 py-2.5 transition-[background-color,border-color] duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-teal";
 export const TILE_SELECTED = "border-teal bg-teal-soft";
-export const TILE_IDLE = "border-line bg-paper hover:border-sage hover:bg-teal-soft/50";
+// The idle edge is the muted ink at 80 %: 3.6:1 on the white tile and 3.1:1 on the cream page, so it
+// meets the 3:1 non-text minimum (the old `border-line` hairline was only about 1.5:1).
+export const TILE_IDLE = "border-muted/80 bg-paper hover:border-teal hover:bg-teal-soft/50";
 
 export function ChoiceGroup<T extends string>({
   value,
