@@ -70,19 +70,32 @@ async function loadFrozenField(id: string): Promise<LoadedField | null> {
   return getField(id);
 }
 
+// A field page asks for the same live field several times at once (the rail, the metadata, the views, the
+// scenarios), before the first analysis has finished and been cached. Share the one analysis in flight so the
+// public services are called once, not four times (Nominatim allows one request a second).
+const analysesInFlight = new Map<string, Promise<LiveAnalysis | null>>();
+
 /**
  * The live analysis behind a live field id (the point is in the id). Not cached here: analyzeLivePoint caches
  * itself. A failure must never crash a page: it is logged and the page shows not-found.
  */
-async function loadLive(id: string): Promise<LiveAnalysis | null> {
+function loadLive(id: string): Promise<LiveAnalysis | null> {
   const point = parseLiveFieldId(id);
-  if (!point) return null;
-  try {
-    return await analyzeLivePoint(point.lat, point.lon);
-  } catch (err) {
-    console.error(`[live] analysis of ${id} failed:`, err);
-    return null;
-  }
+  if (!point) return Promise.resolve(null);
+  const pending = analysesInFlight.get(id);
+  if (pending) return pending;
+  const run = (async () => {
+    try {
+      return await analyzeLivePoint(point.lat, point.lon);
+    } catch (err) {
+      console.error(`[live] analysis of ${id} failed:`, err);
+      return null;
+    } finally {
+      analysesInFlight.delete(id);
+    }
+  })();
+  analysesInFlight.set(id, run);
+  return run;
 }
 
 /**

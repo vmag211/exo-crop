@@ -14,7 +14,7 @@ import { REGION_LABEL } from "../regions";
 import { DEFAULT_PRIORITIES, rankStrategies, type RankedStrategy } from "../ranking";
 import type { Planting, SavedAnswer, ScoreKey, Source, Strategy } from "../types";
 import type { ClimateSummary } from "./analysis";
-import { capitalize, lengthText, monthDayWords } from "./analysis/format";
+import { MONTH_LONG, capitalize, lengthText, monthDayWords } from "./analysis/format";
 import type { PlantingMeta } from "./planting";
 
 /** The longest an answer may be, in words. */
@@ -31,10 +31,12 @@ export type AnswerInputs = {
   us: boolean;
   /** Fields in this region are normally irrigated, so the scores assume it. */
   irrigated: boolean;
+  /** 1-12, the crop-season months of this place (the dry-spell share is read over them). */
+  growingMonths: number[];
   /** The crop history is the region's typical rotation, not a record of this field. */
   cropHistoryAssumed: boolean;
   bareMonthsBasis: "satellite" | "crop-calendar";
-  /** Plain names of the services that gave nothing for this place ("the USDA soil survey", ...). */
+  /** Plain names of the services that gave nothing for this place ("the USDA soil survey", ...), without the climate record (it has its own sentence). */
   missing: string[];
   /** The source of each input that answered; null when it did not. `climate` is always set (it is cited even when it failed). */
   sources: {
@@ -179,13 +181,15 @@ function plantingAnswer(inputs: AnswerInputs): SavedAnswer {
   const date = monthDayWords(best.date.slice(5));
   const sentences = [
     `Your best day in the next ${total} is ${date}, with ${best.level} dry-spell risk (modelled at about ${pct(best.risk)}%).`,
-    best.reasons[0] ? `Main reason: ${best.reasons[0]}` : null,
-    `${low} of the ${total} days are rated low risk.`,
     !plantingMeta.inWindow &&
       `${capitalize(planting.crop)} is outside its usual planting window right now, so treat this as a rough guide.`,
-    plantingMeta.forecastUsed
-      ? "Ratings blend past seasons with the 16-day forecast."
-      : "Ratings use past seasons only, because no forecast reached these days.",
+    best.reasons[0] ? `Main reason: ${best.reasons[0]}` : null,
+    `${low} of the ${total} days are rated low risk.`,
+    plantingMeta.engine === "forecast-only"
+      ? "Ratings rest on the 16-day forecast alone."
+      : plantingMeta.forecastUsed
+        ? "Ratings blend past seasons with the 16-day forecast."
+        : "Ratings use past seasons only, because no forecast reached these days.",
   ];
   return { question, answer: joinWithin(sentences), sources: climateSources };
 }
@@ -194,21 +198,20 @@ function plantingAnswer(inputs: AnswerInputs): SavedAnswer {
 
 function sureAnswer(inputs: AnswerInputs): SavedAnswer {
   const { summary, missing, cropHistoryAssumed, bareMonthsBasis, us, region, sources } = inputs;
-  const climateMissing = summary === null;
   const sentences: (string | false | null)[] = [
-    climateMissing
-      ? "NASA POWER gave too little rain and temperature record for this place, so the climate checks are missing and the cards use typical values for the region."
+    summary === null
+      ? "NASA POWER rain and temperature are missing or too short for this place, so the climate checks say Not enough data and the cards use typical regional values."
       : "Rain, heat and frost come from NASA POWER, a grid about 50 km wide, so your field can differ from it.",
     missing.length > 0 &&
-      `No data came back for ${listWords(missing)}; typical values for ${REGION_LABEL[region]} stand in.`,
+      `No data came back for ${listWords(missing)}; typical regional values (${REGION_LABEL[region]}) stand in.`,
     cropHistoryAssumed
       ? "Your crop history is assumed, not recorded, so the comparison with your current rotation may be off."
       : "Your crop history comes from USDA crop maps, which can misread a crop in a single year.",
+    !us && "Soil values are typical ones: the USDA soil survey covers the United States only.",
     bareMonthsBasis === "satellite"
       ? "Bare months come from NASA MODIS satellite greenness."
-      : "Bare months come from the usual crop calendar, not from satellite greenness.",
-    !us && "There is no soil survey outside the United States here, so soil values are typical ones.",
-    "This was analysed automatically from public data and not checked by hand.",
+      : "Satellite greenness did not come back, so bare months follow the usual crop calendar.",
+    "Analysed automatically from public data; not checked by hand.",
   ];
   return {
     question: "How sure is this?",
@@ -225,7 +228,7 @@ function listWords(items: string[]): string {
 // ---------------------------------------------------------------- 4. irrigation
 
 function irrigationAnswer(inputs: AnswerInputs): SavedAnswer {
-  const { strategies, summary, irrigated, us, sources } = inputs;
+  const { strategies, summary, irrigated, us, growingMonths, sources } = inputs;
   const units = us ? "us" : "metric";
   const current = strategies.find((s) => s.isCurrent);
   const bestWater = strategies.reduce<Strategy | null>(
@@ -246,7 +249,17 @@ function irrigationAnswer(inputs: AnswerInputs): SavedAnswer {
       "The scores use typical values for the region.",
     ];
   } else {
-    const dry = `A dry spell of 10 or more days in a row touches about ${pct(summary.dryShare)}% of growing-season months here, and the growing season brings about ${lengthText(summary.growingRainMm, units)} of rain.`;
+    // The growing month with the highest share of years that have a 10+ day dry spell.
+    const worst = growingMonths.reduce<number | null>(
+      (best, m) =>
+        best === null || summary.drySpellShareByMonth[m - 1] > summary.drySpellShareByMonth[best - 1] ? m : best,
+      null,
+    );
+    const worstText =
+      worst === null || summary.drySpellShareByMonth[worst - 1] <= 0
+        ? ""
+        : `, worst in ${MONTH_LONG[worst - 1]} (${pct(summary.drySpellShareByMonth[worst - 1])}% of years)`;
+    const dry = `A dry spell of 10 or more days in a row touches about ${pct(summary.dryShare)}% of growing-season months here${worstText}, and the growing season brings about ${lengthText(summary.growingRainMm, units)} of rain.`;
     sentences = irrigated
       ? [
           "Fields in this region are usually irrigated, and the water scores assume it.",
@@ -258,9 +271,8 @@ function irrigationAnswer(inputs: AnswerInputs): SavedAnswer {
           "These scores already assume no irrigation.",
           dry,
           water,
-          summary.dryShare >= 0.3
-            ? "With dry spells this common, the rotations with the higher water score are the safer bet."
-            : "Dry spells are uncommon here, so water is less of a limit.",
+          summary.dryShare >= 0.3 &&
+            "With dry spells this common, the rotations with the higher water score are the safer bet.",
         ];
   }
   return {

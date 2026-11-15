@@ -55,6 +55,9 @@ export type LiveAnalysis = { field: LoadedField; scenarios: FieldScenarios };
 const POWER_LAG_DAYS = 4;
 // Earliest Cropland Data Layer year asked for.
 const CDL_FIRST_YEAR = 2008;
+// A crop record needs this many crop-class years before it may name a rotation. The crop-map service is slow and a
+// call can lose most of its years; one or two years must not pass for "continuous corn".
+const MIN_HISTORY_YEARS = 4;
 // NDVI thresholds, the same as the frozen pipeline (pipeline/analysis/findings.py BARE_NDVI = 0.3): below 0.3 is bare soil
 // or residue, 0.5 and above is a crop canopy, in between is partial cover.
 const NDVI_BARE = 0.3;
@@ -117,6 +120,14 @@ function fieldName(place: Place | null, word: string | null, lat: number, lon: n
   return `${base} in ${place.county ?? place.admin ?? place.country}`;
 }
 
+/** The rotation as it reads inside "Going by the usual crop calendar for ...": "corn → soybean (assumed)", "mostly wheat (a mixed record)". */
+function rotationPhrase(label: string, assumed: boolean): string {
+  const lower = label.toLowerCase();
+  if (assumed) return `${lower} (assumed)`;
+  const mixed = /^mixed: (mostly .+)$/.exec(lower);
+  return mixed ? `${mixed[1]} (a mixed record)` : lower;
+}
+
 function coverFromNdvi(ndvi: number[]): CoverState[] {
   return ndvi.map((v) => (v >= NDVI_CROP ? "crop" : v >= NDVI_BARE ? "partial" : "bare"));
 }
@@ -175,7 +186,7 @@ async function analyzeRounded(lat: number, lon: number): Promise<LiveAnalysis | 
     let csb: Fetched<CsbHit> | null = null;
     let cdl: Fetched<CdlYear[]> | null = null;
     if (csbTried) csb = await timed("csb", csbAtPoint(lat, lon)); // https://services3.arcgis.com/g6eV2CrSSwCZj8Mc/arcgis/rest/services/NASS_Crop_Sequence_Boundaries_2024/FeatureServer/0/query
-    const csbUsable = csb !== null && csb.ok && csb.data.cropHistory.length > 0;
+    const csbUsable = csb !== null && csb.ok && csb.data.cropHistory.length >= MIN_HISTORY_YEARS;
     if (cdlTriedPossible && !csbUsable) {
       cdl = await timed("cdl", fetchCdlHistory(lat, lon, CDL_FIRST_YEAR, lastFullYear)); // https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue
     }
@@ -197,24 +208,34 @@ async function analyzeRounded(lat: number, lon: number): Promise<LiveAnalysis | 
   const units = us ? "us" : "metric";
 
   // e) crop history: field boundary, then crop maps, then the region's typical rotation (flagged as assumed).
+  const csbYears: HistoryEntry[] = csb && csb.ok ? csb.data.cropHistory : [];
+  const cdlYears: HistoryEntry[] =
+    cdl && cdl.ok ? cdl.data.flatMap((r) => (r.crop ? [{ year: r.year, crop: r.crop }] : [])) : [];
+  const cdlTooShort = cdlYears.length > 0 && cdlYears.length < MIN_HISTORY_YEARS;
   let history: HistoryEntry[] = [];
   let historySource: Source | null = null;
-  if (csb && csb.ok && csb.data.cropHistory.length > 0) {
-    history = csb.data.cropHistory;
+  if (csb && csb.ok && csbYears.length >= MIN_HISTORY_YEARS) {
+    history = csbYears;
     historySource = csb.source;
-  } else if (cdl && cdl.ok) {
-    history = cdl.data.flatMap((r) => (r.crop ? [{ year: r.year, crop: r.crop }] : []));
-    historySource = history.length > 0 ? cdl.source : null;
+  } else if (cdl && cdl.ok && cdlYears.length >= MIN_HISTORY_YEARS) {
+    history = cdlYears;
+    historySource = cdl.source;
   }
   let rotation = history.length > 0 ? detectRotation(history) : { label: "", sequence: [] as string[] };
   let cropHistoryAssumed = false;
   let cropHistoryNote: string | undefined;
   if (rotation.sequence.length === 0) {
     const a = assumedHistory(region, lastFullYear - 10, lastFullYear);
-    cropHistoryNote =
-      history.length > 0
-        ? `The USDA crop maps show no cropland on this point, so a typical rotation is assumed: ${a.rotation.label.toLowerCase()}, ${ASSUMED[region].phrase}.`
-        : a.note;
+    const assumedText = `a typical rotation is assumed: ${a.rotation.label.toLowerCase()}, ${ASSUMED[region].phrase}.`;
+    const recordYears = Math.max(csbYears.length, cdlYears.length);
+    if (history.length > 0 || (cdl && cdl.ok && recordYears === 0)) {
+      cropHistoryNote = `The USDA crop maps show no cropland on this point, so ${assumedText}`;
+    } else if (recordYears > 0) {
+      const years = recordYears === 1 ? "year" : "years";
+      cropHistoryNote = `Only ${recordYears} ${years} of USDA crop-map record came back for this point, too few to name a rotation, so ${assumedText}`;
+    } else {
+      cropHistoryNote = a.note;
+    }
     history = a.history;
     historySource = null;
     rotation = a.rotation;
@@ -238,7 +259,7 @@ async function analyzeRounded(lat: number, lon: number): Promise<LiveAnalysis | 
     const tropics = region === "choluteca" || region === "dry-corridor" || region === "tropical";
     calendarSource = referenceSource(tropics ? GIEWS_HND : NASS_DATES);
   }
-  const rotationWords = `${rotation.label.toLowerCase()}${cropHistoryAssumed ? " (assumed)" : ""}`;
+  const rotationWords = rotationPhrase(rotation.label, cropHistoryAssumed);
 
   // g) the five findings and the climate summary
   const trend = trendMonths(region, shift);
@@ -320,13 +341,14 @@ async function analyzeRounded(lat: number, lon: number): Promise<LiveAnalysis | 
 
   // The services that gave nothing. CDL and MODIS only count when they were tried; the field boundary is not listed
   // because the crop-map history (or the "assumed" flag) already says what happened to the crop record.
-  const failed: { name: string; source: Source }[] = [];
-  if (!power.ok) failed.push({ name: "NASA POWER rain and temperature", source: power.source });
-  if (!slope.ok) failed.push({ name: "the elevation model", source: slope.source });
-  if (!forecast.ok) failed.push({ name: "the 16-day forecast", source: forecast.source });
-  if (soil && !soil.ok) failed.push({ name: "the USDA soil survey", source: soil.source });
-  if (cdl && !cdl.ok) failed.push({ name: "USDA crop maps", source: cdl.source });
-  if (!ndvi.ok) failed.push({ name: "satellite greenness", source: ndvi.source });
+  const failed: { key: "power" | "slope" | "forecast" | "soil" | "cdl" | "ndvi"; name: string; source: Source }[] = [];
+  if (!power.ok) failed.push({ key: "power", name: "NASA POWER rain and temperature", source: power.source });
+  if (!slope.ok) failed.push({ key: "slope", name: "the elevation model", source: slope.source });
+  if (!forecast.ok) failed.push({ key: "forecast", name: "the 16-day forecast", source: forecast.source });
+  if (soil && !soil.ok) failed.push({ key: "soil", name: "the USDA soil survey", source: soil.source });
+  // A crop-map answer that lost most of its years counts as unavailable too (it could not name a rotation).
+  if (cdl && (!cdl.ok || cdlTooShort)) failed.push({ key: "cdl", name: "USDA crop maps", source: cdl.source });
+  if (!ndvi.ok) failed.push({ key: "ndvi", name: "satellite greenness", source: ndvi.source });
   const sourcesUnavailable = failed.map((f) => f.source.dataset);
 
   // j) saved answers
@@ -338,9 +360,11 @@ async function analyzeRounded(lat: number, lon: number): Promise<LiveAnalysis | 
     region,
     us,
     irrigated,
+    growingMonths: growing,
     cropHistoryAssumed,
     bareMonthsBasis: basis,
-    missing: failed.filter((f) => f.name !== "USDA crop maps").map((f) => f.name),
+    // The climate record, the crop maps and satellite greenness have their own sentences in the answers.
+    missing: failed.filter((f) => f.key !== "power" && f.key !== "cdl" && f.key !== "ndvi").map((f) => f.name),
     sources: {
       climate: power.source,
       forecast: sourceIf(forecast),
