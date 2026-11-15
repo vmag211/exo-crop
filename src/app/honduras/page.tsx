@@ -39,7 +39,7 @@ export default async function Page() {
       {field ? (
         <HondurasView field={field} glossary={glossary} />
       ) : (
-        <main id="main" className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col items-start gap-6 px-8 py-20">
+        <main id="main" className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col items-start gap-6 px-4 sm:px-6 lg:px-8 py-20">
           <h1 className="text-h1">The Honduras sample case</h1>
           <EmptyState className="max-w-2xl">
             We could not load the Honduras figures, so there is nothing to show here yet. The Charlotte-area fields still

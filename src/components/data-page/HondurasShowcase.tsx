@@ -23,7 +23,7 @@ export function HondurasShowcase({ field }: { field: LoadedField | null }) {
       aria-labelledby="next-heading"
       className="on-dark scroll-mt-24 overflow-hidden rounded-card bg-teal-deep shadow-lift"
     >
-      <div className="grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-x-16 p-12">
+      <div className="grid grid-cols-1 gap-x-16 gap-y-10 p-6 sm:p-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:p-12">
         <div>
           <p className="eyebrow">Sample case</p>
           <h2 id="next-heading" className="mt-4 text-h1">

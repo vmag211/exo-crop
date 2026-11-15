@@ -5,13 +5,13 @@ import Link from "next/link";
 
 import { Wordmark } from "@/components/shared/Wordmark";
 
-const LINK = "rounded-sm no-underline hover:underline";
+const LINK = "inline-flex min-h-11 items-center rounded-sm no-underline hover:underline md:min-h-0";
 
 export function Footer({ children }: { children?: React.ReactNode }) {
   return (
     <footer className="on-dark mt-auto bg-teal-deep text-paper">
-      <div className="mx-auto w-full max-w-[1600px] px-8 pb-8 pt-14">
-        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1fr)] gap-x-16 gap-y-10">
+      <div className="mx-auto w-full max-w-[1600px] px-4 pb-8 pt-12 sm:px-6 lg:px-8 lg:pt-14">
+        <div className="grid grid-cols-1 gap-x-16 gap-y-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1fr)] md:gap-y-10">
           <div>
             <Link href="/" className="inline-block rounded-md no-underline" aria-label="Exo Crop: find your field">
               <Wordmark tone="light" />
@@ -27,7 +27,7 @@ export function Footer({ children }: { children?: React.ReactNode }) {
           </div>
           <nav aria-label="More">
             <p className="eyebrow">Explore</p>
-            <ul className="mt-4 space-y-2.5 text-small font-medium">
+            <ul className="mt-2 text-small font-medium md:mt-4 md:space-y-2.5">
               <li>
                 <Link href="/" className={LINK}>
                   Find your field

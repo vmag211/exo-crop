@@ -5,7 +5,9 @@
  * tone, a framed square on a pale sky) and in the landing hero (dark tone, no frame, on a deep
  * teal section).
  *
- * - Drag with a pointer (with a little inertia), or focus it and use the arrow keys. Zoom with the
+ * - Drag with a pointer (with a little inertia), or focus it and use the arrow keys. On a touch
+ *   screen a sideways drag turns it and an up-or-down swipe scrolls the page (touch-action: pan-y),
+ *   so the globe never traps the page on a phone. Zoom with the
  *   + and - buttons, the + and - keys, a two-finger pinch, or a trackpad pinch (ctrl or cmd plus
  *   wheel). A plain wheel is never captured: it scrolls the page.
  * - Markers are plain DOM dots positioned every frame; near ones merge into count circles. A tap
@@ -1119,7 +1121,7 @@ export function Globe({
           ? "Click any land to analyze that spot."
           : "";
   const control =
-    "inline-flex size-8 items-center justify-center rounded-control border transition-colors disabled:cursor-not-allowed disabled:opacity-40 " +
+    "inline-flex size-8 items-center justify-center rounded-control border transition-colors pointer-coarse:size-11 disabled:cursor-not-allowed disabled:opacity-40 " +
     (dark
       ? "border-paper/25 bg-paper/10 text-paper not-disabled:hover:bg-paper/20 focus-visible:outline-paper"
       : "border-line bg-paper text-loam not-disabled:hover:border-sage not-disabled:hover:bg-teal-soft");
@@ -1192,7 +1194,7 @@ export function Globe({
           role="application"
           aria-roledescription="interactive globe"
           aria-label={`Globe of the Earth from NASA Blue Marble imagery. Drag it, or use the arrow keys, to turn it. Plus and minus zoom. Enter opens the spot at the centre.${markerNames}`}
-          className={`absolute inset-0 cursor-grab touch-none active:cursor-grabbing focus-visible:-outline-offset-4 ${
+          className={`absolute inset-0 cursor-grab touch-pan-y active:cursor-grabbing focus-visible:-outline-offset-4 ${
             dark ? "rounded-full focus-visible:outline-paper" : "rounded-card"
           }`}
         />

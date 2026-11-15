@@ -5,7 +5,7 @@
 
 export function CoarseBanner({ note, sample }: { note: string; sample: boolean }) {
   return (
-    <section aria-label="About these figures" className="mx-auto w-full max-w-[1200px] px-8 pt-12">
+    <section aria-label="About these figures" className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-12">
       <div className="max-w-3xl border-l-4 border-wheat py-1 pl-6">
         <p className="eyebrow">Read this first</p>
         <p className="mt-2 text-h4 text-loam">We assume maize every year</p>

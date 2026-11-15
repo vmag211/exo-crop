@@ -116,12 +116,12 @@ const STEPS: { title: string; body: string; picture: ReactNode }[] = [
 export function HowItWorks() {
   const last = STEPS.length - 1;
   return (
-    <section id="how" aria-labelledby="how-heading" className="scroll-mt-20 py-20">
-      <div className="mx-auto w-full max-w-[1280px] px-10">
+    <section id="how" aria-labelledby="how-heading" className="scroll-mt-20 py-14 md:py-20">
+      <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-10">
         <p className="text-[14px] font-medium text-teal">How it works</p>
         <h2
           id="how-heading"
-          className="mt-3 max-w-[22ch] font-display text-[40px] font-semibold leading-[1.06] tracking-[-0.03em] text-loam"
+          className="mt-3 max-w-[22ch] font-display text-[clamp(1.75rem,1.15rem+2.5vw,2.5rem)] font-semibold leading-[1.06] tracking-[-0.03em] text-loam"
         >
           From orbit to the furrow
         </h2>
@@ -130,7 +130,7 @@ export function HowItWorks() {
           rotations you could grow on it.
         </p>
 
-        <ol className="mt-14 grid grid-cols-4 gap-x-10">
+        <ol className="mt-10 grid grid-cols-1 gap-x-10 gap-y-12 sm:grid-cols-2 md:mt-14 lg:grid-cols-4">
           {STEPS.map((step, i) => (
             <li key={step.title}>
               {/* Numbered node, then a line that runs on to the next node across the column gap (-mr-10). */}
@@ -138,9 +138,9 @@ export function HowItWorks() {
                 <span className="figure flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-teal bg-cream text-[14px] text-teal">
                   {String(i + 1).padStart(2, "0")}
                 </span>
-                {i < last ? <span className="-mr-10 h-px flex-1 bg-teal/50" /> : null}
+                {i < last ? <span className="-mr-10 hidden h-px flex-1 bg-teal/50 lg:block" /> : null}
               </div>
-              <div className="mt-8">{step.picture}</div>
+              <div className="mt-6 md:mt-8">{step.picture}</div>
               <h3 className="mt-6 font-display text-[22px] font-semibold leading-tight tracking-[-0.02em] text-loam">
                 {step.title}
               </h3>

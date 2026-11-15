@@ -96,7 +96,7 @@ const RANGE =
   "[&::-moz-range-thumb]:bg-paper [&::-moz-range-thumb]:shadow-[0_1px_3px_rgb(18_38_42/0.28)]";
 
 const CHIP =
-  "inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 text-small font-medium " +
+  "inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 text-small font-medium pointer-coarse:h-11 " +
   "transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97]";
 const CHIP_ON = "border-transparent bg-teal text-paper";
 const CHIP_OFF = "border-muted/60 bg-paper text-loam-2 hover:border-teal hover:bg-teal-soft";
@@ -179,7 +179,7 @@ export function PriorityPanel({
     <section aria-labelledby="priorities-title" className="rounded-card border border-line bg-paper shadow-card">
       {/* Closed by default: the sliders and chips are one click away, and the summary says what is set. */}
       <details className="group">
-        <summary className="flex cursor-pointer list-none items-center gap-x-5 gap-y-1 rounded-card px-6 py-3.5 transition-colors duration-150 hover:bg-cream/60 group-open:rounded-b-none motion-reduce:transition-none [&::-webkit-details-marker]:hidden">
+        <summary className="flex cursor-pointer list-none items-center gap-x-5 gap-y-1 rounded-card px-4 py-3.5 transition-colors sm:px-6 duration-150 hover:bg-cream/60 group-open:rounded-b-none motion-reduce:transition-none [&::-webkit-details-marker]:hidden">
           <h2 id="priorities-title" className="shrink-0 text-h4 text-loam">
             Your priorities
           </h2>
@@ -191,8 +191,8 @@ export function PriorityPanel({
           </span>
         </summary>
 
-        <div className="border-t border-line px-6 pb-5 pt-4">
-          <div className="flex items-start justify-between gap-6">
+        <div className="border-t border-line px-4 pb-5 pt-4 sm:px-6">
+          <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:gap-6">
             <p className="max-w-[40em] text-small text-loam-2">
               What matters most to you? Slide each from 0 to {MAX_WEIGHT}. With all six at {BALANCED_WEIGHT}, they count
               the same.
@@ -201,14 +201,14 @@ export function PriorityPanel({
               type="button"
               onClick={onReset}
               disabled={!canReset}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-1 text-small font-medium text-teal underline decoration-sage underline-offset-4 transition-colors duration-150 hover:text-loam disabled:cursor-default disabled:text-muted disabled:no-underline"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-1 text-small font-medium text-teal underline decoration-sage pointer-coarse:min-h-11 underline-offset-4 transition-colors duration-150 hover:text-loam disabled:cursor-default disabled:text-muted disabled:no-underline"
             >
               <Icon name="reset" size={16} />
               Reset
             </button>
           </div>
 
-          <div role="group" aria-label="Your priorities" className="mt-4 grid grid-cols-3 gap-x-9 gap-y-3.5">
+          <div role="group" aria-label="Your priorities" className="mt-4 grid grid-cols-1 gap-x-9 gap-y-3.5 sm:grid-cols-2 lg:grid-cols-3">
             {CHIPS.map((chip) => (
               <PrioritySlider
                 key={chip.key}
@@ -231,7 +231,7 @@ export function PriorityPanel({
             )}
           </p>
 
-          <div className={`mt-3 grid gap-x-10 gap-y-4 border-t border-line pt-4 ${onScenario ? "grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]" : ""}`}>
+          <div className={`mt-3 grid gap-x-10 gap-y-4 border-t border-line pt-4 ${onScenario ? "grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]" : ""}`}>
             <div role="group" aria-labelledby={limitsLabelId} className="min-w-0">
               <p id={limitsLabelId} className="eyebrow">
                 Your farm

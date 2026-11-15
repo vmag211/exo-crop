@@ -83,10 +83,10 @@ function Facts({ fieldCount, recordsSince }: { fieldCount: number; recordsSince:
   // Any point on land can be a field, so the examples are not the limit. Plain text: no number to cite.
   items.push(<span key="any">Any spot on land</span>);
   return (
-    <ul className="mt-10 flex items-center gap-5 text-[14px] text-paper/70">
+    <ul className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-[14px] text-paper/70 short:mt-6 lg:mt-10 lg:short:mt-6">
       {items.map((item, i) => (
         <li key={i} className="flex items-center gap-5">
-          {i > 0 ? <span aria-hidden="true" className="h-4 w-px bg-paper/25" /> : null}
+          {i > 0 ? <span aria-hidden="true" className="hidden h-4 w-px bg-paper/25 sm:block" /> : null}
           {item}
         </li>
       ))}
@@ -112,14 +112,14 @@ export function Hero({
     <section
       id="top"
       aria-labelledby="hero-heading"
-      className="relative isolate min-h-[max(100svh,700px)] overflow-hidden bg-teal-deep text-paper"
+      className="relative isolate overflow-hidden bg-teal-deep text-paper lg:min-h-[max(100svh,560px)]"
     >
       {/* Background: a dot field, drawn with CSS only. */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10" style={DOT_FIELD} />
 
-      <div className="relative mx-auto grid min-h-[max(100svh,700px)] w-full max-w-[1440px] grid-cols-12 items-center gap-x-6 px-10 pb-12 pt-20">
+      <div className="relative mx-auto grid w-full max-w-[1440px] grid-cols-1 items-center gap-x-6 gap-y-10 px-4 pb-36 pt-20 sm:px-6 md:px-10 lg:min-h-[max(100svh,560px)] lg:grid-cols-12 lg:pb-12 short:pt-[4.5rem] lg:short:pb-20">
         {/* Left: the promise. */}
-        <div className="relative z-10 col-span-5 flex flex-col">
+        <div className="relative z-10 flex flex-col lg:col-span-6 xl:col-span-5">
           <p className="text-[14px] font-medium text-teal-soft">
             25 years of NASA satellite data, read for one field
           </p>
@@ -132,21 +132,21 @@ export function Hero({
           */}
           <h1
             id="hero-heading"
-            className="mt-6 whitespace-nowrap font-display text-[72px] font-semibold leading-[1.02] tracking-[-0.035em] text-paper"
+            className="mt-4 whitespace-nowrap font-display text-[clamp(2.5rem,0.6rem+5.4vw,4.5rem)] font-semibold leading-[1.02] tracking-[-0.035em] text-paper sm:mt-6 short:mt-4 short:text-[clamp(2rem,10vh,4.5rem)]"
           >
             Choose a better <br />
             rotation for <br />
             your field.
           </h1>
-          <p className="mt-7 max-w-[30em] text-[20px] leading-[1.5] text-paper/80">
+          <p className="mt-5 max-w-[30em] text-[18px] leading-[1.5] text-paper/80 sm:mt-7 sm:text-[20px] short:mt-4">
             Exo Crop compares your rotation with better ones, explains each with evidence, and finds the best days to
             plant.
           </p>
-          <p className="mt-8 font-display text-[22px] font-semibold leading-snug tracking-[-0.015em] text-paper">
+          <p className="mt-6 font-display text-[20px] font-semibold leading-snug tracking-[-0.015em] text-paper sm:mt-8 sm:text-[22px] short:mt-4">
             Same field. Same rotation. <span className="text-wheat">Different climate.</span>
           </p>
 
-          <div className="mt-9 flex flex-wrap items-center gap-3">
+          <div className="mt-7 flex flex-wrap items-center gap-3 sm:mt-9 short:mt-5">
             <a href="#find" className={buttonClass("inverse", "lg")}>
               Find your field
               <Icon name="arrowRight" />
@@ -162,8 +162,8 @@ export function Hero({
         </div>
 
         {/* Right: the Earth, on a soft teal glow, a little past the content edge. */}
-        <div className="col-span-7 flex min-w-0 justify-end">
-          <div className="relative -mr-6 w-[min(78svh,760px,calc(100%_+_24px))]">
+        <div className="flex min-w-0 justify-center lg:col-span-6 lg:justify-end xl:col-span-7">
+          <div className="relative w-[min(100%,560px)] lg:-mr-6 lg:w-[min(78svh,760px,calc(100%_+_24px))]">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[185%] -translate-x-1/2 -translate-y-1/2 rounded-full"
@@ -184,19 +184,19 @@ export function Hero({
       </div>
 
       {/* Bottom: a scroll cue in the middle, and what the globe does at the right. */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-14 z-10">
-        <div className="mx-auto grid w-full max-w-[1440px] grid-cols-[1fr_auto_1fr] items-end px-10">
-          <span aria-hidden="true" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-14 z-10 lg:short:bottom-12">
+        <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 items-end px-4 sm:px-6 md:px-10 lg:grid-cols-[1fr_auto_1fr]">
+          <span aria-hidden="true" className="hidden lg:block" />
           <a
             href="#how"
-            className={`pointer-events-auto flex flex-col items-center gap-1 rounded-sm text-[14px] text-paper/85 no-underline transition-colors duration-150 hover:text-paper ${RING}`}
+            className={`pointer-events-auto hidden flex-col items-center gap-1 rounded-sm lg:flex text-[14px] text-paper/85 no-underline transition-colors duration-150 hover:text-paper ${RING}`}
           >
             See how it works
             <span className="exo-bob">
               <Icon name="chevronDown" />
             </span>
           </a>
-          <p className="justify-self-end pr-14 text-right text-[13px] leading-[1.45] text-paper/80 [text-wrap:balance]">
+          <p className="text-center text-[13px] leading-[1.45] text-paper/80 [text-wrap:balance] lg:justify-self-end lg:pr-14 lg:text-right">
             Drag to turn the Earth. Click a dot to open a field, or any land to analyze that spot. Image: NASA Blue
             Marble.
           </p>

@@ -5,6 +5,9 @@
   The default Tailwind palette is removed on purpose: only these colours exist. There is no "white" or "black":
   use paper (#fff) and loam, and write opacity as paper/10, teal/40 and so on.
 */
+/* Short windows (a laptop with the browser bar, a phone held sideways): tighter vertical rhythm. */
+@custom-variant short (@media (max-height: 760px));
+
 @theme static {
   --color-*: initial;
 
@@ -54,22 +57,22 @@
     Type scale: text-display, text-h1 ... text-eyebrow. Each class sets size, line height, tracking and weight
     together, so a heading is one class. The default Tailwind sizes (text-xl, text-[13px]) still exist.
   */
-  --text-display: 4.5rem;
+  --text-display: clamp(2.5rem, 1.6rem + 4.2vw, 4.5rem);
   --text-display--line-height: 0.98;
   --text-display--letter-spacing: -0.04em;
   --text-display--font-weight: 600;
 
-  --text-h1: 3rem;
+  --text-h1: clamp(2.125rem, 1.6rem + 2.4vw, 3rem);
   --text-h1--line-height: 1.04;
   --text-h1--letter-spacing: -0.035em;
   --text-h1--font-weight: 600;
 
-  --text-h2: 2.125rem;
+  --text-h2: clamp(1.625rem, 1.3rem + 1.4vw, 2.125rem);
   --text-h2--line-height: 1.1;
   --text-h2--letter-spacing: -0.03em;
   --text-h2--font-weight: 600;
 
-  --text-h3: 1.5rem;
+  --text-h3: clamp(1.3125rem, 1.2rem + 0.5vw, 1.5rem);
   --text-h3--line-height: 1.2;
   --text-h3--letter-spacing: -0.02em;
   --text-h3--font-weight: 600;
@@ -79,7 +82,7 @@
   --text-h4--letter-spacing: -0.015em;
   --text-h4--font-weight: 600;
 
-  --text-lede: 1.3125rem;
+  --text-lede: clamp(1.125rem, 1.05rem + 0.4vw, 1.3125rem);
   --text-lede--line-height: 1.45;
   --text-lede--letter-spacing: -0.01em;
   --text-lede--font-weight: 400;
@@ -129,6 +132,10 @@
   html {
     background: var(--color-cream);
     color: var(--color-loam);
+    /* No sideways page scroll on any screen: wide tables and charts scroll inside their own box. */
+    overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
 
   body {
@@ -141,6 +148,7 @@
     font-optical-sizing: auto;
     font-kerning: normal;
     text-rendering: optimizeLegibility;
+    overflow-x: clip;
   }
 
   h1,
@@ -212,6 +220,25 @@
 }
 
 /*
+  iOS zooms into any field under 16 px: on touch screens inputs stay at 16 px or more. Unlayered on
+  purpose, so it wins over a text-[15px] utility on the control.
+*/
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+  /* Disclosures and sliders get a 44 px touch target on touch screens. */
+  summary {
+    min-height: 44px;
+  }
+  input[type="range"] {
+    min-height: 44px;
+  }
+}
+
+/*
   Figures with units: mono, tabular. A mono space (and the no-break space that joins "19 %", "0.00 in",
   "56 °F") is a full 0.6 em, so the figure and its unit would read as two items. word-spacing applies
   to U+00A0 as well as U+0020; -0.3 em leaves a gap about the width of a normal text space.
@@ -221,19 +248,6 @@
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
   word-spacing: -0.3em;
-}
-
-/* Desktop-only gate: below 1200 px the app is replaced by a calm note (see layout.tsx). */
-.narrow-note {
-  display: none;
-}
-@media (max-width: 1199px) {
-  .desktop-app {
-    display: none;
-  }
-  .narrow-note {
-    display: flex;
-  }
 }
 
 /*

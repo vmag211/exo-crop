@@ -90,10 +90,10 @@ export function Chapter({
     <article
       id={anchor}
       aria-labelledby={headingId}
-      className="grid scroll-mt-24 grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-start gap-14 border-t border-line py-14 first:border-t-0 first:pt-2"
+      className="grid scroll-mt-24 grid-cols-1 items-start gap-8 border-t border-line py-10 first:border-t-0 first:pt-2 md:py-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14"
     >
       <div>
-        <p className="figure text-[56px] font-medium leading-none tracking-[-0.04em] text-teal">
+        <p className="figure text-[clamp(2.25rem,1.4rem+3.6vw,3.5rem)] font-medium leading-none tracking-[-0.04em] text-teal">
           <span className="sr-only">Step </span>
           {pad(step)}
           <span className="sr-only"> of {total}</span>

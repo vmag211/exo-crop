@@ -12,7 +12,7 @@ import { Icon } from "@/components/shared/Icon";
 
 export type YearAxis = { min: number; max: number };
 
-const CARD_GRID = "grid grid-cols-[minmax(0,1fr)_236px]";
+const CARD_GRID = "grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_236px]";
 /** Small sentence-case label above a fact. */
 const LABEL = "text-caption font-medium text-muted";
 

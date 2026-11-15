@@ -157,8 +157,8 @@ export default async function DataPage() {
           }
         />
 
-        <div className="mx-auto w-full max-w-[1600px] px-8 pb-24">
-          <nav aria-label="On this page" className="flex flex-wrap items-center gap-2 py-9">
+        <div className="mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-8 pb-24">
+          <nav aria-label="On this page" className="flex flex-wrap items-center gap-2 py-6 md:py-9">
             <span className="eyebrow mr-3">On this page</span>
             {jumps.map((jump) => (
               <a
@@ -167,7 +167,7 @@ export default async function DataPage() {
                 className={chipClass(
                   "outline",
                   "md",
-                  "no-underline transition-colors duration-150 hover:border-teal/30 hover:bg-teal-soft",
+                  "no-underline transition-colors duration-150 hover:border-teal/30 hover:bg-teal-soft pointer-coarse:h-11",
                 )}
               >
                 {jump.label}
@@ -175,7 +175,7 @@ export default async function DataPage() {
             ))}
           </nav>
 
-          <div className="space-y-24">
+          <div className="space-y-16 md:space-y-24">
             {visibleGroups.map((group: DatasetGroup) => (
               <Section
                 key={group}

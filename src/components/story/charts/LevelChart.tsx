@@ -57,9 +57,9 @@ export function LevelChart({ data }: { data: unknown }) {
             {reasons.map((r, i) => {
               const { figure, rest } = splitFigure(r.value);
               return (
-                <div key={`${r.label}-${i}`} className="grid grid-cols-[7.25rem_1fr] gap-x-4 border-b border-line py-2.5">
+                <div key={`${r.label}-${i}`} className="grid grid-cols-[6rem_minmax(0,1fr)] gap-x-3 border-b border-line py-2.5 sm:grid-cols-[7.25rem_minmax(0,1fr)] sm:gap-x-4">
                   <dt className="text-[14px] leading-snug text-loam-2">{r.label}</dt>
-                  <dd className="text-[14px] leading-snug text-loam">
+                  <dd className="min-w-0 text-[14px] leading-snug text-loam [overflow-wrap:anywhere]">
                     {figure ? (
                       <>
                         <span className="figure text-[15px] font-medium">{figure}</span>

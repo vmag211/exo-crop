@@ -22,7 +22,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 export function CalendarRibbon({ steps }: { steps: RibbonStep[] }) {
   return (
     <figure className="m-0">
-      <ol aria-label="The year, January to December" className="m-0 grid list-none grid-cols-12 gap-1.5 p-0">
+      <ol aria-label="The year, January to December" className="m-0 grid list-none grid-cols-4 gap-1.5 p-0 sm:grid-cols-6 lg:grid-cols-12">
         {MONTH_SHORT.map((short, month) => {
           const here = steps.filter((s) => s.months.includes(month));
           return (

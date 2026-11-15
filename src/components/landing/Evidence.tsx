@@ -168,7 +168,7 @@ function HistoryFigure({ field, mock }: { field: LoadedField; mock: boolean }) {
     : null;
 
   return (
-    <article id="evidence-history" aria-labelledby="evidence-history-title" className={`${CARD_CLASS} col-span-12 p-8`}>
+    <article id="evidence-history" aria-labelledby="evidence-history-title" className={`${CARD_CLASS} col-span-12 p-5 sm:p-8`}>
       <FigureTitle id="evidence-history-title" mock={mock}>
         What grew here, year by year
       </FigureTitle>
@@ -298,7 +298,7 @@ function RotationFigure({ field, mock }: { field: LoadedField; mock: boolean }) 
   const hasRows = today !== null || betterRow !== null;
 
   return (
-    <article id="evidence-rotation" aria-labelledby="evidence-rotation-title" className={`${CARD_CLASS} col-span-7 flex flex-col p-8`}>
+    <article id="evidence-rotation" aria-labelledby="evidence-rotation-title" className={`${CARD_CLASS} col-span-12 flex flex-col p-5 sm:p-8 lg:col-span-7`}>
       <FigureTitle id="evidence-rotation-title" mock={mock}>
         {title}
       </FigureTitle>
@@ -380,7 +380,7 @@ function ClimateFigure({ field, mock }: { field: LoadedField; mock: boolean }) {
     [...riskyNames].every((name) => waterNames.has(name));
 
   return (
-    <div className={`${CARD_CLASS} col-span-5 flex flex-col p-8`}>
+    <div className={`${CARD_CLASS} col-span-12 flex flex-col p-5 sm:p-8 lg:col-span-5`}>
       <article aria-labelledby="evidence-risky-title">
         {risky ? (
           <>
@@ -463,12 +463,12 @@ export function EvidenceSection({ field }: { field: LoadedField | null }) {
     covered && covered.first !== covered.last ? `One field, ${covered.first}–${covered.last}` : "One field, year by year";
 
   return (
-    <section id="evidence" aria-labelledby="evidence-heading" className="scroll-mt-20 py-20">
-      <div className="mx-auto w-full max-w-[1280px] px-10">
+    <section id="evidence" aria-labelledby="evidence-heading" className="scroll-mt-20 py-14 md:py-20">
+      <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-10">
         <p className="text-[14px] font-medium text-teal">{eyebrow}</p>
         <h2
           id="evidence-heading"
-          className="mt-3 max-w-[22ch] font-display text-[40px] font-semibold leading-[1.06] tracking-[-0.03em] text-loam"
+          className="mt-3 max-w-[22ch] font-display text-[clamp(1.75rem,1.15rem+2.5vw,2.5rem)] font-semibold leading-[1.06] tracking-[-0.03em] text-loam"
         >
           What 25 years of records say about one field
         </h2>
@@ -478,7 +478,7 @@ export function EvidenceSection({ field }: { field: LoadedField | null }) {
           <TextLink href={fieldHref(field.id, { fromWelcome: true })}>Open this field</TextLink>
         </p>
 
-        <div className="mt-12 grid grid-cols-12 items-start gap-6">
+        <div className="mt-10 grid grid-cols-12 items-start gap-4 md:mt-12 md:gap-6">
           <HistoryFigure field={field} mock={mock} />
           <RotationFigure field={field} mock={mock} />
           <ClimateFigure field={field} mock={mock} />

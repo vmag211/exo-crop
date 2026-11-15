@@ -75,7 +75,7 @@ function DayStrip({ days, bestDate }: { days: PlantingDay[]; bestDate: string })
   return (
     <div>
       {/* Two rows of seven: a day tile is wide enough to spell its risk word ("Medium") at 12 px. */}
-      <ol aria-label="Each day in the window and its risk" className="m-0 grid list-none grid-cols-7 gap-x-1.5 gap-y-3 p-0">
+      <ol aria-label="Each day in the window and its risk" className="m-0 grid list-none grid-cols-4 gap-x-1.5 gap-y-3 p-0 sm:grid-cols-7">
         {days.map((day) => {
           const isBest = day.date === bestDate;
           return (
@@ -220,7 +220,7 @@ export function PlantingNote({ field, glossary }: { field: LoadedField; glossary
 
   if (!read) {
     return (
-      <section aria-labelledby="planting-title" className="mx-auto w-full max-w-[1200px] px-8 pt-24">
+      <section aria-labelledby="planting-title" className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-16 md:pt-24">
         {heading}
         <div className="mt-8">
           <NotEnoughData field={field} part="planting" />
@@ -233,11 +233,11 @@ export function PlantingNote({ field, glossary }: { field: LoadedField; glossary
   const highDays = days.filter((d) => d.level === "high").length;
 
   return (
-    <section aria-labelledby="planting-title" className="mx-auto w-full max-w-[1200px] px-8 pt-24">
+    <section aria-labelledby="planting-title" className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-16 md:pt-24">
       {heading}
 
-      <div className={`${CARD_CLASS} mt-8 p-8`}>
-        <div className="grid grid-cols-[minmax(0,7fr)_minmax(0,5fr)] items-start gap-14">
+      <div className={`${CARD_CLASS} mt-8 p-5 sm:p-8`}>
+        <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-14">
           <div className="min-w-0">
             <p className="eyebrow">Least risky day</p>
             <p className="mt-2 text-h1 text-loam">

@@ -78,7 +78,7 @@ function dayInWords(iso: unknown): string | null {
 
 /** A figure with its unit inside a sentence: mono, tabular, never split across lines. */
 function Fig({ children }: { children: ReactNode }) {
-  return <span className="figure whitespace-nowrap text-[0.94em]">{children}</span>;
+  return <span className="figure text-[0.94em] sm:whitespace-nowrap">{children}</span>;
 }
 
 /** The verdict in one or two sentences, using only the bucket numbers and the best day. */

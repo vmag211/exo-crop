@@ -50,7 +50,7 @@ export function MonthsChart({ data }: { data: unknown }) {
 
       <div className="mt-3 flex items-end justify-between gap-4">
         <p className="flex items-baseline gap-2">
-          <span className="figure text-[40px] font-medium leading-none tracking-[-0.03em] text-loam">{bareCount}</span>
+          <span className="figure text-[clamp(1.75rem,1.15rem+2.5vw,2.5rem)] font-medium leading-none tracking-[-0.03em] text-loam">{bareCount}</span>
           <span className="text-[16px] text-loam-2">{plural(bareCount, "month bare", "months bare")}</span>
         </p>
         {runs ? <p className="figure pb-0.5 text-[13px] text-loam-2">{runs}</p> : null}
