@@ -103,7 +103,7 @@ function localToday(): string {
 export function PlantView({ field, glossary }: PlantViewProps) {
   const t = useT();
   const locale = useLocale();
-  const info = fieldInfo(field);
+  const info = fieldInfo(field, locale);
   const units = info.units;
   const params = useSearchParams();
   const scenarioParam = params.get("scenario");

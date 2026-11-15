@@ -82,7 +82,7 @@ function prepare(layers: MapViewProps["layers"], locale: Locale): Record<MapLaye
 
 /** The six-county layer map for a field inside the counties; satellite pictures for a field anywhere else. */
 export function MapView(props: MapViewProps) {
-  const info = fieldInfo(props.field);
+  const info = fieldInfo(props.field, useLocale());
   if (!info.inSixCounties) return <LocalMap field={props.field} info={info} glossary={props.glossary} />;
   return <SixCountyMap {...props} />;
 }

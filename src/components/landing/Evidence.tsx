@@ -21,7 +21,7 @@ import { fieldHref } from "@/components/shared/nav";
 import { RiskLevel } from "@/components/shared/RiskLevel";
 import { RotationName } from "@/components/shared/RotationName";
 import { drySpellRisk } from "@/components/shared/riskStrip";
-import { SEASON_BARS_NOTE, SeasonBars } from "@/components/shared/SeasonBars";
+import { seasonBarsNote, SeasonBars } from "@/components/shared/SeasonBars";
 import type { Region } from "@/components/shared/seasons";
 import { SourceCaption } from "@/components/shared/SourceCaption";
 import { EmptyState } from "@/components/shared/States";
@@ -30,7 +30,7 @@ import { MonthlyBarsChart } from "@/components/story/charts/MonthlyBarsChart";
 import { FindingTopicIcon } from "@/components/story/FindingCard";
 import { cropHistorySource, findingsOf, historyOf, strategiesOf, yearSpan } from "@/components/story/story-data";
 import type { LoadedField } from "@/lib/content";
-import { getT } from "@/lib/i18n/server";
+import { getLocale, getT } from "@/lib/i18n/server";
 import { DEFAULT_PRIORITIES, rankStrategies, type RankedStrategy } from "@/lib/ranking";
 import type { Finding, FindingId, Source } from "@/lib/types";
 
@@ -257,7 +257,8 @@ async function RotationFigure({ field, mock }: { field: LoadedField; mock: boole
   // Ranked best first, so the first one that is not the current rotation is the top-ranked alternative.
   const better = ranked.find((s) => !s.isCurrent) ?? null;
   const region = regionOf(field);
-  const risk = drySpellRisk(field);
+  const locale = await getLocale();
+  const risk = drySpellRisk(field, locale);
 
   // No strategy is marked as today's: fall back to the field's own rotation, which has no fit score.
   const fieldSequence = Array.isArray(field.rotation?.sequence) ? field.rotation.sequence : [];
@@ -336,7 +337,7 @@ async function RotationFigure({ field, mock }: { field: LoadedField; mock: boole
           <div className="mt-7">
             {current && better ? <p className="mb-2 text-[13px] leading-snug text-muted">{t("landing.evidence.fitNote")}</p> : null}
             <div className="border-t border-line pt-3">
-              <p className="text-caption text-muted">{SEASON_BARS_NOTE}</p>
+              <p className="text-caption text-muted">{seasonBarsNote(locale)}</p>
               {citedSources.length > 0 ? (
                 <details className="mt-2">
                   <summary className="cursor-pointer text-[13px] text-muted hover:text-teal">

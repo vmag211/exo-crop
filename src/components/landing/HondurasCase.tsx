@@ -18,7 +18,7 @@ import { sourceLine } from "@/components/shared/format";
 import { Icon } from "@/components/shared/Icon";
 import { RiskLevel } from "@/components/shared/RiskLevel";
 import { RotationName } from "@/components/shared/RotationName";
-import { SEASON_BARS_NOTE, SeasonBars } from "@/components/shared/SeasonBars";
+import { seasonBarsNote, SeasonBars } from "@/components/shared/SeasonBars";
 import { fieldHref } from "@/components/shared/nav";
 import { layoutSeasons } from "@/components/shared/seasons";
 import { EARTH_CREDIT, EARTH_SRC } from "@/components/globe/earth";
@@ -346,7 +346,7 @@ async function RotationsCard({ strategies }: { strategies: Strategy[] }) {
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-[13px] leading-snug text-muted">{SEASON_BARS_NOTE}</p>
+          <p className="mt-3 text-[13px] leading-snug text-muted">{seasonBarsNote(await getLocale())}</p>
         </>
       ) : (
         <p className="mt-5 rounded-control bg-teal-soft px-4 py-3 text-[15px] text-loam-2">

@@ -38,7 +38,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/field/[id]
   try {
     const field = await loadFieldOnce(id);
     if (!field) return { title: t("pages.field.title") };
-    const info = fieldInfo(field);
+    const info = fieldInfo(field, await getLocale());
     // A live field has no name worth a tab title, only a place.
     return { title: info.live ? info.place : field.name };
   } catch (error) {
