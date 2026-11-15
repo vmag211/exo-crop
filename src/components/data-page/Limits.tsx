@@ -81,6 +81,10 @@ function limits(reading: Readings): Limit[] {
       body: "Each rotation is scored against the others for your field using NASA and USDA evidence and a table of crop facts. The scores help you compare. They say nothing certain about next season.",
     },
     {
+      lead: "Outside the United States, parts of your field page are blank.",
+      body: "The USDA Cropland Data Layer and the SSURGO soil survey cover the United States only, and the live field outlines cover little beyond Minnesota. For a place elsewhere, crop history and the soil survey say \u201cNot enough data\u201d rather than a guess. Rain, temperature, greenness, slope and the forecast still come from services that work worldwide.",
+    },
+    {
       lead: "Honduras is a coarser estimate.",
       body: (
         <>
@@ -101,14 +105,11 @@ function limits(reading: Readings): Limit[] {
 export function Limits({ reading }: { reading: Readings }) {
   const items = limits(reading);
   return (
-    <ul className="divide-y divide-line border-y border-line">
+    <ul className="space-y-9">
       {items.map((item) => (
-        <li key={item.lead} className="grid grid-cols-[20px_minmax(0,1fr)] gap-x-3 py-5">
-          <span aria-hidden="true" className="mt-[0.62rem] size-2 rounded-full bg-clay" />
-          <div className="min-w-0">
-            <h3 className="text-[19px] leading-snug">{item.lead}</h3>
-            <p className="mt-1.5 max-w-[66ch] text-base leading-[1.5] text-loam-2">{item.body}</p>
-          </div>
+        <li key={item.lead} className="border-l-2 border-clay pl-6">
+          <h3 className="text-h4">{item.lead}</h3>
+          <p className="mt-2 max-w-[66ch] text-body text-loam-2">{item.body}</p>
         </li>
       ))}
     </ul>

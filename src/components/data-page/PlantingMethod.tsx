@@ -91,8 +91,8 @@ function WindowDiagram({ sources }: { sources: Source[] }) {
     <Card>
       <figure>
         <figcaption>
-          <h4 className="text-[19px]">What the model reads, and what it is asked</h4>
-          <p className="mt-1 text-[14px] text-muted">Days before and after a sowing day, drawn to scale.</p>
+          <h4 className="text-h4">What the model reads, and what it is asked</h4>
+          <p className="mt-1 text-small text-muted">Days before and after a sowing day, drawn to scale.</p>
         </figcaption>
 
         <div
@@ -227,7 +227,7 @@ function YearSplit({
       to: MODEL.testFrom - 1,
       label: "Learning years",
       who: "Both methods learn here.",
-      cell: "bg-sage",
+      cell: "bg-teal-soft ring-1 ring-inset ring-teal/30",
     },
     {
       key: "test",
@@ -243,8 +243,8 @@ function YearSplit({
     <Card>
       <figure>
         <figcaption>
-          <h4 className="text-[19px]">Both methods are scored on seasons they never saw</h4>
-          <p className="mt-1 text-[14px] text-muted">
+          <h4 className="text-h4">Both methods are scored on seasons they never saw</h4>
+          <p className="mt-1 text-small text-muted">
             Each block is one year of record, {first} to {testTo}.
           </p>
         </figcaption>
@@ -288,7 +288,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
         {String(n).padStart(2, "0")}
       </span>
       <div className="min-w-0">
-        <h3 className="text-[21px]">{title}</h3>
+        <h3 className="text-h3">{title}</h3>
         <div className="mt-2.5 space-y-3 text-loam-2 [&>p]:max-w-[66ch]">{children}</div>
       </div>
     </li>
@@ -446,8 +446,8 @@ export function PlantingMethod({
         </Step>
       </ol>
 
-      <div className="mt-2 border-t border-loam pt-6">
-        <h3 className="text-[21px]">What the model leaves out</h3>
+      <div className="mt-2 border-t border-line pt-8">
+        <h3 className="text-h3">What the model leaves out</h3>
         <ul className="mt-3 max-w-[70ch] space-y-2 text-loam-2">
           {[
             "Soil temperature, seed depth and crop variety are not modelled.",

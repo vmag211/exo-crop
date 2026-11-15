@@ -1,35 +1,41 @@
-// /data: "Our data". A calm methods page: every dataset Exo Crop uses (what it measures, how finely it
-// sees, which years, why), how the planting advice works, what we can't see, and a plain glossary.
+// /data: "Our data". A methods page: every dataset Exo Crop uses (what it measures, how finely it sees, which
+// years, why), every public service it reads live and where each one works, how the planting advice works,
+// what we can't see, the Honduras sample case and a plain glossary.
 // Dataset names, years, resolutions and links come from the Source objects in data/fields/*.json
 // (see src/components/data-page/registry.ts), so the page follows the data when the pipeline reruns.
+// The live services come from the catalogue (catalog.ts). This page lists them and never calls them.
 
 import type { Metadata } from "next";
-import Link from "next/link";
 
-import { GROUP_COPY, GROUP_ORDER, type DatasetGroup } from "@/components/data-page/catalog";
+import { GROUP_COPY, GROUP_ORDER, LIVE_SERVICE_KEYS, type DatasetGroup } from "@/components/data-page/catalog";
 import { DatasetList, ReferenceList } from "@/components/data-page/DatasetList";
 import { GlobePanel } from "@/components/data-page/GlobePanel";
 import { GlossaryList } from "@/components/data-page/GlossaryList";
+import { Hero, type Fact } from "@/components/data-page/Hero";
+import { HondurasShowcase } from "@/components/data-page/HondurasShowcase";
 import { Limits } from "@/components/data-page/Limits";
+import { LiveServices } from "@/components/data-page/LiveServices";
 import { DrySpellDefinition, PlantingMethod } from "@/components/data-page/PlantingMethod";
 import { buildRegistry, type ResolvedDataset } from "@/components/data-page/registry";
 import { ResolutionScale } from "@/components/data-page/ResolutionScale";
-import { CONTENT_WIDTH, PAGE_COLUMNS, Section } from "@/components/data-page/Section";
-import { buttonClass } from "@/components/shared/Button";
+import { Section } from "@/components/data-page/Section";
+import { chipClass } from "@/components/shared/Chip";
 import { Footer } from "@/components/shared/Footer";
 import { Header } from "@/components/shared/Header";
-import { Icon } from "@/components/shared/Icon";
 import { SIX_COUNTY_BBOX } from "@/components/shared/geo/projection";
 import { loadField, loadFieldIndex, loadGlossary, type LoadedField } from "@/lib/content";
 
 export const metadata: Metadata = {
   title: "Our data",
   description:
-    "Every NASA and USDA dataset Exo Crop reads: what it measures, how finely it sees, which years it covers and why. Plus how the planting advice works and what the data cannot see.",
+    "Every NASA and USDA dataset Exo Crop reads, every public service it asks live and where each one works, plus how the planting advice works and what the data cannot see.",
 };
 
-/** The Honduras example field: left out of the field index on purpose, loaded directly. */
+/** The Honduras example field: loaded directly, and kept out of the Charlotte-area numbers. */
 const HONDURAS_ID = "choluteca";
+
+/** Most other frozen fields get their own dot on the globe; more than this would crowd it. */
+const MAX_EXTRA_MARKERS = 6;
 
 function isField(field: LoadedField | null): field is LoadedField {
   return field !== null;
@@ -39,17 +45,41 @@ function find(all: readonly ResolvedDataset[], key: string): ResolvedDataset | u
   return all.find((d) => d.key === key);
 }
 
+/** The optional `region` key an index item may carry ("piedmont", "choluteca", ...). Items without one are the original Charlotte-area fields. */
+function regionOf(summary: unknown): string | undefined {
+  if (typeof summary !== "object" || summary === null) return undefined;
+  const region = (summary as { region?: unknown }).region;
+  return typeof region === "string" && region !== "" ? region : undefined;
+}
+
 export default async function DataPage() {
   const [index, glossary] = await Promise.all([loadFieldIndex(), loadGlossary()]);
-  const loaded = await Promise.all([...index.map((f) => f.id), HONDURAS_ID].map((id) => loadField(id)));
+  const ids = [...new Set([...index.map((f) => f.id), HONDURAS_ID])];
+  const loaded = await Promise.all(ids.map((id) => loadField(id)));
   const fields = loaded.filter(isField);
   const honduras = fields.find((f) => f.id === HONDURAS_ID);
-  const charlotteFields = fields.filter((f) => f.id !== HONDURAS_ID);
+
+  // The Charlotte-area example fields: no region key, or the Piedmont. They set the width marked on the scale.
+  const charlotteIds = new Set(
+    index.filter((s) => s.id !== HONDURAS_ID && [undefined, "piedmont"].includes(regionOf(s))).map((s) => s.id),
+  );
+  const charlotteFields = fields.filter((f) => charlotteIds.has(f.id));
 
   const registry = buildRegistry(fields);
   const { all, groups } = registry;
   const sampleData = fields.some((f) => f._meta?.mock === true);
 
+  const extraMarkers = index
+    .filter(
+      (s) =>
+        s.id !== HONDURAS_ID &&
+        !charlotteIds.has(s.id) &&
+        regionOf(s) !== "choluteca" &&
+        Number.isFinite(s.lat) &&
+        Number.isFinite(s.lon),
+    )
+    .slice(0, MAX_EXTRA_MARKERS)
+    .map((s) => ({ lat: s.lat, lon: s.lon, label: s.county || s.name }));
   const markers = [
     {
       lat: (SIX_COUNTY_BBOX.north + SIX_COUNTY_BBOX.south) / 2,
@@ -59,27 +89,30 @@ export default async function DataPage() {
     ...(honduras && Number.isFinite(honduras.lat) && Number.isFinite(honduras.lon)
       ? [{ lat: honduras.lat, lon: honduras.lon, label: "Choluteca, Honduras" }]
       : []),
+    ...extraMarkers,
   ];
 
-  // The Earth picture is listed with the NASA sets but no advice comes from it, so it is not counted as data.
-  const nasaDatasets = groups.nasa.filter((d) => d.key !== "blue-marble").length;
+  // The pictures (Blue Marble, GIBS) are listed with the NASA sets but no advice comes from them, so they are not counted as data.
+  const nasaDatasets = groups.nasa.filter((d) => d.scope === "field").length;
+  const liveServices = LIVE_SERVICE_KEYS.filter((key) => find(all, key)?.live !== undefined).length;
   const nasaRecords = registry.axis
     ? `NASA satellite records back to ${registry.axis.min}`
     : "decades of NASA satellite records";
-  const facts: { label: string; value: string }[] = [
+  const facts: Fact[] = [
     { label: "NASA datasets", value: String(nasaDatasets) },
     ...(registry.axis ? [{ label: "Longest NASA record", value: `${registry.axis.min}–${registry.axis.max}` }] : []),
     { label: "USDA records", value: String(groups.usda.length) },
-    { label: "Other sources", value: String(groups.other.length) },
+    { label: "Live services", value: String(liveServices) },
   ];
 
   const visibleGroups = GROUP_ORDER.filter((g) => groups[g].length > 0);
   const jumps = [
-    ...visibleGroups.map((g) => ({ href: `#${GROUP_COPY[g].id}`, label: GROUP_COPY[g].title })),
-    { href: "#scale", label: "How much ground one reading covers" },
-    { href: "#planting", label: "How the planting advice works" },
+    ...visibleGroups.map((g) => ({ href: `#${GROUP_COPY[g].id}`, label: GROUP_COPY[g].jump })),
+    ...(liveServices > 0 ? [{ href: "#live", label: "What we read live" }] : []),
+    { href: "#scale", label: "How much ground a reading covers" },
+    { href: "#planting", label: "Planting advice" },
     { href: "#limits", label: "What we can't see" },
-    { href: "#next", label: "Where it goes next" },
+    { href: "#next", label: "Sample case: Honduras" },
     { href: "#glossary", label: "Science words" },
   ];
 
@@ -95,160 +128,129 @@ export default async function DataPage() {
   return (
     <>
       <Header />
-      <main className="mx-auto w-full max-w-[1600px] flex-1 px-8 pb-24 pt-14">
-        {/* Title, one paragraph on what Exo Crop reads, the globe, and the dataset list. The left cell runs the
-            full height of the list, so the globe can stay in view beside it while the datasets scroll. */}
-        <div className={PAGE_COLUMNS}>
-          <div>
-            <h1 className="text-[64px] leading-[1] tracking-tight">Our data</h1>
-            <div className="sticky top-24 mt-6">
-              <GlobePanel
-                markers={markers}
-                credit={blueMarble ? { text: "NASA Blue Marble", url: blueMarble.source.url } : undefined}
-              />
-            </div>
-          </div>
-
-          <div className={`min-w-0 ${CONTENT_WIDTH}`}>
-            <p className="max-w-[58ch] text-[21px] leading-[1.5] text-loam">
+      <main className="flex-1">
+        <Hero
+          lede={
+            <>
               Exo Crop reads {nasaRecords} and USDA farm records for one field, then turns them into plain sentences, a
-              comparison of crop rotations and the best days to plant. This page lists every dataset it uses: what it
-              measures, how finely it sees, which years it covers and why we use it.
-            </p>
-            <dl
-              className="mt-8 grid justify-between gap-x-6 border-y border-line py-5"
-              style={{ gridTemplateColumns: `repeat(${facts.length}, auto)` }}
-            >
-              {facts.map((fact) => (
-                <div key={fact.label}>
-                  <dt className="text-[13px] leading-5 text-muted">{fact.label}</dt>
-                  <dd className="figure mt-1 whitespace-nowrap text-[26px] leading-none text-loam">{fact.value}</dd>
-                </div>
-              ))}
-            </dl>
-            {sampleData ? (
-              <p className="mt-5 flex max-w-[66ch] items-start gap-2.5 text-base leading-[1.5] text-loam-2">
-                <Icon name="info" className="mt-[3px] shrink-0 text-muted" />
-                <span>
-                  Dataset names and links are real. Years and resolutions are sample values until the final data run
-                  is confirmed.
-                </span>
-              </p>
-            ) : null}
+              comparison of crop rotations and the best days to plant. Search any place on Earth and it asks the public
+              services listed below. This page names every dataset and service it uses: what each measures, how finely
+              it sees, which years it covers, where it works and why we use it.
+            </>
+          }
+          facts={facts}
+          sampleNote={
+            sampleData
+              ? "Dataset names and links are real. Years and resolutions are sample values until the final data run is confirmed."
+              : undefined
+          }
+          globe={
+            <GlobePanel
+              markers={markers}
+              credit={blueMarble ? { text: "NASA Blue Marble", url: blueMarble.source.url } : undefined}
+            />
+          }
+        />
 
-            <nav aria-label="On this page" className="mt-10">
-              <ul className="flex flex-wrap gap-2">
-                {jumps.map((jump) => (
-                  <li key={jump.href}>
-                    <a
-                      href={jump.href}
-                      className="inline-flex h-9 items-center rounded-control border border-line bg-paper px-3.5 text-[14px] font-medium text-loam-2 no-underline transition-colors duration-150 hover:border-sage hover:bg-teal-soft"
-                    >
-                      {jump.label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </nav>
+        <div className="mx-auto w-full max-w-[1600px] px-8 pb-24">
+          <nav aria-label="On this page" className="flex flex-wrap items-center gap-2 py-9">
+            <span className="eyebrow mr-3">On this page</span>
+            {jumps.map((jump) => (
+              <a
+                key={jump.href}
+                href={jump.href}
+                className={chipClass(
+                  "outline",
+                  "md",
+                  "no-underline transition-colors duration-150 hover:border-teal/30 hover:bg-teal-soft",
+                )}
+              >
+                {jump.label}
+              </a>
+            ))}
+          </nav>
 
+          <div className="space-y-24">
             {visibleGroups.map((group: DatasetGroup) => (
-              <section key={group} id={GROUP_COPY[group].id} aria-labelledby={`${GROUP_COPY[group].id}-heading`} className="mt-14 scroll-mt-24">
-                <h2 id={`${GROUP_COPY[group].id}-heading`} className="text-[30px] leading-[1.1]">
-                  {GROUP_COPY[group].title}
-                </h2>
-                <p className="mb-6 mt-2 max-w-[60ch] text-base leading-[1.5] text-loam-2">{GROUP_COPY[group].lede}</p>
+              <Section
+                key={group}
+                id={GROUP_COPY[group].id}
+                eyebrow={GROUP_COPY[group].eyebrow}
+                title={GROUP_COPY[group].title}
+                lede={GROUP_COPY[group].lede}
+              >
                 <DatasetList items={groups[group]} axis={registry.axis} label={GROUP_COPY[group].title} />
                 {group === "other" && registry.references.length > 0 ? (
-                  <div className="mt-10">
-                    <h3 className="text-[19px]">Guides the example fields also cite</h3>
-                    <p className="mb-3 mt-1 max-w-[60ch] text-base leading-[1.5] text-loam-2">
+                  <div className="mt-12">
+                    <h3 className="text-h4">Guides the example fields also cite</h3>
+                    <p className="mb-4 mt-1 max-w-[60ch] text-body text-loam-2">
                       Reference guides rather than data, used for the crop facts behind the rotation scores.
                     </p>
                     <ReferenceList items={registry.references} />
                   </div>
                 ) : null}
-              </section>
+              </Section>
             ))}
+
+            {liveServices > 0 ? (
+              <Section
+                id="live"
+                wide
+                eyebrow="Live"
+                title="What we read live, and where it works"
+                lede="Search any place on Earth and the app asks these public services about it, with no account or key. Each one is listed with the part of the world it answers for."
+              >
+                <LiveServices datasets={all} />
+              </Section>
+            ) : null}
+
+            <Section
+              id="scale"
+              eyebrow="Scale"
+              title="How much ground one reading covers"
+              lede="Satellites see kilometres, not your fence line: check locally. Here is that sentence, drawn to scale."
+            >
+              <ResolutionScale datasets={all} fieldAcres={fieldAcres} />
+            </Section>
+
+            <Section
+              id="planting"
+              eyebrow="Method"
+              title="How the planting advice works"
+              lede="Two methods estimate the chance that a dry spell follows planting: a count of look-alike seasons, and a small neural network. Both are tested on years they never saw."
+              aside={<DrySpellDefinition />}
+            >
+              <PlantingMethod
+                rain={find(all, "imerg")}
+                soil={find(all, "smap")}
+                heat={find(all, "power")}
+                forecast={find(all, "open-meteo")}
+                soilSurvey={find(all, "ssurgo")}
+                exampleFields={charlotteFields.map((f) => ({ id: f.id, name: f.name }))}
+                sampleData={sampleData}
+              />
+            </Section>
+
+            <Section
+              id="limits"
+              eyebrow="Limits"
+              title="What we can't see"
+              lede="Where the data is blunt, and what we leave out. We would rather say so than hide it."
+            >
+              <Limits reading={reading} />
+            </Section>
+
+            <HondurasShowcase field={honduras ?? null} />
+
+            <Section
+              id="glossary"
+              eyebrow="Glossary"
+              title="Science words in plain language"
+              lede="The terms you will meet on the field pages, as short as we can make them."
+            >
+              <GlossaryList glossary={glossary} />
+            </Section>
           </div>
-        </div>
-
-        <div className="mt-24 space-y-24">
-          <Section
-            id="scale"
-            title="How much ground one reading covers"
-            lede="Satellites see kilometres, not your fence line: check locally. Here is that sentence, drawn to scale."
-          >
-            <ResolutionScale datasets={all} fieldAcres={fieldAcres} />
-          </Section>
-
-          <Section
-            id="planting"
-            title="How the planting advice works"
-            lede="Two methods estimate the chance that a dry spell follows planting: a count of look-alike seasons, and a small neural network. Both are tested on years they never saw."
-            aside={<DrySpellDefinition />}
-          >
-            <PlantingMethod
-              rain={find(all, "imerg")}
-              soil={find(all, "smap")}
-              heat={find(all, "power")}
-              forecast={find(all, "open-meteo")}
-              soilSurvey={find(all, "ssurgo")}
-              exampleFields={charlotteFields.map((f) => ({ id: f.id, name: f.name }))}
-              sampleData={sampleData}
-            />
-          </Section>
-
-          <Section
-            id="limits"
-            title="What we can't see"
-            lede="Where the data is blunt, and what we leave out. We would rather say so than hide it."
-          >
-            <Limits reading={reading} />
-          </Section>
-
-          <Section
-            id="next"
-            title="Where it goes next"
-            lede="The same method, pointed at a place with far less data."
-          >
-            <div className="rounded-card border border-sky/50 bg-sky/10 p-7">
-              <p className="text-base font-medium leading-[1.5] text-loam-2">Coarser estimate: no field-level crop history here.</p>
-              <h3 className="mt-2 text-[26px] leading-[1.15]">Maize growers in Choluteca, Honduras</h3>
-              <p className="mt-3 max-w-[62ch] text-[16px] leading-[1.55] text-loam-2">
-                Exo Crop has an early look at a maize farm near Choluteca. It uses the same NASA data and gives each
-                strategy the same five-part explanation: why it was suggested, the evidence, the benefits, the gaps
-                and what to check locally.
-              </p>
-              {honduras && honduras.strategies.length > 0 ? (
-                <p className="mt-3 max-w-[62ch] text-[16px] leading-[1.55] text-loam-2">
-                  {honduras.strategies.length === 1
-                    ? "It covers one strategy:"
-                    : `It compares ${honduras.strategies.length} strategies:`}
-                </p>
-              ) : null}
-              {honduras && honduras.strategies.length > 0 ? (
-                <ul className="mt-2 max-w-[62ch] divide-y divide-sky/40 border-y border-sky/40">
-                  {honduras.strategies.map((s) => (
-                    <li key={s.id} className="py-2.5 text-[16px] text-loam">
-                      {s.name}
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-              <Link href="/honduras" className={buttonClass("primary", "md", "mt-6 text-paper!")}>
-                See the Honduras page
-                <Icon name="arrowRight" size={20} />
-              </Link>
-            </div>
-          </Section>
-
-          <Section
-            id="glossary"
-            title="Science words in plain language"
-            lede="The terms you will meet on the field pages, as short as we can make them."
-          >
-            <GlossaryList glossary={glossary} />
-          </Section>
         </div>
       </main>
       <Footer />
