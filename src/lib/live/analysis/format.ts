@@ -78,6 +78,11 @@ export function trimNumber(v: number, digits = 1): string {
   return String(Number(v.toFixed(digits)));
 }
 
+/** A count with its noun, singular at exactly 1: plural(1, "day") -> "1 day", plural(5, "day") -> "5 days". */
+export function plural(n: number, one: string, many = `${one}s`): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
 export function capitalize(s: string): string {
   return s.length === 0 ? s : s[0].toUpperCase() + s.slice(1);
 }

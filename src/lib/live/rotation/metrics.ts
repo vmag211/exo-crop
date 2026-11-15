@@ -23,7 +23,7 @@ export type FieldMetrics = {
     dryChange: number | null;
     /** Days a year at or above 32 °C (90 °F). */
     heatDaysPerYear: number;
-    /** Days a year with heavy rain (50 mm or more). */
+    /** Days a year with heavy rain (over 25 mm, 1 inch; HEAVY_RAIN_MM in ../analysis/stats.ts). */
     heavyRainDaysPerYear: number;
     rainTrendPctPerDecade: number | null;
     rainTrendDir: Trend | null;

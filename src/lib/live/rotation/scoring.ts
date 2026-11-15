@@ -27,6 +27,8 @@
 //    simple sensitivity rules, not a climate model.
 
 import { growingMonths, type Region } from "../../regions";
+import { plural } from "../analysis/format";
+import { HEAVY_RAIN_MM } from "../analysis/stats";
 import type { ScoreKey, Source, Strategy, StrategyScores } from "../../types";
 import { ASSUMED, CONTACT, REGION_GAPS } from "./assumed";
 import { candidatesFor, type Candidate } from "./catalog";
@@ -511,7 +513,7 @@ function fieldEvidence(r: ResolvedMetrics, years: Years, det: Detail, curDet: De
   if (r.observedBare && src.cover) {
     const nBare = r.observedBareMonths.length;
     let txt = nBare
-      ? `Your field is bare about ${nBare} months a year now (${monthSpan(r.observedBareMonths)})`
+      ? `Your field is bare about ${plural(nBare, "month")} a year now (${monthSpan(r.observedBareMonths)})`
       : "Your field shows green cover in every month now";
     if (!isCurrent && Math.abs(det.bare - curDet.bare) >= 0.5) txt += `; this rotation is estimated at about ${det.bare.toFixed(0)}`;
     ev.push({ text: `${txt}.`, source: src.cover });
@@ -524,7 +526,8 @@ function fieldEvidence(r: ResolvedMetrics, years: Years, det: Detail, curDet: De
     }
     if (r.heatDays >= 1) {
       const thr = r.us ? "90 °F" : "32 °C";
-      ev.push({ text: `About ${r.heatDays.toFixed(0)} days a year reach ${thr} or hotter.`, source: src.climate });
+      const n = Math.round(r.heatDays);
+      ev.push({ text: `About ${plural(n, "day")} a year ${n === 1 ? "reaches" : "reach"} ${thr} or hotter.`, source: src.climate });
     }
     const bits: string[] = [];
     if ((r.rainTrendDir === "up" || r.rainTrendDir === "down") && r.rainTrendPct !== null) {
@@ -533,7 +536,13 @@ function fieldEvidence(r: ResolvedMetrics, years: Years, det: Detail, curDet: De
     if (r.soilWetTrendDir === "up" || r.soilWetTrendDir === "down") bits.push(`soil moisture trending ${r.soilWetTrendDir}`);
     if (bits.length) ev.push({ text: `Water trend: ${bits.join(", ")}.`, source: src.climate });
     if (r.heavyRainDays !== null && r.heavyRainDays >= 1) {
-      ev.push({ text: `About ${r.heavyRainDays.toFixed(0)} days a year bring 50 mm (2 inches) of rain or more.`, source: src.climate });
+      // Same threshold the days were counted with (HEAVY_RAIN_MM = 25 mm), written in the field's units.
+      const n = Math.round(r.heavyRainDays);
+      const thresh = r.us ? `${Math.round(HEAVY_RAIN_MM / 25.4)} inch` : `${HEAVY_RAIN_MM} mm`;
+      ev.push({
+        text: `About ${n} ${n === 1 ? "day a year brings" : "days a year bring"} over ${thresh} of rain.`,
+        source: src.climate,
+      });
     }
   }
   if (src.slope && r.slopePct !== null) {
@@ -656,7 +665,7 @@ function whyText(rot: Rot, scores: StrategyScores, cur: StrategyScores, r: Resol
     const span = r.observedBare && r.observedBareMonths.length ? ` (${monthSpan(r.observedBareMonths)})` : "";
     reasons.push([
       scores.erosion - cur.erosion + 5,
-      `Your field is bare about ${now.toFixed(0)} months a year${span}; this rotation cuts that to about ${det.bare.toFixed(0)}.`,
+      `Your field is bare about ${plural(Math.round(now), "month")} a year${span}; this rotation cuts that to about ${det.bare.toFixed(0)}.`,
     ]);
   }
   if (scores.water - cur.water >= 4) {
@@ -678,7 +687,7 @@ function whyText(rot: Rot, scores: StrategyScores, cur: StrategyScores, r: Resol
   }
   if (scores.climateFit - cur.climateFit >= 4) {
     const thr = r.us ? "90 °F" : "32 °C";
-    reasons.push([scores.climateFit - cur.climateFit, `About ${r.heatDays.toFixed(0)} days a year pass ${thr}; these crops tolerate heat and drought better.`]);
+    reasons.push([scores.climateFit - cur.climateFit, `About ${plural(Math.round(r.heatDays), "day")} a year ${Math.round(r.heatDays) === 1 ? "passes" : "pass"} ${thr}; these crops tolerate heat and drought better.`]);
   }
   if (scores.soil - cur.soil >= 6 && !reasons.some(([, t]) => t.includes("bare"))) {
     reasons.push([scores.soil - cur.soil, "More roots and residue go back into the soil, building organic matter."]);

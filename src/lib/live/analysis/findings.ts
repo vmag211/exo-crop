@@ -11,7 +11,18 @@
 // are model-blended values on a grid of about 50 km, so a single field can differ from them.
 
 import type { Finding, FindingChartKind, FindingId, RiskLevel, Source } from "../../types";
-import { aboutLength, capitalize, lengthText, monthDayWords, monthSpan, MONTH_LONG, MONTH_SHORT, tempText, trimNumber } from "./format";
+import {
+  aboutLength,
+  capitalize,
+  lengthText,
+  monthDayWords,
+  monthSpan,
+  MONTH_LONG,
+  MONTH_SHORT,
+  plural,
+  tempText,
+  trimNumber,
+} from "./format";
 import type { CoverState, FindingInputs } from "./inputs";
 import {
   DEFAULT_K_US,
@@ -194,7 +205,7 @@ function riskySeasonsFinding(input: FindingInputs, a: ClimateAnalysis): Finding 
   }
   if (s.heatDaysPerYear >= 1) {
     parts.push(
-      `There are about ${Math.round(s.heatDaysPerYear)} days a year at ${us ? "90 °F" : "32 °C"} or hotter.`,
+      `There ${Math.round(s.heatDaysPerYear) === 1 ? "is" : "are"} about ${plural(Math.round(s.heatDaysPerYear), "day")} a year at ${us ? "90 °F" : "32 °C"} or hotter.`,
     );
   }
 
@@ -258,7 +269,7 @@ function waterTrendFinding(input: FindingInputs, a: ClimateAnalysis): Finding {
 
   let headline: string;
   if (!fit || !dir) {
-    headline = `Your field's ${label} averages ${meanText} a season, but only ${pts.length} full years are on file, too few to show a trend.`;
+    headline = `Your field's ${label} averages ${meanText} a season, but only ${plural(pts.length, "full year")} ${pts.length === 1 ? "is" : "are"} on file, too few to show a trend.`;
   } else {
     const amount = aboutLength(Math.abs(fit.slopePerDecade), input.units);
     if (dir === "flat") {
@@ -366,7 +377,7 @@ function erosionFinding(input: FindingInputs, a: ClimateAnalysis, bareCount: num
       : `a ${slopeWord} ${slopeText}% slope`;
   const soilPhrase = kReal === null ? "typical soil erodibility (no soil survey here)" : `soil that ${kWord}`;
   let headline = `Erosion risk is ${level}: ${slopePhrase} and ${soilPhrase}.`;
-  if (heavyN >= 1) headline += ` About ${heavyN} heavy-rain days a year (over ${thresh}) can wash soil off.`;
+  if (heavyN >= 1) headline += ` About ${heavyN} heavy-rain ${heavyN === 1 ? "day" : "days"} a year (over ${thresh}) can wash soil off.`;
   if (a.heavyEarly !== null && a.heavyRecent !== null && a.heavyEarly >= 1 && a.heavyRecent >= 1.2 * a.heavyEarly) {
     headline += ` Heavy-rain days have become more common since ${a.split}.`;
   }
@@ -429,7 +440,7 @@ function frostFinding(input: FindingInputs, a: ClimateAnalysis): Finding {
         firstFallFrost: null,
         frostFreeDays: 365,
         ...base,
-        note: `Frost has not occurred at this site in ${f.years} years of NASA POWER data.`,
+        note: `Frost has not occurred at this site in ${plural(f.years, "year")} of NASA POWER data.`,
       },
       [input.climateSource],
     );
@@ -439,8 +450,8 @@ function frostFinding(input: FindingInputs, a: ClimateAnalysis): Finding {
   if (!f.regular || !f.spring || !f.fall) {
     const rare = f.yearsWithFrost / f.years < 0.2;
     const headline = rare
-      ? `Frost is rare here: only ${f.yearsWithFrost} of ${f.years} years had a night at ${thr} or colder, so there are no typical frost dates.`
-      : `Frost happens in ${f.yearsWithFrost} of ${f.years} years here, but not on a regular spring and fall pattern, so no typical frost dates are shown.`;
+      ? `Frost is rare here: only ${f.yearsWithFrost} of ${plural(f.years, "year")} had a night at ${thr} or colder, so there are no typical frost dates.`
+      : `Frost happens in ${f.yearsWithFrost} of ${plural(f.years, "year")} here, but not on a regular spring and fall pattern, so no typical frost dates are shown.`;
     return finding(
       "frost",
       headline,
@@ -453,14 +464,14 @@ function frostFinding(input: FindingInputs, a: ClimateAnalysis): Finding {
         firstFallFrost: null,
         frostFreeDays: f.frostFreeDays,
         ...base,
-        note: `Frost happened in ${f.yearsWithFrost} of ${f.years} years in NASA POWER data.`,
+        note: `Frost happened in ${f.yearsWithFrost} of ${plural(f.years, "year")} in NASA POWER data.`,
       },
       [input.climateSource],
     );
   }
 
   const days = f.frostFreeDays;
-  let headline = `Your field is usually frost-free from about ${monthDayWords(f.spring.median)} to ${monthDayWords(f.fall.median)}, roughly ${days} days.`;
+  let headline = `Your field is usually frost-free from about ${monthDayWords(f.spring.median)} to ${monthDayWords(f.fall.median)}, roughly ${plural(days, "day")}.`;
   headline += ` In the latest 10% of years the last spring frost comes as late as ${monthDayWords(f.spring.late)}, and in the earliest 10% the first fall frost comes as soon as ${monthDayWords(f.fall.early)}.`;
   const level: RiskLevel = days >= FROST_LOW_DAYS ? "low" : days >= FROST_MEDIUM_DAYS ? "medium" : "high";
   return finding(
