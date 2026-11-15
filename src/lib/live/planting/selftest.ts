@@ -1,5 +1,5 @@
 // Self-test for the planting calendar. It runs on a deterministic synthetic climate (a seeded sine
-// model, no Math.random, no clock), so it needs no network and gives the same answer every time.
+// model, no random numbers, no clock), so it needs no network and gives the same answer every time.
 // runSelfTest() returns one line per failed check: an empty list means every check passed.
 
 import { dryLabel } from "./baseline";
@@ -94,7 +94,7 @@ export function runSelfTest(): string[] {
         check(!/NaN|undefined|null|Infinity/.test(r), `${where}: bad number in reason "${r}"`);
         const metric = input.us ? /\d (in|°F)\b|\d °F/ : /\d (mm|°C)\b|\d °C/;
         const wrong = input.us ? /\d (mm|°C)\b|\d °C/ : /\d in\b|\d °F/;
-        if (/rain is forecast|dry days in a row|Hot days/.test(r)) {
+        if (/About .* of rain is forecast|under .* a day|Hot days/.test(r)) {
           check(metric.test(r), `${where}: reason has no unit in the right system: "${r}"`);
           check(!wrong.test(r), `${where}: reason uses the wrong unit system: "${r}"`);
         }
@@ -159,11 +159,22 @@ export function runSelfTest(): string[] {
   checkPlanting("forecast only", f, fcOnly);
   check(f.modelNote.startsWith("Forecast only"), "forecast only: note should say so first");
   check(buildPlantingDetailed(fcOnly).meta.engine === "forecast-only", "forecast only: meta engine");
-  // The forecast starts 6 days after the first planting day: the first 6 days are unrated.
+  // The forecast starts on 21 Nov. A sowing day is rated from the forecast of the days AFTER it, so
+  // 15-19 Nov (whose next day, 16-20 Nov, is not covered) are unrated and 20 Nov on is rated.
   const late: PlantingInput = { ...fcOnly, forecast: syntheticForecast("2026-11-21", 16, (k) => (k % 3 === 0 ? 8 : 0)) };
   const l = buildPlanting(late);
   checkPlanting("forecast starts late", l, late);
-  check(l.days.slice(0, 6).every((x) => x.risk === 0.5 && x.level === "medium" && x.reasons[0] === "Not enough data to rate this day."), "forecast starts late: first 6 days should be unrated");
+  const unratedDay = (x: Planting["days"][number]) => x.risk === 0.5 && x.level === "medium" && x.reasons[0] === "Not enough data to rate this day.";
+  check(l.days.slice(0, 5).every(unratedDay), "forecast starts late: the first 5 days should be unrated");
+  check(l.days.slice(5).every((x) => !unratedDay(x)), "forecast starts late: the rest should be rated");
+  check(l.bestDate >= "2026-11-20", `forecast starts late: bestDate ${l.bestDate} must be a rated day`);
+  check(l.modelNote.includes("5 days the forecast does not reach are not rated."), "forecast starts late: note should count the unrated days");
+  // A forecast that does not reach the 14 days at all is not used, and the note says so.
+  const far: PlantingInput = { ...base, forecast: syntheticForecast("2027-02-01", 16, () => 0) };
+  const fa = buildPlantingDetailed(far);
+  checkPlanting("forecast out of reach", fa.planting, far);
+  check(!fa.meta.forecastUsed && fa.planting.modelNote.includes("The forecast does not reach these days"), "forecast out of reach: note should say the forecast is not used");
+  check(fa.planting.bucket.forecastMm === 0, "forecast out of reach: forecastMm should be 0");
 
   // 5. Climate only (forecast absent) with no wetness record: soil water from recent weather.
   const noWet: PlantingInput = { ...base, forecast: null, climate: syntheticClimate("2000-01-01", "2026-11-10", 250, false) };
@@ -225,6 +236,11 @@ export function runSelfTest(): string[] {
   );
   check(best.crop === "b" && best.inWindow, `chooseCrop: b overlaps the 14 days most, got ${best.crop}`);
   check(chooseCrop([], "2026-11-15", "rye").crop === "rye", "chooseCrop: with no windows the preferred crop is kept");
+  const unreadable = chooseCrop([{ crop: "oats", plantFrom: "autumn", plantBy: "winter" }], "2026-11-15");
+  check(unreadable.crop === "oats" && !unreadable.inWindow, "chooseCrop: unreadable window dates keep the crop but claim no window");
+  const unreadableNote = buildPlanting({ ...base, windows: [{ crop: "oats", plantFrom: "autumn", plantBy: "winter" }] }).modelNote;
+  check(!unreadableNote.includes("Outside the usual planting window"), "unreadable windows must not produce an outside-window claim");
+  check(a.modelNote.includes("under 1 mm of rain a day"), "full: the dry-day threshold should read '1 mm' in SI units");
 
   // 11. The pieces.
   check(isoToDay("2026-02-29") === null && isoToDay("2024-02-29") !== null, "calendar: leap day check");

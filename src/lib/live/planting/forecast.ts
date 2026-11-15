@@ -87,6 +87,8 @@ export async function fetchForecast(lat: number, lon: number): Promise<ForecastR
     if (name === "TimeoutError" || name === "AbortError") {
       return fail(`Open-Meteo did not answer within ${TIMEOUT_MS / 1000} seconds.`);
     }
-    return fail("Open-Meteo could not be reached.");
+    const cause = error instanceof Error ? (error as { cause?: { code?: unknown } }).cause : undefined;
+    const code = typeof cause?.code === "string" ? ` (${cause.code})` : "";
+    return fail(`Open-Meteo could not be reached${code}.`);
   }
 }

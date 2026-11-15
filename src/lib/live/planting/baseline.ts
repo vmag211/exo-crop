@@ -31,6 +31,7 @@ export const HORIZON_DAYS = 30;
 export const RAIN_WINDOW_DAYS = 7;
 export const RAIN_TRIGGER_MM = 20;
 export const SM_PERCENTILE = 40;
+const HISTORY_DAYS = 60;
 /** Fewer wetness readings than this and the wetness test is skipped (rain-only start). */
 const MIN_WETNESS_READINGS = 30;
 
@@ -79,11 +80,15 @@ export function wetnessThreshold(series: DailySeries): number | null {
   return values.length >= MIN_WETNESS_READINGS ? percentile(values, SM_PERCENTILE) : null;
 }
 
-/** One sample per day that has a complete rain record for the 40 days that follow it. */
+/**
+ * One sample per day that has a complete rain record for the 39 days that follow it. Like
+ * dataset.py, the first 59 days of the record are skipped (the trained model there needs 60 days of
+ * history); keeping that start makes this port agree with the Python baseline to the last digit.
+ */
 export function buildSamples(series: DailySeries): Sample[] {
   const theta = wetnessThreshold(series);
   const samples: Sample[] = [];
-  for (let i = RAIN_WINDOW_DAYS - 1; i < series.length; i++) {
+  for (let i = HISTORY_DAYS - 1; i < series.length; i++) {
     const label = dryLabel(series.precip, i);
     if (label === null) continue;
     const r7 = rainSum(series.precip, i);

@@ -9,7 +9,7 @@ export function depth(mm: number, us: boolean): string {
     const inches = mm / MM_PER_INCH;
     return inches >= 0.095 ? `${inches.toFixed(1)} in` : `${inches.toFixed(2)} in`;
   }
-  return mm >= 10 ? `${Math.round(mm)} mm` : `${mm.toFixed(1)} mm`;
+  return mm >= 10 || Number.isInteger(mm) ? `${Math.round(mm)} mm` : `${mm.toFixed(1)} mm`;
 }
 
 /** A temperature with its unit: "95 °F" or "35 °C". */

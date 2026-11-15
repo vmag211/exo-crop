@@ -123,16 +123,18 @@ export function chooseCrop(
   const preferred = preferredCrop?.trim() || null;
   if (start === null || windows.length === 0) return { crop: preferred ?? "crop", inWindow: false };
   const last = start + DAYS - 1;
-  const rows = windows.map((w) => {
+  const rows = windows.flatMap((w) => {
     const intervals = intervalsFor(w, start);
+    if (intervals.length === 0) return []; // dates we cannot read say nothing about the season
     let overlap = 0;
     let opensIn = Number.POSITIVE_INFINITY;
     for (const { from, by } of intervals) {
       overlap = Math.max(overlap, Math.max(0, Math.min(by, last) - Math.max(from, start) + 1));
       if (from > last) opensIn = Math.min(opensIn, from - start);
     }
-    return { crop: w.crop, overlap, opensIn };
+    return [{ crop: w.crop, overlap, opensIn }];
   });
+  if (rows.length === 0) return { crop: preferred ?? windows[0].crop, inWindow: false };
   const wanted = preferred?.toLowerCase();
   const pick = wanted ? rows.find((r) => r.crop.trim().toLowerCase() === wanted && r.overlap > 0) : undefined;
   if (pick) return { crop: pick.crop, inWindow: true };
@@ -197,14 +199,15 @@ function forecastReason(note: ForecastNote, us: boolean): string {
     case "dry-tail":
       return `The forecast ends with ${note.days} dry days in a row (under ${thr} a day), and the dry spell may carry on.`;
     case "wet":
-      return `About ${rain(note.mm)} of rain is forecast in the week after this date.`;
+      return `About ${rain(note.mm)} of rain is forecast over the week after this date.`;
     case "light":
       return rain(note.mm) === null
-        ? "No rain is forecast in the week after this date."
-        : `Only about ${rain(note.mm)} of rain is forecast in the week after this date.`;
+        ? "No rain is forecast over the week after this date."
+        : `Only about ${rain(note.mm)} of rain is forecast over the week after this date.`;
     case "some": {
-      const span = note.days === 1 ? "the day after this date" : note.days === 7 ? "the week after this date" : `the ${note.days} days after this date`;
-      return rain(note.mm) === null ? `No rain is forecast in ${span}.` : `About ${rain(note.mm)} of rain is forecast in ${span}.`;
+      const span =
+        note.days === 1 ? "on the day after this date" : note.days === 7 ? "over the week after this date" : `over the ${note.days} days after this date`;
+      return rain(note.mm) === null ? `No rain is forecast ${span}.` : `About ${rain(note.mm)} of rain is forecast ${span}.`;
     }
   }
 }
@@ -237,21 +240,14 @@ export function buildPlantingDetailed(input: PlantingInput): { planting: Plantin
   const lookup = indexForecast(input.forecast);
   const plan = planBucket({ lat: input.lat, capacityMm, start, nDays: DAYS, series, forecast: lookup });
 
-  let forecastRainDays = 0;
   let forecastMm = 0;
-  for (let k = 0; k < DAYS; k++) {
-    const rain = lookup(start + k)?.rain ?? null;
-    if (rain !== null) {
-      forecastRainDays += 1;
-      forecastMm += rain;
-    }
-  }
-  const forecastUsed = input.forecast !== null && forecastRainDays > 0;
+  for (let k = 0; k < DAYS; k++) forecastMm += lookup(start + k)?.rain ?? 0;
   const engine: PlantingMeta["engine"] = baseline ? "look-alike" : input.forecast ? "forecast-only" : "none";
 
   const rated: boolean[] = [];
   const days: PlantingDay[] = [];
   let lowConfidenceDays = 0;
+  let forecastDays = 0;
   for (let k = 0; k < DAYS; k++) {
     const day = start + k;
     const iso = dayToIso(day);
@@ -269,6 +265,7 @@ export function buildPlantingDetailed(input: PlantingInput): { planting: Plantin
     const hist = b ? b.risk : UNSEEN_PRIOR;
     let risk = hist;
     if (part) {
+      forecastDays += 1;
       const a = FORECAST_WEIGHT_MIN + ((FORECAST_WEIGHT - FORECAST_WEIGHT_MIN) * Math.min(part.seen, 10)) / 10;
       risk = (1 - a) * hist + a * part.risk;
     }
@@ -308,7 +305,21 @@ export function buildPlantingDetailed(input: PlantingInput): { planting: Plantin
   }
 
   const { crop, inWindow } = chooseCrop(input.windows, input.startDate, input.preferredCrop);
-  const note = buildNote({ engine, baseline, forecastUsed, lowConfidenceDays, plan, capacityDefaulted, us, crop, inWindow, hasWindows: input.windows.length > 0 });
+  const forecastUsed = forecastDays > 0;
+  const note = buildNote({
+    engine,
+    baseline,
+    forecastUsed,
+    forecastGiven: input.forecast !== null,
+    unratedDays: rated.filter((r) => !r).length,
+    lowConfidenceDays,
+    plan,
+    capacityDefaulted,
+    us,
+    crop,
+    inWindow,
+    hasWindows: input.windows.some((w) => intervalsFor(w, start).length > 0),
+  });
 
   const planting: Planting = {
     crop,
@@ -346,6 +357,9 @@ type NoteArgs = {
   engine: PlantingMeta["engine"];
   baseline: AnalogBaseline | null;
   forecastUsed: boolean;
+  /** A forecast was passed in (it may still not reach the 14 days). */
+  forecastGiven: boolean;
+  unratedDays: number;
   lowConfidenceDays: number;
   plan: ReturnType<typeof planBucket>;
   capacityDefaulted: boolean;
@@ -366,7 +380,13 @@ function buildNote(a: NoteArgs): string {
       }.`,
     );
     parts.push(spell);
-    if (!a.forecastUsed) parts.push("No forecast was available, so these ratings use past seasons only.");
+    if (!a.forecastUsed) {
+      parts.push(
+        a.forecastGiven
+          ? "The forecast does not reach these days, so these ratings use past seasons only."
+          : "No forecast was available, so these ratings use past seasons only.",
+      );
+    }
     parts.push("No trained model is available for this place.");
     if (a.lowConfidenceDays > 0) {
       parts.push(
@@ -375,7 +395,11 @@ function buildNote(a: NoteArgs): string {
     }
   } else if (a.engine === "forecast-only") {
     parts.push(
-      `Forecast only: there is not enough past rainfall record here to find look-alike seasons, so each day is rated from the 16-day forecast alone. The part of the ${HORIZON_DAYS}-day window the forecast does not reach is assumed at a typical ${percent(UNSEEN_PRIOR)} dry-spell rate, and days the forecast does not reach are not rated.`,
+      `Forecast only: there is not enough past rainfall record here to find look-alike seasons, so each day is rated from the 16-day forecast alone. The part of the ${HORIZON_DAYS}-day window the forecast does not reach is assumed at a typical ${percent(UNSEEN_PRIOR)} dry-spell rate.${
+        a.unratedDays > 0
+          ? ` ${a.unratedDays} ${plural(a.unratedDays, "day", "days")} the forecast does not reach ${plural(a.unratedDays, "is", "are")} not rated.`
+          : ""
+      }`,
     );
     parts.push(spell);
     parts.push("No trained model is available for this place.");

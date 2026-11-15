@@ -67,11 +67,14 @@ export function stepBucket(share: number, rainMm: number, et0Mm: number, capacit
 class WetnessScale {
   readonly lo: number;
   readonly hi: number;
+  /** True when the 5th and 95th percentile are the same number: the record carries no information. */
+  readonly flat: boolean;
 
   constructor(values: number[]) {
     this.lo = percentile(values, 5);
     const hi = percentile(values, 95);
-    this.hi = hi > this.lo ? hi : this.lo + 1e-6;
+    this.flat = !(hi > this.lo);
+    this.hi = this.flat ? this.lo + 1e-6 : hi;
   }
 
   share(v: number): number {
@@ -167,7 +170,8 @@ export function planBucket(args: BucketArgs): BucketPlan {
   if (!series) return unknown;
 
   const wetValues = series.wet.filter((v): v is number => v !== null);
-  const scale = wetValues.length >= MIN_WETNESS_READINGS ? new WetnessScale(wetValues) : null;
+  const fitted = wetValues.length >= MIN_WETNESS_READINGS ? new WetnessScale(wetValues) : null;
+  const scale = fitted && !fitted.flat ? fitted : null;
   const plantLineShare = scale ? scale.share(percentile(wetValues, SM_PERCENTILE)) : DEFAULT_PLANT_LINE;
   const base = { plantLineShare, plantLineFromRecord: scale !== null };
   const typical = typicalWeather(series);
