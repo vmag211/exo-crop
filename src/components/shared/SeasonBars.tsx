@@ -13,6 +13,9 @@
 //   across a year line (it moves to the longer side), and never gets cut mid-word.
 // - A rotation longer than the bar is cut at the bar's end with a chevron; the note under the bar
 //   says what comes next.
+// - Optional `risk`: a thin strip under the month ticks, one cell per month on the same grid, darker
+//   where more years had a dry spell (see riskStrip.ts). Hover titles and the aria-label carry the
+//   numbers, so colour is never the only cue.
 
 import type { CSSProperties } from "react";
 import { CROP_STYLES, WHITE_TEXT_FILLS } from "@/components/shared/crops";
@@ -23,6 +26,7 @@ import {
   layoutSeasons,
   monthPhrase,
   MONTH_INITIALS,
+  MONTH_SHORT,
   yearOf,
   type Region,
   type SeasonLayout,
@@ -40,6 +44,8 @@ export type SeasonBarsProps = {
   yearLabels?: boolean;
   /** Also print the "typical windows" note under the bar (for pages that do not show SEASON_BARS_NOTE). */
   showNote?: boolean;
+  /** Dry-spell risk by month (12 values, January to December), drawn as a strip under the month ticks. From drySpellRisk(). */
+  risk?: { values: number[]; label: string; unit: string };
   className?: string;
 };
 
@@ -61,9 +67,25 @@ const YEAR_ROW_GAP = 4;
 const TICK_AREA = 9;
 const MONTH_TICK = 7;
 const HALF_TICK = 5;
+/** Height of the optional dry-spell risk strip. */
+const RISK_ROW = 10;
 
 /** A token at some opacity, as a CSS colour (no literals: tokens only). */
 const mix = (token: string, pct: number) => `color-mix(in srgb, var(--color-${token}) ${pct}%, transparent)`;
+const MONTH_LONG = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+] as const;
 const SEPARATOR = mix("loam", 30);
 const OUTLINE = mix("loam", 28);
 
@@ -221,6 +243,62 @@ function SegmentLabel({ seg, months, font, reserve }: { seg: SeasonSegment; mont
   );
 }
 
+/** The risk strip: `bar` cells (the twelve values repeat each year) on the bar's percentage grid. */
+function RiskStrip({
+  risk,
+  bar,
+  yearLines,
+}: {
+  risk: { values: number[]; label: string; unit: string };
+  bar: number;
+  yearLines: number[];
+}) {
+  const { values, label, unit } = risk;
+  if (values.length !== 12 || !values.every((v) => Number.isFinite(v))) return null;
+  const max = Math.max(...values);
+  const peak = values.indexOf(max);
+  const cells = Math.ceil(bar - EPS);
+  const pct = (t: number) => `${((t / bar) * 100).toFixed(4)}%`;
+  const description = `${label}, by month (${unit}), the same in each year. Highest in ${MONTH_LONG[peak]}: ${max} ${unit}.`;
+
+  return (
+    <div className="mt-0.5">
+      <div
+        role="img"
+        aria-label={description}
+        className="relative overflow-hidden"
+        style={{ height: RISK_ROW, borderRadius: 3, background: mix("loam", 7) }}
+      >
+        {Array.from({ length: cells }, (_, m) => {
+          const value = values[m % 12];
+          const strength = max > 0 ? (value / max) * 100 : 0;
+          return (
+            <span
+              key={m}
+              title={`${MONTH_SHORT[m % 12]}: ${value} ${unit}`}
+              className="absolute inset-y-0 block"
+              style={{
+                left: pct(m),
+                width: pct(Math.min(1, bar - m)),
+                // A 1 px gap between months (the fill stops at the padding edge), none after the last cell.
+                borderRight: m === cells - 1 ? undefined : "1px solid transparent",
+                backgroundClip: "padding-box",
+                backgroundColor: mix("clay", Number(strength.toFixed(2))),
+              }}
+            />
+          );
+        })}
+        {yearLines.map((t) => (
+          <i key={t} className="pointer-events-none absolute inset-y-0 block w-px" style={{ left: pct(t), background: mix("loam", 70) }} />
+        ))}
+      </div>
+      <p aria-hidden="true" className="mt-1 text-[12px] leading-snug text-muted">
+        {label}: darker means more years
+      </p>
+    </div>
+  );
+}
+
 function barWord(months: number): string {
   if (months === 12) return "One-year";
   if (months === 24) return "Two-year";
@@ -235,6 +313,7 @@ export function SeasonBars({
   size = "md",
   yearLabels = true,
   showNote = false,
+  risk,
   className = "",
 }: SeasonBarsProps) {
   const layout = layoutSeasons(sequence, region, months);
@@ -359,6 +438,8 @@ export function SeasonBars({
             </span>
           ))}
         </div>
+
+        {risk ? <RiskStrip risk={risk} bar={bar} yearLines={yearLines} /> : null}
 
         {/* Year lines: one hairline from the year label down through the ticks. */}
         {yearLines.map((t) => (
