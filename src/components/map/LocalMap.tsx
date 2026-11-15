@@ -74,6 +74,15 @@ const PICTURE_DATES = [
   { value: "2026-02-10", month: "Feb 2026", text: "10 Feb 2026" },
 ] as const;
 
+/**
+ * The date the picture opens on. The shared default (10 Feb 2026) is a clear winter pass: dry-season
+ * brown in the tropics, but mostly snow or cloud north of about 30 degrees, so a field there opens on
+ * August instead. The grower can change it either way.
+ */
+function startingDate(lat: number): string {
+  return lat > 30 ? "2025-08-15" : GIBS_DEFAULT_DATE;
+}
+
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
 // ---- the picture's frame ----
@@ -174,7 +183,7 @@ function placeInWords(place: string): string {
 export function LocalMap({ field, info, glossary }: { field: LoadedField; info: FieldInfo; glossary?: Glossary }) {
   const [layer, setLayer] = useState<GibsLayer>("truecolor");
   const [zoomKey, setZoomKey] = useState<ZoomKey>("10");
-  const [date, setDate] = useState<string>(GIBS_DEFAULT_DATE);
+  const [date, setDate] = useState<string>(() => startingDate(field.lat));
   // Addresses that failed to load, and ones that have. Keeping the addresses (not a step counter)
   // means a new layer, distance or date starts clean, and a repeated report changes nothing.
   const [failed, setFailed] = useState<readonly string[]>([]);
@@ -214,7 +223,7 @@ export function LocalMap({ field, info, glossary }: { field: LoadedField; info: 
   const zoomChoices: readonly Choice<ZoomKey>[] = ZOOMS.map((z) => ({
     value: z.key,
     label: z.name,
-    hint: `${distanceLabel(z.halfWidthKm * 2, units)} across`,
+    hint: <span className="figure">{distanceLabel(z.halfWidthKm * 2, units)}</span>,
     ariaLabel: `${z.name}, ${distanceLabel(z.halfWidthKm * 2, units)} across`,
   }));
   const dateChoices: readonly Choice<string>[] = PICTURE_DATES.map((d) => ({ value: d.value, label: d.month }));
@@ -239,7 +248,7 @@ export function LocalMap({ field, info, glossary }: { field: LoadedField; info: 
 
       <div className="mt-8 grid grid-cols-[minmax(0,1fr)_340px] items-start gap-6">
         {/* Left: the picture. */}
-        <div className="min-w-0">
+        <div className="flex min-w-0 flex-col gap-4">
           <Card padded={false} className="overflow-hidden">
             <div className="flex items-start justify-between gap-4 px-5 pt-4 pb-3.5">
               <div className="min-w-0">
@@ -286,7 +295,7 @@ export function LocalMap({ field, info, glossary }: { field: LoadedField; info: 
               {showing && pixelNote ? <p className="text-caption leading-snug text-loam-2">{pixelNote}</p> : null}
               {showing && !pixelNote ? (
                 <p className="text-caption leading-snug text-loam-2">
-                  A pixel is far bigger than most fields, so this shows the land around your field, not its boundary.
+                  One pixel is about <span className="figure">{spec.resolution}</span> across, so this shows the land around your field, not its boundary.
                 </p>
               ) : null}
               {showing && shownLayer === "ndvi" ? (
@@ -304,9 +313,22 @@ export function LocalMap({ field, info, glossary }: { field: LoadedField; info: 
               ) : null}
             </div>
           </Card>
+
+          {/* Why this map differs from the six-county layer map, and the way to the field's own findings. */}
+          <aside className="rounded-card border border-sage bg-teal-soft px-6 py-5">
+            <h3 className="text-h4">Why a satellite picture here?</h3>
+            <p className="mt-2 max-w-[560px] text-body text-loam">
+              The water, erosion, frost and bare-month maps are worked out for the six Charlotte-area counties only. For {place} we show NASA satellite
+              pictures around your field instead.
+            </p>
+            <Link href={fieldHref(field.id, { view: "story" })} className={buttonClass("primary", "sm", "mt-4")}>
+              Read your field&rsquo;s own findings
+              <Icon name="arrowRight" size={16} />
+            </Link>
+          </aside>
         </div>
 
-        {/* Right: the choices, how to read the colours, and why this map differs. */}
+        {/* Right: the choices, and how to read the picture. */}
         <div className="flex flex-col gap-4">
           <Card padded={false} className="divide-y divide-line">
             <section aria-labelledby={layerHeadingId} className="px-5 py-4">
@@ -325,6 +347,7 @@ export function LocalMap({ field, info, glossary }: { field: LoadedField; info: 
               <div className="mt-3">
                 <ChoiceGroup value={zoomKey} onChange={setZoomKey} choices={zoomChoices} labelledBy={zoomHeadingId} columns={3} />
               </div>
+              <p className="mt-3 text-caption leading-snug text-loam-2">The width of the picture, from one edge to the other.</p>
             </section>
 
             <section aria-labelledby={dateHeadingId} className="px-5 py-4">
@@ -347,18 +370,6 @@ export function LocalMap({ field, info, glossary }: { field: LoadedField; info: 
 
             <ReadingGuide layer={shownLayer} glossary={glossary} />
           </Card>
-
-          <aside className="rounded-card border border-sage bg-teal-soft p-5">
-            <h3 className="text-h4">Why a satellite picture here?</h3>
-            <p className="mt-2 text-body text-loam">
-              The water, erosion, frost and bare-month maps are worked out for the six Charlotte-area counties only. For {place} we show NASA satellite
-              pictures around your field instead.
-            </p>
-            <Link href={fieldHref(field.id, { view: "story" })} className={buttonClass("primary", "sm", "mt-4")}>
-              Read your field&rsquo;s own findings
-              <Icon name="arrowRight" size={16} />
-            </Link>
-          </aside>
         </div>
       </div>
     </section>
@@ -391,7 +402,9 @@ function ReadingGuide({ layer, glossary }: { layer: GibsLayer; glossary?: Glossa
       ) : layer === "truecolor" ? (
         <p className="mt-2 text-small text-loam">Greens are plants, tans and browns are bare soil, and white is cloud.</p>
       ) : (
-        <p className="mt-2 text-small text-loam">The land is lit from one side, so hills and valleys stand out. It shows the shape of the ground, not crops.</p>
+        <p className="mt-2 text-small text-loam">
+          A fixed picture of the land and sea, lit from one side so hills and valleys stand out. It is not recent and cannot show crops.
+        </p>
       )}
     </section>
   );

@@ -73,7 +73,7 @@ export function LayerLegend({ layer, yearIndex }: { layer: ParsedLayer; yearInde
 
       {/* Continuous layers: the number where each step starts, under the joins. */}
       {edges ? (
-        <div aria-hidden="true" className="figure relative mt-1.5 h-4 text-small leading-none text-loam-2">
+        <div aria-hidden="true" className="figure relative mt-1.5 h-4 text-caption leading-none text-loam-2">
           {edges.map((edge, i) => {
             if (crowded && (i === 1 || i === edges.length - 2)) return null;
             const end = i === 0 ? "left-0" : i === edges.length - 1 ? "right-0" : "-translate-x-1/2";
