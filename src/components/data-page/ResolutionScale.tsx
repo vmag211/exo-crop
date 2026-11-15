@@ -128,7 +128,9 @@ export async function ResolutionScale({
           ) : null}
         </figcaption>
 
-        <div className="relative mt-5">
+        {/* On a phone the scale keeps its width and scrolls sideways in its own box. */}
+        <div className="relative -mx-1 overflow-x-auto px-1 scroll-fade-x">
+        <div className="relative mt-5 min-w-[40rem]">
           {/* Field-width label, sitting above the band it names. */}
           {band ? (
             <div className={`${GRID} text-[13px]`}>
@@ -224,6 +226,7 @@ export async function ResolutionScale({
               ))}
             </span>
           </div>
+        </div>
         </div>
 
         <SourceCaption sources={[]} note={notes.join(" ")} className="mt-4" />

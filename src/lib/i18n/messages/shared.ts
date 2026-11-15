@@ -37,6 +37,7 @@ export const en = {
   "nav.data": "Our data",
   "nav.honduras": "Honduras sample case",
   "nav.sample": "Sample",
+  "nav.menu": "Menu",
   "nav.site": "Site",
   "footer.tagline": "From orbit to the furrow.",
   "footer.advice":
@@ -315,6 +316,7 @@ export const es: Record<keyof typeof en, string> = {
   "nav.data": "Nuestros datos",
   "nav.honduras": "Caso de ejemplo: Honduras",
   "nav.sample": "Ejemplo",
+  "nav.menu": "Menú",
   "nav.site": "Sitio",
   "footer.tagline": "De la órbita al surco.",
   "footer.advice":

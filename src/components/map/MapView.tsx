@@ -139,9 +139,9 @@ function SixCountyMap({ field, fields, layers, glossary }: MapViewProps) {
         {t("map.lede")}
       </MapHeader>
 
-      <div className="mt-8 grid grid-cols-[minmax(0,1fr)_340px] items-start gap-6">
+      <div className="mt-6 grid grid-cols-1 items-start gap-6 md:mt-8 xl:grid-cols-[minmax(0,1fr)_340px]">
         {/* Left: the map. It stays in view (below the 64 px header) while the taller right column scrolls. */}
-        <div className="sticky top-20 min-w-0 self-start">
+        <div className="min-w-0 self-start xl:sticky xl:top-20">
           <div aria-live="polite">
             {showScenario ? (
               <div className="mb-4 rounded-card border border-sage bg-teal-soft px-5 py-4">

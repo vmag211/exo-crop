@@ -106,10 +106,8 @@ export async function FrostChart({ data, units = "us" }: { data: unknown; units?
       <div className="mt-3 flex items-end justify-between gap-4">
         {frostFreeDays !== null ? (
           <p className="flex items-baseline gap-2">
-            <span className="figure text-[40px] font-medium leading-none tracking-[-0.03em] text-loam">{formatNumber(frostFreeDays, 0, locale)}</span>
-            <span className="text-[16px] text-loam-2">
-              {plural(frostFreeDays, t("story.chart.frost.day"), t("story.chart.frost.days"))}
-            </span>
+            <span className="figure text-[clamp(1.75rem,1.15rem+2.5vw,2.5rem)] font-medium leading-none tracking-[-0.03em] text-loam">{formatNumber(frostFreeDays, 0, locale)}</span>
+            <span className="text-[16px] text-loam-2">{plural(frostFreeDays, t("story.chart.frost.day"), t("story.chart.frost.days"))}</span>
           </p>
         ) : (
           <span />

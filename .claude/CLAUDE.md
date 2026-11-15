@@ -84,4 +84,5 @@ Direction (set 2026-11-14, replaces the palette and type in `docs/fable-build-pr
 - **Palette:** cream page (`cream` #F4EEE2), white cards (`paper`), deep teal ink for text (`loam` #12262A, `loam-2`, `muted`), one dark teal accent (`teal` #0E5459) for primary actions, links and selected states, `teal-soft` for selected backgrounds. Dark sections (the landing hero) use `teal-deep` #0A2F33 with white text. Risk stays low / medium / high = teal / wheat / clay, always with a word. Crop colours unchanged. Tokens only, defined in `src/app/globals.css`.
 - **Type:** Geist for headings and body (crisp, tight tracking on headings), Geist Mono for figures with units. Bundled in `src/app/fonts/`.
 - **Landing page:** looks like a landing page. A dark teal hero with white text and the interactive Earth, then on scroll the cream sections with text and graphs.
+- **Layout:** responsive, 360 px phones to 2560 px ultrawide and short windows; no desktop-only gate. Mobile first (sm/md/lg/xl), no sideways page scroll, 44 px touch targets. Below 1024 px the header menu folds and the field rail is a sticky tab bar of views.
 - Avoid the default shadcn/Tailwind look.

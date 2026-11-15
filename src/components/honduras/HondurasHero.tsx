@@ -44,8 +44,8 @@ export async function HondurasHero({ field, sample }: { field: LoadedField; samp
 
   return (
     <section aria-labelledby="honduras-title" className="on-dark bg-teal-deep text-paper">
-      <div className="mx-auto w-full max-w-[1200px] px-8 pb-16 pt-16">
-        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,440px)] items-center gap-16">
+      <div className="mx-auto w-full max-w-[1200px] px-4 pb-12 pt-10 sm:px-6 md:pb-16 md:pt-16 lg:px-8">
+        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:gap-16">
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <Chip tone="inverse" icon="pin">
@@ -113,7 +113,7 @@ export async function HondurasHero({ field, sample }: { field: LoadedField; samp
         </div>
 
         {facts.length > 0 ? (
-          <dl className="m-0 mt-14 grid grid-flow-col auto-cols-fr gap-x-8 border-t border-paper/15 pt-6">
+          <dl className="m-0 mt-10 grid grid-cols-2 gap-x-8 gap-y-5 border-t border-paper/15 pt-6 md:mt-14 md:grid-flow-col md:grid-cols-none md:auto-cols-fr">
             {facts.map((fact) => (
               <div key={fact.label} className="min-w-0">
                 <dt className="text-caption text-on-dark-muted">{fact.label}</dt>

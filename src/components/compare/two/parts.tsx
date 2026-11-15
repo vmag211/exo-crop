@@ -221,7 +221,7 @@ export function FitCell({ fit, gap, side }: { fit: number | null; gap: Gap; side
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
       <p className="flex items-baseline gap-2">
-        <span className={`figure text-[40px] leading-none tracking-[-0.03em] text-loam ${lead && !close ? "font-semibold" : "font-medium"}`}>
+        <span className={`figure text-[clamp(1.75rem,1.15rem+2.5vw,2.5rem)] leading-none tracking-[-0.03em] text-loam ${lead && !close ? "font-semibold" : "font-medium"}`}>
           {fit}
         </span>
         <span className="text-[14px] text-muted">{t("compare.two.outOf")}</span>

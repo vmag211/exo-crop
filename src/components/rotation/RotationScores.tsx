@@ -91,7 +91,7 @@ function ScoresView({ fieldId, strategyId, scores, scenarioScores, incomeNote, s
         </p>
       ) : null}
 
-      <ul className="m-0 mt-6 grid list-none grid-flow-col grid-cols-2 grid-rows-4 gap-x-12 gap-y-5 p-0">
+      <ul className="m-0 mt-6 grid list-none grid-cols-1 gap-x-12 gap-y-5 p-0 md:grid-flow-col md:grid-cols-2 md:grid-rows-4">
         {ROW_KEYS.map((key) => {
           const score = shown[key];
           const base = today[key];

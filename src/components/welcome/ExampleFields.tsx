@@ -340,7 +340,7 @@ function groupByPlace(items: readonly Item[]): Group[] {
   return [...groups.filter((g) => g.country !== OTHER_PLACES), ...groups.filter((g) => g.country === OTHER_PLACES)];
 }
 
-const ROW_GRID = "grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,2fr)_7rem] items-baseline gap-x-6";
+const ROW_GRID = "grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-0.5 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,2fr)_7rem] md:gap-x-6";
 
 function GroupedList({ items, t }: { items: readonly Item[]; t: TFunction }) {
   const countryName = (country: string) =>
@@ -399,7 +399,7 @@ export function ExampleFields({ examples, locale = "en" }: { examples: readonly 
   const total = items.length;
   return (
     <div>
-      <ul className="grid grid-cols-3 gap-5">
+      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
         {featured.map((item, i) => (
           <FeaturedCard key={item.id} item={item} index={i} t={t} />
         ))}
@@ -408,7 +408,7 @@ export function ExampleFields({ examples, locale = "en" }: { examples: readonly 
       {total > FEATURED ? (
         total > FOLD_AFTER ? (
           <details className="group mt-8">
-            <summary className="inline-flex list-none items-center gap-2 text-[16px] font-medium text-teal [&::-webkit-details-marker]:hidden">
+            <summary className="inline-flex min-h-11 list-none items-center gap-2 text-[16px] font-medium text-teal [&::-webkit-details-marker]:hidden">
               <span className="group-open:hidden">{t("welcome.examples.showAll", { count: total })}</span>
               <span className="hidden group-open:inline">{t("welcome.examples.hideAll", { count: total })}</span>
               <Icon name="chevronDown" className="transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />

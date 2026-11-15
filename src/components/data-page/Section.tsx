@@ -6,7 +6,7 @@
 import type { ReactNode } from "react";
 
 /** Left column for the heading, right column for the content. */
-export const PAGE_COLUMNS = "grid grid-cols-[300px_minmax(0,1fr)] gap-x-14";
+export const PAGE_COLUMNS = "grid grid-cols-1 gap-x-14 gap-y-6 lg:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[300px_minmax(0,1fr)]";
 /** Right-hand content never runs wider than a comfortable reading column. */
 export const CONTENT_WIDTH = "max-w-[1080px]";
 
@@ -43,7 +43,7 @@ export function Section({
   if (wide) {
     return (
       <section id={id} aria-labelledby={headingId} className="scroll-mt-20 border-t border-line pt-10">
-        <header className="grid grid-cols-[300px_minmax(0,1fr)] items-end gap-x-14">
+        <header className="grid grid-cols-1 items-end gap-x-14 gap-y-4 lg:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[300px_minmax(0,1fr)]">
           <div>{heading}</div>
           {lede ? <div className="max-w-[62ch] text-lede text-loam-2">{lede}</div> : null}
         </header>
@@ -54,7 +54,7 @@ export function Section({
 
   return (
     <section id={id} aria-labelledby={headingId} className={`${PAGE_COLUMNS} scroll-mt-20 border-t border-line pt-10`}>
-      <header className="sticky top-24 self-start">
+      <header className="self-start lg:sticky lg:top-24">
         {heading}
         {lede ? <div className="mt-4 max-w-[34ch] text-body text-loam-2">{lede}</div> : null}
         {aside}

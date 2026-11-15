@@ -27,7 +27,7 @@ export async function CalendarRibbon({ steps }: { steps: RibbonStep[] }) {
   const MONTH_LONG = monthLong(locale);
   return (
     <figure className="m-0">
-      <ol aria-label={t("honduras.ribbon.aria")} className="m-0 grid list-none grid-cols-12 gap-1.5 p-0">
+      <ol aria-label={t("honduras.ribbon.aria")} className="m-0 grid list-none grid-cols-4 gap-1.5 p-0 sm:grid-cols-6 lg:grid-cols-12">
         {MONTH_SHORT.map((short, month) => {
           const here = steps.filter((s) => s.months.includes(month));
           return (
@@ -55,7 +55,7 @@ export async function CalendarRibbon({ steps }: { steps: RibbonStep[] }) {
                     href={`#${s.anchor}`}
                     title={s.headline}
                     aria-label={t("honduras.ribbon.stepLabel", { n: s.step, headline: s.headline })}
-                    className="figure grid h-6 min-w-6 place-items-center rounded-full border border-teal bg-teal px-1 text-[11px] font-medium leading-none text-paper no-underline hover:bg-teal-deep"
+                    className="figure relative grid h-6 min-w-6 place-items-center pointer-coarse:before:absolute pointer-coarse:before:-inset-2.5 pointer-coarse:before:content-[''] rounded-full border border-teal bg-teal px-1 text-[11px] font-medium leading-none text-paper no-underline hover:bg-teal-deep"
                   >
                     {pad(s.step)}
                   </a>

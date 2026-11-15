@@ -126,7 +126,8 @@ const TH = "py-2 text-left font-mono text-[12px] font-medium uppercase tracking-
 
 function EvidenceTable({ id, rows, strategyName, t }: { id: string; rows: Evidence[]; strategyName: string; t: TFunction }) {
   return (
-    <table className="w-full table-fixed border-collapse border-y border-loam/40 text-left">
+    <div className="relative overflow-x-auto scroll-fade-x">
+    <table className="w-full min-w-[34rem] table-fixed border-collapse border-y border-loam/40 text-left">
       <caption className="sr-only">
         {t("rotation.five.table.caption", { name: strategyName })}
       </caption>
@@ -157,6 +158,7 @@ function EvidenceTable({ id, rows, strategyName, t }: { id: string; rows: Eviden
         ))}
       </tbody>
     </table>
+    </div>
   );
 }
 

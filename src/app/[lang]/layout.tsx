@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 
 import { SkipLink } from "@/components/shared/SkipLink";
-import { Wordmark } from "@/components/shared/Wordmark";
 import { I18nProvider } from "@/lib/i18n/client";
 import { LOCALES } from "@/lib/i18n/locales";
 import { getLocale, getT } from "@/lib/i18n/server";
@@ -41,25 +40,21 @@ export function generateStaticParams() {
 export const viewport: Viewport = {
   themeColor: "#0a2f33",
   colorScheme: "light",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
   const locale = await getLocale();
-  const t = await getT();
   return (
     <html lang={locale} className={`${sans.variable} ${mono.variable} h-full`}>
       <body className="min-h-full bg-cream text-loam antialiased">
-        <div className="desktop-app flex min-h-screen flex-col">
+        <div className="flex min-h-dvh flex-col">
           <I18nProvider locale={locale}>
             <SkipLink />
             {children}
           </I18nProvider>
-        </div>
-        <div className="narrow-note on-dark min-h-screen flex-col items-center justify-center gap-5 bg-teal-deep px-8 text-center text-paper">
-          <Wordmark tone="light" size="lg" />
-          <p className="max-w-sm text-lede text-on-dark-muted">
-            {t("common.narrow.note")}
-          </p>
         </div>
       </body>
     </html>

@@ -293,8 +293,8 @@ export function CompareTwo({ a, b, fieldId, region = "piedmont", scenario = null
 
   if (a.id === b.id) {
     return (
-      <section ref={panelRef} aria-labelledby={titleId} className={`${CARD_CLASS} scroll-mt-24 p-7 ${ENTER}`}>
-        <div className="flex items-start justify-between gap-8">
+      <section ref={panelRef} aria-labelledby={titleId} className={`${CARD_CLASS} scroll-mt-36 p-5 sm:p-7 lg:scroll-mt-24 ${ENTER}`}>
+        <div className="flex items-start justify-between gap-4 sm:gap-8">
           <h2 id={titleId} ref={headingRef} tabIndex={-1} className="w-fit text-h3">
             {t("compare.two.title")}
           </h2>
@@ -335,8 +335,8 @@ export function CompareTwo({ a, b, fieldId, region = "piedmont", scenario = null
   const sources = [...evidenceSources(a.evidence), ...evidenceSources(b.evidence)];
 
   return (
-    <section ref={panelRef} aria-labelledby={titleId} className={`${CARD_CLASS} scroll-mt-24 ${ENTER}`}>
-      <header className="flex items-start justify-between gap-8 px-7 pb-6 pt-6">
+    <section ref={panelRef} aria-labelledby={titleId} className={`${CARD_CLASS} scroll-mt-36 lg:scroll-mt-24 ${ENTER}`}>
+      <header className="flex items-start justify-between gap-4 px-4 pb-6 pt-5 sm:gap-8 sm:px-7 sm:pt-6">
         <div className="min-w-0">
           <h2 id={titleId} ref={headingRef} tabIndex={-1} className="w-fit text-h3">
             {t("compare.two.title")}
@@ -352,12 +352,14 @@ export function CompareTwo({ a, b, fieldId, region = "piedmont", scenario = null
         {closeButton}
       </header>
 
-      <table className="w-full table-fixed border-separate border-spacing-0 text-left">
+      {/* The table keeps its columns on a phone and scrolls sideways inside the card. */}
+      <div className="relative overflow-x-auto scroll-fade-x">
+      <table className="w-full min-w-[40rem] table-fixed border-separate border-spacing-0 text-left">
         <caption className="sr-only">
           {fillNodes(t("compare.two.caption"), { a: <RotationName name={a.name} />, b: <RotationName name={b.name} /> })}
         </caption>
         <colgroup>
-          <col className="w-[188px]" />
+          <col className="w-[140px] sm:w-[188px]" />
           <col />
           <col />
         </colgroup>
@@ -482,8 +484,9 @@ export function CompareTwo({ a, b, fieldId, region = "piedmont", scenario = null
           </tr>
         </tfoot>
       </table>
+      </div>
 
-      <footer className="flex items-end justify-between gap-8 border-t border-line px-7 py-5">
+      <footer className="flex flex-col items-start justify-between gap-4 border-t border-line px-4 py-5 sm:flex-row sm:items-end sm:gap-8 sm:px-7">
         <div className="max-w-[36em] space-y-1.5">
           <SourceCaption
             sources={sources}

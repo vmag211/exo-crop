@@ -41,24 +41,24 @@ export function StickyBar() {
         shown ? "translate-y-0" : "-translate-y-full"
       }`}
     >
-      <div className="mx-auto flex h-full w-full max-w-[1440px] items-center justify-between px-10">
+      <div className="mx-auto flex h-full w-full max-w-[1440px] items-center justify-between px-4 sm:px-6 md:px-10">
         <Link href="/" aria-label={t("landing.nav.homeLabel")} className="rounded-sm no-underline">
           <Wordmark />
         </Link>
 
         <nav aria-label={t("landing.nav.sectionsLabel")} className="flex items-center gap-9">
-          <a href="#how" className={LINK}>
+          <a href="#how" className={`${LINK} hidden lg:inline`}>
             {t("landing.nav.how")}
           </a>
-          <a href="#honduras" className={LINK}>
+          <a href="#honduras" className={`${LINK} hidden lg:inline`}>
             {t("landing.nav.honduras")}
           </a>
-          <Link href="/data" className={LINK}>
+          <Link href="/data" className={`${LINK} hidden lg:inline`}>
             {t("landing.nav.data")}
           </Link>
           <a
             href="#find"
-            className="inline-flex h-10 items-center rounded-control bg-teal px-4 text-[15px] font-medium text-paper no-underline transition-colors duration-150 hover:bg-loam"
+            className="inline-flex h-11 items-center rounded-control lg:h-10 bg-teal px-4 text-[15px] font-medium text-paper no-underline transition-colors duration-150 hover:bg-loam"
           >
             {t("landing.nav.find")}
           </a>

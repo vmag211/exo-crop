@@ -17,7 +17,7 @@ export type Readings = {
 type Limit = { lead: string; body: ReactNode };
 
 function Fig({ children }: { children: ReactNode }) {
-  return <span className="figure whitespace-nowrap text-[0.94em] text-loam">{children}</span>;
+  return <span className="figure text-[0.94em] sm:whitespace-nowrap text-loam">{children}</span>;
 }
 
 function limits(reading: Readings, t: TFunction): Limit[] {

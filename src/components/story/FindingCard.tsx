@@ -147,7 +147,7 @@ export async function FindingCard({ finding, glossary, units = "us" }: FindingCa
     <article
       id={`finding-${finding.id}`}
       aria-labelledby={headingId}
-      className={`${CARD_CLASS} flex h-full scroll-mt-24 flex-col p-6`}
+      className={`${CARD_CLASS} flex h-full scroll-mt-36 flex-col p-5 sm:p-6 lg:scroll-mt-24`}
     >
       <div className="flex min-h-7 items-center justify-between gap-3">
         <FindingEyebrow id={finding.id} />

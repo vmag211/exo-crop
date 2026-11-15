@@ -597,7 +597,7 @@ function DescentOverlay({ field, onEnd }: DescentProps & { onEnd: () => void }) 
           />
           <div
             ref={creditRef}
-            className="pointer-events-none absolute bottom-4 left-6 max-w-[calc(100vw-3rem)] rounded-control border border-line bg-paper/90 px-3 py-1.5 text-[13px] leading-snug text-loam-2 shadow-card"
+            className="pointer-events-none absolute bottom-4 left-6 max-w-[calc(100%-3rem)] rounded-control border border-line bg-paper/90 px-3 py-1.5 text-[13px] leading-snug text-loam-2 shadow-card"
             style={{ opacity: 0 }}
           >
             Imagery: {GIBS_WELD.credit}. Your field may look different today.

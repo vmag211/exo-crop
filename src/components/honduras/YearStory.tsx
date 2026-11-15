@@ -31,7 +31,7 @@ export async function YearStory({ field, glossary }: { field: LoadedField; gloss
   const found = chapters.filter((c) => c.finding).length;
 
   return (
-    <section aria-labelledby="year-title" className="mx-auto w-full max-w-[1200px] px-8 pt-24">
+    <section aria-labelledby="year-title" className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-16 md:pt-24">
       <SectionHeading
         id="year-title"
         eyebrow={t("honduras.year.eyebrow")}

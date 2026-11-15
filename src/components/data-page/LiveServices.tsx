@@ -76,8 +76,8 @@ export async function LiveServices({
 
   return (
     <div>
-      <div className="overflow-hidden rounded-card border border-line bg-paper shadow-card">
-        <table className="w-full table-fixed border-collapse text-left">
+      <div className="relative overflow-x-auto rounded-card border border-line bg-paper shadow-card">
+        <table className="w-full min-w-[56rem] table-fixed border-collapse text-left">
           <caption className="sr-only">{t("dataPage.live.caption")}</caption>
           <colgroup>
             <col className="w-[210px]" />

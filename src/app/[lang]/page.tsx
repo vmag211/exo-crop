@@ -108,13 +108,13 @@ export default async function WelcomePage() {
           <FindField demoFields={demoFields} />
 
           <section id="examples" aria-labelledby="examples-heading" className="scroll-mt-20 pb-20">
-            <div className="mx-auto w-full max-w-[1280px] px-10">
-              <div className="flex items-end justify-between gap-8">
+            <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-10">
+              <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-end md:gap-8">
                 <div>
                   <p className="text-[14px] font-medium text-teal">{t("landing.examples.eyebrow")}</p>
                   <h2
                     id="examples-heading"
-                    className="mt-3 font-display text-[40px] font-semibold leading-[1.06] tracking-[-0.03em] text-loam"
+                    className="mt-3 font-display text-[clamp(1.75rem,1.15rem+2.5vw,2.5rem)] font-semibold leading-[1.06] tracking-[-0.03em] text-loam"
                   >
                     {t("landing.examples.heading")}
                   </h2>

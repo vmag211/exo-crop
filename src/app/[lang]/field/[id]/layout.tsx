@@ -1,4 +1,7 @@
 // Field workspace shell: slim header, sticky 240 px left rail, main panel (content max 1100 px).
+// Below 1024 px the rail unfolds into the page (the aside is display: contents): the field name on
+// top, the views as a sticky, sideways-scrolling tab bar under the header, then the view, then the
+// rest of the rail (picture, missing services, Honduras card) after it.
 // The rail says which field this is and what we honestly know about it: live analysis or sample
 // numbers, where it is, which public services had nothing for this spot, and a way to the
 // Honduras sample case. It works for frozen fields (data/fields) and live ones (any point on Earth).
@@ -33,6 +36,14 @@ const HONDURAS_FIELD_ID = "choluteca";
  * square), so show a clear August day instead; elsewhere the default stays. Same rule as the
  * map view's starting date (src/components/map/LocalMap.tsx).
  */
+/** The views: a sticky tab bar under the header on small screens, a plain list in the rail from 1024 px. */
+const NAV_SLOT =
+  "order-2 sticky top-16 z-20 mt-4 border-b border-line bg-cream/95 backdrop-blur lg:static lg:z-auto lg:order-none lg:mt-0 lg:border-0 lg:bg-transparent lg:backdrop-blur-none";
+
+/** The rest of the rail: after the view on small screens, back in the rail (display: contents) from 1024 px. */
+const REST_SLOT =
+  "order-4 flex flex-col gap-4 border-t border-line px-4 py-6 sm:flex-row sm:flex-wrap sm:items-start sm:gap-6 sm:px-6 lg:contents";
+
 const tileDate = (lat: number) => (lat > 30 ? "2025-08-15" : undefined);
 
 /**
@@ -47,14 +58,14 @@ export default function FieldLayout({ children, params }: LayoutProps<"/[lang]/f
   return (
     <>
       <Header />
-      <div className="mx-auto flex w-full max-w-[1600px] flex-1">
-        <aside className="sticky top-16 flex h-[calc(100vh-4rem)] w-60 shrink-0 flex-col gap-4 overflow-y-auto border-r border-line px-4 py-5">
+      <div className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col lg:flex-row">
+        <aside className="contents lg:sticky lg:top-16 lg:flex lg:h-[calc(100dvh-4rem)] lg:w-60 lg:shrink-0 lg:flex-col lg:gap-4 lg:overflow-y-auto lg:border-r lg:border-line lg:px-4 lg:py-5">
           {/* The field id is URL data: read it inside Suspense so the shell is instant. */}
           <Suspense fallback={<FieldLoading compact />}>
             <Rail params={params} />
           </Suspense>
         </aside>
-        <main id="main" tabIndex={-1} className="min-w-0 flex-1 px-10 py-8 outline-none">
+        <main id="main" tabIndex={-1} className="order-3 min-w-0 flex-1 px-4 py-6 outline-none sm:px-6 md:py-8 lg:order-none lg:px-10">
           <div className="mx-auto w-full max-w-[1100px]">{children}</div>
         </main>
       </div>
@@ -87,7 +98,7 @@ async function Rail({ params }: Pick<LayoutProps<"/[lang]/field/[id]">, "params"
 
   return (
     <>
-      <div className="px-1">
+      <div className="order-1 px-4 pt-5 sm:px-6 lg:order-none lg:px-1 lg:pt-0">
         <p className="eyebrow">{t("pages.rail.yourField")}</p>
         <p className="mt-1.5 text-h4">{field.name}</p>
         <p className="mt-1.5 text-small text-loam-2">{info.place}</p>
@@ -96,10 +107,13 @@ async function Rail({ params }: Pick<LayoutProps<"/[lang]/field/[id]">, "params"
         <FieldTag info={info} className="mt-3" />
       </div>
 
-      <Suspense fallback={<RailNavList fieldId={field.id} active={null} />}>
-        <RailNav fieldId={field.id} />
-      </Suspense>
+      <div className={NAV_SLOT}>
+        <Suspense fallback={<RailNavList fieldId={field.id} active={null} />}>
+          <RailNav fieldId={field.id} />
+        </Suspense>
+      </div>
 
+      <div className={REST_SLOT}>
       <div>
         {info.inSixCounties ? (
           <div className="w-fit overflow-hidden rounded-control border border-line bg-cream">
@@ -147,6 +161,7 @@ async function Rail({ params }: Pick<LayoutProps<"/[lang]/field/[id]">, "params"
         ) : null}
         <HondurasCard here={isHonduras} />
       </div>
+      </div>
     </>
   );
 }
@@ -162,14 +177,16 @@ async function RailUnavailable({ id }: { id: string }) {
   const where = point ? formatCoordinates(point.lat, point.lon, locale) : null;
   return (
     <>
-      <div className="px-1">
+      <div className="order-1 px-4 py-5 sm:px-6 lg:order-none lg:px-1 lg:py-0">
         <p className="eyebrow">{t("pages.rail.yourField")}</p>
         <p className="mt-1.5 text-h4">{point ? t("pages.rail.spot") : t("pages.rail.thisField")}</p>
         {where ? <p className="figure mt-1.5 text-small text-loam-2">{where}</p> : null}
         <p className="mt-2 text-caption text-muted">{t("pages.rail.unreadable")}</p>
       </div>
-      <div className="mt-auto flex flex-col gap-3">
-        <HondurasCard here={false} />
+      <div className={REST_SLOT}>
+        <div className="mt-auto flex flex-col gap-3">
+          <HondurasCard here={false} />
+        </div>
       </div>
     </>
   );

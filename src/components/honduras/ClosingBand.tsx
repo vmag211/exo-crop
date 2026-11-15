@@ -12,7 +12,7 @@ export async function ClosingBand() {
   const t = await getT();
   return (
     <section aria-labelledby="closing-title" className="on-dark mt-24 border-b border-paper/10 bg-teal-deep text-paper">
-      <div className="mx-auto flex w-full max-w-[1200px] items-center justify-between gap-16 px-8 py-20">
+      <div className="mx-auto flex w-full max-w-[1200px] flex-col items-start justify-between gap-8 px-4 py-14 sm:px-6 md:flex-row md:items-center md:gap-16 md:py-20 lg:px-8">
         <div className="max-w-2xl">
           <p className="eyebrow">{t("honduras.closing.eyebrow")}</p>
           <h2 id="closing-title" className="mt-3 text-h1">

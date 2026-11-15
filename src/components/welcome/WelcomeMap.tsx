@@ -190,11 +190,11 @@ export function WelcomeMap({
   return (
     <section
       aria-label={beyondCounties && focus ? t("welcome.map.around", { place: focus.label }) : t("welcome.map.sixCountiesLabel")}
-      className="flex h-full min-h-[500px] flex-col overflow-hidden rounded-card border border-line bg-paper shadow-card"
+      className="flex h-full min-h-[300px] flex-col overflow-hidden rounded-card lg:min-h-[500px] border border-line bg-paper shadow-card"
     >
       <div
         ref={frameRef}
-        className="relative min-h-[440px] flex-1 overflow-hidden bg-cream"
+        className="relative min-h-[220px] flex-1 overflow-hidden bg-cream lg:min-h-[440px]"
         onClick={onFrameClick}
         onKeyDown={onFrameKeyDown}
       >

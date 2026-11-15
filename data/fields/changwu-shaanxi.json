@@ -1,0 +1,1086 @@
+{
+  "_meta": {
+    "live": false,
+    "mock": false,
+    "region": "loess-plateau",
+    "country": "China",
+    "countryCode": "CN",
+    "admin": "Shaanxi",
+    "sourcesUnavailable": [
+      "MODIS/Terra Vegetation Indices 16-Day 250 m (MOD13Q1) via ORNL DAAC"
+    ],
+    "fetchedAt": "2026-11-15T00:00:00.000Z",
+    "cropHistoryAssumed": true,
+    "cropHistoryNote": "Assumed wheat every year, the dryland winter wheat with a summer fallow common on the Loess Plateau: no field-level crop record was available for this point.",
+    "bareMonthsBasis": "crop-calendar",
+    "seasonShiftMonths": 0,
+    "units": "metric",
+    "coarse": true,
+    "note": "Analysed on demand from public NASA and USDA services. Not checked by hand.",
+    "frozen": true,
+    "frozenAt": "2026-11-15T00:00:00.000Z",
+    "liveId": "p-35230-107680",
+    "locationEvidence": "No field-level crop map is read for China (USDA CropScape covers the United States only), so the rotation is an assumption, not a record. Cropland checked with the Esri / Impact Observatory Sentinel-2 10 m Land Use/Land Cover time series (ImageServer identify, https://ic.imagery1.arcgis.com/arcgis/rest/services/Sentinel2_10m_LandCover/ImageServer): class Crops at the point in every year 2017-2025, and Crops about 100 m north, south, east and west of it in 2025. OpenStreetMap Nominatim reverse geocoding (https://nominatim.openstreetmap.org/reverse, zoom 14): Zhangliu, Xianyang, Shaanxi (the app's geocoder names Changwu). Open-Meteo Copernicus DEM elevation 1197 m (https://api.open-meteo.com/v1/elevation). Assumed dryland winter wheat with a summer fallow: 'On the Loess Plateau, more than 60% of the precipitation occurs when the winter wheat fields are fallow (July to September)' (PeerJ 2022, https://pmc.ncbi.nlm.nih.gov/articles/PMC9549900/).",
+    "locationEvidenceUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9549900/"
+  },
+  "id": "changwu-shaanxi",
+  "name": "Changwu field",
+  "county": "Changwu, Xianyang, Shaanxi",
+  "lat": 35.23,
+  "lon": 107.68,
+  "cropHistory": [
+    {
+      "year": 2015,
+      "crop": "wheat"
+    },
+    {
+      "year": 2016,
+      "crop": "wheat"
+    },
+    {
+      "year": 2017,
+      "crop": "wheat"
+    },
+    {
+      "year": 2018,
+      "crop": "wheat"
+    },
+    {
+      "year": 2019,
+      "crop": "wheat"
+    },
+    {
+      "year": 2020,
+      "crop": "wheat"
+    },
+    {
+      "year": 2021,
+      "crop": "wheat"
+    },
+    {
+      "year": 2022,
+      "crop": "wheat"
+    },
+    {
+      "year": 2023,
+      "crop": "wheat"
+    },
+    {
+      "year": 2024,
+      "crop": "wheat"
+    },
+    {
+      "year": 2025,
+      "crop": "wheat"
+    }
+  ],
+  "rotation": {
+    "label": "Wheat every year",
+    "sequence": [
+      "wheat"
+    ]
+  },
+  "findings": [
+    {
+      "id": "bare-months",
+      "headline": "Going by the usual crop calendar for wheat every year (assumed), your field is likely bare July to September (no satellite greenness reading for this field). July to September bring above-average rain onto bare ground, which can wash soil away.",
+      "confidence": "low",
+      "chart": {
+        "kind": "months",
+        "data": {
+          "months": [
+            "Jan",
+            "Feb",
+            "Mar",
+            "Apr",
+            "May",
+            "Jun",
+            "Jul",
+            "Aug",
+            "Sep",
+            "Oct",
+            "Nov",
+            "Dec"
+          ],
+          "cover": [
+            "crop",
+            "crop",
+            "crop",
+            "crop",
+            "crop",
+            "crop",
+            "bare",
+            "bare",
+            "bare",
+            "crop",
+            "crop",
+            "crop"
+          ],
+          "ndvi": null,
+          "bareCount": 3
+        }
+      },
+      "sources": [
+        {
+          "dataset": "FAO GIEWS Country Brief: China (winter wheat and summer crop seasons)",
+          "provider": "FAO",
+          "url": "https://www.fao.org/giews/countrybrief/country.jsp?code=CHN"
+        }
+      ],
+      "level": "medium",
+      "glossaryKey": "ndvi"
+    },
+    {
+      "id": "risky-seasons",
+      "headline": "Dry spells of 10 or more days in a row now hit August in about 60% of years (2011–2025), up from 36% in 2000–2010. There are about 17 days a year at 32 °C or hotter.",
+      "confidence": "medium",
+      "chart": {
+        "kind": "monthlyBars",
+        "data": {
+          "months": [
+            "Jan",
+            "Feb",
+            "Mar",
+            "Apr",
+            "May",
+            "Jun",
+            "Jul",
+            "Aug",
+            "Sep",
+            "Oct",
+            "Nov",
+            "Dec"
+          ],
+          "unit": "% of years",
+          "series": [
+            {
+              "key": "drySpellEarly",
+              "label": "Dry spells 2000–2010",
+              "values": [
+                100,
+                100,
+                100,
+                91,
+                64,
+                91,
+                36,
+                36,
+                36,
+                73,
+                100,
+                100
+              ]
+            },
+            {
+              "key": "drySpellRecent",
+              "label": "Dry spells 2011–2025",
+              "values": [
+                100,
+                100,
+                87,
+                87,
+                60,
+                47,
+                27,
+                60,
+                40,
+                60,
+                93,
+                100
+              ]
+            },
+            {
+              "key": "heatWave",
+              "label": "Heat waves 2011–2025",
+              "values": [
+                0,
+                0,
+                0,
+                0,
+                7,
+                20,
+                67,
+                47,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      },
+      "sources": [
+        {
+          "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+          "provider": "NASA",
+          "years": "2000–2026",
+          "resolution": "0.5° × 0.625° (about 50 km)",
+          "url": "https://power.larc.nasa.gov/"
+        }
+      ],
+      "level": "high",
+      "glossaryKey": "dry-spell"
+    },
+    {
+      "id": "water-trend",
+      "headline": "Your field's June–August rain has risen by about 44 mm per decade since 2000 (14% of its 311 mm average) (a possible, not certain, trend). Root-zone soil wetness (the water in the soil your crop roots reach) has risen about 5% per decade in the growing season.",
+      "confidence": "medium",
+      "chart": {
+        "kind": "line",
+        "data": {
+          "metric": "June–August rainfall",
+          "unit": "mm",
+          "points": [
+            {
+              "year": 2000,
+              "value": 270
+            },
+            {
+              "year": 2001,
+              "value": 236
+            },
+            {
+              "year": 2002,
+              "value": 255
+            },
+            {
+              "year": 2003,
+              "value": 392
+            },
+            {
+              "year": 2004,
+              "value": 234
+            },
+            {
+              "year": 2005,
+              "value": 315
+            },
+            {
+              "year": 2006,
+              "value": 319
+            },
+            {
+              "year": 2007,
+              "value": 246
+            },
+            {
+              "year": 2008,
+              "value": 224
+            },
+            {
+              "year": 2009,
+              "value": 269
+            },
+            {
+              "year": 2010,
+              "value": 345
+            },
+            {
+              "year": 2011,
+              "value": 244
+            },
+            {
+              "year": 2012,
+              "value": 270
+            },
+            {
+              "year": 2013,
+              "value": 443
+            },
+            {
+              "year": 2014,
+              "value": 182
+            },
+            {
+              "year": 2015,
+              "value": 185
+            },
+            {
+              "year": 2016,
+              "value": 262
+            },
+            {
+              "year": 2017,
+              "value": 379
+            },
+            {
+              "year": 2018,
+              "value": 504
+            },
+            {
+              "year": 2019,
+              "value": 349
+            },
+            {
+              "year": 2020,
+              "value": 522
+            },
+            {
+              "year": 2021,
+              "value": 280
+            },
+            {
+              "year": 2022,
+              "value": 293
+            },
+            {
+              "year": 2023,
+              "value": 330
+            },
+            {
+              "year": 2024,
+              "value": 466
+            },
+            {
+              "year": 2025,
+              "value": 285
+            }
+          ],
+          "trend": {
+            "direction": "up",
+            "perDecade": 44.4
+          }
+        }
+      },
+      "sources": [
+        {
+          "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+          "provider": "NASA",
+          "years": "2000–2026",
+          "resolution": "0.5° × 0.625° (about 50 km)",
+          "url": "https://power.larc.nasa.gov/"
+        }
+      ],
+      "level": "low",
+      "glossaryKey": "water-balance"
+    },
+    {
+      "id": "erosion",
+      "headline": "Erosion risk is high: a steep 39.7% slope and typical soil erodibility (no soil survey here). About 3 heavy-rain days a year (over 25 mm) can wash soil off. Heavy-rain days have become more common since 2010. Slope is read from a 90 m elevation model. (Rough estimate: typical values used for soil.)",
+      "confidence": "low",
+      "chart": {
+        "kind": "level",
+        "data": {
+          "level": "high",
+          "reasons": [
+            {
+              "label": "Slope",
+              "value": "39.7% average, from a 90 m elevation model"
+            },
+            {
+              "label": "Soil",
+              "value": "No soil survey here: typical value used"
+            },
+            {
+              "label": "Heavy-rain days",
+              "value": "3 per year over 25 mm"
+            },
+            {
+              "label": "Bare months",
+              "value": "3"
+            }
+          ],
+          "index": 794.7,
+          "indexUnit": "t/ha/yr (bare-soil potential)",
+          "defaultsUsed": [
+            "soil"
+          ]
+        }
+      },
+      "sources": [
+        {
+          "dataset": "Copernicus DEM GLO-90 via the Open-Meteo Elevation API",
+          "provider": "Open-Meteo",
+          "resolution": "90 m",
+          "url": "https://open-meteo.com/en/docs/elevation-api"
+        },
+        {
+          "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+          "provider": "NASA",
+          "years": "2000–2026",
+          "resolution": "0.5° × 0.625° (about 50 km)",
+          "url": "https://power.larc.nasa.gov/"
+        }
+      ],
+      "level": "high",
+      "glossaryKey": "erosion-risk"
+    },
+    {
+      "id": "frost",
+      "headline": "Your field is usually frost-free from about April 14 to October 28, roughly 196 days. In the latest 10% of years the last spring frost comes as late as April 27, and in the earliest 10% the first fall frost comes as soon as October 22.",
+      "confidence": "medium",
+      "chart": {
+        "kind": "dateRange",
+        "data": {
+          "lastSpringFrost": {
+            "median": "04-14",
+            "early": "04-01",
+            "late": "04-27"
+          },
+          "firstFallFrost": {
+            "median": "10-28",
+            "early": "10-22",
+            "late": "11-10"
+          },
+          "frostFreeDays": 196,
+          "thresholdF": 32
+        }
+      },
+      "sources": [
+        {
+          "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+          "provider": "NASA",
+          "years": "2000–2026",
+          "resolution": "0.5° × 0.625° (about 50 km)",
+          "url": "https://power.larc.nasa.gov/"
+        }
+      ],
+      "level": "medium",
+      "glossaryKey": "frost-risk"
+    }
+  ],
+  "strategies": [
+    {
+      "id": "wheat-fallow",
+      "name": "Wheat every year",
+      "sequence": [
+        "wheat"
+      ],
+      "isCurrent": true,
+      "summary": "What your field is assumed to grow now: no crop record was available for this point.",
+      "scores": {
+        "water": 80,
+        "soil": 50,
+        "erosion": 78,
+        "nitrogen": 37,
+        "pests": 6,
+        "climateFit": 99,
+        "market": 66
+      },
+      "why": "We assume your field grows wheat every year now, because no crop record was available for this point. We score it the same way as the options, so you can compare. Its weakest points here are pest-cycle break and nitrogen.",
+      "evidence": [
+        {
+          "text": "A 10+ day dry spell shows up in about 61% of growing-season months.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "About 17 days a year reach 32 °C or hotter.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "Water trend: yearly rain up about 14% per decade, soil moisture trending up.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "About 3 days a year bring over 25 mm of rain.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "Seasonal crop water need (FAO): wheat 450-650 mm.",
+          "source": {
+            "dataset": "Irrigation Water Management Training Manual 3: Irrigation Water Needs, Ch. 2 Crop water needs (Table 4 growing periods, Table 5 seasonal crop water needs)",
+            "provider": "FAO",
+            "url": "https://www.fao.org/4/s2022e/s2022e02.htm"
+          }
+        },
+        {
+          "text": "Rooting depth (FAO-56): wheat 1.5-1.8 m.",
+          "source": {
+            "dataset": "FAO Irrigation and Drainage Paper 56, Crop evapotranspiration, Ch. 8 (Table 22: rooting depth and depletion fraction)",
+            "provider": "FAO",
+            "url": "https://www.fao.org/4/x0490e/x0490e0e.htm"
+          }
+        },
+        {
+          "text": "Slope averages about 40% here; erosion risk on bare soil is high.",
+          "source": {
+            "dataset": "Copernicus DEM GLO-90 via the Open-Meteo Elevation API",
+            "provider": "Open-Meteo",
+            "resolution": "90 m",
+            "url": "https://open-meteo.com/en/docs/elevation-api"
+          }
+        }
+      ],
+      "benefits": [
+        "No new equipment, seed or markets needed: you already know how to grow it.",
+        "Its strongest score here is heat and frost fit (99/100)."
+      ],
+      "gaps": [
+        "Missing field data: how much water the soil can store (no soil survey data for this point).",
+        "No field-level crop record was available for this point, so your current rotation is an assumption.",
+        "Millet, potato and apple orchards, common on the Loess Plateau, are not in our crop facts table, so they are not scored here.",
+        "Scores come from a crop facts table and the climate record for this point, not from trials on your field.",
+        "Market scores are general judgements here: local prices were not available for this run."
+      ],
+      "checkLocally": [
+        "Ask your county agricultural technology extension station (or Northwest A&F University) which single change would help your field most."
+      ]
+    },
+    {
+      "id": "maize-film",
+      "name": "Spring maize every year (plastic film)",
+      "sequence": [
+        "maize"
+      ],
+      "isCurrent": false,
+      "summary": "Spring maize sown under plastic film mulch in late April and harvested in late September.",
+      "scores": {
+        "water": 56,
+        "soil": 49,
+        "erosion": 35,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 48,
+        "market": 66
+      },
+      "why": "Film mulch keeps soil water in and warms the soil, so maize uses the summer rains that a fallow would lose.",
+      "evidence": [
+        {
+          "text": "A 10+ day dry spell shows up in about 61% of growing-season months.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "About 17 days a year reach 32 °C or hotter.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "Water trend: yearly rain up about 14% per decade, soil moisture trending up.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "About 3 days a year bring over 25 mm of rain.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "Seasonal crop water need (FAO): corn 500-800 mm.",
+          "source": {
+            "dataset": "Irrigation Water Management Training Manual 3: Irrigation Water Needs, Ch. 2 Crop water needs (Table 4 growing periods, Table 5 seasonal crop water needs)",
+            "provider": "FAO",
+            "url": "https://www.fao.org/4/s2022e/s2022e02.htm"
+          }
+        },
+        {
+          "text": "Rooting depth (FAO-56): corn 1.0-1.7 m.",
+          "source": {
+            "dataset": "FAO Irrigation and Drainage Paper 56, Crop evapotranspiration, Ch. 8 (Table 22: rooting depth and depletion fraction)",
+            "provider": "FAO",
+            "url": "https://www.fao.org/4/x0490e/x0490e0e.htm"
+          }
+        },
+        {
+          "text": "Slope averages about 40% here; erosion risk on bare soil is high.",
+          "source": {
+            "dataset": "Copernicus DEM GLO-90 via the Open-Meteo Elevation API",
+            "provider": "Open-Meteo",
+            "resolution": "90 m",
+            "url": "https://open-meteo.com/en/docs/elevation-api"
+          }
+        }
+      ],
+      "benefits": [
+        "Maize grows through the rainy months instead of a bare fallow.",
+        "Film mulch cuts evaporation."
+      ],
+      "gaps": [
+        "Plastic film left in the soil builds up over the years unless it is collected.",
+        "Bare soil from harvest to sowing over the dry, windy winter.",
+        "Missing field data: how much water the soil can store (no soil survey data for this point).",
+        "No field-level crop record was available for this point, so your current rotation is an assumption.",
+        "Millet, potato and apple orchards, common on the Loess Plateau, are not in our crop facts table, so they are not scored here.",
+        "Scores come from a crop facts table and the climate record for this point, not from trials on your field."
+      ],
+      "checkLocally": [
+        "Ask your county agricultural technology extension station (or Northwest A&F University) about recoverable or biodegradable film and maize varieties for your altitude."
+      ]
+    },
+    {
+      "id": "maize-wheat",
+      "name": "Spring maize → Winter wheat",
+      "sequence": [
+        "maize",
+        "wheat",
+        "fallow year"
+      ],
+      "isCurrent": false,
+      "summary": "Spring maize, winter wheat sown after its harvest, then a summer fallow: two crops in two years.",
+      "scores": {
+        "water": 64,
+        "soil": 50,
+        "erosion": 56,
+        "nitrogen": 28,
+        "pests": 40,
+        "climateFit": 46,
+        "market": 66
+      },
+      "why": "More different crops break pest, disease and weed cycles. Switching between a summer and a winter crop breaks each one's pest and weed cycles and spreads the dryland risk.",
+      "evidence": [
+        {
+          "text": "A 10+ day dry spell shows up in about 61% of growing-season months.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "About 17 days a year reach 32 °C or hotter.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "Water trend: yearly rain up about 14% per decade, soil moisture trending up.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "About 3 days a year bring over 25 mm of rain.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "Seasonal crop water need (FAO): corn 500-800 mm; wheat 450-650 mm.",
+          "source": {
+            "dataset": "Irrigation Water Management Training Manual 3: Irrigation Water Needs, Ch. 2 Crop water needs (Table 4 growing periods, Table 5 seasonal crop water needs)",
+            "provider": "FAO",
+            "url": "https://www.fao.org/4/s2022e/s2022e02.htm"
+          }
+        },
+        {
+          "text": "Rooting depth (FAO-56): corn 1.0-1.7 m; wheat 1.5-1.8 m.",
+          "source": {
+            "dataset": "FAO Irrigation and Drainage Paper 56, Crop evapotranspiration, Ch. 8 (Table 22: rooting depth and depletion fraction)",
+            "provider": "FAO",
+            "url": "https://www.fao.org/4/x0490e/x0490e0e.htm"
+          }
+        },
+        {
+          "text": "Slope averages about 40% here; erosion risk on bare soil is high.",
+          "source": {
+            "dataset": "Copernicus DEM GLO-90 via the Open-Meteo Elevation API",
+            "provider": "Open-Meteo",
+            "resolution": "90 m",
+            "url": "https://open-meteo.com/en/docs/elevation-api"
+          }
+        }
+      ],
+      "benefits": [
+        "A different crop every year breaks pest and weed cycles.",
+        "Wheat covers the soil through winter."
+      ],
+      "gaps": [
+        "Wheat sown late after the maize harvest has less time to establish before winter.",
+        "Missing field data: how much water the soil can store (no soil survey data for this point).",
+        "No field-level crop record was available for this point, so your current rotation is an assumption.",
+        "Millet, potato and apple orchards, common on the Loess Plateau, are not in our crop facts table, so they are not scored here.",
+        "Scores come from a crop facts table and the climate record for this point, not from trials on your field.",
+        "Market scores are general judgements here: local prices were not available for this run."
+      ],
+      "checkLocally": [
+        "Ask your county agricultural technology extension station (or Northwest A&F University) which wheat sowing date works after maize in your area."
+      ]
+    },
+    {
+      "id": "wheat-vetch",
+      "name": "Wheat + hairy vetch cover in the fallow year",
+      "sequence": [
+        "wheat",
+        "hairy vetch"
+      ],
+      "isCurrent": false,
+      "summary": "Wheat, then a legume cover instead of a bare fallow.",
+      "scores": {
+        "water": 100,
+        "soil": 46,
+        "erosion": 66,
+        "nitrogen": 65,
+        "pests": 44,
+        "climateFit": 99,
+        "market": 64
+      },
+      "why": "More different crops break pest, disease and weed cycles. Dry spells hit about 61% of growing-season months; it needs about 241 mm less water a year. A legume cover holds the loess and adds nitrogen, but uses soil water the next wheat crop may need.",
+      "evidence": [
+        {
+          "text": "A 10+ day dry spell shows up in about 61% of growing-season months.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "About 17 days a year reach 32 °C or hotter.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "Water trend: yearly rain up about 14% per decade, soil moisture trending up.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "About 3 days a year bring over 25 mm of rain.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "Hairy vetch can supply about 45-200 kg N/ha to the next crop.",
+          "source": {
+            "dataset": "Managing Cover Crops Profitably: Hairy vetch",
+            "provider": "USDA",
+            "url": "https://www.sare.org/publications/managing-cover-crops-profitably/legume-cover-crops/hairy-vetch/"
+          }
+        },
+        {
+          "text": "Seasonal crop water need (FAO): wheat 450-650 mm.",
+          "source": {
+            "dataset": "Irrigation Water Management Training Manual 3: Irrigation Water Needs, Ch. 2 Crop water needs (Table 4 growing periods, Table 5 seasonal crop water needs)",
+            "provider": "FAO",
+            "url": "https://www.fao.org/4/s2022e/s2022e02.htm"
+          }
+        },
+        {
+          "text": "Rooting depth (FAO-56): wheat 1.5-1.8 m.",
+          "source": {
+            "dataset": "FAO Irrigation and Drainage Paper 56, Crop evapotranspiration, Ch. 8 (Table 22: rooting depth and depletion fraction)",
+            "provider": "FAO",
+            "url": "https://www.fao.org/4/x0490e/x0490e0e.htm"
+          }
+        }
+      ],
+      "benefits": [
+        "Uses roughly 241 mm less water a year.",
+        "Adds about 61 kg N/ha a year from legumes (an estimate from our crop table).",
+        "The soil is covered instead of bare.",
+        "Hairy vetch adds nitrogen for the next crop (SARE)."
+      ],
+      "gaps": [
+        "In dryland wheat a cover crop uses soil water that the next wheat crop would have used.",
+        "Summer legume green manures (not in our crop table) are what Loess Plateau trials usually test; hairy vetch stands in for them here.",
+        "Water use of hairy vetch is a rough estimate, not a measured value.",
+        "Missing field data: how much water the soil can store (no soil survey data for this point).",
+        "No field-level crop record was available for this point, so your current rotation is an assumption.",
+        "Millet, potato and apple orchards, common on the Loess Plateau, are not in our crop facts table, so they are not scored here."
+      ],
+      "checkLocally": [
+        "Ask your county agricultural technology extension station (or Northwest A&F University) whether a green manure in the fallow pays in your rainfall."
+      ]
+    }
+  ],
+  "planting": {
+    "crop": "corn",
+    "days": [
+      {
+        "date": "2026-11-16",
+        "risk": 0.84,
+        "level": "high",
+        "reasons": [
+          "The forecast shows 10 dry days in a row (under 1 mm a day) starting the day after this date.",
+          "In 4 of 4 past years with a wet start near this date, a 10-day dry spell began within a month of sowing.",
+          "Soil is moist enough to sow."
+        ]
+      },
+      {
+        "date": "2026-11-17",
+        "risk": 0.84,
+        "level": "high",
+        "reasons": [
+          "The forecast shows 10 dry days in a row (under 1 mm a day) starting the day after this date.",
+          "In 4 of 4 past years with a wet start near this date, a 10-day dry spell began within a month of sowing.",
+          "Soil is moist enough to sow."
+        ]
+      },
+      {
+        "date": "2026-11-18",
+        "risk": 0.84,
+        "level": "high",
+        "reasons": [
+          "The forecast shows 10 dry days in a row (under 1 mm a day) starting the day after this date.",
+          "In 4 of 4 past years with a wet start near this date, a 10-day dry spell began within a month of sowing.",
+          "Soil is moist enough to sow."
+        ]
+      },
+      {
+        "date": "2026-11-19",
+        "risk": 0.83,
+        "level": "high",
+        "reasons": [
+          "The forecast shows 10 dry days in a row (under 1 mm a day) starting the day after this date.",
+          "In 3 of 3 past years with a wet start near this date, a 10-day dry spell began within a month of sowing.",
+          "Soil is moist enough to sow."
+        ]
+      },
+      {
+        "date": "2026-11-20",
+        "risk": 0.77,
+        "level": "high",
+        "reasons": [
+          "The forecast shows 10 dry days in a row (under 1 mm a day) starting the day after this date.",
+          "In 1 of 1 past year with a wet start near this date, a 10-day dry spell began within a month of sowing. Only 1 to go on, so treat this as rough.",
+          "Soil is moist enough to sow."
+        ]
+      },
+      {
+        "date": "2026-11-21",
+        "risk": 0.68,
+        "level": "high",
+        "reasons": [
+          "The forecast ends with 9 dry days in a row (under 1 mm a day), and the dry spell may carry on.",
+          "In 1 of 1 past year with a wet start near this date, a 10-day dry spell began within a month of sowing. Only 1 to go on, so treat this as rough.",
+          "Soil is moist enough to sow."
+        ]
+      },
+      {
+        "date": "2026-11-22",
+        "risk": 0.67,
+        "level": "high",
+        "reasons": [
+          "The forecast ends with 8 dry days in a row (under 1 mm a day), and the dry spell may carry on.",
+          "In 1 of 1 past year with a wet start near this date, a 10-day dry spell began within a month of sowing. Only 1 to go on, so treat this as rough.",
+          "Soil is moist enough to sow."
+        ]
+      },
+      {
+        "date": "2026-11-23",
+        "risk": 0.66,
+        "level": "high",
+        "reasons": [
+          "The forecast ends with 7 dry days in a row (under 1 mm a day), and the dry spell may carry on.",
+          "In 1 of 1 past year with a wet start near this date, a 10-day dry spell began within a month of sowing. Only 1 to go on, so treat this as rough.",
+          "Soil is moist enough to sow."
+        ]
+      },
+      {
+        "date": "2026-11-24",
+        "risk": 0.89,
+        "level": "high",
+        "reasons": [
+          "The forecast ends with 6 dry days in a row (under 1 mm a day), and the dry spell may carry on.",
+          "In 26 of 26 past years, a sowing near this date would have met a 10-day dry spell within a month (no wet start to go by).",
+          "Soil is moist enough to sow."
+        ]
+      },
+      {
+        "date": "2026-11-25",
+        "risk": 0.91,
+        "level": "high",
+        "reasons": [
+          "The forecast ends with 5 dry days in a row (under 1 mm a day), and the dry spell may carry on.",
+          "In 26 of 26 past years, a sowing near this date would have met a 10-day dry spell within a month (no wet start to go by).",
+          "Soil is moist enough to sow."
+        ]
+      },
+      {
+        "date": "2026-11-26",
+        "risk": 0.92,
+        "level": "high",
+        "reasons": [
+          "The forecast ends with 4 dry days in a row (under 1 mm a day), and the dry spell may carry on.",
+          "In 26 of 26 past years, a sowing near this date would have met a 10-day dry spell within a month (no wet start to go by).",
+          "Soil is moist enough to sow."
+        ]
+      },
+      {
+        "date": "2026-11-27",
+        "risk": 0.93,
+        "level": "high",
+        "reasons": [
+          "The forecast ends with 3 dry days in a row (under 1 mm a day), and the dry spell may carry on.",
+          "In 26 of 26 past years, a sowing near this date would have met a 10-day dry spell within a month (no wet start to go by).",
+          "Soil is moist enough to sow."
+        ]
+      },
+      {
+        "date": "2026-11-28",
+        "risk": 0.94,
+        "level": "high",
+        "reasons": [
+          "In 26 of 26 past years, a sowing near this date would have met a 10-day dry spell within a month (no wet start to go by).",
+          "No rain is forecast over the 2 days after this date.",
+          "Soil is moist enough to sow."
+        ]
+      },
+      {
+        "date": "2026-11-29",
+        "risk": 0.96,
+        "level": "high",
+        "reasons": [
+          "In 26 of 26 past years, a sowing near this date would have met a 10-day dry spell within a month (no wet start to go by).",
+          "No rain is forecast on the day after this date.",
+          "Soil is moist enough to sow."
+        ]
+      }
+    ],
+    "bestDate": "2026-11-23",
+    "bucket": {
+      "currentPct": 100,
+      "plantLinePct": 33,
+      "forecastMm": 4,
+      "capacityMm": 150
+    },
+    "modelNote": "No planting window for corn is open in these 14 days; it usually opens around April 18. The days are rated for rain risk only. Look-alike seasons: for each day, the share of the past 27 years in which a sowing within a week was followed by a 10-day dry spell, blended with the 16-day forecast. A dry spell is 10 or more days in a row with under 1 mm of rain a day, starting within 30 days of sowing. No trained model is available for this place. For 4 of the 14 days only a few similar past years were on record, so treat those ratings as rough. Soil water starts from the NASA POWER root-zone wetness reading of 2026-11-11 and is moved forward with rain and evaporation. Soil water capacity is a typical value: no soil survey here."
+  },
+  "savedAnswers": [
+    {
+      "question": "Why is Wheat + hairy vetch cover in the fallow year ranked first?",
+      "answer": "With balanced priorities, Wheat + hairy vetch cover in the fallow year fits your field best: 67 out of 100, against 55 for your current Wheat every year. It scores higher on pest-cycle break (44 against 6) and nitrogen (65 against 37). It gives up some erosion cover (66 against 78). Each score runs 0 to 100, higher is better, and comes from your field's climate, soil and cover data.",
+      "sources": [
+        {
+          "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+          "provider": "NASA",
+          "years": "2000–2026",
+          "resolution": "0.5° × 0.625° (about 50 km)",
+          "url": "https://power.larc.nasa.gov/"
+        },
+        {
+          "dataset": "Managing Cover Crops Profitably: Hairy vetch",
+          "provider": "USDA",
+          "url": "https://www.sare.org/publications/managing-cover-crops-profitably/legume-cover-crops/hairy-vetch/"
+        },
+        {
+          "dataset": "Irrigation Water Management Training Manual 3: Irrigation Water Needs, Ch. 2 Crop water needs (Table 4 growing periods, Table 5 seasonal crop water needs)",
+          "provider": "FAO",
+          "url": "https://www.fao.org/4/s2022e/s2022e02.htm"
+        },
+        {
+          "dataset": "FAO Irrigation and Drainage Paper 56, Crop evapotranspiration, Ch. 8 (Table 22: rooting depth and depletion fraction)",
+          "provider": "FAO",
+          "url": "https://www.fao.org/4/x0490e/x0490e0e.htm"
+        }
+      ]
+    },
+    {
+      "question": "When should I plant corn?",
+      "answer": "No planting window for corn is open in these 14 days; it usually opens around April 18. The days are rated for rain risk only. Your best day in the next 14 is November 23, with high dry-spell risk (modelled at about 66%). Main reason: The forecast ends with 7 dry days in a row (under 1 mm a day), and the dry spell may carry on. 0 of the 14 days are rated low risk.",
+      "sources": [
+        {
+          "dataset": "Open-Meteo 16-day forecast",
+          "provider": "Open-Meteo",
+          "resolution": "daily, ~11 km (best-match models)",
+          "url": "https://open-meteo.com/en/docs"
+        },
+        {
+          "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+          "provider": "NASA",
+          "years": "2000–2026",
+          "resolution": "0.5° × 0.625° (about 50 km)",
+          "url": "https://power.larc.nasa.gov/"
+        }
+      ]
+    },
+    {
+      "question": "How sure is this?",
+      "answer": "Rain, heat and frost come from NASA POWER, a grid about 50 km wide, so your field can differ from it. Your crop history is assumed, not recorded, so the comparison with your current rotation may be off. Soil values are typical ones: the USDA soil survey covers the United States only. Satellite greenness did not come back, so bare months follow the usual crop calendar. Analysed automatically from public data; not checked by hand.",
+      "sources": [
+        {
+          "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+          "provider": "NASA",
+          "years": "2000–2026",
+          "resolution": "0.5° × 0.625° (about 50 km)",
+          "url": "https://power.larc.nasa.gov/"
+        },
+        {
+          "dataset": "Copernicus DEM GLO-90 via the Open-Meteo Elevation API",
+          "provider": "Open-Meteo",
+          "resolution": "90 m",
+          "url": "https://open-meteo.com/en/docs/elevation-api"
+        }
+      ]
+    },
+    {
+      "question": "What if I can't irrigate?",
+      "answer": "These scores already assume no irrigation. A dry spell of 10 or more days in a row touches about 61% of growing-season months here, worst in March (92% of years), and the growing season brings about 538 mm of rain. Water-use scores run 0 to 100: Wheat + hairy vetch cover in the fallow year scores 100, your current Wheat every year 80. With dry spells this common, the rotations with the higher water score are the safer bet.",
+      "sources": [
+        {
+          "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+          "provider": "NASA",
+          "years": "2000–2026",
+          "resolution": "0.5° × 0.625° (about 50 km)",
+          "url": "https://power.larc.nasa.gov/"
+        }
+      ]
+    }
+  ]
+}

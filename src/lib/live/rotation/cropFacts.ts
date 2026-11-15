@@ -206,6 +206,11 @@ export const REFERENCES: Record<string, Reference> = {
     "title": "FAO GIEWS Country Brief: Honduras (primera and postrera maize seasons)",
     "publisher": "FAO GIEWS",
     "provider": "FAO"
+  },
+  "https://www.fao.org/giews/countrybrief/country.jsp?code=CHN": {
+    "title": "FAO GIEWS Country Brief: China (winter wheat and summer crop seasons)",
+    "publisher": "FAO GIEWS",
+    "provider": "FAO"
   }
 };
 
@@ -248,14 +253,18 @@ export const CROPS: Record<string, Crop> = {
     "marketNotes": "North Carolina's livestock and poultry industries buy more feed grain than the state grows, so there is steady local demand from feed mills and ethanol plants.",
     "marketScore": 72,
     "citations": ["https://www.fao.org/4/s2022e/s2022e02.htm", "https://www.fao.org/4/x0490e/x0490e0e.htm", "https://corn.ces.ncsu.edu/corn-production-information/management-for-late-planted-corn", "https://content.ces.ncsu.edu/north-carolina-organic-commodities-production-guide/chapter-4-crop-production-management-organic-wheat-and-small-grains", "https://www.ams.usda.gov/market-news"],
-    "estimates": ["marketScore", "windows", "marketScoreByRegion for the US and temperate regions (our own judgement, not a USDA statistic)"],
+    "estimates": ["marketScore", "windows", "marketScoreByRegion for the US, temperate and Chinese regions (our own judgement, not a USDA statistic)"],
     "marketScoreByRegion": {
       "cornbelt": 82,
       "plains": 70,
       "delta": 66,
       "southeast": 66,
       "california": 55,
-      "temperate": 70
+      "temperate": 70,
+      "north-china-plain": 74,
+      "northeast-china": 76,
+      "loess-plateau": 66,
+      "yangtze": 60
     }
   },
   "soybean": {
@@ -293,13 +302,17 @@ export const CROPS: Record<string, Crop> = {
     "marketNotes": "Strong export and crush demand through East Coast ports and NC crushers.",
     "marketScore": 74,
     "citations": ["https://www.fao.org/4/s2022e/s2022e02.htm", "https://www.fao.org/4/x0490e/x0490e0e.htm", "https://content.ces.ncsu.edu/north-carolina-soybean-production-guide/soybean-planting-decisions", "https://content.ces.ncsu.edu/north-carolina-soybean-production-guide/rotational-considerations", "https://content.ces.ncsu.edu/north-carolina-soybean-production-guide/8-soybean-nematode-management"],
-    "estimates": ["nitrogenFixedKgHa (net credit to the next crop, not total fixation)", "marketScore", "harvest window", "marketScoreByRegion for the US and temperate regions (our own judgement, not a USDA statistic)"],
+    "estimates": ["nitrogenFixedKgHa (net credit to the next crop, not total fixation)", "marketScore", "harvest window", "marketScoreByRegion for the US, temperate and Chinese regions (our own judgement, not a USDA statistic)"],
     "marketScoreByRegion": {
       "cornbelt": 80,
       "plains": 68,
       "delta": 78,
       "southeast": 66,
-      "temperate": 72
+      "temperate": 72,
+      "north-china-plain": 60,
+      "northeast-china": 68,
+      "loess-plateau": 55,
+      "yangtze": 58
     }
   },
   "wheat": {
@@ -338,14 +351,18 @@ export const CROPS: Record<string, Crop> = {
     "marketNotes": "Sold to regional flour mills and feed buyers; also frees the field in June for a double-crop soybean.",
     "marketScore": 60,
     "citations": ["https://www.fao.org/4/s2022e/s2022e02.htm", "https://www.fao.org/4/x0490e/x0490e0e.htm", "https://content.ces.ncsu.edu/north-carolina-organic-commodities-production-guide/chapter-4-crop-production-management-organic-wheat-and-small-grains"],
-    "estimates": ["nitrogenScavengedKgHa", "marketScore", "windows (Piedmont dates; the NC planting map is set 7 days before the 50% first-freeze date)", "marketScoreByRegion for the US and temperate regions (our own judgement, not a USDA statistic)"],
+    "estimates": ["nitrogenScavengedKgHa", "marketScore", "windows (Piedmont dates; the NC planting map is set 7 days before the 50% first-freeze date)", "marketScoreByRegion for the US, temperate and Chinese regions (our own judgement, not a USDA statistic)"],
     "marketScoreByRegion": {
       "plains": 76,
       "cornbelt": 55,
       "delta": 58,
       "southeast": 55,
       "california": 58,
-      "temperate": 62
+      "temperate": 62,
+      "north-china-plain": 78,
+      "northeast-china": 50,
+      "loess-plateau": 66,
+      "yangtze": 70
     }
   },
   "soybean-dc": {
@@ -383,11 +400,13 @@ export const CROPS: Record<string, Crop> = {
     "marketNotes": "Same soybean market; yields are usually lower than full-season soybean, but two crops are sold in one year.",
     "marketScore": 66,
     "citations": ["https://www.fao.org/4/s2022e/s2022e02.htm", "https://content.ces.ncsu.edu/north-carolina-organic-commodities-production-guide/chapter-4-crop-production-management-organic-wheat-and-small-grains", "https://content.ces.ncsu.edu/north-carolina-soybean-production-guide/soybean-planting-decisions"],
-    "estimates": ["waterNeedMm (shorter season than FAO's full-season 450-700 mm)", "nitrogenFixedKgHa", "marketScore", "windows", "marketScoreByRegion for the US and temperate regions (our own judgement, not a USDA statistic)"],
+    "estimates": ["waterNeedMm (shorter season than FAO's full-season 450-700 mm)", "nitrogenFixedKgHa", "marketScore", "windows", "marketScoreByRegion for the US, temperate and Chinese regions (our own judgement, not a USDA statistic)"],
     "marketScoreByRegion": {
       "delta": 68,
       "southeast": 64,
-      "plains": 62
+      "plains": 62,
+      "north-china-plain": 60,
+      "yangtze": 58
     }
   },
   "sorghum": {
@@ -432,7 +451,7 @@ export const CROPS: Record<string, Crop> = {
     "marketNotes": "Thinner market than corn in NC: usually sold to feed mills, often priced below corn. In Honduras (maicillo) it is a household food and feed grain.",
     "marketScore": 46,
     "citations": ["https://www.fao.org/4/s2022e/s2022e02.htm", "https://www.fao.org/4/x0490e/x0490e0e.htm", "https://cals.ncsu.edu/agricultural-and-resource-economics/wp-content/uploads/sites/46/2024/12/Sorghum-2025.pdf", "https://officialvarietytesting.ces.ncsu.edu/2-year-doublecrop-sorghum-2018-19", "https://gaez.fao.org/"],
-    "estimates": ["marketScore", "windows", "Honduras cover months (photoperiod-sensitive landraces mature in November-December)", "marketScoreByRegion for the US and temperate regions (our own judgement, not a USDA statistic)"],
+    "estimates": ["marketScore", "windows", "Honduras cover months (photoperiod-sensitive landraces mature in November-December)", "marketScoreByRegion for the US, temperate and Chinese regions (our own judgement, not a USDA statistic)"],
     "marketScoreByRegion": {
       "choluteca": 55,
       "dry-corridor": 55,
@@ -585,7 +604,7 @@ export const CROPS: Record<string, Crop> = {
     "marketNotes": "Sold as hay to local cattle and horse owners, or fed on the farm; needs livestock or a hay buyer nearby.",
     "marketScore": 52,
     "citations": ["https://content.ces.ncsu.edu/planting-guide-for-forage-crops-in-north-carolina", "https://content.ces.ncsu.edu/forages-and-forage-utilization-in-north-carolina", "https://www.fao.org/4/x0490e/x0490e0e.htm", "https://www.sare.org/publications/managing-cover-crops-profitably/crop-rotation-with-cover-crops/"],
-    "estimates": ["waterNeedMm (year-round grass; not in FAO Table 5)", "marketScore", "marketScoreByRegion for the US and temperate regions (our own judgement, not a USDA statistic)"],
+    "estimates": ["waterNeedMm (year-round grass; not in FAO Table 5)", "marketScore", "marketScoreByRegion for the US, temperate and Chinese regions (our own judgement, not a USDA statistic)"],
     "marketScoreByRegion": {
       "plains": 50
     }
@@ -626,7 +645,7 @@ export const CROPS: Record<string, Crop> = {
     "marketNotes": "Premium horse and dairy hay market, but establishment is costly and Piedmont clay soils often drain poorly.",
     "marketScore": 58,
     "citations": ["https://www.fao.org/4/s2022e/s2022e02.htm", "https://www.fao.org/4/x0490e/x0490e0e.htm", "https://content.ces.ncsu.edu/forages-and-forage-utilization-in-north-carolina", "https://content.ces.ncsu.edu/planting-guide-for-forage-crops-in-north-carolina"],
-    "estimates": ["nitrogenFixedKgHa (credit to the following crop)", "marketScore", "windows", "marketScoreByRegion for the US and temperate regions (our own judgement, not a USDA statistic)"],
+    "estimates": ["nitrogenFixedKgHa (credit to the following crop)", "marketScore", "windows", "marketScoreByRegion for the US, temperate and Chinese regions (our own judgement, not a USDA statistic)"],
     "marketScoreByRegion": {
       "california": 74,
       "cornbelt": 62,
@@ -669,13 +688,14 @@ export const CROPS: Record<string, Crop> = {
     "marketNotes": "Few gins near the Charlotte area; mostly grown in the NC Coastal Plain. In the Southeast, the Mississippi Delta, California and Texas the gin and buyer network is much denser.",
     "marketScore": 35,
     "citations": ["https://www.fao.org/4/s2022e/s2022e02.htm", "https://www.fao.org/4/x0490e/x0490e0e.htm"],
-    "estimates": ["marketScore", "windows", "marketScoreByRegion for the US and temperate regions (our own judgement, not a USDA statistic)"],
+    "estimates": ["marketScore", "windows", "marketScoreByRegion for the US, temperate and Chinese regions (our own judgement, not a USDA statistic)"],
     "marketScoreByRegion": {
       "southeast": 62,
       "delta": 62,
       "plains": 56,
       "california": 55,
-      "temperate": 40
+      "temperate": 40,
+      "north-china-plain": 50
     }
   },
   "maize": {
@@ -814,7 +834,9 @@ export const CROPS: Record<string, Crop> = {
     "marketScore": 55,
     "marketScoreByRegion": {
       "delta": 72,
-      "california": 64
+      "california": 64,
+      "yangtze": 78,
+      "northeast-china": 72
     },
     "citations": ["https://www.fao.org/4/s2022e/s2022e02.htm", "https://www.fao.org/4/Y5682e/y5682e09.htm", "https://www.fao.org/4/x0490e/x0490e0e.htm"],
     "estimates": ["waterNeedMm is the FAO Rice Conference total for irrigated rice (900-2,250 mm a season, percolation and land preparation included); FAO Table 5 lists rice (paddy) at 450-700 mm of crop water use alone", "rootDepthM", "marketScore and marketScoreByRegion (our own judgement)", "pestNotes (general regional knowledge, not from the cited pages)"],
@@ -1045,9 +1067,14 @@ export function calendarGroup(region: Region): CalendarGroup {
       return "delta";
     case "cornbelt":
     case "temperate":
+    case "northeast-china": // one summer crop, sown in May like the Corn Belt
       return "midwest";
     case "plains":
+    case "north-china-plain": // winter wheat from October to June, as on the southern Plains
+    case "loess-plateau":
       return "plains";
+    case "yangtze": // rice in summer, a winter crop after it
+      return "delta";
     case "california":
       return "california";
     default:

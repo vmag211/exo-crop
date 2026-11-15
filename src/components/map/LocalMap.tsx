@@ -273,11 +273,11 @@ export function LocalMap({ field, info, glossary }: { field: LoadedField; info: 
         {t("map.local.lede", { place })}
       </MapHeader>
 
-      <div className="mt-8 grid grid-cols-[minmax(0,1fr)_340px] items-start gap-6">
+      <div className="mt-6 grid grid-cols-1 items-start gap-6 md:mt-8 xl:grid-cols-[minmax(0,1fr)_340px]">
         {/* Left: the picture. */}
         <div className="flex min-w-0 flex-col gap-4">
           <Card padded={false} className="overflow-hidden">
-            <div className="flex items-start justify-between gap-4 px-5 pt-4 pb-3.5">
+            <div className="flex flex-wrap items-start justify-between gap-4 px-4 pb-3.5 pt-4 sm:px-5">
               <div className="min-w-0">
                 <h3 id={titleId} className="text-h3">
                   {t(LAYER_NAME[shownLayer])}
@@ -342,7 +342,7 @@ export function LocalMap({ field, info, glossary }: { field: LoadedField; info: 
           </Card>
 
           {/* Why this map differs from the six-county layer map, and the way to the field's own findings. */}
-          <aside className="rounded-card border border-sage bg-teal-soft px-6 py-5">
+          <aside className="rounded-card border border-sage bg-teal-soft px-4 py-5 sm:px-6">
             <h3 className="text-h4">{t("map.local.why")}</h3>
             <p className="mt-2 max-w-[560px] text-body text-loam">
               {t("map.local.whyBody", { place })}

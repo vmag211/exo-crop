@@ -35,7 +35,7 @@ async function MissingFinding({ id, field }: { id: FindingId; field: LoadedField
     <article
       id={`finding-${id}`}
       aria-labelledby={`finding-${id}-title`}
-      className={`${CARD_CLASS} flex h-full min-h-[22rem] scroll-mt-24 flex-col p-6`}
+      className={`${CARD_CLASS} flex h-full min-h-[22rem] scroll-mt-36 flex-col p-5 sm:p-6 lg:scroll-mt-24`}
     >
       <div className="flex min-h-7 items-center justify-between gap-3">
         <FindingEyebrow id={id} />
@@ -66,11 +66,11 @@ export async function FindingsGrid({ field, glossary }: { field: LoadedField; gl
       <p className="mt-2 text-loam-2">{intro(ready, FINDING_ORDER.length, locale)}</p>
 
       {/* Each cell is itself a grid so the card inside stretches to the height of its row. */}
-      <div className="mt-6 grid grid-cols-2 gap-5">
+      <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5">
         {FINDING_ORDER.map((id, i) => {
           const finding = byId.get(id);
           // An odd count leaves the last card alone on its row: let it take the full width.
-          const span = i === last && FINDING_ORDER.length % 2 === 1 ? "col-span-2" : "";
+          const span = i === last && FINDING_ORDER.length % 2 === 1 ? "md:col-span-2" : "";
           return (
             <div key={id} className={`grid min-w-0 ${span}`}>
               {finding ? <FindingCard finding={finding} glossary={glossary} units={units} /> : <MissingFinding id={id} field={field} />}

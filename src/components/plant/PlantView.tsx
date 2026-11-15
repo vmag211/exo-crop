@@ -340,11 +340,11 @@ export function PlantView({ field, glossary }: PlantViewProps) {
         <CropSelector crops={crops} selected={plan.crop} onSelect={selectCrop} />
       </header>
 
-      <div className="grid grid-cols-[minmax(0,1fr)_20rem] items-start gap-6 min-[1440px]:grid-cols-[minmax(0,1fr)_21rem]">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem] min-[1440px]:grid-cols-[minmax(0,1fr)_21rem]">
         {/* ---- Main column: the calendar and the selected day, then the method note. */}
         <div className="min-w-0 space-y-6">
-          <section aria-labelledby={`${detailId}-title`} className={`${CARD_CLASS} p-6`}>
-            <div className="flex items-start justify-between gap-6">
+          <section aria-labelledby={`${detailId}-title`} className={`${CARD_CLASS} p-4 sm:p-6`}>
+            <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:gap-6">
               <div className="min-w-0">
                 <h2 id={`${detailId}-title`} className="text-h4">
                   {plan.crop
@@ -357,12 +357,12 @@ export function PlantView({ field, glossary }: PlantViewProps) {
                 </p>
               </div>
 
-              <div aria-live="polite" className="shrink-0 text-right">
+              <div aria-live="polite" className="shrink-0 sm:text-right">
                 {status.kind === "loading" ? (
-                  <LoadingState label={t(STATUS_WORD.loading)} className="justify-end text-[14px]" />
+                  <LoadingState label={t(STATUS_WORD.loading)} className="text-[14px] sm:justify-end" />
                 ) : (
                   <>
-                    <p className="flex items-center justify-end gap-2 text-[14px] font-medium text-loam">
+                    <p className="flex items-center gap-2 text-[14px] font-medium text-loam sm:justify-end">
                       <span aria-hidden="true" className={`size-2 rounded-full ${STATUS_DOT[status.kind]}`} />
                       {t(STATUS_WORD[status.kind])}
                     </p>

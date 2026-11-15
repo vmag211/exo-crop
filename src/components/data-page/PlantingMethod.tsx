@@ -53,7 +53,7 @@ const MODEL = {
 } as const;
 
 function Fig({ children }: { children: ReactNode }) {
-  return <span className="figure whitespace-nowrap text-[0.94em] text-loam">{children}</span>;
+  return <span className="figure text-[0.94em] sm:whitespace-nowrap text-loam">{children}</span>;
 }
 
 /** The one-sentence definition the whole method hangs on. */
@@ -100,6 +100,7 @@ async function WindowDiagram({ sources }: { sources: Source[] }) {
           <p className="mt-1 text-small text-muted">{t("dataPage.method.win.sub")}</p>
         </figcaption>
 
+        <div className="relative -mx-1 overflow-x-auto px-1 scroll-fade-x">
         <div
           role="img"
           aria-label={t("dataPage.method.win.aria", {
@@ -109,7 +110,7 @@ async function WindowDiagram({ sources }: { sources: Source[] }) {
             horizon: MODEL.horizonDays,
             spell: MODEL.drySpellDays,
           })}
-          className="mt-5"
+          className="mt-5 min-w-[38rem]"
         >
           <div className="relative h-6 text-[13px] font-medium text-loam">
             <span className="absolute left-0 top-0">
@@ -177,8 +178,9 @@ async function WindowDiagram({ sources }: { sources: Source[] }) {
             </span>
           </div>
         </div>
+        </div>
 
-        <dl className="mt-5 grid grid-cols-[168px_minmax(0,1fr)] gap-x-4 gap-y-1.5 border-t border-line pt-4 text-[15px] leading-[1.45]">
+        <dl className="mt-5 grid grid-cols-1 sm:grid-cols-[168px_minmax(0,1fr)] gap-x-4 gap-y-1.5 border-t border-line pt-4 text-[15px] leading-[1.45]">
           <dt className="text-muted">{t("dataPage.method.win.in4.t")}</dt>
           <dd className="text-loam-2">{t("dataPage.method.win.in4.d")}</dd>
           <dt className="text-muted">{t("dataPage.method.win.last14.t")}</dt>
@@ -287,7 +289,7 @@ async function YearSplit({
 
 function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
   return (
-    <li className="grid grid-cols-[44px_minmax(0,1fr)] border-t border-line py-7 first:border-t-0 first:pt-0">
+    <li className="grid grid-cols-[32px_minmax(0,1fr)] border-t border-line py-7 sm:grid-cols-[44px_minmax(0,1fr)] first:border-t-0 first:pt-0">
       <span aria-hidden="true" className="figure pt-0.5 text-[15px] text-muted">
         {String(n).padStart(2, "0")}
       </span>
@@ -380,7 +382,7 @@ export async function PlantingMethod({
             })}
           </p>
           <YearSplit rain={rain} soil={soil} />
-          <dl className="grid max-w-[70ch] grid-cols-[144px_minmax(0,1fr)] gap-x-4 gap-y-2 text-base leading-[1.5]">
+          <dl className="grid max-w-[70ch] grid-cols-1 gap-x-4 sm:grid-cols-[144px_minmax(0,1fr)] gap-y-2 text-base leading-[1.5]">
             <dt className="font-medium text-loam">{t("dataPage.method.s4.brier.t")}</dt>
             <dd>{t("dataPage.method.s4.brier.d")}</dd>
             <dt className="font-medium text-loam">{t("dataPage.method.s4.skill.t")}</dt>

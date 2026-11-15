@@ -25,7 +25,7 @@ export async function GlobePanel({
   const focus = markers[0] ? { lat: markers[0].lat, lon: markers[0].lon } : undefined;
   const labels = markers.map((m) => m.label);
   return (
-    <figure className="w-[460px]">
+    <figure className="mx-auto w-full max-w-[460px]">
       <div className="rounded-[22px] border border-paper/15 bg-paper/5 p-2 shadow-lift">
         <div className="aspect-square w-full overflow-hidden rounded-card bg-paper">
           <Globe className="size-full" markers={markers} focus={focus} />

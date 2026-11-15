@@ -8,7 +8,7 @@ import { getT } from "@/lib/i18n/server";
 export async function CoarseBanner({ note, sample }: { note: string; sample: boolean }) {
   const t = await getT();
   return (
-    <section aria-label={t("honduras.banner.aria")} className="mx-auto w-full max-w-[1200px] px-8 pt-12">
+    <section aria-label={t("honduras.banner.aria")} className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-12">
       <div className="max-w-3xl border-l-4 border-wheat py-1 pl-6">
         <p className="eyebrow">{t("honduras.banner.eyebrow")}</p>
         <p className="mt-2 text-h4 text-loam">{t("honduras.banner.title")}</p>
