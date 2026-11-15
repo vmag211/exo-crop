@@ -14,7 +14,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 
 import { LayerLegend } from "@/components/map/LayerLegend";
 import { isOnMap, LayerMap, type LinkedMapPoint } from "@/components/map/LayerMap";
@@ -252,7 +252,7 @@ function LayerPanel({
         </div>
         {layer.mock ? (
           <Chip tone="wheat" icon="info">
-            Sample data
+            Placeholder numbers, not measured
           </Chip>
         ) : null}
       </div>
@@ -308,11 +308,61 @@ function MissingLayer({ id, prepared, titleId }: { id: MapLayerId; prepared: Pre
 }
 
 /**
+ * Plain names for the datasets a placeholder layer is meant to be built from. Same order as
+ * DOCUMENTED_SOURCES[id].sources, which gives each name its link (see layerSources.ts).
+ */
+const BUILT_FROM: Record<MapLayerId, readonly string[]> = {
+  "water-stress": ["NASA GPM IMERG daily precipitation"],
+  erosion: ["NASA SRTM elevation", "USDA SSURGO soils", "NASA GPM IMERG daily precipitation"],
+  frost: ["NASA POWER daily weather"],
+  "bare-months": ["NASA MODIS vegetation index (NDVI)"],
+};
+
+/** "a", "a and b", "a, b, and c". */
+function joinNames(parts: readonly ReactNode[]): ReactNode[] {
+  return parts.flatMap((part, i) => {
+    const last = i === parts.length - 1;
+    const sep = i === 0 ? "" : last ? (parts.length === 2 ? " and " : ", and ") : ", ";
+    return sep ? [sep, part] : [part];
+  });
+}
+
+/** Under a placeholder layer: not a measurement, and what it is meant to come from. */
+function MockLayerNote({ id }: { id: MapLayerId }) {
+  const names = BUILT_FROM[id];
+  const sources = DOCUMENTED_SOURCES[id].sources;
+  const parts = names.map((name, i) => {
+    const url = sources[i]?.url;
+    return url ? (
+      <a
+        key={name}
+        href={url}
+        target="_blank"
+        rel="noreferrer"
+        className="rounded-sm text-muted underline decoration-line underline-offset-[3px] hover:text-teal hover:decoration-teal"
+      >
+        {name}
+      </a>
+    ) : (
+      <span key={name}>{name}</span>
+    );
+  });
+  return (
+    <p className="mt-3 text-caption text-muted">
+      Illustrative grid, not a measurement. This layer is meant to be built from {joinNames(parts)}.
+    </p>
+  );
+}
+
+/**
  * Sources under the map. The layer files carry none, so these are the datasets the project's own
  * documents tie to each layer (see layerSources.ts); the cell size and years come from the file.
  */
 function LayerSource({ layer }: { layer: ParsedLayer }) {
   const documented = DOCUMENTED_SOURCES[layer.id];
+  // Placeholder numbers are not a NASA measurement, so no "Source:" line, no years and no cell size:
+  // say they are illustrative and name the dataset the layer is meant to be built from.
+  if (layer.mock) return <MockLayerNote id={layer.id} />;
   const own = layer.sources;
   const sources = own ?? documented.sources;
   const grid = `The grid is ${cellSizeInWords(layer)}, ${yearSpan(layer.years)}.`;
