@@ -137,8 +137,8 @@ function SixCountyMap({ field, fields, layers, glossary }: MapViewProps) {
       </MapHeader>
 
       <div className="mt-8 grid grid-cols-[minmax(0,1fr)_340px] items-start gap-6">
-        {/* Left: the map. */}
-        <div className="min-w-0">
+        {/* Left: the map. It stays in view (below the 64 px header) while the taller right column scrolls. */}
+        <div className="sticky top-20 min-w-0 self-start">
           <div aria-live="polite">
             {showScenario ? (
               <div className="mb-4 rounded-card border border-sage bg-teal-soft px-5 py-4">
@@ -246,7 +246,7 @@ function LayerPanel({
       <div className="flex items-start justify-between gap-4 px-5 pt-4 pb-3.5">
         <div className="min-w-0">
           <h3 id={titleId} className="text-h3">
-            {LAYER_LABEL[layer.id]} in <span className="figure text-[22px] font-medium">{year}</span>
+            {LAYER_LABEL[layer.id]} in <span className="tabular-nums">{year}</span>
           </h3>
           <p className="mt-1 text-small text-loam-2">{layer.title}</p>
         </div>
@@ -261,9 +261,9 @@ function LayerPanel({
 
       <div className="px-5 pt-3.5 pb-4">
         <p id={noteId} className="text-small text-loam-2">
-          About <span className="figure">{layer.cellKm}</span> km cells: satellites see kilometres, not your fence line.
+          About <span className="figure">{layer.cellKm}</span> km cells: satellites see kilometers, not your fence line.
         </p>
-        <p className="mt-1 text-caption text-muted">Point at a square, or tab to the map and use the arrow keys, to read its value.</p>
+        <p className="mt-1 text-caption text-muted">Point at a cell, or tab to the map and use the arrow keys, to read its value.</p>
         {onMap || othersOnMap ? (
           <p className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-caption text-loam-2">
             {onMap ? (
