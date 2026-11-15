@@ -413,6 +413,7 @@ export function PlantView({ field, glossary }: PlantViewProps) {
           bestDate={best?.date ?? selected.date}
           forecastMm={forecastRainMm}
           forecastSource={forecastRainMm !== null && status.kind === "live" ? "live" : "saved"}
+          forecastWindow={{ first: shortDay(first), last: shortDay(last), days: n }}
           glossary={glossary}
         />
       ) : (

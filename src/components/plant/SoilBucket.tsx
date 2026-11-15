@@ -32,12 +32,17 @@ import type { Glossary, Planting, Source } from "@/lib/types";
  * `forecastMm` overrides bucket.forecastMm when the live forecast is in (null/undefined = saved value).
  * `forecastSource` says which: shown in the caption.
  */
+/** The days the forecast rain is summed over, as the grower reads them: "Nov 15", "Nov 28", 14. */
+export type ForecastWindow = { first: string; last: string; days: number };
+
 export type SoilBucketProps = {
   bucket: Planting["bucket"];
   crop: string;
   bestDate: string;
   forecastMm?: number | null;
   forecastSource?: "live" | "saved";
+  /** The calendar days that `forecastMm` adds up. Without it the card does not name a period. */
+  forecastWindow?: ForecastWindow;
   glossary: Glossary;
   /**
    * Where the soil water level and the bucket size come from: callers should pass the soil
@@ -69,7 +74,17 @@ function Fig({ children }: { children: ReactNode }) {
 }
 
 /** The verdict in one or two sentences, using only the bucket numbers and the best day. */
-function VerdictText({ model, crop, day }: { model: BucketModel; crop: string; day: string | null }) {
+function VerdictText({
+  model,
+  crop,
+  day,
+  range,
+}: {
+  model: BucketModel;
+  crop: string;
+  day: string | null;
+  range?: ForecastWindow;
+}) {
   const cropName = typeof crop === "string" ? crop.trim() : "";
   const enough = cropName ? `enough to plant ${cropName}` : "enough to plant";
   const now = <Fig>{formatDepth(model.currentMm)}</Fig>;
@@ -78,6 +93,15 @@ function VerdictText({ model, crop, day }: { model: BucketModel; crop: string; d
   // A trace too small to print as a depth reads as "a trace of rain", not "the under 0.01 in of rain".
   const trace = model.rainMm !== null && model.rainMm > 0 && formatDepth(model.rainMm).startsWith("under");
   const rainOf = trace ? "trace of rain" : <>{rain} of rain</>;
+  // The forecast rain is a sum over the calendar days, so say which days. The total saved with the
+  // field data has no recorded period, so then it is only "the forecast".
+  const when =
+    model.rainFromForecast && range ? (
+      <>
+        {" "}
+        for <span className="whitespace-nowrap">{range.first} to {range.last}</span>
+      </>
+    ) : null;
   // Gaps are worked out in tenths of an inch from the figures as printed, so they add up.
   const nowTenths = depthTenths(model.currentMm);
   const lineTenths = depthTenths(model.plantLineMm);
@@ -87,7 +111,7 @@ function VerdictText({ model, crop, day }: { model: BucketModel; crop: string; d
     return (
       <>
         The root zone holds {now} of water. That {nowTenths > lineTenths ? "is more than" : "meets"} the {line} that
-        is {enough}.{rain ? <> The forecast would add {rain}.</> : null}
+        is {enough}.{rain ? <> The forecast{when} would add {rain}.</> : null}
       </>
     );
   }
@@ -96,7 +120,7 @@ function VerdictText({ model, crop, day }: { model: BucketModel; crop: string; d
     return (
       <>
         The root zone holds {now} of water, <Fig>{formatTenths(lineTenths - nowTenths)}</Fig> short of the {line} that
-        is {enough}. The {rainOf} in the forecast would be enough to reach it.
+        is {enough}. The {rainOf} in the forecast{when} would be enough to reach it.
         {day ? (
           <>
             {" "}
@@ -110,7 +134,7 @@ function VerdictText({ model, crop, day }: { model: BucketModel; crop: string; d
   if (rain) {
     return (
       <>
-        The root zone holds {now} of water. Even with the {rainOf} in the forecast, it would be{" "}
+        The root zone holds {now} of water. Even with the {rainOf} in the forecast{when}, it would be{" "}
         <Fig>{formatTenths(lineTenths - nowTenths - rainTenths)}</Fig> short of the {line} that is {enough}.
       </>
     );
@@ -123,17 +147,24 @@ function VerdictText({ model, crop, day }: { model: BucketModel; crop: string; d
   );
 }
 
-/** Where the forecast rain comes from, and what the striped part assumes. */
-function forecastNote(model: BucketModel): string {
+/** Where the forecast rain comes from, which days it adds up, and what the striped part assumes. */
+function forecastNote(model: BucketModel, range?: ForecastWindow): string {
   if (model.rainMm === null) {
     return "No forecast rain figure is available, so only the water in the soil now is drawn.";
   }
-  const source = model.live ? "Live forecast from Open-Meteo" : "Forecast saved with the field data";
-  if (model.rainMm === 0) return `${source}. It shows no rain, so there is no striped part.`;
-  if (model.overflows) {
-    return `${source}. It is more rain than the root zone has room for, so the striped part stops at the rim.`;
-  }
-  return `${source}. The striped part assumes all of that rain soaks into the root zone.`;
+  const source = model.live ? "Live forecast from Open-Meteo." : model.rainFromForecast ? "Saved forecast." : null;
+  const period = model.rainFromForecast
+    ? range
+      ? `Rain summed over the ${range.days} days on the calendar.`
+      : null
+    : "Saved total; the period it covers is not recorded.";
+  const assumption =
+    model.rainMm === 0
+      ? "That total is zero, so there is no striped part."
+      : model.overflows
+        ? "That is more rain than the root zone has room for, so the striped part stops at the rim."
+        : "The striped part assumes all of it soaks into the root zone.";
+  return [source, period, assumption].filter(Boolean).join(" ");
 }
 
 export function SoilBucket({
@@ -142,6 +173,7 @@ export function SoilBucket({
   bestDate,
   forecastMm,
   forecastSource,
+  forecastWindow,
   glossary,
   sources,
   headingLevel = 2,
@@ -179,8 +211,8 @@ export function SoilBucket({
   // The soil water numbers must never appear without a source or a plain statement that it is missing.
   const hasSources = (sources ?? []).length > 0;
   const captionNote = hasSources
-    ? forecastNote(model)
-    : `The field data does not say where the soil water level and bucket size come from. ${forecastNote(model)}`;
+    ? forecastNote(model, forecastWindow)
+    : `The field data does not say where the soil water level and bucket size come from. ${forecastNote(model, forecastWindow)}`;
 
   const verdictBox = (
     <div aria-live="polite" className={`mt-4 rounded-lg px-4 py-3.5 ${verdict.tint}`}>
@@ -189,7 +221,7 @@ export function SoilBucket({
         {verdict.title}
       </p>
       <p className="mt-1.5 text-[16px] leading-normal text-loam">
-        <VerdictText model={model} crop={crop} day={dayInWords(bestDate)} />
+        <VerdictText model={model} crop={crop} day={dayInWords(bestDate)} range={forecastWindow} />
       </p>
       <p className="mt-2 text-[14px] leading-snug text-loam-2">
         Advice only: you know this field, and you make the call.

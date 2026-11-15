@@ -28,6 +28,12 @@ export type BucketModel = {
   overflows: boolean;
   /** The rain figure is the live forecast (otherwise it is the one saved with the field data). */
   live: boolean;
+  /**
+   * The rain figure is the forecast summed over the planting days, passed in by the plant view
+   * (live or a saved snapshot). False means it is the total saved with the field data, which does
+   * not record the period it covers.
+   */
+  rainFromForecast: boolean;
   verdict: BucketVerdict;
 };
 
@@ -99,6 +105,7 @@ export function buildBucketModel(
       afterPct: currentPct + rainShownPct,
       overflows: rainPct > room + EPSILON,
       live: forecastSource === "live" && override !== null,
+      rainFromForecast: override !== null,
       verdict,
     },
   };
