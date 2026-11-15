@@ -1,8 +1,11 @@
 // Risky seasons: grouped monthly bars. For each month, the share of years with dry spells in the
-// earlier period, dry spells in the recent period, and heat waves. Bars start at zero. A hidden
-// table carries the same numbers for screen readers, and each month shows them on hover.
+// earlier period (pale sky, outlined), dry spells in the recent period (solid teal) and heat waves
+// (loam-2 stripes). Bars start at zero. The rows under the chart are the key and the summary at
+// once: each series, with its highest month. A hidden table carries the same numbers for screen
+// readers, and each month shows them on hover.
 
 import {
+  AXIS_TEXT,
   ChartEmpty,
   ChartSubtitle,
   FillKey,
@@ -13,24 +16,24 @@ import {
   readoutAlign,
 } from "@/components/story/charts/parts";
 import { parseMonthlyBars, type BarSeries } from "@/components/story/charts/guards";
-import { along, niceAxis, pct, withUnit } from "@/components/story/charts/scale";
+import { along, niceAxis, pct, snap, withUnit } from "@/components/story/charts/scale";
 
 type Look = { fill: string; edge?: string };
 
-/** Earlier period is the pale outlined bar, the recent period the solid one, heat is clay. */
+/** Earlier period is the pale outlined bar, the recent period the solid teal one, heat is striped. */
 function lookFor(series: BarSeries, index: number): Look {
   const key = series.key.toLowerCase();
-  if (key.includes("heat")) return { fill: INK.clay };
-  if (key.includes("early")) return { fill: INK.skyPale, edge: INK.skyDeep };
-  if (key.includes("recent")) return { fill: INK.skyDeep };
-  return [{ fill: INK.skyPale, edge: INK.skyDeep }, { fill: INK.skyDeep }, { fill: INK.clay }][index % 3];
+  if (key.includes("heat")) return { fill: INK.stripe };
+  if (key.includes("early")) return { fill: INK.comparePale, edge: INK.compareEdge };
+  if (key.includes("recent")) return { fill: INK.data };
+  return [{ fill: INK.comparePale, edge: INK.compareEdge }, { fill: INK.data }, { fill: INK.stripe }][index % 3];
 }
 
 function Swatch({ look, className = "" }: { look: Look; className?: string }) {
   return (
     <FillKey
-      className={`${look.edge ? "border" : ""} ${className}`}
-      style={{ background: look.fill, borderColor: look.edge }}
+      className={`${look.edge || look.fill === INK.stripe ? "border" : ""} ${className}`}
+      style={{ background: look.fill, borderColor: look.edge ?? (look.fill === INK.stripe ? INK.rule : undefined) }}
     />
   );
 }
@@ -62,6 +65,7 @@ function KeyValue({ value, unit }: { value: number; unit: string }) {
   );
 }
 
+const PLOT = 156;
 const PLOT_H = "h-[156px]";
 
 export function MonthlyBarsChart({ data }: { data: unknown }) {
@@ -77,11 +81,11 @@ export function MonthlyBarsChart({ data }: { data: unknown }) {
       <ChartSubtitle>By month, in {unit}. Bars start at zero.</ChartSubtitle>
 
       <div aria-hidden="true" className="mt-3 grid grid-cols-[2.25rem_1fr] gap-x-2">
-        <p className="col-span-2 mb-2 text-[12px] leading-none text-muted">{unit}</p>
+        <p className={`${AXIS_TEXT} col-span-2 mb-3`}>{unit}</p>
 
         <div className={`relative ${PLOT_H}`}>
           {axis.ticks.map((t) => (
-            <YTick key={t} fromBottom={pct(along(axis, t))}>
+            <YTick key={t} fromBottom={snap(along(axis, t), PLOT)}>
               {t.toLocaleString("en-US", { maximumFractionDigits: axis.decimals })}
             </YTick>
           ))}
@@ -89,7 +93,7 @@ export function MonthlyBarsChart({ data }: { data: unknown }) {
 
         <div className={`relative ${PLOT_H}`}>
           {axis.ticks.map((t) => (
-            <GridLine key={t} fromBottom={pct(along(axis, t))} strong={t === axis.lo} />
+            <GridLine key={t} fromBottom={snap(along(axis, t), PLOT)} strong={t === axis.lo} />
           ))}
           <ol className="absolute inset-0 grid grid-cols-12">
             {months.map((m, i) => (
@@ -124,7 +128,7 @@ export function MonthlyBarsChart({ data }: { data: unknown }) {
         </div>
 
         <span />
-        <div className="mt-1.5 grid grid-cols-12 text-center text-[12px] leading-none text-muted">
+        <div className={`${AXIS_TEXT} mt-2 grid grid-cols-12 text-center`}>
           {months.map((m, i) => (
             <span key={`${m}-${i}`}>{m.charAt(0)}</span>
           ))}
@@ -161,28 +165,28 @@ export function MonthlyBarsChart({ data }: { data: unknown }) {
 
       <div className="sr-only">
         <table>
-        <caption>Share of years with each event, by month, in {unit}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Month</th>
-            {series.map((s) => (
-              <th key={s.key} scope="col">
-                {s.label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {months.map((m, i) => (
-            <tr key={`${m}-${i}`}>
-              <th scope="row">{m}</th>
+          <caption>Share of years with each event, by month, in {unit}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Month</th>
               {series.map((s) => (
-                <td key={s.key}>{withUnit(String(s.values[i]), unit)}</td>
+                <th key={s.key} scope="col">
+                  {s.label}
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {months.map((m, i) => (
+              <tr key={`${m}-${i}`}>
+                <th scope="row">{m}</th>
+                {series.map((s) => (
+                  <td key={s.key}>{withUnit(String(s.values[i]), unit)}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </div>
   );

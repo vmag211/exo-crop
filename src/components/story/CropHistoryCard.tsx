@@ -2,13 +2,15 @@
 // soybeans"), one block per year in the fixed crop colours, and the source underneath.
 // The source is the USDA Cropland Data Layer entry the field file already cites, with the years
 // taken from the crop history. A note from the pipeline (_meta.cropHistoryNote) is shown as written.
+// The Cropland Data Layer covers the United States only: for a field elsewhere the history is empty
+// and the card says "Not enough data" with the reason, never a made-up history.
 
 import { CARD_CLASS } from "@/components/shared/Card";
 import { CropHistoryStrip } from "@/components/shared/CropHistoryStrip";
 import { historyParts } from "@/components/shared/crops";
 import { Icon } from "@/components/shared/Icon";
+import { NotEnoughData } from "@/components/shared/NotEnoughData";
 import { SourceCaption } from "@/components/shared/SourceCaption";
-import { EmptyState } from "@/components/shared/States";
 import { WhatDoesThisMean } from "@/components/shared/WhatDoesThisMean";
 import { cropHistorySource, historyOf, rotationInWords, type YearSpan, yearSpan } from "@/components/story/story-data";
 import type { LoadedField } from "@/lib/content";
@@ -42,10 +44,18 @@ export function CropHistoryCard({ field, glossary }: { field: LoadedField; gloss
     !source && !pipelineNote ? "We could not find a source for this crop history." : "",
   ].filter(Boolean);
 
+  const note = pipelineNote ? (
+    <p className="flex items-start gap-2.5 rounded-control border border-sky/50 bg-sky/10 px-4 py-3 text-loam">
+      <Icon name="info" className="mt-0.5 text-loam-2" />
+      <span>{pipelineNote}</span>
+    </p>
+  ) : null;
+
   return (
     <section aria-labelledby={HEADING_ID} className={`${CARD_CLASS} p-6`}>
-      <h2 id={HEADING_ID} className="text-[26px]">
-        {rotation ? (
+      <p className="eyebrow">Crop history</p>
+      <h2 id={HEADING_ID} className="mt-2 text-h3">
+        {history.length > 0 && rotation ? (
           <>
             <span className="text-loam-2">Your rotation:</span> {rotation}
           </>
@@ -53,22 +63,12 @@ export function CropHistoryCard({ field, glossary }: { field: LoadedField; gloss
           "Your crop history"
         )}
       </h2>
-      {span ? (
-        <p className="mt-1.5 text-loam-2">
-          {subtitle(span, Boolean(pipelineNote))}
-        </p>
-      ) : null}
-      <WhatDoesThisMean glossary={glossary} glossaryKey="rotation" className="mt-3" />
-
-      {pipelineNote ? (
-        <p className="mt-4 flex items-start gap-2.5 rounded-control border border-sky/50 bg-sky/10 px-4 py-3 text-loam">
-          <Icon name="info" className="mt-0.5 text-loam-2" />
-          <span>{pipelineNote}</span>
-        </p>
-      ) : null}
+      {span ? <p className="mt-1.5 text-loam-2">{subtitle(span, Boolean(pipelineNote))}</p> : null}
+      {history.length > 0 ? <WhatDoesThisMean glossary={glossary} glossaryKey="rotation" className="mt-3" /> : null}
 
       {history.length > 0 ? (
         <>
+          {note ? <div className="mt-4">{note}</div> : null}
           <CropHistoryStrip history={history} className="mt-5" />
           <SourceCaption
             sources={source ? [source] : []}
@@ -77,9 +77,10 @@ export function CropHistoryCard({ field, glossary }: { field: LoadedField; gloss
           />
         </>
       ) : (
-        <EmptyState className="mt-5">
-          {"We have no crop history for this field yet, so there is no year-by-year strip."}
-        </EmptyState>
+        <NotEnoughData field={field} part="cropHistory" className="mt-5">
+          {note}
+          {!note ? <p>There is no year-by-year strip to show for this field.</p> : null}
+        </NotEnoughData>
       )}
     </section>
   );

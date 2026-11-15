@@ -88,3 +88,18 @@ export function withUnit(value: string, unit: string): string {
 export function plural(count: number, one: string, many: string): string {
   return count === 1 ? one : many;
 }
+
+/**
+ * Splits a value written as text into its leading figure and the words after it:
+ * "6% average" -> { figure: "6%", rest: " average" }. Text with no leading number has no figure.
+ */
+export function splitFigure(value: string): { figure: string | null; rest: string } {
+  const m = /^([+\-−]?\d[\d.,]*(?:\s?(?:%|°[CF]))?)(?=\s|$)([\s\S]*)$/.exec(value.trim());
+  return m ? { figure: m[1], rest: m[2] } : { figure: null, rest: value.trim() };
+}
+
+/** A pixel offset inside a plot of fixed height: whole pixels, so a 1 px grid line stays sharp. */
+export function snap(fraction: number, heightPx: number): string {
+  const px = Math.round(fraction * heightPx);
+  return `${Math.max(0, Math.min(heightPx - 1, px))}px`;
+}

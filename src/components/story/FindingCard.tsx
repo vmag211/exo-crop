@@ -1,8 +1,12 @@
-// One finding on the field story: topic, level word, the plain headline, a small chart picked by
-// chart.kind, a "What does this mean?" toggle and the sources. Server component: no hooks.
+// One finding on the field story, set like a figure in a report: an eyebrow with the finding's
+// name and its risk word, the plain headline, a small chart picked by chart.kind, the confidence in
+// words, a "What does this mean?" toggle and the sources. Server component: no hooks.
 // Every chart checks its own data and shows "Not enough data" with the reason when it cannot draw.
+// `units` says how the frost threshold is written (°F for a US field, °C elsewhere); the other charts
+// show the unit their data states.
 
 import { CARD_CLASS } from "@/components/shared/Card";
+import type { UnitSystem } from "@/components/shared/fieldMeta";
 import { Icon, type IconName } from "@/components/shared/Icon";
 import { RiskLevel } from "@/components/shared/RiskLevel";
 import { SourceCaption } from "@/components/shared/SourceCaption";
@@ -15,7 +19,12 @@ import { MonthsChart } from "@/components/story/charts/MonthsChart";
 import { ChartEmpty } from "@/components/story/charts/parts";
 import type { Finding, FindingId, Glossary } from "@/lib/types";
 
-export type FindingCardProps = { finding: Finding; glossary: Glossary };
+export type FindingCardProps = {
+  finding: Finding;
+  glossary: Glossary;
+  /** How temperatures are shown. Default "us". */
+  units?: UnitSystem;
+};
 
 /** A snowflake in the same style as the shared icons: 24 grid, 1.6 stroke, round caps. */
 function SnowflakeIcon({ size = 20 }: { size?: number }) {
@@ -45,7 +54,7 @@ const TOPICS: Record<FindingId, { label: string; icon: IconName | "snowflake" }>
   frost: { label: "Frost window", icon: "snowflake" },
 };
 
-/** The round icon badge for a finding topic. Shared with the "What stands out" row. */
+/** The round icon badge for a finding topic. */
 export function FindingTopicIcon({ id }: { id: FindingId }) {
   const topic = TOPICS[id];
   if (!topic) return null;
@@ -56,8 +65,22 @@ export function FindingTopicIcon({ id }: { id: FindingId }) {
   );
 }
 
-function FindingChart({ finding }: { finding: Finding }) {
-  const { kind, data } = finding.chart;
+/** The eyebrow of a finding card: a small teal icon and the finding's name in capitals. Shared with the missing-finding card. */
+export function FindingEyebrow({ id }: { id: FindingId }) {
+  const topic = TOPICS[id];
+  if (!topic) return <span />;
+  return (
+    <p className="eyebrow flex items-center gap-2">
+      {topic.icon === "snowflake" ? <SnowflakeIcon size={16} /> : <Icon name={topic.icon} size={16} />}
+      {topic.label}
+    </p>
+  );
+}
+
+function FindingChart({ finding, units }: { finding: Finding; units: UnitSystem }) {
+  const chart = finding.chart;
+  if (typeof chart !== "object" || chart === null) return <ChartEmpty reason="This finding has no chart data on file." />;
+  const { kind, data } = chart;
   switch (kind) {
     case "months":
       return <MonthsChart data={data} />;
@@ -68,55 +91,72 @@ function FindingChart({ finding }: { finding: Finding }) {
     case "level":
       return <LevelChart data={data} />;
     case "dateRange":
-      return <FrostChart data={data} />;
+      return <FrostChart data={data} units={units} />;
     default:
       return <ChartEmpty reason="This finding comes with a kind of chart the site cannot draw yet." />;
   }
 }
 
-export function FindingCard({ finding, glossary }: FindingCardProps) {
-  const topic = TOPICS[finding.id];
-  const headingId = `finding-${finding.id}-title`;
+const CONFIDENCE: Record<Finding["confidence"], { word: string; filled: number; hint?: string }> = {
+  high: { word: "High confidence", filled: 3 },
+  medium: { word: "Medium confidence", filled: 2 },
+  low: { word: "Low confidence", filled: 1, hint: "Treat this as a rough guide." },
+};
 
-  // The article carries the anchor the "What stands out" tiles link to (#finding-<id>).
+/** Confidence in words, with three small dots as a second cue (never the only one). */
+function Confidence({ level }: { level: Finding["confidence"] }) {
+  const entry = Object.prototype.hasOwnProperty.call(CONFIDENCE, level) ? CONFIDENCE[level] : null;
+  if (!entry) return null;
+  return (
+    <p className="flex items-center gap-2 text-caption text-muted">
+      <span aria-hidden="true" className="flex gap-1">
+        {[0, 1, 2].map((i) => (
+          <span key={i} className={`size-1.5 rounded-full ${i < entry.filled ? "bg-teal" : "bg-line"}`} />
+        ))}
+      </span>
+      <span>
+        <span className="font-medium text-loam-2">{entry.word}</span>
+        {entry.hint ? `. ${entry.hint}` : null}
+      </span>
+    </p>
+  );
+}
+
+export function FindingCard({ finding, glossary, units = "us" }: FindingCardProps) {
+  const headingId = `finding-${finding.id}-title`;
+  const sources = Array.isArray(finding.sources) ? finding.sources : [];
+
+  // The article carries the anchor the "At a glance" tiles link to (#finding-<id>).
   return (
     <article
       id={`finding-${finding.id}`}
       aria-labelledby={headingId}
       className={`${CARD_CLASS} flex h-full scroll-mt-24 flex-col p-6`}
     >
-      <div className="flex items-center justify-between gap-3">
-        {topic ? (
-          <p className="flex items-center gap-2.5 text-[14px] font-medium text-loam-2">
-            <FindingTopicIcon id={finding.id} />
-            {topic.label}
-          </p>
-        ) : (
-          <span />
-        )}
-        <div className="flex items-center gap-2">
-          {finding.confidence === "low" ? (
-            <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-line px-2.5 text-[13px] text-muted">
-              <Icon name="info" size={16} />
-              Low confidence
-            </span>
-          ) : null}
-          {finding.level ? <RiskLevel level={finding.level} /> : null}
-        </div>
+      <div className="flex min-h-7 items-center justify-between gap-3">
+        <FindingEyebrow id={finding.id} />
+        {finding.level ? <RiskLevel level={finding.level} /> : null}
       </div>
 
-      <h3 id={headingId} className="mt-4 text-[20px] leading-[1.25]">
+      <h3 id={headingId} className="mt-3 text-h4">
         {finding.headline}
       </h3>
 
       <div className="mt-5">
-        <FindingChart finding={finding} />
+        <FindingChart finding={finding} units={units} />
       </div>
 
-      <WhatDoesThisMean glossary={glossary} glossaryKey={finding.glossaryKey} className="mt-5" />
+      <div className="mt-5 flex flex-col gap-3">
+        <Confidence level={finding.confidence} />
+        <WhatDoesThisMean glossary={glossary} glossaryKey={finding.glossaryKey} />
+      </div>
 
       <div className="mt-auto pt-5">
-        <SourceCaption sources={finding.sources} className="border-t border-line pt-3" />
+        <SourceCaption
+          sources={sources}
+          note={sources.length === 0 ? "No source is listed for this finding." : undefined}
+          className="border-t border-line pt-3"
+        />
       </div>
     </article>
   );
