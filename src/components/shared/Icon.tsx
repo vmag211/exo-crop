@@ -37,7 +37,7 @@ const PATHS = {
   thermometer: "M10 14V5a2 2 0 1 1 4 0v9a4 4 0 1 1-4 0Z",
   sprout: "M12 21v-9M12 12C12 8 9.5 6 5 6c0 4 2.5 6 7 6ZM12 15c0-3.2 2-5 6-5 0 3.2-2 5-6 5Z",
   chart: "M4 4v16h16M8 16v-5M12 16V8M16 16v-3",
-  orbit: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM21 12c0 2.2-4 4-9 4s-9-1.8-9-4 4-4 9-4 9 1.8 9 4Z",
+  orbit: "M12 16.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9ZM3.3 17A10 3 -30 0 0 20.7 7M20.7 7A10 3 -30 0 0 3.3 17",
 } as const;
 
 export type IconName = keyof typeof PATHS;

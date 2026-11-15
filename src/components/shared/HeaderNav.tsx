@@ -12,7 +12,7 @@ import { Chip } from "@/components/shared/Chip";
 type Item = { href: string; label: string; chip?: string };
 
 const LINK =
-  "inline-flex h-10 items-center gap-2 rounded-control px-3.5 no-underline transition-colors duration-150 focus-visible:outline-paper";
+  "inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-control px-3.5 no-underline transition-colors duration-150 focus-visible:outline-paper";
 
 function isCurrent(pathname: string | null, href: string): boolean {
   if (pathname === null) return false;
