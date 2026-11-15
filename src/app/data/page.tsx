@@ -22,8 +22,8 @@ import { Section } from "@/components/data-page/Section";
 import { chipClass } from "@/components/shared/Chip";
 import { Footer } from "@/components/shared/Footer";
 import { Header } from "@/components/shared/Header";
-import { SIX_COUNTY_BBOX } from "@/components/shared/geo/projection";
 import { loadField, loadFieldIndex, loadGlossary, type LoadedField } from "@/lib/content";
+import { REGIONS, REGION_LABEL, isRegion } from "@/lib/regions";
 
 export const metadata: Metadata = {
   title: "Our data",
@@ -34,8 +34,11 @@ export const metadata: Metadata = {
 /** The Honduras example field: loaded directly, and kept out of the Charlotte-area numbers. */
 const HONDURAS_ID = "choluteca";
 
-/** Most other frozen fields get their own dot on the globe; more than this would crowd it. */
-const MAX_EXTRA_MARKERS = 6;
+/** The region of an index row that carries no `region` key: the original Charlotte-area fields. */
+const DEFAULT_REGION = "piedmont";
+
+/** The Honduras example field has no region key in its file. It sits in the Dry Corridor. */
+const HONDURAS_REGION = "dry-corridor";
 
 function isField(field: LoadedField | null): field is LoadedField {
   return field !== null;
@@ -69,35 +72,38 @@ export default async function DataPage() {
   const { all, groups } = registry;
   const sampleData = fields.some((f) => f._meta?.mock === true);
 
-  const extraMarkers = index
-    .filter(
-      (s) =>
-        s.id !== HONDURAS_ID &&
-        !charlotteIds.has(s.id) &&
-        regionOf(s) !== "choluteca" &&
-        Number.isFinite(s.lat) &&
-        Number.isFinite(s.lon),
-    )
-    .slice(0, MAX_EXTRA_MARKERS)
-    .map((s) => ({ lat: s.lat, lon: s.lon, label: s.county || s.name }));
-  const markers = [
-    {
-      lat: (SIX_COUNTY_BBOX.north + SIX_COUNTY_BBOX.south) / 2,
-      lon: (SIX_COUNTY_BBOX.east + SIX_COUNTY_BBOX.west) / 2,
-      label: "the Charlotte area",
-    },
-    ...(honduras && Number.isFinite(honduras.lat) && Number.isFinite(honduras.lon)
-      ? [{ lat: honduras.lat, lon: honduras.lon, label: "Choluteca, Honduras" }]
-      : []),
-    ...extraMarkers,
-  ];
+  // One dot per region that has example fields, at the mean position of that region's fields, so the globe and
+  // its caption name every region. Regions come in the order of REGIONS, so the first dot is the Charlotte area.
+  const regionPoints = new Map<string, { lat: number; lon: number }[]>();
+  const addPoint = (region: string, lat: number, lon: number) => {
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+    regionPoints.set(region, [...(regionPoints.get(region) ?? []), { lat, lon }]);
+  };
+  for (const s of index) addPoint(regionOf(s) ?? DEFAULT_REGION, s.lat, s.lon);
+  if (honduras && !index.some((s) => s.id === HONDURAS_ID)) {
+    addPoint(regionOf(honduras) ?? HONDURAS_REGION, honduras.lat, honduras.lon);
+  }
+  const regionRank = (region: string) => {
+    const rank = REGIONS.findIndex((r) => r === region);
+    return rank === -1 ? REGIONS.length : rank;
+  };
+  const markers = [...regionPoints]
+    .sort(([a], [b]) => regionRank(a) - regionRank(b))
+    .map(([region, points]) => {
+      const name = isRegion(region) ? REGION_LABEL[region] : region;
+      return {
+        lat: points.reduce((sum, p) => sum + p.lat, 0) / points.length,
+        lon: points.reduce((sum, p) => sum + p.lon, 0) / points.length,
+        label: `${name} (${points.length} ${points.length === 1 ? "field" : "fields"})`,
+      };
+    });
 
   // The pictures (Blue Marble, GIBS) are listed with the NASA sets but no advice comes from them, so they are not counted as data.
   const nasaDatasets = groups.nasa.filter((d) => d.scope === "field").length;
   const liveServices = LIVE_SERVICE_KEYS.filter((key) => find(all, key)?.live !== undefined).length;
   const nasaRecords = registry.axis
-    ? `NASA satellite records back to ${registry.axis.min}`
-    : "decades of NASA satellite records";
+    ? `NASA satellite and weather records back to ${registry.axis.min}`
+    : "decades of NASA satellite and weather records";
   const facts: Fact[] = [
     { label: "NASA datasets", value: String(nasaDatasets) },
     ...(registry.axis ? [{ label: "Longest NASA record", value: `${registry.axis.min}–${registry.axis.max}` }] : []),
@@ -132,10 +138,9 @@ export default async function DataPage() {
         <Hero
           lede={
             <>
-              Exo Crop reads {nasaRecords} and USDA farm records for one field, then turns them into plain sentences, a
-              comparison of crop rotations and the best days to plant. Search any place on Earth and it asks the public
-              services listed below. This page names every dataset and service it uses: what each measures, how finely
-              it sees, which years it covers, where it works and why we use it.
+              Exo Crop reads {nasaRecords}, and USDA farm records, for one field, then turns them into plain sentences.
+              This page names every dataset and service it uses: what each measures, how finely it sees and which years
+              it covers.
             </>
           }
           facts={facts}
@@ -200,7 +205,7 @@ export default async function DataPage() {
                 title="What we read live, and where it works"
                 lede="Search any place on Earth and the app asks these public services about it, with no account or key. Each one is listed with the part of the world it answers for."
               >
-                <LiveServices datasets={all} />
+                <LiveServices datasets={all} fieldCount={fields.length} />
               </Section>
             ) : null}
 
@@ -208,7 +213,7 @@ export default async function DataPage() {
               id="scale"
               eyebrow="Scale"
               title="How much ground one reading covers"
-              lede="Satellites see kilometres, not your fence line: check locally. Here is that sentence, drawn to scale."
+              lede="One reading covers far more than one field. Here it is drawn to scale."
             >
               <ResolutionScale datasets={all} fieldAcres={fieldAcres} />
             </Section>

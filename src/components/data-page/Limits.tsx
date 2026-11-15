@@ -39,10 +39,10 @@ function limits(reading: Readings): Limit[] {
   return [
     {
       lead: "Gross revenue, not profit.",
-      body: "The income score is the five-year average price times yield for each crop. It leaves out what you spend on seed, fertiliser, fuel, labour and machinery, so a high score is not a promise of money in your pocket.",
+      body: "The income score is the five-year average price times yield for each crop. It leaves out what you spend on seed, fertilizer, fuel, labor and machinery, so a high score is not a promise of money in your pocket.",
     },
     {
-      lead: "Satellites see kilometres, not your fence line: check locally.",
+      lead: "Satellites see kilometers, not your fence line: check locally.",
       body: (
         <>
           A single field is far smaller than one satellite reading, so the numbers describe the land around you, not your

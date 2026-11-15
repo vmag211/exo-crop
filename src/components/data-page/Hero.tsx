@@ -27,12 +27,12 @@ export function Hero({
           <h1 id="data-heading" className="mt-4 text-display">
             Our data
           </h1>
-          <p className="mt-6 max-w-[56ch] text-lede text-on-dark-muted">{lede}</p>
+          <p className="mt-6 max-w-[32em] text-lede text-on-dark-muted">{lede}</p>
 
           <dl className="mt-12 flex flex-wrap gap-x-12 gap-y-6 border-t border-paper/15 pt-7">
             {facts.map((fact) => (
               <div key={fact.label}>
-                <dt className="font-mono text-[12px] uppercase tracking-[0.08em] text-on-dark-muted">{fact.label}</dt>
+                <dt className="text-caption font-medium text-on-dark-muted">{fact.label}</dt>
                 <dd className="figure mt-2.5 whitespace-nowrap text-[32px] font-medium leading-none text-paper">
                   {fact.value}
                 </dd>

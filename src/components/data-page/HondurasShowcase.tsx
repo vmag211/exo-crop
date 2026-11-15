@@ -71,13 +71,13 @@ export function HondurasShowcase({ field }: { field: LoadedField | null }) {
             <dl className="mt-6 grid grid-cols-2 gap-x-8 text-small">
               {where ? (
                 <div>
-                  <dt className="font-mono text-[12px] uppercase tracking-[0.08em] text-on-dark-muted">Where</dt>
-                  <dd className="figure mt-1.5 text-body">{where}</dd>
+                  <dt className="text-caption font-medium text-on-dark-muted">Where</dt>
+                  <dd className="mt-1.5 text-body">{where}</dd>
                 </div>
               ) : null}
               {acres !== null ? (
                 <div>
-                  <dt className="font-mono text-[12px] uppercase tracking-[0.08em] text-on-dark-muted">Size</dt>
+                  <dt className="text-caption font-medium text-on-dark-muted">Size</dt>
                   <dd className="figure mt-1.5 text-body">{acres.toLocaleString("en-US")} acres</dd>
                 </div>
               ) : null}
