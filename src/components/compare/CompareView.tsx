@@ -81,11 +81,17 @@ function isStrategy(v: unknown): v is Strategy {
   );
 }
 
-/** Months the satellite saw bare, from the field story's "months" finding; null when it is not on file. */
+/**
+ * Months the satellite saw bare, from the field story's "months" finding; null when it is not on file.
+ * The count only counts as measured when the finding carries real monthly greenness (NDVI): without it
+ * the count is modelled from the usual crop calendar, so it must not be called a satellite measurement.
+ */
 function satelliteBareMonths(field: LoadedField): number | null {
   const finding = Array.isArray(field.findings) ? field.findings.find((f) => f?.chart?.kind === "months") : undefined;
   const data = finding?.chart?.data;
   if (!data || typeof data !== "object") return null;
+  const ndvi = (data as Record<string, unknown>).ndvi;
+  if (!Array.isArray(ndvi) || ndvi.length === 0) return null;
   const n = (data as Record<string, unknown>).bareCount;
   return typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 12 ? n : null;
 }
