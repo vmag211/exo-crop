@@ -27,6 +27,7 @@ import {
   ADDRESS_INPUT_ID,
   FIELD_ID_INPUT_ID,
   SearchCard,
+  showsExampleRows,
   type Busy,
   type NearbyRow,
   type Notice,
@@ -373,10 +374,25 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
     announce = parts.join(". ");
   }
 
+  // Until a search runs the card lists the example fields, and the hero grows to hold them on a short
+  // screen (no clipping). Once a search has results the height is fixed again: the card body scrolls
+  // on its own, so the map and its Open button stay put.
+  const examplesListed = showsExampleRows({
+    examples: demoFields,
+    busy,
+    notice,
+    matches: currentMatches,
+    nearby: listed,
+    nearbyDone,
+    notAnalysed: showNotAnalysed,
+  });
+
   return (
     <section
       aria-labelledby="welcome-heading"
-      className="grid h-[clamp(560px,calc(100vh_-_112px),720px)] grid-cols-[45fr_55fr] gap-10"
+      className={`grid grid-cols-[45fr_55fr] gap-10 ${
+        examplesListed ? "min-h-[clamp(560px,calc(100vh_-_112px),720px)]" : "h-[clamp(560px,calc(100vh_-_112px),720px)]"
+      }`}
     >
       {/* Left: who we are, what we do, and the search. */}
       <div className="flex min-h-0 min-w-0 flex-col">
@@ -427,6 +443,7 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
           }}
           notAnalysed={showNotAnalysed}
           announce={announce}
+          examples={demoFields}
         />
       </div>
 
@@ -479,7 +496,7 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
                 <p className="text-base text-muted">
                   {focus && nearby.length > 0
                     ? `Choose a field on the map, within ${radiusMiles} mi of ${place}.`
-                    : "Search for an address, then choose a field on the map."}
+                    : "Pick one of the three fields on the map, or search for an address."}
                 </p>
               </>
             )}
