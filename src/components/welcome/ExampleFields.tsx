@@ -10,6 +10,7 @@ import { Icon } from "@/components/shared/Icon";
 import { CROP_STYLES, historyParts, type CropKind } from "@/components/shared/crops";
 import { formatAcres } from "@/components/shared/format";
 import { fieldHref } from "@/components/shared/nav";
+import { RotationName } from "@/components/welcome/RotationName";
 import type { LoadedField } from "@/lib/content";
 import type { FieldSummary } from "@/lib/types";
 
@@ -93,7 +94,7 @@ export function ExampleFields({ examples }: { examples: readonly ExampleField[] 
                 ) : null}
               </div>
               <p className="mt-1.5 min-h-[3rem] text-[16px] leading-snug text-loam-2">
-                {rotationInWords(field?.rotation?.label ?? summary.rotationLabel ?? "")}
+                <RotationName name={rotationInWords(field?.rotation?.label ?? summary.rotationLabel ?? "")} />
               </p>
               <div className="mt-5">
                 {history.length > 0 ? (
@@ -113,7 +114,8 @@ export function ExampleFields({ examples }: { examples: readonly ExampleField[] 
                         |
                       </span>
                       <span className="sr-only">, </span>
-                      <span className="figure">{lastYear.year}</span>: {lastYear.crop.replace("/", ", then ").toLowerCase()}
+                      <span className="figure">{lastYear.year}</span>:{" "}
+                      <RotationName name={lastYear.crop.replace("/", ", then ").toLowerCase()} />
                     </>
                   ) : null}
                 </p>

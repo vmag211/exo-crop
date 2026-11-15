@@ -16,6 +16,7 @@ import type { GeocodeMatch } from "@/components/shared/routes";
 import { EmptyState, ErrorState, LoadingState } from "@/components/shared/States";
 import { rotationInWords } from "@/components/welcome/ExampleFields";
 import { coveredCounties } from "@/components/welcome/geo";
+import { RotationName } from "@/components/welcome/RotationName";
 
 export type SearchTab = "address" | "id";
 export type Busy = "geocode" | "nearby" | "locate" | "field-id" | null;
@@ -439,7 +440,7 @@ export function SearchCard(props: SearchCardProps) {
                           {example.county}
                         </span>
                         <span className="col-span-2 row-start-2 text-[14px] leading-[18px] text-loam-2">
-                          {rotationInWords(example.rotationLabel)}
+                          <RotationName name={rotationInWords(example.rotationLabel)} />
                         </span>
                         <span className="col-start-2 row-start-1 flex items-center gap-3 justify-self-end">
                           {acres ? <span className="figure text-[14px] text-loam-2">{acres}</span> : null}
