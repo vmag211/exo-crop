@@ -15,6 +15,9 @@ import { calendarGroup, crop, normalizeCrop } from "./cropFacts";
 
 export type Years = string[][];
 
+/** Regions that call corn "maize" in names and season bars, as the temperate catalog does. */
+const CHINA_REGIONS: readonly Region[] = ["north-china-plain", "northeast-china", "loess-plateau", "yangtze"];
+
 /** The display name of a fallow year in a sequence: the season layout skips to the next year's windows after it. */
 export const FALLOW_YEAR = "fallow year";
 
@@ -27,7 +30,7 @@ export const isCover = (key: string): boolean => crop(key).kind === "cover";
 /** The lowercase name a crop carries in a sequence for a region (what `cropKind` recognises). */
 export function displayOf(key: string, region: Region): string {
   if (key === "sorghum" && calendarGroup(region) === "tropics") return "sorghum";
-  if (key === "corn" && region === "temperate") return "maize";
+  if (key === "corn" && (region === "temperate" || CHINA_REGIONS.includes(region))) return "maize";
   return crop(key).display;
 }
 
@@ -61,6 +64,38 @@ function yearsFromLayout(sequence: readonly string[], region: Region): { years: 
   return { years, notes };
 }
 
+/** Regions where winter wheat and a summer crop share one year as a double crop (wheat, then maize or rice). */
+const DOUBLE_CROP_REGIONS: readonly Region[] = ["north-china-plain", "yangtze"];
+const SUMMER_AFTER_WHEAT = ["corn", "maize", "rice", "soybean-dc", "sorghum"];
+
+/**
+ * In a double-crop region, a sequence made only of winter wheat and summer crops, each wheat followed (in
+ * harvest order, wrapping the loop) by one summer crop, is read as one double crop per year: the wheat cut in
+ * June and the crop sown after it. "wheat, maize" is one year, not two. Null when the sequence is not of that
+ * shape, so the usual one-crop-per-year reading applies.
+ */
+function doubleCropYears(keys: readonly string[], region: Region): Years | null {
+  if (!DOUBLE_CROP_REGIONS.includes(region) || keys.length < 2 || keys.length % 2 !== 0) return null;
+  if (!keys.every((k) => k === "wheat" || SUMMER_AFTER_WHEAT.includes(k))) return null;
+  const n = keys.length;
+  const pairs: string[] = [];
+  for (let i = 0; i < n; i++) {
+    if (keys[i] !== "wheat") continue;
+    const next = keys[(i + 1) % n];
+    if (!SUMMER_AFTER_WHEAT.includes(next)) return null;
+    pairs.push(next);
+  }
+  if (pairs.length * 2 !== n) return null;
+  // Pair i: wheat harvested in year i (sown the autumn of year i-1), then its summer crop planted in year i.
+  const m = pairs.length;
+  const years: Years = Array.from({ length: m }, () => []);
+  pairs.forEach((summer, i) => {
+    years[i].push(summer);
+    years[(i - 1 + m) % m].push("wheat");
+  });
+  return years;
+}
+
 /**
  * Turn a display sequence (one entry per crop, in harvest order) into `years`. A soybean straight after
  * wheat is a double-crop soybean, planted in the year after the wheat's harvest year began; its wheat
@@ -91,6 +126,8 @@ export function sequenceToYears(
     if (k !== "soybean" || entries.length < 2) return k;
     return entries[(i - 1 + entries.length) % entries.length] === "wheat" ? "soybean-dc" : k;
   });
+  const paired = doubleCropYears(keys, region);
+  if (paired) return { years: paired, notes };
 
   type Slot = { cash: string[]; covers: string[] }; // one harvest year
   const slots: Slot[] = [];
@@ -134,7 +171,9 @@ export function harvestYears(years: Years): string[][] {
   years.forEach((yr, i) => {
     for (const k of yr) {
       if (isCover(k)) continue;
-      if (isWinter(k) && n > 1) out[(i + 1) % n].unshift(k);
+      // A winter crop is cut early in its harvest year, so it comes first (in a one-year cycle too:
+      // "wheat, then maize" for a double crop).
+      if (isWinter(k)) out[n > 1 ? (i + 1) % n : i].unshift(k);
       else out[i].push(k);
     }
   });

@@ -773,6 +773,238 @@ function temperate(region: Region): Candidate[] {
   ];
 }
 
+// ------------------------------------------------------------------------------------------------ China
+// Hand-written catalogs for China's four main grain regions. There is no field-level crop record for China in
+// this app, so the current card is always the region's assumed rotation (see assumed.ts). Benefits and gaps are
+// general agronomy for the region, not trial results for the field.
+
+const GRACE_NCP =
+  "NASA's GRACE satellites measured groundwater in North China falling by about 2.2 cm of water a year in 2003-2010 (Feng et al. 2013), much of it pumped to irrigate winter wheat.";
+
+function northChinaPlain(region: Region): Candidate[] {
+  const contact = CONTACT[region];
+  return [
+    rot(region, {
+      id: "wheat-maize",
+      years: [["corn", "wheat"]],
+      name: "Wheat / Maize every year",
+      sequence: ["wheat", "maize"],
+      summary: "Winter wheat from October to June, then summer maize from June to early October: two crops a year.",
+      hypothesis:
+        "The standard North China Plain double crop: two grain harvests a year and a field that is green almost all year.",
+      benefits: ["Two harvests a year from the same field.", "Wheat covers the soil through winter and spring."],
+      gaps: [
+        "Winter wheat grows through the dry spring and is usually irrigated from groundwater several times a season.",
+        GRACE_NCP,
+      ],
+      check: [`Ask ${contact} how many irrigations your wheat really needs in a normal spring.`],
+    }),
+    rot(region, {
+      id: "maize-rainfed",
+      years: [["corn"]],
+      name: "Summer maize only (winter fallow)",
+      sequence: ["maize"],
+      summary:
+        "Leave out the irrigated winter wheat and grow one rain-fed summer maize crop: the 'seasonal fallow' Hebei pays growers to try where groundwater is overdrawn.",
+      hypothesis:
+        "Maize grows in the July-August rains, so dropping the wheat saves most of the irrigation water at the cost of one harvest.",
+      benefits: [
+        "Far less groundwater pumped: summer maize is grown mainly on rain.",
+        "Lower costs for seed, fertilizer and pumping.",
+      ],
+      gaps: [
+        "One harvest a year instead of two: income falls unless a fallow subsidy makes up for it.",
+        "The soil is bare from the maize harvest in October until the next June.",
+      ],
+      check: [`Ask ${contact} whether your county is in the groundwater-overdraft fallow programme and what it pays.`],
+    }),
+    rot(region, {
+      id: "wheat-soy",
+      years: [["soybean-dc", "wheat"]],
+      name: "Wheat / Soybean every year",
+      sequence: ["wheat", "double-crop soybean"],
+      summary: "Winter wheat, then summer soybean instead of maize.",
+      hypothesis: "Soybean fixes nitrogen, needs no nitrogen fertilizer and leaves some for the next wheat crop.",
+      benefits: ["Soybean needs no nitrogen fertilizer.", "Two harvests a year, as now."],
+      gaps: ["Summer soybean usually earns less per hectare than summer maize on the plain."],
+      check: [`Ask ${contact} about summer soybean varieties and a buyer near you.`],
+    }),
+    rot(region, {
+      id: "wheat-maize-soy",
+      years: [
+        ["corn", "wheat"],
+        ["soybean-dc", "wheat"],
+      ],
+      name: "Wheat / Maize → Wheat / Soybean",
+      sequence: ["wheat", "maize", "wheat", "double-crop soybean"],
+      summary: "Keep winter wheat every year, alternate summer maize and summer soybean.",
+      hypothesis:
+        "Swapping maize for soybean every other summer breaks maize pest cycles and saves nitrogen while keeping two crops a year.",
+      benefits: ["Less nitrogen fertilizer in the soybean years.", "Breaks maize pest and disease cycles."],
+      gaps: ["Winter wheat still needs irrigation every spring.", GRACE_NCP],
+      check: [`Ask ${contact} how much less nitrogen the wheat after soybean needs.`],
+    }),
+  ];
+}
+
+function northeastChina(region: Region): Candidate[] {
+  const contact = CONTACT[region];
+  return [
+    rot(region, {
+      id: "maize-continuous",
+      years: [["corn"]],
+      name: "Maize every year",
+      summary: "Spring maize every year, sown in late April or May and harvested in late September or October.",
+      hypothesis: "One crop and a known market, at the cost of soil organic matter on the black soils and pest build-up.",
+      benefits: ["One crop to manage, with equipment and a market you already know."],
+      gaps: [
+        "The soil is bare for about seven months, from harvest to the next sowing, through the windy, dry spring.",
+        "Continuous maize is linked to the thinning of Northeast China's black soils.",
+      ],
+      check: [`Ask ${contact} about straw return and reduced tillage to protect the black soil.`],
+    }),
+    rot(region, {
+      id: "maize-soy",
+      years: [["corn"], ["soybean"]],
+      name: "Maize → Soybean",
+      sequence: ["maize", "soybean"],
+      summary: "Maize one year, soybean the next: the rotation China's crop-rotation pilot (since 2016) subsidises in the Northeast.",
+      hypothesis: "Soybean fixes nitrogen for the maize after it, and switching crops breaks pest and disease cycles.",
+      benefits: [
+        "Maize after soybean usually needs less fertilizer nitrogen.",
+        "Switching crops breaks maize pest cycles.",
+      ],
+      gaps: ["Soybean earns less than maize per hectare without the rotation subsidy."],
+      check: [`Ask ${contact} whether your township has the maize-soybean rotation subsidy this year.`],
+    }),
+    rot(region, {
+      id: "maize-maize-soy",
+      years: [["corn"], ["corn"], ["soybean"]],
+      name: "Maize → Maize → Soybean",
+      sequence: ["maize", "maize", "soybean"],
+      summary: "Two years of maize, then a year of soybean.",
+      hypothesis: "Keeps most of the maize income while still breaking the maize cycle every third year.",
+      benefits: ["Two thirds of the years stay in maize.", "Soybean every third year adds some nitrogen and breaks pests."],
+      gaps: ["The second maize year needs the full nitrogen rate."],
+      check: [`Ask ${contact} which soybean varieties mature before the first frost in your area.`],
+    }),
+  ];
+}
+
+function loessPlateau(region: Region): Candidate[] {
+  const contact = CONTACT[region];
+  return [
+    rot(region, {
+      id: "wheat-fallow",
+      years: [["wheat"]],
+      name: "Wheat every year (summer fallow)",
+      sequence: ["wheat"],
+      summary: "Dryland winter wheat sown in September and cut in late June, with the field fallow through the summer rains.",
+      hypothesis:
+        "The summer fallow stores some of the July-September rain in the deep loess for the next wheat crop.",
+      benefits: ["One crop to manage, suited to dryland with no irrigation."],
+      gaps: [
+        "The field is bare in July-September, the months of the heaviest rain, on some of the most erodible soil in the world.",
+        "Only part of the fallow rain stays in the soil; much is lost to evaporation.",
+      ],
+      check: [`Ask ${contact} about keeping wheat stubble on the field through the fallow.`],
+    }),
+    rot(region, {
+      id: "maize-film",
+      years: [["corn"]],
+      name: "Spring maize every year (plastic film)",
+      sequence: ["maize"],
+      summary: "Spring maize sown under plastic film mulch in late April and harvested in late September.",
+      hypothesis: "Film mulch keeps soil water in and warms the soil, so maize uses the summer rains that a fallow would lose.",
+      benefits: ["Maize grows through the rainy months instead of a bare fallow.", "Film mulch cuts evaporation."],
+      gaps: [
+        "Plastic film left in the soil builds up over the years unless it is collected.",
+        "Bare soil from harvest to sowing over the dry, windy winter.",
+      ],
+      check: [`Ask ${contact} about recoverable or biodegradable film and maize varieties for your altitude.`],
+    }),
+    rot(region, {
+      id: "maize-wheat",
+      years: [["corn", "wheat"], []],
+      name: "Spring maize → Winter wheat",
+      sequence: ["maize", "wheat", FALLOW_YEAR],
+      summary: "Spring maize, winter wheat sown after its harvest, then a summer fallow: two crops in two years.",
+      hypothesis: "Switching between a summer and a winter crop breaks each one's pest and weed cycles and spreads the dryland risk.",
+      benefits: ["A different crop every year breaks pest and weed cycles.", "Wheat covers the soil through winter."],
+      gaps: ["Wheat sown late after the maize harvest has less time to establish before winter."],
+      check: [`Ask ${contact} which wheat sowing date works after maize in your area.`],
+    }),
+    rot(region, {
+      id: "wheat-vetch",
+      years: [["wheat"], ["hairy-vetch"]],
+      name: "Wheat + hairy vetch cover in the fallow year",
+      sequence: ["wheat", "hairy vetch"],
+      summary: "Wheat, then a legume cover instead of a bare fallow.",
+      hypothesis: "A legume cover holds the loess and adds nitrogen, but uses soil water the next wheat crop may need.",
+      benefits: ["The soil is covered instead of bare.", "Hairy vetch adds nitrogen for the next crop (SARE)."],
+      gaps: [
+        "In dryland wheat a cover crop uses soil water that the next wheat crop would have used.",
+        "Summer legume green manures (not in our crop table) are what Loess Plateau trials usually test; hairy vetch stands in for them here.",
+      ],
+      check: [`Ask ${contact} whether a green manure in the fallow pays in your rainfall.`],
+    }),
+  ];
+}
+
+function yangtze(region: Region): Candidate[] {
+  const contact = CONTACT[region];
+  return [
+    rot(region, {
+      id: "rice-wheat",
+      years: [["rice", "wheat"]],
+      name: "Rice / Wheat every year",
+      sequence: ["wheat", "rice"],
+      summary: "Paddy rice from June to October, winter wheat from November to late May.",
+      hypothesis: "The common lower Yangtze double crop: two grain harvests a year.",
+      benefits: ["Two harvests a year.", "Wheat covers the soil through winter."],
+      gaps: [
+        "Flooded rice needs a lot of water (FAO: 900-2,250 mm a season with land preparation) and emits methane, which the scores do not count.",
+      ],
+      check: [`Ask ${contact} about straw return between rice and wheat.`],
+    }),
+    rot(region, {
+      id: "rice-only",
+      years: [["rice"]],
+      name: "Rice every year (winter fallow)",
+      sequence: ["rice"],
+      summary: "One paddy rice crop, the field left fallow over winter.",
+      hypothesis: "Less work and fertilizer, at the cost of one harvest and a bare winter.",
+      benefits: ["One crop to manage."],
+      gaps: ["The field is bare from November to May."],
+      check: [`Ask ${contact} whether a winter crop or green manure pays on your field.`],
+    }),
+    rot(region, {
+      id: "rice-vetch",
+      years: [["rice", "hairy-vetch"]],
+      name: "Rice + winter legume cover",
+      sequence: ["rice", "hairy vetch"],
+      summary: "Paddy rice, then a winter legume green manure ploughed in before the next rice.",
+      hypothesis: "A winter legume covers the soil and replaces part of the rice nitrogen fertilizer.",
+      benefits: ["The soil is covered over winter.", "A legume adds nitrogen for the rice."],
+      gaps: [
+        "Chinese milk vetch is the usual local green manure but is not in our crop table; hairy vetch stands in for it here.",
+      ],
+      check: [`Ask ${contact} about green manure seed and subsidies.`],
+    }),
+    rot(region, {
+      id: "wheat-maize",
+      years: [["corn", "wheat"]],
+      name: "Wheat / Maize every year",
+      sequence: ["wheat", "maize"],
+      summary: "Replace the paddy rice with summer maize after the wheat: a dryland double crop.",
+      hypothesis: "Maize needs far less water than flooded rice, so it saves irrigation water and methane.",
+      benefits: ["Much less irrigation water than rice.", "No paddy methane."],
+      gaps: ["Heavy summer rain on poorly drained paddy soils can waterlog maize."],
+      check: [`Ask ${contact} whether your paddy soil drains well enough for maize.`],
+    }),
+  ];
+}
+
 // ---------------------------------------------------------------------------------------- entry point
 
 /**
@@ -804,5 +1036,13 @@ export function candidatesFor(region: Region, current: { label: string; sequence
       return southeast(region);
     case "temperate":
       return temperate(region);
+    case "north-china-plain":
+      return northChinaPlain(region);
+    case "northeast-china":
+      return northeastChina(region);
+    case "loess-plateau":
+      return loessPlateau(region);
+    case "yangtze":
+      return yangtze(region);
   }
 }

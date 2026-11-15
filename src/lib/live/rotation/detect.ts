@@ -7,7 +7,7 @@
 
 import type { Region } from "../../regions";
 import { ASSUMED } from "./assumed";
-import { yearsToSequence } from "./years";
+import { displayOf, harvestYears, isWinter, yearsToSequence } from "./years";
 
 export type HistoryEntry = { year: number; crop: string };
 
@@ -175,8 +175,18 @@ export function assumedHistory(
 ): { history: HistoryEntry[]; rotation: { label: string; sequence: string[] }; note: string } {
   const a = ASSUMED[region];
   const sequence = yearsToSequence(a.years, region);
-  // One crop name per year of the cycle, in harvest order.
-  const perYear = sequence.length > 0 ? sequence : ["maize"];
+  // One entry per year of the cycle, in harvest order. A year with two harvests (winter wheat, then the maize
+  // or rice sown after it) is one entry, "wheat/maize", the way the USDA crop map names a double crop.
+  const byYear = harvestYears(a.years)
+    .map((keys) =>
+      [...keys]
+        .sort((x, y) => Number(isWinter(y)) - Number(isWinter(x)))
+        .map((k) => displayOf(k, region))
+        .join("/"),
+    )
+    .filter((name) => name !== "");
+  const twoCropYear = byYear.some((name) => name.includes("/"));
+  const perYear = twoCropYear ? byYear : sequence.length > 0 ? sequence : ["maize"];
   const history: HistoryEntry[] = [];
   for (let year = firstYear; year <= lastYear; year++) {
     history.push({ year, crop: perYear[(year - firstYear) % perYear.length] });
