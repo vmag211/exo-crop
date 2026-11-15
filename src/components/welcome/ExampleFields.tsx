@@ -1,4 +1,4 @@
-// "Or try an example field": the first three fields as large cards, then (when there are more) a
+// "Or try an example field": three fields from three different regions as large cards, then (when there are more) a
 // compact list of every example field grouped by country and state or department. Plain
 // server-rendered links to the workspace: no client JavaScript and no data fetch of their own, so
 // they work even when search is down or the network is off. A long list folds into a native
@@ -17,6 +17,7 @@ import { formatAcres } from "@/components/shared/format";
 import { fieldHref } from "@/components/shared/nav";
 import { RotationName } from "@/components/shared/RotationName";
 import type { LoadedField } from "@/lib/content";
+import { isRegion, REGION_LABEL } from "@/lib/regions";
 import type { FieldSummary } from "@/lib/types";
 
 export type ExampleField = { summary: FieldSummary; field: LoadedField | null };
@@ -106,8 +107,9 @@ function same(a: string | undefined, b: string | undefined): boolean {
   return !!a && !!b && a.toLowerCase() === b.toLowerCase();
 }
 
-/** "piedmont" -> "Piedmont", "dry_corridor" -> "Dry corridor". */
+/** "cornbelt" -> "Corn Belt" (a known region key), "dry_corridor" -> "Dry corridor" (any other key). */
 function regionName(region: string): string {
+  if (isRegion(region)) return REGION_LABEL[region];
   const spaced = region.replace(/[-_]+/g, " ").trim();
   return spaced ? spaced[0].toUpperCase() + spaced.slice(1) : spaced;
 }
@@ -165,6 +167,8 @@ function acresText(acres: number | undefined): string | null {
 type Item = {
   id: string;
   name: string;
+  /** The growing region key from the index (for example "cornbelt"), or null when the index has none. */
+  region: string | null;
   /** Large-card place line. */
   place: string;
   /** Grouping and list-row place. */
@@ -186,6 +190,7 @@ function toItem({ summary, field }: ExampleField): Item {
   return {
     id: summary.id,
     name: text(summary.name) ?? text(field?.name) ?? text(summary.county) ?? summary.id,
+    region: extras.region ?? null,
     place: cardPlace(summary, extras),
     where: placeOf(summary, extras),
     rotation,
@@ -194,6 +199,29 @@ function toItem({ summary, field }: ExampleField): Item {
     historyNote: text(field?._meta?.cropHistoryNote) ?? null,
     isSample: field?._meta?.mock === true,
   };
+}
+
+/**
+ * The fields that get a large card: the first field of each distinct region, in the order the index
+ * first names the regions, until FEATURED are chosen. That way the cards show the range (Piedmont,
+ * Corn Belt, Plains, ...) instead of three neighbours. Fields without a region never count as a
+ * region of their own; if there are fewer regions than cards, or none at all (an older index), the
+ * remaining cards are filled in index order, so the result is the plain first FEATURED fields.
+ */
+export function pickFeatured<T extends { region: string | null }>(items: readonly T[]): T[] {
+  const chosen: T[] = [];
+  const seen = new Set<string>();
+  for (const item of items) {
+    if (chosen.length >= FEATURED) break;
+    if (item.region === null || seen.has(item.region)) continue;
+    seen.add(item.region);
+    chosen.push(item);
+  }
+  for (const item of items) {
+    if (chosen.length >= FEATURED) break;
+    if (!chosen.includes(item)) chosen.push(item);
+  }
+  return chosen;
 }
 
 // ---------------------------------------------------------------------------
@@ -277,12 +305,8 @@ function FeaturedCard({ item, index }: { item: Item; index: number }) {
 
         <div className="mt-auto pt-5">
           <div className="flex items-center justify-between gap-4 border-t border-line pt-4">
-            {item.acres ? (
-              <span className="figure text-[16px] font-medium text-loam">{item.acres}</span>
-            ) : (
-              <span className="text-[15px] text-muted">Size not recorded</span>
-            )}
-            <span className="inline-flex items-center gap-1.5 text-[16px] font-medium text-teal">
+            {item.acres ? <span className="figure text-[16px] font-medium text-loam">{item.acres}</span> : null}
+            <span className="ml-auto inline-flex items-center gap-1.5 text-[16px] font-medium text-teal">
               Open
               <Icon name="arrowRight" className="transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none" />
             </span>
@@ -322,7 +346,7 @@ function GroupedList({ items }: { items: readonly Item[] }) {
         const headingId = `example-group-${g}`;
         return (
           <section key={group.key} aria-labelledby={headingId}>
-            <h3 id={headingId} className="text-[13px] font-medium uppercase leading-snug tracking-wide text-muted">
+            <h3 id={headingId} className="text-[14px] font-medium leading-snug text-muted">
               {group.admin ? `${group.country} · ${group.admin}` : group.country}
             </h3>
             <ul className={`${CARD_CLASS} mt-2 divide-y divide-line overflow-hidden`}>
@@ -343,12 +367,11 @@ function GroupedList({ items }: { items: readonly Item[] }) {
                   <span className="min-w-0 truncate text-[15px] text-loam-2">
                     {item.where.local || <span className="text-muted">Place not recorded</span>}
                   </span>
-                  <span className="min-w-0 text-[15px] leading-snug text-loam-2">
+                  {/* No size recorded: the rotation takes the size column too, so there is no blank band. */}
+                  <span className={`min-w-0 text-[15px] leading-snug text-loam-2${item.acres ? "" : " col-span-2"}`}>
                     {item.rotation ? <RotationName name={item.rotation} /> : <span className="text-muted">Rotation not recorded</span>}
                   </span>
-                  <span className="text-right text-[15px]">
-                    {item.acres ? <span className="figure text-loam">{item.acres}</span> : <span className="text-muted">Size not recorded</span>}
-                  </span>
+                  {item.acres ? <span className="figure text-right text-[15px] text-loam">{item.acres}</span> : null}
                 </li>
               ))}
             </ul>
@@ -361,7 +384,7 @@ function GroupedList({ items }: { items: readonly Item[] }) {
 
 export function ExampleFields({ examples }: { examples: readonly ExampleField[] }) {
   const items = examples.map(toItem);
-  const featured = items.slice(0, FEATURED);
+  const featured = pickFeatured(items);
   const total = items.length;
   return (
     <div>
@@ -396,7 +419,9 @@ export function ExampleFields({ examples }: { examples: readonly ExampleField[] 
 
 /** Shared legend for the strips on the large cards (kinds that appear in those histories). */
 export function ExampleLegend({ examples }: { examples: readonly ExampleField[] }) {
-  const kinds = historyKinds(examples.slice(0, FEATURED));
+  // The same fields as the cards: pick on the items, then map back to the examples by id.
+  const ids = new Set(pickFeatured(examples.map(toItem)).map((item) => item.id));
+  const kinds = historyKinds(examples.filter(({ summary }) => ids.has(summary.id)));
   if (kinds.length === 0) return null;
   return <CropLegend kinds={kinds} />;
 }
