@@ -1,5 +1,6 @@
-// Small geometry helpers for the welcome search: is a point inside the area we cover, which
-// looked-up field sits at the searched spot, and how far away the others are. Pure, no I/O.
+// Small geometry helpers for the welcome search: is a point inside the bundled county map, which
+// looked-up field sits at the searched spot, how far away the others are, and how a point is
+// written in words. Pure, no I/O.
 
 import { CORE_COUNTIES } from "@/components/shared/geo/counties";
 import { SIX_COUNTY_BBOX, type LonLat } from "@/components/shared/geo/projection";
@@ -13,7 +14,7 @@ export function kmToMiles(km: number): number {
   return km * MILES_PER_KM;
 }
 
-/** True inside the six-county box the bundled map covers. */
+/** True inside the six-county box the bundled county map covers (a point anywhere on Earth can still be analysed). */
 export function inCoverage(lat: number, lon: number): boolean {
   const b = SIX_COUNTY_BBOX;
   return lon >= b.west && lon <= b.east && lat >= b.south && lat <= b.north;
@@ -95,4 +96,27 @@ export function milesAway(miles: number): string {
   if (miles === 0) return "at this spot";
   if (miles < 0.1) return "under 0.1 mi away";
   return `${miles.toFixed(1)} mi away`;
+}
+
+/** 13.3 / -87.19 -> "13.30° N, 87.19° W". Two decimals is about 1 km, which is as exact as a search spot needs. */
+export function formatCoords(lat: number, lon: number): string {
+  const part = (value: number, positive: string, negative: string) => `${Math.abs(value).toFixed(2)}° ${value >= 0 ? positive : negative}`;
+  return `${part(lat, "N", "S")}, ${part(lon, "E", "W")}`;
+}
+
+/** "Choluteca, Honduras": the distinct, non-empty parts joined (a county that already says its state is not repeated). */
+export function placeLabel(parts: readonly (string | undefined | null)[]): string {
+  const seen: string[] = [];
+  for (const raw of parts) {
+    const part = raw?.trim();
+    if (!part) continue;
+    if (seen.some((s) => s.toLowerCase().includes(part.toLowerCase()) || part.toLowerCase().includes(s.toLowerCase()))) continue;
+    seen.push(part);
+  }
+  return seen.join(", ");
+}
+
+/** "your location" -> "Your location". */
+export function capitalise(text: string): string {
+  return text ? text.charAt(0).toUpperCase() + text.slice(1) : text;
 }
