@@ -109,7 +109,7 @@ export function Chapter({
 
         {finding ? (
           <>
-            <h3 id={headingId} className="mt-4 text-h3">
+            <h3 id={headingId} className="mt-4 max-w-[34em] text-h4 font-medium [text-wrap:pretty]">
               {finding.headline}
             </h3>
             <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
