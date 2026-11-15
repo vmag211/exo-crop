@@ -1,5 +1,6 @@
 // Top of the field story, set like the masthead of a field report: an eyebrow, the field's name,
-// one sentence on what is grown now, then a ruled row of facts (place, size, soil) in Geist Mono.
+// one sentence on what is grown now, then a ruled row of facts (place, size, soil). Names are set in
+// Geist; only the numbers (coordinates, size) are in Geist Mono.
 // A live field carries its tag and the date it was read; a sample field says plainly that its
 // figures are placeholders. Facts the field file does not carry are left out quietly: the Field type
 // has no soil or summary key, so the soil description is read from the erosion finding and the
@@ -54,13 +55,13 @@ export function StoryHeader({ field, titleId }: { field: LoadedField; titleId: s
       ) : null}
       {info.coarse ? (
         <p className="mt-2 max-w-[62ch] text-caption text-muted">
-          Only coarse data (about 10 km per cell) is available here, so claims about this exact field are softer.
+          Only coarse data (about 50 km per cell) is available here, so claims about this exact field are softer.
         </p>
       ) : null}
 
       <dl className="mt-8 flex gap-10 border-t border-loam pt-5 text-[15px]">
         <Fact label="Place" className="shrink-0">
-          <span className="block font-mono font-medium tracking-[-0.01em] text-loam">{info.place}</span>
+          <span className="block font-medium text-loam">{info.place}</span>
           <span className="mt-1 block text-[13px] text-muted">{info.regionLabel}</span>
           {coordinates && !placeIsCoordinates ? <span className="figure mt-1 block text-[13px] text-muted">{coordinates}</span> : null}
         </Fact>
