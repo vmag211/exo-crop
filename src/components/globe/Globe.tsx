@@ -331,6 +331,7 @@ export function Globe({
       if (!buf || buf.src !== list) {
         buf = makeBuf(list);
         hotIndex = -1;
+        for (const el of markerEls.current) el?.removeAttribute("data-hot");
       }
       const b = buf;
       const v = m.view;

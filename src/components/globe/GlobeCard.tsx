@@ -24,14 +24,17 @@ export type GlobeCardTarget =
   | { kind: "spot"; lat: number; lon: number; surface: Surface };
 
 const CARD_W = 280;
-const GAP = 18; // diagonal offset of the card's near corner from the point, in px
-const LEADER = Math.round(GAP * Math.SQRT2 * 100) / 100;
+const GAP = 18; // gap between the point and the card, in px
 const EDGE = 8; // keep the card this far inside the frame when there is room
+
+const parts = new WeakMap<HTMLElement, { card: HTMLElement | null; leader: HTMLElement | null }>();
 
 /**
  * Pin the card's anchor (the element GlobeCard renders) to a point in frame pixels. Imperative and
- * cheap, so the globe can call it every frame without React. Hides the card while the point is
- * behind the horizon, and flips it to the left or below when it would cross the frame's edge.
+ * cheap, so the globe can call it every frame without React. The card sits above and to the right
+ * of the point; it flips left or below when that would cross the frame's edge, and slides along
+ * the edge when neither side has room. A thin leader runs from the point to the nearest spot on
+ * the card. Hides the card while the point is behind the horizon.
  */
 export function placeGlobeCard(
   anchor: HTMLElement,
@@ -51,26 +54,37 @@ export function placeGlobeCard(
     }
     return;
   }
-  const h = Number(anchor.dataset.cardH) || 150;
-  const flipX = x + GAP + CARD_W > frameW - EDGE && x - GAP - CARD_W >= EDGE;
-  const flipY = y - GAP - h < EDGE && y + GAP + h <= frameH - EDGE;
   anchor.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
   if (anchor.inert) {
     anchor.inert = false;
     anchor.style.opacity = "1";
   }
-  const side = `${flipX ? 1 : 0}${flipY ? 1 : 0}`;
-  if (anchor.dataset.side === side) return;
-  anchor.dataset.side = side;
-  const card = anchor.querySelector<HTMLElement>("[data-globe-card]");
-  const leader = anchor.querySelector<HTMLElement>("[data-globe-leader]");
-  if (card) {
-    card.style.left = `${flipX ? -(GAP + CARD_W) : GAP}px`;
-    card.style.top = `${flipY ? GAP : -(GAP + h)}px`;
+  let el = parts.get(anchor);
+  if (!el || !el.card?.isConnected) {
+    el = {
+      card: anchor.querySelector<HTMLElement>("[data-globe-card]"),
+      leader: anchor.querySelector<HTMLElement>("[data-globe-leader]"),
+    };
+    parts.set(anchor, el);
   }
-  if (leader) {
-    const deg = Math.atan2(flipY ? 1 : -1, flipX ? -1 : 1) * (180 / Math.PI);
-    leader.style.transform = `rotate(${deg}deg)`;
+  const h = Number(anchor.dataset.cardH) || 150;
+  // Card box relative to the point.
+  let left: number;
+  if (x + GAP + CARD_W <= frameW - EDGE) left = GAP;
+  else if (x - GAP - CARD_W >= EDGE) left = -GAP - CARD_W;
+  else left = Math.max(EDGE, Math.min(frameW - EDGE - CARD_W, x + GAP)) - x;
+  let top: number;
+  if (y - GAP - h >= EDGE) top = -GAP - h;
+  else if (y + GAP + h <= frameH - EDGE) top = GAP;
+  else top = Math.max(EDGE, y - GAP - h) - y;
+  if (el.card) el.card.style.transform = `translate3d(${left.toFixed(1)}px, ${top.toFixed(1)}px, 0)`;
+  if (el.leader) {
+    // From the point to the nearest spot on the card.
+    const ex = Math.max(left, Math.min(left + CARD_W, 0));
+    const ey = Math.max(top, Math.min(top + h, 0));
+    const len = Math.hypot(ex, ey);
+    el.leader.style.width = `${len.toFixed(1)}px`;
+    el.leader.style.transform = `rotate(${((Math.atan2(ey, ex) * 180) / Math.PI).toFixed(2)}deg)`;
   }
 }
 
@@ -158,7 +172,7 @@ export function GlobeCard({
         data-globe-leader
         aria-hidden="true"
         className="absolute left-0 top-0 h-px bg-teal shadow-[0_0_0_1px_rgb(255_255_255/0.55)]"
-        style={{ width: LEADER, transformOrigin: "0 0", transform: "rotate(-45deg)" }}
+        style={{ width: 0, transformOrigin: "0 0" }}
       />
       <div
         ref={cardRef}
@@ -167,7 +181,7 @@ export function GlobeCard({
         aria-label={title}
         onKeyDown={onKeyDown}
         className="pointer-events-auto absolute rounded-card border border-line bg-paper p-4 text-left text-loam shadow-lift"
-        style={{ width: CARD_W, left: GAP, top: -(GAP + 150) }}
+        style={{ width: CARD_W, left: 0, top: 0 }}
       >
         <button
           ref={closeRef}
