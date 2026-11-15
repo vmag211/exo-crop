@@ -28,7 +28,14 @@ export const ASSUMED: Record<Region, Assumed> = {
     phrase: "a common dairy-region crop in the Central Valley",
   },
   "dry-corridor": { label: "Maize every year", years: [["maize"]], phrase: "the usual practice in the Dry Corridor" },
-  temperate: { label: "Maize → Soybean", years: [["corn"], ["soybean"]], phrase: "a common rotation on temperate cropland" },
+  // A cereal rotation fits a generic temperate place (the UK, Argentina and Europe grow wheat and maize far more
+  // than Corn Belt maize and soybean). Winter wheat is listed in the year it is sown (after the maize harvest)
+  // and is harvested the next year, so the cycle reads Wheat, then Maize.
+  temperate: {
+    label: "Wheat → Maize",
+    years: [[], ["wheat", "corn"]],
+    phrase: "a common cereal rotation on temperate cropland",
+  },
   tropical: { label: "Maize every year", years: [["maize"]], phrase: "a common staple crop in the tropics" },
 };
 

@@ -260,6 +260,12 @@ export function runSelfTest(): string[] {
   const wantNote = "Assumed corn → soybean, the usual Corn Belt rotation: no field-level crop record was available for this point.";
   if (ah.note !== wantNote) fail(`assumedHistory note: ${ah.note}`);
   if (ah.history.length !== 10 || ah.rotation.sequence.join() !== "corn,soybean") fail(`assumedHistory shape: ${JSON.stringify(ah.rotation)}`);
+  // The generic temperate fallback is a cereal rotation, not the Corn Belt's maize and soybean.
+  const temperateAssumed = assumedHistory("temperate", 2016, 2025);
+  if (temperateAssumed.rotation.sequence.join() !== "wheat,maize" || temperateAssumed.rotation.label !== "Wheat → Maize") {
+    fail(`assumedHistory temperate: ${JSON.stringify(temperateAssumed.rotation)}`);
+  }
+  if (!temperateAssumed.note.startsWith("Assumed wheat → maize, a common cereal rotation on temperate cropland")) fail(`assumedHistory temperate note: ${temperateAssumed.note}`);
   for (const r of REGIONS) {
     const a = assumedHistory(r, 2016, 2025);
     if (a.history.length !== 10 || a.rotation.sequence.length === 0 || !a.note.startsWith("Assumed ") || !a.note.endsWith("for this point.")) fail(`assumedHistory(${r}) is malformed`);
