@@ -48,7 +48,7 @@ export function StickyBar() {
             How it works
           </a>
           <a href="#honduras" className={LINK}>
-            Honduras case
+            Honduras sample case
           </a>
           <Link href="/data" className={LINK}>
             Our data

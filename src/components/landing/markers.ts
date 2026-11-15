@@ -51,15 +51,20 @@ export function buildLandingMarkers(index: FieldIndex, choluteca: LoadedField | 
   // The featured marker comes from the loaded file. If the index also lists Choluteca, that plain
   // dot is replaced (never drawn twice); if the file did not load, the plain dot stays.
   if (choluteca && isCoordinate(choluteca.lat, choluteca.lon)) {
+    // The index's other Dry Corridor fields are the neighbours the sample case sits among.
+    const nearby = (Array.isArray(index) ? index : []).filter(
+      (item) => item?.region === "dry-corridor" && item.id !== CHOLUTECA_ID,
+    ).length;
+    const base = "Sample case: maize in the Dry Corridor";
     for (let i = markers.length - 1; i >= 0; i--) if (markers[i].id === CHOLUTECA_ID) markers.splice(i, 1);
     markers.push({
       id: CHOLUTECA_ID,
       lat: choluteca.lat,
       lon: choluteca.lon,
       label: "Choluteca, Honduras",
-      detail: "Sample case: maize in the dry corridor",
+      detail: nearby > 0 ? `${base}, plus ${nearby} more ${nearby === 1 ? "field" : "fields"} nearby` : base,
       href: "/honduras",
-      hrefLabel: "See the Honduras case",
+      hrefLabel: "See the Honduras sample case",
       featured: true,
     });
   }
