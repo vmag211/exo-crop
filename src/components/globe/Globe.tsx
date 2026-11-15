@@ -166,11 +166,17 @@ function makeBuf(src: GlobeMarker[]): Buf {
   };
 }
 
-/** Dot classes. Featured: wheat with a paper ring. Others: tone-dependent. */
+/**
+ * Dot classes. Featured: wheat with a paper ring. Others: tone-dependent. The marker wrapper is the
+ * `group` and carries data-hot while the pointer or keyboard focus is on its dot: the dot grows and
+ * takes a two-tone ring (a paper ring with a teal-deep gap, readable on ocean, land and cloud alike),
+ * so a keyboard user can see which marker has focus.
+ */
 function dotClass(featured: boolean, dark: boolean): string {
   const base =
     "absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 transition-transform duration-150 " +
-    "group-data-[hot]:scale-125 motion-reduce:transition-none";
+    "group-data-[hot]:scale-125 group-data-[hot]:ring-2 group-data-[hot]:ring-paper " +
+    "group-data-[hot]:ring-offset-2 group-data-[hot]:ring-offset-teal-deep motion-reduce:transition-none";
   if (featured) return `${base} size-3.5 border-paper bg-wheat shadow-[0_0_0_4px_rgb(217_183_94/0.3)]`;
   return dark ? `${base} size-2.5 border-teal-soft bg-paper` : `${base} size-2.5 border-paper bg-teal shadow-card`;
 }
@@ -691,6 +697,13 @@ export function Globe({
     }
     scheduleRef.current = schedule;
 
+    // The turn pauses while the pointer is over the globe or the keyboard is on it: a dot (and its
+    // label chip) must not drift away from the pointer that is aiming at it. Like a press, it does
+    // not resume ("until-touched" means exactly that).
+    const stopAuto = () => {
+      m.auto = false;
+    };
+
     apiRef.current = {
       openMarker,
       closeCard,
@@ -699,7 +712,13 @@ export function Globe({
         zoomTo(m.targetDist * factor);
       },
       placeCardNow,
-      hot: setHot,
+      // Focus on a marker's list button (a keyboard or screen-reader user) pauses the turn as well,
+      // so the ring on its dot does not drift. The list sits outside the surface, so focusin there
+      // does not reach stopAuto.
+      hot: (index) => {
+        if (index >= 0) stopAuto();
+        setHot(index);
+      },
     };
 
     // ---- input ------------------------------------------------------------------------------
@@ -985,6 +1004,8 @@ export function Globe({
         surface.addEventListener("pointerup", onPointerUp);
         surface.addEventListener("pointercancel", onPointerCancel);
         surface.addEventListener("pointerleave", onPointerLeave);
+        surface.addEventListener("pointerenter", stopAuto);
+        surface.addEventListener("focusin", stopAuto);
         surface.addEventListener("keydown", onKeyDown);
         surface.addEventListener("keyup", onKeyUp);
         surface.addEventListener("wheel", onWheel, { passive: false });
@@ -1021,6 +1042,8 @@ export function Globe({
       surface.removeEventListener("pointerup", onPointerUp);
       surface.removeEventListener("pointercancel", onPointerCancel);
       surface.removeEventListener("pointerleave", onPointerLeave);
+      surface.removeEventListener("pointerenter", stopAuto);
+      surface.removeEventListener("focusin", stopAuto);
       surface.removeEventListener("keydown", onKeyDown);
       surface.removeEventListener("keyup", onKeyUp);
       surface.removeEventListener("wheel", onWheel);
