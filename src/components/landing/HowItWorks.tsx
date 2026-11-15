@@ -118,7 +118,7 @@ export function HowItWorks() {
   return (
     <section id="how" aria-labelledby="how-heading" className="scroll-mt-20 py-24">
       <div className="mx-auto w-full max-w-[1280px] px-10">
-        <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-teal">How it works</p>
+        <p className="text-[14px] font-medium text-teal">How it works</p>
         <h2
           id="how-heading"
           className="mt-3 max-w-[22ch] font-display text-[40px] font-semibold leading-[1.06] tracking-[-0.03em] text-loam"

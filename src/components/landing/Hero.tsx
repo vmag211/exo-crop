@@ -119,7 +119,7 @@ export function Hero({
       <div className="relative mx-auto grid min-h-[max(100svh,760px)] w-full max-w-[1440px] grid-cols-12 items-center gap-x-6 px-10 pb-12 pt-20">
         {/* Left: the promise. */}
         <div className="relative z-10 col-span-5 flex flex-col">
-          <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-teal-soft">
+          <p className="text-[14px] font-medium text-teal-soft">
             25 years of NASA satellite data, read for one field
           </p>
           <h1
