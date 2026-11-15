@@ -26,15 +26,15 @@ import { EmptyState } from "@/components/shared/States";
 import { WhatDoesThisMean } from "@/components/shared/WhatDoesThisMean";
 import type { Glossary, Planting, Source } from "@/lib/types";
 
+/** The days the forecast rain is summed over, as the grower reads them: "Nov 15", "Nov 28", 14. */
+export type ForecastWindow = { first: string; last: string; days: number };
+
 /**
  * Soil water bucket: vertical gauge of root-zone water with the "enough to plant" line, the
  * forecast-rain segment and a plain verdict.
  * `forecastMm` overrides bucket.forecastMm when the live forecast is in (null/undefined = saved value).
  * `forecastSource` says which: shown in the caption.
  */
-/** The days the forecast rain is summed over, as the grower reads them: "Nov 15", "Nov 28", 14. */
-export type ForecastWindow = { first: string; last: string; days: number };
-
 export type SoilBucketProps = {
   bucket: Planting["bucket"];
   crop: string;
