@@ -8,6 +8,7 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 
 import { Globe, type GlobeMarker } from "@/components/globe/Globe";
+import { buttonClass } from "@/components/shared/Button";
 import { Icon } from "@/components/shared/Icon";
 
 /** Both Americas, so the Carolinas and Choluteca start in view. The globe drifts west from here. */
@@ -111,22 +112,31 @@ export function Hero({
     <section
       id="top"
       aria-labelledby="hero-heading"
-      className="relative isolate min-h-[max(100svh,760px)] overflow-hidden bg-teal-deep text-paper"
+      className="relative isolate min-h-[max(100svh,700px)] overflow-hidden bg-teal-deep text-paper"
     >
       {/* Background: a dot field, drawn with CSS only. */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10" style={DOT_FIELD} />
 
-      <div className="relative mx-auto grid min-h-[max(100svh,760px)] w-full max-w-[1440px] grid-cols-12 items-center gap-x-6 px-10 pb-12 pt-20">
+      <div className="relative mx-auto grid min-h-[max(100svh,700px)] w-full max-w-[1440px] grid-cols-12 items-center gap-x-6 px-10 pb-12 pt-20">
         {/* Left: the promise. */}
         <div className="relative z-10 col-span-5 flex flex-col">
           <p className="text-[14px] font-medium text-teal-soft">
             25 years of NASA satellite data, read for one field
           </p>
+          {/*
+            Three set lines. text-wrap: balance cannot make line 1 "Choose a better": it shrinks the box to the
+            narrowest width that still gives three lines, which is the "Choose a / better rotation / for your
+            field." break we are leaving. So the lines are explicit and unbreakable; the sentence still reads
+            as one in the accessibility tree. At 72 px the longest line is about 511 px, which fits the 5-column
+            text area from 1200 px up, and spills into the empty gutter before the globe if the column is narrower.
+          */}
           <h1
             id="hero-heading"
-            className="mt-6 max-w-[12ch] font-display text-[72px] font-semibold leading-[1.02] tracking-[-0.035em] text-paper"
+            className="mt-6 whitespace-nowrap font-display text-[72px] font-semibold leading-[1.02] tracking-[-0.035em] text-paper"
           >
-            Choose a better rotation for your field.
+            Choose a better <br />
+            rotation for <br />
+            your field.
           </h1>
           <p className="mt-7 max-w-[30em] text-[20px] leading-[1.5] text-paper/80">
             Exo Crop compares your rotation with better ones, explains each with evidence, and finds the best days to
@@ -137,18 +147,12 @@ export function Hero({
           </p>
 
           <div className="mt-9 flex flex-wrap items-center gap-3">
-            <a
-              href="#find"
-              className={`inline-flex h-12 items-center justify-center gap-2 rounded-control bg-paper px-6 font-medium text-teal-deep no-underline transition-colors duration-150 hover:bg-teal-soft ${RING}`}
-            >
+            <a href="#find" className={buttonClass("inverse", "lg")}>
               Find your field
               <Icon name="arrowRight" />
             </a>
             {exampleHref ? (
-              <Link
-                href={exampleHref}
-                className={`inline-flex h-12 items-center justify-center rounded-control border border-paper/30 px-6 font-medium text-paper no-underline transition-colors duration-150 hover:bg-paper/10 ${RING}`}
-              >
+              <Link href={exampleHref} className={buttonClass("ghost-inverse", "lg")}>
                 Fly to an example field
               </Link>
             ) : null}
@@ -185,15 +189,15 @@ export function Hero({
           <span aria-hidden="true" />
           <a
             href="#how"
-            className={`pointer-events-auto flex flex-col items-center gap-1 rounded-sm text-[14px] text-paper/70 no-underline transition-colors duration-150 hover:text-paper ${RING}`}
+            className={`pointer-events-auto flex flex-col items-center gap-1 rounded-sm text-[14px] text-paper/85 no-underline transition-colors duration-150 hover:text-paper ${RING}`}
           >
             See how it works
             <span className="exo-bob">
               <Icon name="chevronDown" />
             </span>
           </a>
-          <p className="justify-self-end pr-14 text-right text-[12px] leading-[1.45] text-paper/60 [text-wrap:balance]">
-            Drag to turn the Earth. Click a dot to open a field, or any land to analyse that spot. Image: NASA Blue
+          <p className="justify-self-end pr-14 text-right text-[13px] leading-[1.45] text-paper/80 [text-wrap:balance]">
+            Drag to turn the Earth. Click a dot to open a field, or any land to analyze that spot. Image: NASA Blue
             Marble.
           </p>
         </div>
