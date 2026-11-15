@@ -96,8 +96,8 @@ export default async function DataPage() {
   const nasaDatasets = groups.nasa.filter((d) => d.scope === "field").length;
   const liveServices = LIVE_SERVICE_KEYS.filter((key) => find(all, key)?.live !== undefined).length;
   const nasaRecords = registry.axis
-    ? `NASA satellite records back to ${registry.axis.min}`
-    : "decades of NASA satellite records";
+    ? `NASA satellite and weather records back to ${registry.axis.min}`
+    : "decades of NASA satellite and weather records";
   const facts: Fact[] = [
     { label: "NASA datasets", value: String(nasaDatasets) },
     ...(registry.axis ? [{ label: "Longest NASA record", value: `${registry.axis.min}–${registry.axis.max}` }] : []),
@@ -132,10 +132,9 @@ export default async function DataPage() {
         <Hero
           lede={
             <>
-              Exo Crop reads {nasaRecords} and USDA farm records for one field, then turns them into plain sentences, a
-              comparison of crop rotations and the best days to plant. Search any place on Earth and it asks the public
-              services listed below. This page names every dataset and service it uses: what each measures, how finely
-              it sees, which years it covers, where it works and why we use it.
+              Exo Crop reads {nasaRecords}, and USDA farm records, for one field, then turns them into plain sentences.
+              This page names every dataset and service it uses: what each measures, how finely it sees and which years
+              it covers.
             </>
           }
           facts={facts}

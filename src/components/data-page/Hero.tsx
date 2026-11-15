@@ -27,7 +27,7 @@ export function Hero({
           <h1 id="data-heading" className="mt-4 text-display">
             Our data
           </h1>
-          <p className="mt-6 max-w-[56ch] text-lede text-on-dark-muted">{lede}</p>
+          <p className="mt-6 max-w-[32em] text-lede text-on-dark-muted">{lede}</p>
 
           <dl className="mt-12 flex flex-wrap gap-x-12 gap-y-6 border-t border-paper/15 pt-7">
             {facts.map((fact) => (
