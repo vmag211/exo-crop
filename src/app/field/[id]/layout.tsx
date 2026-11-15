@@ -113,7 +113,12 @@ async function Rail({ params }: Pick<LayoutProps<"/field/[id]">, "params">) {
             caption
           />
         )}
-        {readOn ? <p className="mt-3 px-1 text-caption text-muted">Read from NASA and USDA on {readOn}</p> : null}
+        {readOn ? (
+          <p className="mt-3 px-1 text-caption text-muted">
+            {/* USDA covers the United States only; elsewhere the weather and elevation come from NASA and Open-Meteo. */}
+            {info.units === "us" ? "Read from NASA and USDA on" : "Read from NASA and Open-Meteo on"} {readOn}
+          </p>
+        ) : null}
       </div>
 
       {missing.length > 0 ? (
