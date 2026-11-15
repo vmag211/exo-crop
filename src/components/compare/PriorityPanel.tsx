@@ -96,7 +96,7 @@ const RANGE =
   "[&::-moz-range-thumb]:bg-paper [&::-moz-range-thumb]:shadow-[0_1px_3px_rgb(18_38_42/0.28)]";
 
 const CHIP =
-  "inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 text-small font-medium " +
+  "inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 text-small font-medium pointer-coarse:h-11 " +
   "transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97]";
 const CHIP_ON = "border-transparent bg-teal text-paper";
 const CHIP_OFF = "border-muted/60 bg-paper text-loam-2 hover:border-teal hover:bg-teal-soft";
@@ -201,7 +201,7 @@ export function PriorityPanel({
               type="button"
               onClick={onReset}
               disabled={!canReset}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-1 text-small font-medium text-teal underline decoration-sage underline-offset-4 transition-colors duration-150 hover:text-loam disabled:cursor-default disabled:text-muted disabled:no-underline"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-1 text-small font-medium text-teal underline decoration-sage pointer-coarse:min-h-11 underline-offset-4 transition-colors duration-150 hover:text-loam disabled:cursor-default disabled:text-muted disabled:no-underline"
             >
               <Icon name="reset" size={16} />
               Reset

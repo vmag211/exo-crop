@@ -167,7 +167,7 @@ export default async function DataPage() {
                 className={chipClass(
                   "outline",
                   "md",
-                  "no-underline transition-colors duration-150 hover:border-teal/30 hover:bg-teal-soft",
+                  "no-underline transition-colors duration-150 hover:border-teal/30 hover:bg-teal-soft pointer-coarse:h-11",
                 )}
               >
                 {jump.label}

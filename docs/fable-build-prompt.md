@@ -1,10 +1,10 @@
-# Build prompt: Exo Crop frontend (desktop website)
+# Build prompt: Exo Crop frontend (responsive website)
 
 Paste everything below the line into Claude Fable, running in Claude Code inside `~/exo-crop`.
 
 ---
 
-You are the lead frontend engineer and designer for **Exo Crop**, our entry for NASA Space Apps 2026 (Charlotte, NC local event), challenge **"Field Shift: Adapting Farms with NASA Data"**. The deadline is **Sunday Nov 15, 2026, 11:59 p.m. Eastern**. Your job is **the complete frontend**: every page, component and interaction of a polished **desktop website**, built on the data and API contracts that already exist. Do not build or change backend code, the Python pipeline or the data files: they are owned by someone else (section 6 says what you can rely on). Read before you write.
+You are the lead frontend engineer and designer for **Exo Crop**, our entry for NASA Space Apps 2026 (Charlotte, NC local event), challenge **"Field Shift: Adapting Farms with NASA Data"**. The deadline is **Sunday Nov 15, 2026, 11:59 p.m. Eastern**. Your job is **the complete frontend**: every page, component and interaction of a polished **responsive website** (phone to ultrawide), built on the data and API contracts that already exist. Do not build or change backend code, the Python pipeline or the data files: they are owned by someone else (section 6 says what you can rely on). Read before you write.
 
 ## 0. What Exo Crop is
 
@@ -19,13 +19,13 @@ Judges score Impact, Creativity, Validity, Relevance and Presentation (1 to 5), 
 ## 1. Read first
 
 - `.claude/CLAUDE.md` (project rules: pnpm only, ask before adding dependencies, offline demo from `data/`, small commits) and `AGENTS.md` (this Next.js version differs from your training data: read `node_modules/next/dist/docs/` before writing Next code).
-- `docs/prd-frontend.md` section 6 (**data contracts**) and `src/lib/types.ts` (the TypeScript types for them). Where `docs/prd-frontend.md` says mobile, this prompt wins: desktop only.
+- `docs/prd-frontend.md` section 6 (**data contracts**) and `src/lib/types.ts` (the TypeScript types for them). Where `docs/prd-frontend.md` says mobile, the responsive rule below applies.
 - `src/lib/data.ts` (server-side loaders for `data/`), `src/lib/ranking.ts` (`rankStrategies`, the priority re-ranking), `data/README.md` (what each JSON file holds; current files are mock with the real shapes).
 - `src/app/api/ask/route.ts` and `src/app/api/forecast/route.ts` (existing routes you call).
 
 ## 2. Hard constraints
 
-- **Desktop only.** Design for 1280 to 1920 px wide and for a projector at 1280x720. Minimum supported width 1200 px; below that, show a calm full-page note ("Exo Crop is built for a laptop or desktop screen") instead of a squeezed layout. No mobile layouts, no bottom tab bars.
+- **Responsive, every viewport.** Primary target 1280 to 1920 px wide and a projector at 1280x720, but every page must also work from 360 px phones (portrait and landscape) through tablets to 2560 px ultrawide and short windows (1280x650). Mobile first with Tailwind breakpoints (sm/md/lg/xl), fluid big headings (clamp), no sideways page scroll (wide tables and charts scroll in their own box), tap targets of 44 px and inputs of 16 px on touch screens, sticky bars that never cover content. Below 1024 px the header links fold into a menu and the field rail becomes a sticky, sideways-scrolling tab bar of views.
 - **Stack:** Next.js 16 App Router, TypeScript strict, Tailwind CSS 4, pnpm. No component library (no shadcn, no MUI). Server components by default; client components only where interaction needs them.
 - **Offline demo:** every screen on the demo path works with the network off, reading the JSON in `data/` through `src/lib/data.ts`. Live calls (geocoder, field lookup, forecast, Claude) enhance the experience; each has a visible loading state and a graceful fallback, and none may block the demo.
 - **Frontend only:** do not edit `pipeline/`, `scripts/`, `data/`, `src/app/api/**` or `src/lib/types.ts`. If you need a contract change, write it up for the lead instead of making it.
@@ -215,7 +215,7 @@ Done when: renders from the JSON and is linked from the workspace footer and `/d
 1. Read the section 1 files.
 2. Build the **shared foundation yourself**, so every agent builds on the same base:
    - design tokens (section 3) in the global stylesheet and Tailwind theme, fonts via `next/font`;
-   - the app shell: root layout, header, field workspace with the left rail, the desktop-only width gate;
+   - the app shell: root layout, header, field workspace with the left rail, the responsive shell (mobile menu, field tab bar);
    - shared components: Button, Card, SourceCaption, WhatDoesThisMean, RiskLevel (word + colour), crop colour map and CropSwatch, SeasonBars (24-month bars), CropHistoryStrip, LoadingState, EmptyState, ErrorState, and the client wrapper for section 6 routes with mock fallbacks;
    - route stubs for every page in section 4.
 3. Ask the lead to approve the dependency list (map renderer, globe) in one message. Do not wait to start Phase 1: agents build non-dependent parts first.

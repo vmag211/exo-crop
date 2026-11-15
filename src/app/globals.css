@@ -229,6 +229,13 @@
   textarea {
     font-size: max(16px, 1em);
   }
+  /* Disclosures and sliders get a 44 px touch target on touch screens. */
+  summary {
+    min-height: 44px;
+  }
+  input[type="range"] {
+    min-height: 44px;
+  }
 }
 
 /*

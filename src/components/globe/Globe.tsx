@@ -1121,7 +1121,7 @@ export function Globe({
           ? "Click any land to analyze that spot."
           : "";
   const control =
-    "inline-flex size-8 items-center justify-center rounded-control border transition-colors disabled:cursor-not-allowed disabled:opacity-40 " +
+    "inline-flex size-8 items-center justify-center rounded-control border transition-colors pointer-coarse:size-11 disabled:cursor-not-allowed disabled:opacity-40 " +
     (dark
       ? "border-paper/25 bg-paper/10 text-paper not-disabled:hover:bg-paper/20 focus-visible:outline-paper"
       : "border-line bg-paper text-loam not-disabled:hover:border-sage not-disabled:hover:bg-teal-soft");

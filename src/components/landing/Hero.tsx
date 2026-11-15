@@ -117,7 +117,7 @@ export function Hero({
       {/* Background: a dot field, drawn with CSS only. */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10" style={DOT_FIELD} />
 
-      <div className="relative mx-auto grid w-full max-w-[1440px] grid-cols-1 items-center gap-x-6 gap-y-10 px-4 pb-36 pt-20 sm:px-6 md:px-10 lg:min-h-[max(100svh,560px)] lg:grid-cols-12 lg:pb-12 lg:short:pb-20 lg:short:pt-[4.5rem]">
+      <div className="relative mx-auto grid w-full max-w-[1440px] grid-cols-1 items-center gap-x-6 gap-y-10 px-4 pb-36 pt-20 sm:px-6 md:px-10 lg:min-h-[max(100svh,560px)] lg:grid-cols-12 lg:pb-12 short:pt-[4.5rem] lg:short:pb-20">
         {/* Left: the promise. */}
         <div className="relative z-10 flex flex-col lg:col-span-6 xl:col-span-5">
           <p className="text-[14px] font-medium text-teal-soft">
@@ -132,7 +132,7 @@ export function Hero({
           */}
           <h1
             id="hero-heading"
-            className="mt-4 whitespace-nowrap font-display text-[clamp(2.5rem,0.6rem+5.4vw,4.5rem)] font-semibold leading-[1.02] tracking-[-0.035em] text-paper sm:mt-6 short:mt-4 lg:short:text-[clamp(2.5rem,9.5vh,4.5rem)]"
+            className="mt-4 whitespace-nowrap font-display text-[clamp(2.5rem,0.6rem+5.4vw,4.5rem)] font-semibold leading-[1.02] tracking-[-0.035em] text-paper sm:mt-6 short:mt-4 short:text-[clamp(2rem,10vh,4.5rem)]"
           >
             Choose a better <br />
             rotation for <br />
