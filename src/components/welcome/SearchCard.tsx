@@ -156,10 +156,9 @@ function NoticeActions({ notice, onAnalyseSpot }: { notice: Notice; onAnalyseSpo
     );
   }
   return (
-    <>
-      <br />
+    <div>
       <ExamplesLink />
-    </>
+    </div>
   );
 }
 
