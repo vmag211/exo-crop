@@ -33,6 +33,17 @@ const CONFIDENCE_WORD = { high: "High", medium: "Medium", low: "Low" } as const;
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
+/**
+ * True for the heat-and-frost finding of a site where frost never happens (365 frost-free days in
+ * the chart's own numbers). The risk pill would read "Low risk" under a headline that says heat is
+ * the risk, so these chapters show "No frost" instead.
+ */
+function isFrostFree(id: FindingId, finding: Finding): boolean {
+  if (id !== "frost") return false;
+  const data: unknown = finding.chart?.data;
+  return typeof data === "object" && data !== null && "frostFreeDays" in data && data.frostFreeDays === 365;
+}
+
 function FindingChart({ finding, units }: { finding: Finding; units: UnitSystem }) {
   const { kind, data } = finding.chart;
   switch (kind) {
@@ -102,7 +113,11 @@ export function Chapter({
               {finding.headline}
             </h3>
             <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
-              {finding.level ? <RiskLevel level={finding.level} /> : null}
+              {isFrostFree(id, finding) ? (
+                <Chip>No frost</Chip>
+              ) : finding.level ? (
+                <RiskLevel level={finding.level} />
+              ) : null}
               {finding.confidence in CONFIDENCE_WORD ? (
                 <span className="text-small text-loam-2">
                   Confidence: <span className="font-medium text-loam">{CONFIDENCE_WORD[finding.confidence]}</span>
