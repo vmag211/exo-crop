@@ -2,7 +2,7 @@
 // network), then a few generic questions that go to the live route and need internet.
 // Client only (imported by AskView).
 
-import { OrbitMark, SavedIcon, SignalIcon, SignalOffIcon } from "@/components/ask/AskIcons";
+import { OrbitMark, SignalIcon, SignalOffIcon } from "@/components/ask/AskIcons";
 import { ANSWER_LABEL, normaliseQuestion } from "@/components/ask/conversation";
 import { Icon } from "@/components/shared/Icon";
 import { EmptyState } from "@/components/shared/States";
@@ -18,7 +18,7 @@ function Suggestion({
   asked,
   disabled = false,
   onPick,
-  tag,
+  hint,
 }: {
   question: string;
   /** Already in the conversation. */
@@ -26,9 +26,13 @@ function Suggestion({
   /** Looks and reads as unavailable but stays focusable, so focus is never lost on click. */
   disabled?: boolean;
   onPick: () => void;
-  tag: React.ReactNode;
+  /** Only said when something is wrong (offline); the section captions carry saved versus live. */
+  hint?: React.ReactNode;
 }) {
-  const tone = asked ? "border-sage bg-sage-soft" : "border-line bg-paper hover:border-sage hover:bg-sage-soft";
+  const tone = asked
+    ? "border-sage bg-sage-soft"
+    : "border-line bg-paper hover:border-sage hover:bg-sage-soft " +
+      "aria-disabled:hover:border-line aria-disabled:hover:bg-paper";
   return (
     <li>
       <button
@@ -41,7 +45,7 @@ function Suggestion({
       >
         <span className="min-w-0 flex-1">
           <span className="block text-[16px] font-medium leading-snug text-loam">{question}</span>
-          <span className="mt-1.5 flex items-center gap-1.5 text-[13px] leading-none text-muted">{tag}</span>
+          {hint ? <span className="mt-1.5 flex items-center gap-1.5 text-[13px] leading-none text-muted">{hint}</span> : null}
         </span>
         {asked ? (
           <>
@@ -52,7 +56,7 @@ function Suggestion({
           <Icon
             name="arrowRight"
             size={16}
-            className="mt-0.5 text-field-green opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+            className="mt-0.5 text-field-green opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 group-aria-disabled:group-hover:opacity-0"
           />
         )}
       </button>
@@ -97,12 +101,6 @@ export function Suggestions({
                 question={s.question}
                 asked={turnKeys.has(normaliseQuestion(s.question))}
                 onPick={() => onSaved(s)}
-                tag={
-                  <>
-                    <SavedIcon size={16} />
-                    Saved answer
-                  </>
-                }
               />
             ))}
           </ul>
@@ -129,13 +127,8 @@ export function Suggestions({
               asked={turnKeys.has(normaliseQuestion(question))}
               disabled={busy}
               onPick={() => onLive(question)}
-              tag={
-                online ? (
-                  <>
-                    <SignalIcon size={16} />
-                    Live answer, needs internet
-                  </>
-                ) : (
+              hint={
+                online ? undefined : (
                   <>
                     <SignalOffIcon size={16} />
                     Needs internet

@@ -73,7 +73,7 @@ export function Composer({
       </div>
       <p id={hintId} className="mt-2.5 flex items-start gap-1.5 text-[14px] leading-snug text-muted">
         {online ? (
-          "Enter sends, Shift and Enter start a new line. Typed questions get a live answer."
+          "Enter sends, Shift and Enter start a new line."
         ) : (
           <>
             <SignalOffIcon size={16} className="mt-px text-clay" />
