@@ -3,7 +3,12 @@
 // 200 { matches: [{ label, lat, lon }] } (up to six, nearest duplicates merged)
 // 400 { error: { code: "bad_query", message } }                  q is missing, or not 2 to 200 characters
 // 404 { error: { code: "not_found", message }, matches: [] }      the searches ran and found nothing
-// 502 { error }                                                   a search did not answer, so "nothing" is not certain
+// 502 { error }                                                   a search did not answer, so "nothing" is not certain,
+//                                                                 and none of the frozen example fields matches the text
+//
+// When the place services cannot be reached (bad wifi at the demo, server up) and the text names one of the frozen
+// example fields (src/lib/fieldLookup.ts frozenMatchesForQuery), those answer instead: 200 with the label
+// "<name>, <county> (example field, works offline)", never cached.
 //
 // Sources (via src/lib/live/sources/geocode.ts): the US Census geocoder for US addresses
 // (https://geocoding.geo.census.gov/geocoder/locations/onelineaddress) and Open-Meteo place names
@@ -11,7 +16,7 @@
 
 import type { NextRequest } from "next/server";
 
-import { geocodeCached } from "@/lib/fieldLookup";
+import { frozenMatchesForQuery, geocodeCached } from "@/lib/fieldLookup";
 
 const MIN_QUERY = 2;
 const MAX_QUERY = 200;
@@ -30,6 +35,9 @@ export async function GET(request: NextRequest) {
     );
   }
   if (result.failed.length > 0) {
+    // The place services are unreachable: the frozen example fields still work offline, so offer the ones the text names.
+    const frozen = await frozenMatchesForQuery(q);
+    if (frozen.length > 0) return Response.json({ matches: frozen }, { headers: { "Cache-Control": "no-store" } });
     // A search that did not answer means "no matches" may not be true: say so instead of "not found".
     return error(502, "upstream_unavailable", "The place search did not answer. Try again in a moment.");
   }

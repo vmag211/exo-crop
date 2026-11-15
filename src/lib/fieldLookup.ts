@@ -18,6 +18,7 @@ import { cacheLife } from "next/cache";
 import { approximateOutline } from "@/components/shared/geo/projection";
 import { loadField, loadFieldIndex, type LoadedField } from "@/lib/content";
 import { liveFieldId } from "@/lib/fieldId";
+import { regionFor } from "@/lib/regions";
 import {
   CSB_COVERAGE,
   csbAtPoint,
@@ -279,6 +280,51 @@ export async function frozenById(id: string): Promise<FrozenMatch | null> {
   return hit ? { ...hit, distanceKm: 0 } : null;
 }
 
+/** Words an address or a place name carries that say nothing about which field is meant. */
+const COMMON_QUERY_WORDS = new Set([
+  "the", "and", "for", "near", "farm", "farms", "field", "fields", "county", "parish", "city", "town", "village",
+  "street", "road", "avenue", "drive", "lane", "highway", "route", "boulevard", "court", "place", "way",
+  "north", "south", "east", "west", "united", "states", "state", "america", "american",
+]);
+
+/** Lower case, accents removed, anything that is not a letter or digit turned into a space. */
+const plainText = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+
+/**
+ * The frozen example fields a search text names, for when the place services cannot be reached (the demo
+ * laptop on bad wifi): the whole text begins a word in a field's name, county, department or state, or
+ * country; or a word of 3 or more letters (not a common address word) is one of those words. Whole matches rank
+ * first, then the fields that match the most words. At most six; never a place that is not one of ours.
+ */
+export async function frozenMatchesForQuery(q: string): Promise<{ label: string; lat: number; lon: number }[]> {
+  const whole = plainText(q);
+  if (whole.length < 2) return [];
+  const words = [...new Set(whole.split(" ").filter((w) => w.length >= 3 && /[a-z]/.test(w) && !COMMON_QUERY_WORDS.has(w)))];
+  const scored: { f: FrozenSummary; score: number }[] = [];
+  for (const f of await frozenSummaries()) {
+    const place = frozenPlace(f);
+    const hay = plainText([f.name, f.county, place.admin ?? "", place.country ?? ""].join(" "));
+    const hayWords = new Set(hay.split(" "));
+    const hits = words.filter((w) => hayWords.has(w)).length;
+    // The whole text starts at a word of the field's place words ("union co" yes, "co" alone no).
+    const wholeHit = whole.length >= 3 ? ` ${hay}`.includes(` ${whole}`) : hayWords.has(whole);
+    if (!wholeHit && hits === 0) continue;
+    scored.push({ f, score: (wholeHit ? 100 : 0) + hits });
+  }
+  scored.sort((a, b) => b.score - a.score);
+  return scored.slice(0, 6).map(({ f }) => ({
+    label: `${f.name}, ${f.county} (example field, works offline)`,
+    lat: f.lat,
+    lon: f.lon,
+  }));
+}
+
 /** Every frozen field inside a box. */
 async function frozenInBox(w: number, s: number, e: number, n: number): Promise<FrozenMatch[]> {
   return (await frozenSummaries())
@@ -352,21 +398,28 @@ async function frozenDetail(id: string): Promise<FrozenDetail> {
 // ---------------------------------------------------------------------------
 // Place facts for frozen fields and USDA states
 
-/** Region, country and admin area for a frozen field: the index item when it says, else what its county names. */
-function frozenPlace(m: FrozenSummary): { region?: string; country?: string; admin?: string } {
+/**
+ * Region, country and admin area for a frozen field. The index item's own keys come first, then what the
+ * county names. The region is always filled (regionFor, from the field's own point), so a field from any
+ * route carries one. "choluteca" is the one demo field's region and never comes from regionFor.
+ */
+function frozenPlace(m: FrozenSummary): { region: string; country?: string; admin?: string } {
   const tail = m.county.split(",").pop()?.trim() ?? "";
   let region = m.region;
   let country = m.country;
   let admin = m.admin;
-  if (m.id === "choluteca" || tail === "Honduras") {
+  if (m.id === "choluteca") {
     region ??= "choluteca";
     country ??= "Honduras";
     admin ??= "Choluteca";
+  } else if (tail === "Honduras") {
+    country ??= "Honduras";
   } else if (tail === "NC") {
     region ??= "piedmont";
     country ??= "United States";
     admin ??= "North Carolina";
   }
+  region ??= regionFor(m.lat, m.lon, country ?? null);
   return { region, country, admin };
 }
 
@@ -501,6 +554,8 @@ export function toCsbField(site: Site): CsbFieldResponse {
       ...(hit.distanceM !== undefined
         ? { outlineNote: `The nearest USDA field boundary, about ${hit.distanceM} m from the point you chose.` }
         : {}),
+      // CSB boundaries are US only; a frozen field inside one keeps the region its index item names.
+      region: site.frozen?.region ?? regionFor(lat, lon, "US"),
       country: "United States",
       ...(place.admin ? { admin: place.admin } : {}),
       ...(site.frozen ? { frozen: true } : {}),
@@ -523,6 +578,7 @@ export function toCsbField(site: Site): CsbFieldResponse {
     lon,
     outlineKind: "point",
     outlineNote: site.note ?? NO_BOUNDARY,
+    region: regionFor(lat, lon, place?.countryCode),
     ...(place?.country ? { country: place.country } : {}),
     ...(place?.admin ? { admin: place.admin } : {}),
   };
