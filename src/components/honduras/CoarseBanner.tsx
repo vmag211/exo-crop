@@ -1,5 +1,5 @@
 // The sky-tinted honesty banner at the top of /honduras: coarser estimate, no field-level crop
-// history. The explanation under it is the cropHistoryNote written in the data file.
+// history. The explanation under it is the cropHistoryNote from the Honduras data.
 // Server-safe.
 
 import { Icon } from "@/components/shared/Icon";
@@ -23,8 +23,7 @@ export function CoarseBanner({ note, placeholder = false }: { note?: string; pla
         {note ? <p className="mt-1 max-w-3xl text-[16px] text-loam-2">{note}</p> : null}
         {placeholder ? (
           <p className="mt-2 max-w-3xl text-[16px] text-loam-2">
-            The figures on this page are placeholders: the data file has not yet been replaced by output from the
-            data pipeline.
+            The figures on this page are sample values until the real satellite numbers are added.
           </p>
         ) : null}
       </div>

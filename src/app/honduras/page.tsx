@@ -41,8 +41,8 @@ export default async function Page() {
         <main className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col items-start gap-6 px-8 py-16">
           <h1 className="text-[48px]">Where Exo Crop goes next</h1>
           <EmptyState className="max-w-2xl">
-            The Honduras data file (data/fields/choluteca.json) is missing or could not be read, so there is nothing
-            to show here yet. The Charlotte-area fields still work.
+            We could not load the Honduras figures, so there is nothing to show here yet. The Charlotte-area fields
+            still work.
           </EmptyState>
           <Link href="/" className={buttonClass("primary", "md", "text-paper!")}>
             Find your field
