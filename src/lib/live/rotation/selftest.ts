@@ -21,6 +21,8 @@ import type { Source, SourceProvider, Strategy, StrategyScores } from "../../typ
 import { candidatesFor } from "./catalog";
 import { coverMonthsForRotation } from "./cover";
 import { assumedHistory, detectRotation } from "./detect";
+import { ALIASES, CROPS, REFERENCES, hasCrop } from "./cropFacts";
+import { sameCycle, sequenceToYears } from "./years";
 import { buildRotationAnalysis, plantingWindows } from "./index";
 import { REGION_DEFAULTS, type FieldMetrics } from "./metrics";
 import { SCENARIO_KEYS, SCORE_KEYS } from "./scoring";
@@ -225,6 +227,21 @@ export function runSelfTest(): string[] {
   ];
   for (const [name, want] of kinds) if (cropKind(name) !== want) fail(`cropKind("${name}") = ${cropKind(name)}, want ${want}`);
 
+  // ---- the crop facts table is internally consistent
+  for (const [alias, key] of Object.entries(ALIASES)) if (!hasCrop(key)) fail(`alias "${alias}" points at unknown crop "${key}"`);
+  for (const [key, c] of Object.entries(CROPS)) {
+    if (Object.keys(c.coverMonths).length === 0) fail(`crop ${key}: no cover months`);
+    for (const [group, months] of Object.entries(c.coverMonths)) {
+      if (!months || months.length === 0 || months.some((m) => !Number.isInteger(m) || m < 1 || m > 12)) fail(`crop ${key}: bad cover months for ${group}`);
+    }
+    for (const url of c.citations) if (!(url in REFERENCES)) fail(`crop ${key}: citation ${url} is not described under REFERENCES`);
+    for (const [region, v] of Object.entries(c.marketScoreByRegion ?? {})) {
+      if (!isRegion(region) || v < 0 || v > 100) fail(`crop ${key}: bad marketScoreByRegion ${region}=${v}`);
+    }
+    if (c.waterNeedMm[0] > c.waterNeedMm[1] || c.rootDepthM[0] > c.rootDepthM[1]) fail(`crop ${key}: a [low, high] pair is reversed`);
+    if (cropKind(c.display) === null) fail(`crop ${key}: display name "${c.display}" has no cropKind`);
+  }
+
   // ---- detection and assumptions
   const hist = (crops: string[], first = 2016) => crops.map((crop, i) => ({ year: first + i, crop }));
   const cs = detectRotation(hist(["Corn", "Soybeans", "Corn", "Soybeans", "Corn", "Soybeans", "Corn", "Soybeans", "Corn", "Soybeans"]));
@@ -293,6 +310,15 @@ export function runSelfTest(): string[] {
     if (base.length < 3 && region !== "choluteca") fail(`${region}: only ${base.length} candidates`);
     for (const cand of base) {
       if (cand.checkLocally.length === 0 || cand.benefits.length === 0 || cand.gaps.length === 0) fail(`${region} / ${cand.id}: a candidate has an empty benefits, gaps or checkLocally list`);
+    }
+  }
+
+  // ---- a sequence with fallow years reads back as the same cycle it was written from
+  for (const region of REGIONS) {
+    for (const cand of candidatesFor(region, assumedHistory(region, 2016, 2025).rotation)) {
+      if (!cand.sequence.includes("fallow year")) continue;
+      const back = sequenceToYears(cand.sequence, region).years;
+      if (!sameCycle(back, cand.years)) fail(`${region} / ${cand.id}: sequence reads back as ${JSON.stringify(back)}, not ${JSON.stringify(cand.years)}`);
     }
   }
 

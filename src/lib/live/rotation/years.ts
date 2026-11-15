@@ -9,6 +9,7 @@
 //    "cereal rye"). Every name is one that `cropKind` (src/components/shared/crops.ts) recognises.
 // This file converts between them and names a rotation. It ports pipeline/rotation/catalog.py.
 
+import { layoutSeasons } from "../../../components/shared/seasons";
 import type { Region } from "../../regions";
 import { calendarGroup, crop, normalizeCrop } from "./cropFacts";
 
@@ -35,6 +36,32 @@ const titleOf = (key: string, region: Region): string => crop(key).titleName ?? 
 const upper = (s: string): string => s.slice(0, 1).toUpperCase() + s.slice(1);
 
 /**
+ * `years` for a sequence that has "fallow year" entries. A fallow year skips to the next year's planting
+ * windows rather than adding a calendar year, so the sequence cannot be read one entry per year: lay it
+ * out on the calendar (src/components/shared/seasons.ts) and read off the year each crop is planted in.
+ */
+function yearsFromLayout(sequence: readonly string[], region: Region): { years: Years; notes: string[] } {
+  const cycle = layoutSeasons(sequence, region, 12);
+  const layout = layoutSeasons(sequence, region, cycle.cycleMonths);
+  const n = Math.max(1, Math.round(layout.cycleMonths / 12));
+  const years: Years = Array.from({ length: n }, () => []);
+  const seen = new Set<string>();
+  for (const seg of layout.segments) {
+    if (seg.kind === "bare") continue;
+    const key = seg.kind === "dcsoy" ? "soybean-dc" : normalizeCrop(seg.name, region);
+    if (!key) continue;
+    const planted = seg.fullStart ?? seg.start;
+    const idx = ((Math.floor(planted / 12) % n) + n) % n;
+    const id = `${idx}:${key}`;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    years[idx].push(key);
+  }
+  const notes = layout.unknown.map((name) => `Crop '${name}' is not in the crop facts table and was left out of the scores.`);
+  return { years, notes };
+}
+
+/**
  * Turn a display sequence (one entry per crop, in harvest order) into `years`. A soybean straight after
  * wheat is a double-crop soybean, planted in the year after the wheat's harvest year began; its wheat
  * was sown the autumn before. Unknown crops are dropped and reported in `notes`.
@@ -43,6 +70,9 @@ export function sequenceToYears(
   sequence: readonly string[],
   region: Region,
 ): { years: Years; notes: string[] } {
+  if (sequence.some((name) => typeof name === "string" && name.trim().toLowerCase() === FALLOW_YEAR)) {
+    return yearsFromLayout(sequence, region);
+  }
   const notes: string[] = [];
   const entries: string[] = []; // crop keys, or FALLOW_YEAR
   for (const name of sequence) {

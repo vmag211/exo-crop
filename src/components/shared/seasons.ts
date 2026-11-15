@@ -5,13 +5,19 @@
 // The windows below are TYPICAL planting and harvest times, not measurements for one field.
 // Every caption that shows season bars must say so ("Typical planting and harvest windows").
 // The Piedmont and Choluteca tables are rounded, hand-set values (North Carolina Piedmont, and
-// Choluteca's primera rains that start in May). The other US regions are rounded from the state
-// rows of USDA NASS "Field Crops Usual Planting and Harvesting Dates" (Agricultural Handbook 628,
-// October 2010): plantFrom is the start of the "most active" planting range, plantBy the "End"
-// planting date, and length runs from plantFrom to the start of harvest, so each window is an
-// average of a few states and is only "typical" for a field inside the region's box. Dates a
-// grower should rely on come from local extension. Central America and the tropics reuse the
-// Choluteca calendar, moved to the local rainy season by `shiftMonths`.
+// Choluteca's primera rains that start in May); the Piedmont ones agree with the North Carolina row
+// of the handbook below to within about half a month. The other US regions are rounded from the
+// state rows of USDA NASS "Field Crops Usual Planting and Harvesting Dates" (Agricultural
+// Handbook 628, October 2010, https://esmis.nal.usda.gov/publication/usual-planting-and-harvesting-dates-us-field-crops;
+// the old nass.usda.gov/Publications/Todays_Reports/reports/fcdate10.pdf link returns 404):
+// plantFrom is the start of the "most active" planting range, plantBy the "End" planting date,
+// and length runs from plantFrom to about the start of harvest, so each window is an average of a
+// few states and is only "typical" for a field inside the region's box. Dates a grower should rely
+// on come from local extension. Central America and the tropics reuse the Choluteca calendar, moved
+// to the local rainy season by `shiftMonths`; FAO GIEWS country briefs for Honduras, Guatemala,
+// El Salvador and Nicaragua (https://www.fao.org/giews/countrybrief/country.jsp?code=HND, GTM, SLV,
+// NIC) report primera maize harvested around August-October and postrera maize planted from
+// September, which the windows follow, but they carry no month-by-month calendar.
 //
 // How a sequence becomes a bar:
 //   1. Each entry of the sequence is placed after the one before it, in its own planting window

@@ -157,7 +157,10 @@ export function detectRotation(history: readonly HistoryEntry[]): { label: strin
   } else {
     label = cycle.map(labelOf).join(" → ");
   }
-  if (match < 0.6) label = `Mixed: mostly ${label}`;
+  if (match < 0.6) {
+    // "Mixed: mostly Continuous wheat" reads badly: drop the word "Continuous" after "mostly".
+    label = `Mixed: mostly ${cycle.length === 1 && !cycle[0].includes("/") ? labelOf(cycle[0]).toLowerCase() : label}`;
+  }
   return { label, sequence: cycle.flatMap(sequenceOf) };
 }
 

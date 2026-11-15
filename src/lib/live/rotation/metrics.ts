@@ -70,7 +70,8 @@ export type RegionDefaults = {
 // Typical values for a region, used ONLY when the field has no record of its own, and then listed in the
 // card's gaps. They are rounded by hand from the climate normals of a representative station and are NOT
 // measurements for any field: NOAA 1991-2020 U.S. Climate Normals (https://www.ncei.noaa.gov/products/land-based-station/us-climate-normals)
-// for the US regions, and for Honduras / the tropics the values the pipeline already used (pipeline/rotation/scoring.py DEFAULTS).
+// for the US regions. Choluteca keeps the values the pipeline already used (pipeline/rotation/scoring.py DEFAULTS); the
+// Dry Corridor and the tropics are rounded guesses (rain about 1,400 and 1,500 mm a year, heat all year, no frost).
 //   piedmont     Charlotte NC   about 1,090 mm rain, frost-free about 205 days (the pipeline's existing defaults)
 //   southeast    Tifton GA      about 1,250 mm, about 90 days at 90 F or hotter, frost-free about 240 days
 //   cornbelt     Des Moines IA  about 930 mm, about 20 days at 90 F or hotter, frost-free about 165 days

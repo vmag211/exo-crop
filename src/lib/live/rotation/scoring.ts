@@ -29,7 +29,7 @@
 import { growingMonths, type Region } from "../../regions";
 import type { ScoreKey, Source, Strategy, StrategyScores } from "../../types";
 import { ASSUMED, CONTACT, REGION_GAPS } from "./assumed";
-import type { Candidate } from "./catalog";
+import { candidatesFor, type Candidate } from "./catalog";
 import { coverFromYears } from "./cover";
 import {
   crop,
@@ -453,13 +453,16 @@ function assemble(
     notes.push(`No usable crop history, so your current rotation was assumed to be ${ASSUMED[region].label.toLowerCase()}.`);
   }
   const label = assumed ? ASSUMED[region].label : current.label.trim() || rotationName(years, region);
-  const where = source ? source.dataset : "an assumption for this region: no crop record was available";
   const text = {
-    summary: `What your field grows now (${where}).`,
+    summary: source
+      ? `What your field grows now (${source.dataset}).`
+      : "What your field is assumed to grow now: no crop record was available for this point.",
     hypothesis: "The baseline every alternative is compared with.",
   };
 
-  const match = candidates.findIndex((c) => sameCycle(c.years, years));
+  // When a crop of the current rotation had to be left out, what is scored is not what the field grows:
+  // keep it as its own "current" card instead of passing it off as a catalog entry.
+  const match = parsed.notes.length > 0 ? -1 : candidates.findIndex((c) => sameCycle(c.years, years));
   const rots: Rot[] = [];
   if (match >= 0) {
     const c = candidates[match];
@@ -533,15 +536,18 @@ function fieldEvidence(r: ResolvedMetrics, years: Years, det: Detail, curDet: De
       ev.push({ text: `About ${r.heavyRainDays.toFixed(0)} days a year bring 50 mm (2 inches) of rain or more.`, source: src.climate });
     }
   }
-  const terrain = src.slope ?? src.soil;
-  if (terrain && (r.slopePct !== null || r.kFactor !== null)) {
-    const bits: string[] = [];
-    if (r.slopePct !== null && src.slope) bits.push(`slope about ${r.slopePct.toFixed(0)}%`);
-    if (r.kFactor !== null && src.soil) bits.push(`soil erodibility (K factor) ${r.kFactor.toFixed(2)}`);
-    if (bits.length) ev.push({ text: `Erosion risk on bare soil is ${r.erosionLevel} (${bits.join(", ")}).`, source: terrain });
+  if (src.slope && r.slopePct !== null) {
+    ev.push({
+      text: `Slope averages about ${r.slopePct.toFixed(0)}% here; erosion risk on bare soil is ${r.erosionLevel}.`,
+      source: src.slope,
+    });
   }
-  if (src.soil && r.awsMm !== null) {
-    ev.push({ text: `The soil can store about ${mmText(r.awsMm, r.us)} of plant-available water.`, source: src.soil });
+  if (src.soil && (r.kFactor !== null || r.awsMm !== null)) {
+    const bits: string[] = [];
+    if (r.kFactor !== null) bits.push(`soil erodibility (K factor) is ${r.kFactor.toFixed(2)}`);
+    if (r.awsMm !== null) bits.push(`the soil can store about ${mmText(r.awsMm, r.us)} of plant-available water`);
+    const sentence = bits.join(" and ");
+    ev.push({ text: `${sentence.charAt(0).toUpperCase()}${sentence.slice(1)}.`, source: src.soil });
   }
   if (!r.observedBare) {
     // The bare-month estimate then comes from the crop calendar, so say where the calendar comes from.
@@ -635,9 +641,11 @@ function whyText(rot: Rot, scores: StrategyScores, cur: StrategyScores, r: Resol
       .map((k) => [scores[k], k] as const)
       .sort((a, b) => a[0] - b[0])
       .slice(0, 2);
-    const src = r.sources.cropHistory ? `the ${r.sources.cropHistory.dataset}` : "an assumption for this region (no crop record for this point)";
+    const lead = r.sources.cropHistory
+      ? `This is what your field grows now (${label}, from the ${r.sources.cropHistory.dataset}).`
+      : `We assume your field grows ${label.toLowerCase()} now, because no crop record was available for this point.`;
     return (
-      `This is what your field grows now (${label}, from ${src}). We score it the same way as the options, so you can compare. ` +
+      `${lead} We score it the same way as the options, so you can compare. ` +
       `Its weakest points here are ${WEAK_NAMES[weak[0][1]]} and ${WEAK_NAMES[weak[1][1]]}.`
     );
   }
@@ -695,7 +703,7 @@ function benefitsText(rot: Rot, scores: StrategyScores, prof: Profile, curProf: 
   const dNeed = curDet.need - det.need;
   if (dNeed >= 25) out.push(`Uses roughly ${mmText(dNeed, r.us)} less water a year.`);
   const dN = prof.nFixed - curProf.nFixed;
-  if (dN >= 15) out.push(`Adds about ${nText(dN, r.us)} a year from legumes.`);
+  if (dN >= 15) out.push(`Adds about ${nText(dN, r.us)} a year from legumes (an estimate from our crop table).`);
   if (prof.cashPerYear > curProf.cashPerYear + 0.2) out.push("More harvests per year to sell.");
   for (const b of rot.benefits) if (!out.includes(b)) out.push(b);
   if (out.length === 0) out.push("A different mix of crops: compare the scores to see what changes most.");
@@ -717,7 +725,11 @@ function gapsText(rot: Rot, prof: Profile, r: ResolvedMetrics, asm: Assembled): 
   }
   if (r.irrigated) out.push("This field is treated as irrigated, so water scores count the water crops need rather than dry-spell risk.");
   out.push(...(REGION_GAPS[r.region] ?? []));
-  out.push("Scores come from a crop facts table and the climate record for this point, not from trials on your field.");
+  out.push(
+    r.hasClimate
+      ? "Scores come from a crop facts table and the climate record for this point, not from trials on your field."
+      : "Scores come from a crop facts table and typical values for the region, not from trials on your field.",
+  );
   out.push("Market scores are general judgements here: local prices were not available for this run.");
   return dedupe(out).slice(0, 6);
 }
@@ -757,7 +769,12 @@ function compute(
 ): Computed {
   const resolved = resolveMetrics(m);
   const usable = candidates.filter((c) => c.years.flat().every(hasCrop));
-  const asm = assemble(m.region, current, usable, m.sources.cropHistory);
+  let asm = assemble(m.region, current, usable, m.sources.cropHistory);
+  if (asm.rots.length < 3) {
+    // Too few candidates were passed in: add the region's own catalog so a field always has options to compare.
+    const fuller = [...usable, ...candidatesFor(m.region, current).filter((c) => c.years.flat().every(hasCrop))];
+    asm = assemble(m.region, current, fuller, m.sources.cropHistory);
+  }
   const inputs = applyScenario(resolved, t, rainPct);
   const profs = asm.rots.map((x) => profileOf(x.years, m.region, resolved.shift));
   const results = asm.rots.map((x, i) => scoreRotation(x.years, profs[i], profs[0], resolved, inputs));

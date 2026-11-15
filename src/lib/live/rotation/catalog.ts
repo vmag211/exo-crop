@@ -202,8 +202,9 @@ function piedmontCandidates(current: Years, region: Region): Candidate[] {
     }
   }
 
-  // 5. Perennial hay break: three years of fescue/orchardgrass hay, then the current cash rotation.
-  if (!allPerennial) {
+  // 5. Perennial hay break: three years of fescue/orchardgrass hay, then the current cash rotation
+  //    (not offered when the rotation already has a hay stand in it).
+  if (!allPerennial && !base.some((y) => y.some(isPerennial))) {
     out.push(
       rot(region, {
         id: "hay-break",
@@ -223,7 +224,10 @@ function piedmontCandidates(current: Years, region: Region): Candidate[] {
       }),
     );
   }
-  return out;
+  // When there are more alternatives than a card list holds, the cover-crop variants go first: they are the
+  // closest to each other, and the forage option (hay) is the only one the forage priority can favour.
+  const order = ["rye-cover", "corn-wheat-dcsoy", "sorghum-swap", "hay-break", "clover-before-corn"];
+  return out.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
 }
 
 // ---------------------------------------------------------------------------- Honduras and the tropics
