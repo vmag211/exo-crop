@@ -1,11 +1,17 @@
 "use client";
 
-// "What matters most to you?": multi-select priority chips, limit switches and Reset.
-// Stateless: the parent owns the choices and re-ranks on every change.
-// Kept compact (about 210 px tall at 960 px wide) so the first card's season bars stay on screen at
-// 1280 x 720 and the grower can watch the cards re-rank as they click.
+// "What matters most to you?": multi-select priority chips, limit switches, the climate what-if
+// and Reset. Stateless apart from the instant highlight of a climate choice: the parent owns the
+// choices and re-ranks on every change.
+// Kept compact so the first card's season bars stay on screen at 1280 x 720 and the grower can
+// watch the cards re-rank as they click: the climate row is a one-line label with its hint, then
+// one line of chips.
+
+import { useId, useOptimistic, useTransition } from "react";
 
 import { Icon } from "@/components/shared/Icon";
+import { BASELINE_SCENARIO } from "@/components/shared/nav";
+import { SCENARIOS } from "@/components/shared/scenarios";
 import { CHIPS, CHOSEN_WEIGHT, LIMITS, type Choices } from "@/components/compare/compareState";
 import { RotationName } from "@/components/compare/RotationName";
 import type { LimitKey, PriorityKey } from "@/lib/types";
@@ -18,9 +24,45 @@ export type PriorityPanelProps = {
   canReset: boolean;
   /** Last "what changed" sentence, read out politely. */
   summary: string | null;
+  /** The active what-if's key (null for today). */
+  scenarioKey?: string | null;
+  /** Called with a scenario key when the grower picks a climate; the row is left out without it. */
+  onScenario?: (key: string) => void;
 };
 
-export function PriorityPanel({ choices, onChip, onLimit, onReset, canReset, summary }: PriorityPanelProps) {
+const NBSP = " ";
+
+/** Keeps a figure and its unit on one line ("+2 °F", "-10 %"). Only the kind of space changes. */
+const keepUnits = (text: string) => text.replace(/ (?=[°%])/g, NBSP);
+
+const CLIMATE_HINT =
+  "Same rotations, different climate: pick a future and watch the ranking. These are what-ifs, not forecasts.";
+
+export function PriorityPanel({
+  choices,
+  onChip,
+  onLimit,
+  onReset,
+  canReset,
+  summary,
+  scenarioKey = null,
+  onScenario,
+}: PriorityPanelProps) {
+  const uid = useId();
+  const climateLabelId = `${uid}-climate`;
+  const climateHintId = `${uid}-climate-hint`;
+
+  // Shows the chosen climate at once while the URL catches up, then follows `scenarioKey` again.
+  const [shownKey, showKey] = useOptimistic(scenarioKey ?? BASELINE_SCENARIO);
+  const [, startTransition] = useTransition();
+  const chooseClimate = (key: string) => {
+    if (!onScenario || key === shownKey) return;
+    startTransition(() => {
+      showKey(key);
+      onScenario(key);
+    });
+  };
+
   return (
     <section aria-labelledby="priorities-title" className="rounded-card border border-line bg-paper px-5 pb-4 pt-4 shadow-card">
       <div className="flex items-center justify-between gap-6">
@@ -70,7 +112,7 @@ export function PriorityPanel({ choices, onChip, onLimit, onReset, canReset, sum
       </div>
 
       {/* One always-present polite line: what just changed, or (before any change) how the chips work. */}
-      <p aria-live="polite" className="mt-2.5 min-h-[24px] text-[15px] leading-normal text-loam-2">
+      <p aria-live="polite" className="mt-2.5 text-[15px] leading-normal text-loam-2">
         {summary ? (
           <span className="inline-flex items-start gap-2">
             <Icon name="compare" size={20} className="mt-px shrink-0 text-field-green" />
@@ -79,7 +121,7 @@ export function PriorityPanel({ choices, onChip, onLimit, onReset, canReset, sum
         ) : (
           <span className="text-muted">
             {choices.chips.length === 0
-              ? "Pick as many as you like and the rotations below re-rank. Nothing picked yet, so all six count the same."
+              ? "Pick as many as you like and the rotations below re-rank. Nothing picked yet, so every priority counts the same."
               : `Each one you pick counts ${CHOSEN_WEIGHT} times as much as the rest.`}
           </span>
         )}
@@ -121,6 +163,61 @@ export function PriorityPanel({ choices, onChip, onLimit, onReset, canReset, sum
           );
         })}
       </div>
+
+      {/* Climate: the five named what-ifs as one radio group, so the arrow keys move between them. */}
+      {onScenario ? (
+        <div className="mt-2.5 border-t border-line pt-3">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+            <span id={climateLabelId} className="text-[14px] font-medium text-loam-2">
+              Climate
+            </span>
+            <span id={climateHintId} className="text-[13px] leading-snug text-muted">
+              {CLIMATE_HINT}
+            </span>
+          </div>
+          <div
+            role="radiogroup"
+            aria-labelledby={climateLabelId}
+            aria-describedby={climateHintId}
+            className="mt-2 flex flex-wrap gap-2"
+          >
+            {SCENARIOS.map((scenario) => {
+              const on = scenario.key === shownKey;
+              return (
+                <label
+                  key={scenario.key}
+                  className={`inline-flex h-9 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full border px-3 text-[14px] font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-field-green ${
+                    on
+                      ? "border-field-green bg-sage-soft text-loam shadow-[inset_0_0_0_1px_var(--color-field-green)]"
+                      : "border-line bg-paper text-loam-2 hover:border-sage hover:bg-oat"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name={`${uid}-climate`}
+                    value={scenario.key}
+                    checked={on}
+                    onChange={() => chooseClimate(scenario.key)}
+                    className="sr-only"
+                  />
+                  {/* A hollow ring when off, a filled ring with a check when on: never colour alone. */}
+                  <span
+                    aria-hidden="true"
+                    className={`flex size-4 shrink-0 items-center justify-center rounded-full border transition-colors duration-150 ${
+                      on ? "border-field-green bg-field-green text-paper" : "border-line bg-paper text-transparent"
+                    }`}
+                  >
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M5 12.5l4.5 4.5L19 7.5" />
+                    </svg>
+                  </span>
+                  {keepUnits(scenario.name)}
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }

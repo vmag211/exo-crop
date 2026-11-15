@@ -6,7 +6,7 @@
 // scenario (?scenario=) replaces the card scores with data/scenarios.json.
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { CompareTwo } from "@/components/compare/CompareTwo";
@@ -40,7 +40,7 @@ import { SourceCaption } from "@/components/shared/SourceCaption";
 import { EmptyState } from "@/components/shared/States";
 import { WhatDoesThisMean } from "@/components/shared/WhatDoesThisMean";
 import type { FieldScenarios, LoadedField } from "@/lib/content";
-import { BASELINE_WEIGHT, LIVESTOCK_FORAGE_BONUS, PENALTY, rankStrategies } from "@/lib/ranking";
+import { BASELINE_WEIGHT, LIVESTOCK_FORAGE_BONUS, PENALTY, rankStrategies, type RankedStrategy } from "@/lib/ranking";
 import type { Glossary, LimitKey, PriorityKey, ScoreKey, Strategy, StrategyScores } from "@/lib/types";
 
 /** `scenarios`: this field's slice of data/scenarios.json (scenarioKey -> strategyId -> scores). */
@@ -76,6 +76,40 @@ function satelliteBareMonths(field: LoadedField): number | null {
   if (!data || typeof data !== "object") return null;
   const n = (data as Record<string, unknown>).bareCount;
   return typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 12 ? n : null;
+}
+
+/**
+ * One sentence for the what-if banner, built only from the two rankings: who is best in this future
+ * against today, or, when the best fit stays, what happens to the fit of what you grow now.
+ */
+function ScenarioVerdict({ today, future }: { today: readonly RankedStrategy[]; future: readonly RankedStrategy[] }) {
+  const todayTop = today[0];
+  const top = future[0];
+  if (!todayTop || !top) return null;
+  if (todayTop.id !== top.id) {
+    return (
+      <>
+        In this future the best fit is <RotationName name={top.name} /> (today: <RotationName name={todayTop.name} />
+        ).
+      </>
+    );
+  }
+  const was = today.find((r) => r.isCurrent)?.fit;
+  const now = future.find((r) => r.isCurrent)?.fit;
+  if (was === undefined || now === undefined) {
+    return (
+      <>
+        The best fit stays <RotationName name={top.name} />.
+      </>
+    );
+  }
+  const change = now < was ? `falls from ${was} to ${now}` : now > was ? `rises from ${was} to ${now}` : `stays at ${now}`;
+  if (top.isCurrent) return <>What you grow now stays the best fit; its fit {change}.</>;
+  return (
+    <>
+      The best fit stays <RotationName name={top.name} />; what you grow now {change}.
+    </>
+  );
 }
 
 const EASE = "cubic-bezier(0.2, 0, 0, 1)";
@@ -131,7 +165,10 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
   const reasons = moved.scenario === scenarioKey ? moved.reasons : {};
   /** Set by a grower's change so only that re-order slides (not the restore from storage). */
   const animateNext = useRef(false);
-  const [summary, setSummary] = useState<string | null>(null);
+  // Like the reasons, the "what changed" line belongs to the scenario it was made under, so picking
+  // another climate never leaves a stale sentence behind (and needs no state update of its own).
+  const [said, setSaid] = useState<{ scenario: string | null; text: string } | null>(null);
+  const summary = said && said.scenario === scenarioKey ? said.text : null;
   const [picked, setPicked] = useState<string[]>([]);
 
   const apply = useCallback(
@@ -140,7 +177,7 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
       const after = rankStrategies(strategies, toPriorities(next), scenarioScores);
       setMoved({ scenario: scenarioKey, reasons: moveReasons(before, after, change) });
       animateNext.current = true;
-      setSummary(changeSummary(before, after, change));
+      setSaid({ scenario: scenarioKey, text: changeSummary(before, after, change) });
       writeChoices(field.id, next);
     },
     [strategies, choices, scenarioScores, scenarioKey, field.id],
@@ -156,6 +193,24 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
     apply({ ...choices, limits: { ...choices.limits, [key]: on } }, { type: "limit", key, on });
   };
   const onReset = () => apply(DEFAULT_CHOICES, { type: "reset" });
+
+  // The climate chips write ?scenario= and keep every other param (view, crop, q). The re-rank that
+  // follows slides like a chip change does.
+  const router = useRouter();
+  const onScenario = (key: string) => {
+    animateNext.current = true;
+    const next = new URLSearchParams(window.location.search);
+    if (isBaseline(scenarioFromParam(key))) next.delete("scenario");
+    else next.set("scenario", key);
+    const query = next.toString();
+    router.replace(`${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`, { scroll: false });
+  };
+
+  // Today's order under the same priorities, for the banner's "in this future" sentence.
+  const todayRanked = useMemo(
+    () => (scenarioScores ? rankStrategies(strategies, toPriorities(choices), null) : null),
+    [strategies, choices, scenarioScores],
+  );
 
   // FLIP re-order: offsetTop ignores transforms, so it measures layout positions only.
   const itemEls = useRef(new Map<string, HTMLLIElement>());
@@ -268,6 +323,8 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
         onReset={onReset}
         canReset={!isDefaultChoices(choices)}
         summary={summary}
+        scenarioKey={scenarioKey}
+        onScenario={onScenario}
       />
 
       {scenarioActive ? (
@@ -276,13 +333,19 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
           className="flex items-center gap-4 rounded-card border border-sage bg-sage-soft px-5 py-3.5 text-loam"
         >
           <Icon name="layers" size={20} className="shrink-0 text-field-green" />
-          <p className="flex-1 text-[16px]">
+          <p className="max-w-[44em] flex-1 text-[16px]">
             <span className="font-medium">
-              {scenarioDef.showing}: {scenarioDef.detail}.
+              What-if, not a forecast. {scenarioDef.showing}: {scenarioDef.detail}.
             </span>{" "}
-            {scenarioScores
-              ? "Scores on every card are for this future; small numbers show the change from today."
-              : "We have no what-if scores for this field yet, so these are today's scores."}
+            {scenarioScores ? (
+              <>
+                Scores on every card are for this future; small numbers show the change from today.{" "}
+                {todayRanked ? <ScenarioVerdict today={todayRanked} future={ranked} /> : null} The tick on each bar
+                marks today&rsquo;s score.
+              </>
+            ) : (
+              "We have no what-if scores for this field yet, so these are today's scores."
+            )}
           </p>
           <Link
             href={fieldHref(field.id, { view: "compare" })}
