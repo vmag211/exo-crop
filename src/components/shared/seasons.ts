@@ -4,9 +4,14 @@
 //
 // The windows below are TYPICAL planting and harvest times, not measurements for one field.
 // Every caption that shows season bars must say so ("Typical planting and harvest windows").
-// They are rounded, hand-set values for the North Carolina Piedmont and for Choluteca's primera
-// (May) rains. They are not read from a dataset, so no source is cited: have local extension
-// confirm them before they are presented as more than "typical".
+// The Piedmont and Choluteca tables are rounded, hand-set values (North Carolina Piedmont, and
+// Choluteca's primera rains that start in May). The other US regions are rounded from the state
+// rows of USDA NASS "Field Crops Usual Planting and Harvesting Dates" (Agricultural Handbook 628,
+// October 2010): plantFrom is the start of the "most active" planting range, plantBy the "End"
+// planting date, and length runs from plantFrom to the start of harvest, so each window is an
+// average of a few states and is only "typical" for a field inside the region's box. Dates a
+// grower should rely on come from local extension. Central America and the tropics reuse the
+// Choluteca calendar, moved to the local rainy season by `shiftMonths`.
 //
 // How a sequence becomes a bar:
 //   1. Each entry of the sequence is placed after the one before it, in its own planting window
@@ -22,9 +27,10 @@
 //   4. Gaps become bare soil, so the segments always tile the bar exactly.
 // Rotations longer than the bar are cut at the bar's end; `continues` holds the rest of the turn.
 
-import { cropKind, cropLabel, type CropKind } from "@/components/shared/crops";
+import { cropKind, cropLabel, type CropKind } from "./crops";
+import type { Region } from "../../lib/regions";
 
-export type Region = "piedmont" | "choluteca";
+export type { Region } from "../../lib/regions";
 
 type Window = {
   /** Earliest usual planting time, month of year (0-12). */
@@ -44,15 +50,96 @@ const PIEDMONT: Record<string, Window> = {
   sorghum: { plantFrom: 4.5, plantBy: 6, length: 5 }, // grain sorghum: mid May -> mid Oct
   cover: { plantFrom: 9, plantBy: 11.5, length: 6.5 }, // cover crop: Oct -> mid Apr
   triticale: { plantFrom: 9, plantBy: 11, length: 7 }, // forage: Oct -> early May (cut)
+  // Added for live fields. NASS Handbook 628, North Carolina row: cotton most active planting from May 1,
+  // End Jun 1, harvest from Sep 30 to Oct 10.
+  cotton: { plantFrom: 4, plantBy: 5, length: 5 }, // May -> Oct
 };
 
 const CHOLUTECA: Record<string, Window> = {
   corn: { plantFrom: 4, plantBy: 5.5, length: 7 }, // maize, primera then postrera: May -> end Nov
   sorghum: { plantFrom: 4.5, plantBy: 6, length: 7 }, // maicillo: mid May -> mid Dec
   cover: { plantFrom: 8, plantBy: 11.5, length: 6 }, // velvet bean after maize, into the dry season: -> end Feb
+  // Added for the Dry Corridor and the tropics. FAO GIEWS country briefs
+  // (https://www.fao.org/giews/countrybrief/country.jsp?code=HND, and code=GTM, SLV, NIC) report
+  // primera maize harvested around August-October and postrera maize planted from September, which
+  // these windows follow. The briefs carry no month-by-month calendar, so the dates are hand-set.
+  "maize (primera)": { plantFrom: 4, plantBy: 5.5, length: 4.5 }, // primera only: May -> mid Sep
+  beans: { plantFrom: 8, plantBy: 9, length: 3 }, // frijol, postrera: Sep -> end Nov (crop_facts window 09-01 to 12-20)
 };
 
-/** Hay or pasture is seeded in autumn (Sep to mid Nov), then held. Same in both regions. */
+// US regions other than the Piedmont: rounded from the NASS Handbook 628 state rows (see the header).
+// Averages over: southeast = GA, AL, SC; cornbelt = IA, IL, IN, OH; plains = KS, NE, OK;
+// delta = AR, MS, LA; california = CA. The double-crop soybean and the cover-crop windows are not in
+// the handbook: they are hand-set from the cover-crop guides (SARE) and extension planting dates.
+const SOUTHEAST: Record<string, Window> = {
+  corn: { plantFrom: 2.5, plantBy: 4.5, length: 4.5 }, // mid Mar -> mid Aug
+  "corn silage": { plantFrom: 2.5, plantBy: 4.5, length: 3.5 }, // mid Mar -> end Jun
+  soybean: { plantFrom: 4.5, plantBy: 6, length: 5 }, // mid May -> mid Oct
+  dcsoy: { plantFrom: 5.5, plantBy: 6.5, length: 5 }, // after wheat: mid Jun -> mid Nov
+  wheat: { plantFrom: 10, plantBy: 11.5, length: 6.5 }, // Nov -> mid May
+  sorghum: { plantFrom: 4, plantBy: 6.5, length: 4 }, // May -> end Aug
+  cotton: { plantFrom: 4, plantBy: 5, length: 5 }, // May -> Oct
+  cover: { plantFrom: 9.5, plantBy: 11.5, length: 6 }, // cereal rye / clover: mid Oct -> mid Apr
+};
+
+const MIDWEST: Record<string, Window> = {
+  corn: { plantFrom: 4, plantBy: 5, length: 5 }, // May -> Oct
+  "corn silage": { plantFrom: 4, plantBy: 5, length: 4 }, // May -> Sep
+  soybean: { plantFrom: 4, plantBy: 5.5, length: 4.5 }, // May -> mid Sep
+  dcsoy: { plantFrom: 6, plantBy: 6.5, length: 4 }, // after wheat: Jul -> Nov
+  wheat: { plantFrom: 9, plantBy: 10, length: 9 }, // winter wheat: Oct -> Jul
+  sorghum: { plantFrom: 4.5, plantBy: 6, length: 4.5 }, // mid May -> end Sep
+  cotton: { plantFrom: 4.5, plantBy: 6, length: 5 }, // Kansas row only: mid May -> mid Oct
+  cover: { plantFrom: 9, plantBy: 10.5, length: 7 }, // cereal rye after harvest: Oct -> May
+  // Michigan trial in SARE's red clover guide: drilled in August after wheat, killed by mid May.
+  // https://www.sare.org/publications/managing-cover-crops-profitably/legume-cover-crops/red-clover/
+  "red clover": { plantFrom: 7, plantBy: 8.5, length: 9.5 },
+};
+
+const CORNBELT: Record<string, Window> = { ...MIDWEST };
+/** A generic mid-latitude calendar: the Corn Belt and Plains averages (northern hemisphere, shifted by the caller). */
+const TEMPERATE: Record<string, Window> = { ...MIDWEST };
+
+const PLAINS: Record<string, Window> = {
+  corn: { plantFrom: 3.5, plantBy: 4.5, length: 5 }, // mid Apr -> mid Sep
+  soybean: { plantFrom: 4, plantBy: 6, length: 4.5 }, // May -> mid Sep
+  dcsoy: { plantFrom: 6, plantBy: 6.5, length: 4 }, // after wheat: Jul -> Nov
+  wheat: { plantFrom: 8.5, plantBy: 10, length: 9 }, // winter wheat: mid Sep -> mid Jun
+  sorghum: { plantFrom: 4.5, plantBy: 6, length: 4.5 }, // mid May -> end Sep
+  cotton: { plantFrom: 4.5, plantBy: 5.5, length: 5 }, // mid May -> mid Oct
+  cover: { plantFrom: 8, plantBy: 10, length: 7.5 }, // hairy vetch / rye: Sep -> mid Apr
+};
+
+const DELTA: Record<string, Window> = {
+  corn: { plantFrom: 3, plantBy: 4, length: 4.5 }, // Apr -> mid Aug
+  soybean: { plantFrom: 4, plantBy: 5.5, length: 4.5 }, // May -> mid Sep
+  dcsoy: { plantFrom: 5.5, plantBy: 6.5, length: 5 }, // after wheat: mid Jun -> mid Nov
+  wheat: { plantFrom: 9.5, plantBy: 11, length: 7.5 }, // mid Oct -> end May
+  sorghum: { plantFrom: 3.5, plantBy: 5, length: 4 }, // mid Apr -> mid Aug
+  cotton: { plantFrom: 4, plantBy: 5, length: 5 }, // May -> Oct
+  rice: { plantFrom: 3.5, plantBy: 5, length: 4.5 }, // mid Apr -> end Aug
+  cover: { plantFrom: 9.5, plantBy: 11.5, length: 6 }, // cereal rye: mid Oct -> mid Apr
+};
+
+// Central Valley, irrigated. Winter wheat forage (cut for silage at boot to soft dough) is planted
+// Oct-Dec and cut in Mar-Apr before a corn silage crop goes in: UC Cooperative Extension practice,
+// hand-set (it is not in the handbook). Sorghum has no California row in the handbook: Plains values.
+const CALIFORNIA: Record<string, Window> = {
+  corn: { plantFrom: 3, plantBy: 6.5, length: 5.5 }, // Apr -> mid Sep
+  "corn silage": { plantFrom: 3.5, plantBy: 6.5, length: 4.5 }, // after a winter forage: mid Apr -> mid Sep
+  soybean: { plantFrom: 4.5, plantBy: 6, length: 4.5 }, // no row in the handbook: Plains values
+  wheat: { plantFrom: 9.5, plantBy: 12, length: 7 }, // Oct -> mid May (handbook End date Feb 1, held to year end)
+  "winter wheat forage": { plantFrom: 9.5, plantBy: 11.5, length: 5.5 }, // mid Oct -> end Mar
+  sorghum: { plantFrom: 4.5, plantBy: 6, length: 4.5 }, // mid May -> end Sep
+  cotton: { plantFrom: 3.5, plantBy: 4.5, length: 6 }, // mid Apr -> mid Oct
+  rice: { plantFrom: 4, plantBy: 5.5, length: 4.5 }, // May -> mid Sep
+  cover: { plantFrom: 9.5, plantBy: 11.5, length: 5.5 }, // winter cover: mid Oct -> end Mar
+};
+
+/**
+ * Hay or pasture is seeded in late summer to autumn (Sep to mid Nov), then held. The same in every
+ * region: alfalfa is seeded in spring in the north, so treat this as typical, not exact.
+ */
 const HAY_SEEDING = { plantFrom: 8, plantBy: 10.5 } as const;
 /** A perennial stand is held until the next crop goes in, if that is within this many months. */
 const HAY_HOLD_MAX_GAP = 6;
@@ -103,14 +190,39 @@ export type SeasonLayout = {
 type Item = { idx: number; name: string; kind: CropKind; years: number };
 type Placed = { idx: number; name: string; kind: CropKind; start: number; end: number; perennial: boolean };
 
-function windowFor(name: string, kind: CropKind, region: Region): Window | null {
-  const table = region === "choluteca" ? CHOLUTECA : PIEDMONT;
-  if (kind === "dcsoy") return table.dcsoy ?? null;
-  return table[name.trim().toLowerCase()] ?? table[kind] ?? null;
+const TABLES: Record<Region, Record<string, Window>> = {
+  piedmont: PIEDMONT,
+  choluteca: CHOLUTECA,
+  southeast: SOUTHEAST,
+  cornbelt: CORNBELT,
+  plains: PLAINS,
+  delta: DELTA,
+  california: CALIFORNIA,
+  "dry-corridor": CHOLUTECA,
+  temperate: TEMPERATE,
+  tropical: CHOLUTECA,
+};
+
+/** A window moved `shift` months later in the year (a whole number, any sign). The window keeps its width. */
+function shiftWindow<W extends { plantFrom: number; plantBy: number }>(w: W, shift: number): W {
+  const s = ((Math.round(shift) % 12) + 12) % 12;
+  if (s === 0) return w;
+  const plantFrom = (w.plantFrom + s) % 12;
+  return { ...w, plantFrom, plantBy: plantFrom + (w.plantBy - w.plantFrom) };
+}
+
+function windowFor(name: string, kind: CropKind, region: Region, shift: number): Window | null {
+  const table = TABLES[region];
+  const w = kind === "dcsoy" ? (table.dcsoy ?? null) : (table[name.trim().toLowerCase()] ?? table[kind] ?? null);
+  return w ? shiftWindow(w, shift) : null;
 }
 
 /** Sequence entries -> placeable items. Merges runs of "hay" (a three-year stand is one item). */
-function parseItems(sequence: readonly string[], region: Region): { items: Item[]; unknown: string[] } {
+function parseItems(
+  sequence: readonly string[],
+  region: Region,
+  shift: number,
+): { items: Item[]; unknown: string[] } {
   const n = sequence.length;
   const kinds = sequence.map((name) => cropKind(name));
   const unknown: string[] = [];
@@ -125,7 +237,7 @@ function parseItems(sequence: readonly string[], region: Region): { items: Item[
     if (kind === "bare") return;
     const afterWheat = n > 1 && kinds[(idx - 1 + n) % n] === "wheat";
     const resolved: CropKind = kind === "soybean" && afterWheat ? "dcsoy" : kind;
-    if (resolved !== "hay" && !windowFor(name, resolved, region)) {
+    if (resolved !== "hay" && !windowFor(name, resolved, region, shift)) {
       if (!unknown.includes(name)) unknown.push(name);
       return;
     }
@@ -147,8 +259,10 @@ function parseItems(sequence: readonly string[], region: Region): { items: Item[
 }
 
 /** The planting window of an item (a perennial stand is seeded in the hay window and held). */
-function windowOf(item: Item, region: Region): Window | null {
-  return item.kind === "hay" ? { ...HAY_SEEDING, length: 0 } : windowFor(item.name, item.kind, region);
+function windowOf(item: Item, region: Region, shift: number): Window | null {
+  return item.kind === "hay"
+    ? shiftWindow({ ...HAY_SEEDING, length: 0 }, shift)
+    : windowFor(item.name, item.kind, region, shift);
 }
 
 /**
@@ -158,7 +272,7 @@ function windowOf(item: Item, region: Region): Window | null {
  */
 function coverEndFor(start: number, usualEnd: number, next: Window | null): number | null {
   if (!next) return null;
-  let year = Math.floor(start / 12);
+  let year = Math.floor(start / 12) - 1; // the year before too: a shifted window can run past 31 December
   while (year * 12 + next.plantBy < start) year++;
   if (usualEnd <= year * 12 + next.plantBy + EPS) return null;
   // The crop after it would have to wait a whole extra year: end the cover as its window opens.
@@ -166,24 +280,25 @@ function coverEndFor(start: number, usualEnd: number, next: Window | null): numb
 }
 
 /** Place the items one after the other, starting with item `offset`. Absolute (unwrapped) months. */
-function place(items: readonly Item[], offset: number, region: Region): Placed[] {
+function place(items: readonly Item[], offset: number, region: Region, shift: number): Placed[] {
   const n = items.length;
   const placed: Placed[] = [];
   let cursor = 0;
   for (let i = 0; i < n; i++) {
     const item = items[(offset + i) % n];
     const perennial = item.kind === "hay";
-    const w = windowOf(item, region);
+    const w = windowOf(item, region, shift);
     if (!w) continue;
-    // First planting window that is still open at or after the cursor.
-    let year = Math.floor(cursor / 12);
+    // First planting window that is still open at or after the cursor (the year before too: a
+    // shifted window can run past 31 December).
+    let year = Math.floor(cursor / 12) - 1;
     while (year * 12 + w.plantBy < cursor) year++;
     const start = Math.max(cursor, year * 12 + w.plantFrom);
     // Hay: seeded in autumn, then `years` full calendar years of cuttings.
     let end = perennial ? (Math.floor(start / 12) + 1 + item.years) * 12 : year * 12 + w.plantFrom + w.length;
     if (item.kind === "cover" && n > 1) {
       const next = items[(offset + i + 1) % n];
-      const clipped = coverEndFor(start, end, next.kind === "cover" ? null : windowOf(next, region));
+      const clipped = coverEndFor(start, end, next.kind === "cover" ? null : windowOf(next, region, shift));
       if (clipped !== null) end = clipped;
     }
     placed.push({ idx: item.idx, name: item.name, kind: item.kind, start, end, perennial });
@@ -248,9 +363,15 @@ function tile(spans: readonly Span[], from: number, to: number): SeasonSegment[]
  * Lay out a rotation on a bar `months` long (24 by default: two years).
  * The rotation is treated as a loop, so a winter crop sown at the end shows up again at the start.
  */
-export function layoutSeasons(sequence: readonly string[], region: Region = "piedmont", months = 24): SeasonLayout {
+export function layoutSeasons(
+  sequence: readonly string[],
+  region: Region = "piedmont",
+  months = 24,
+  shiftMonths = 0,
+): SeasonLayout {
   const bar = Math.max(1, months);
-  const { items, unknown } = parseItems(sequence, region);
+  const calShift = Number.isFinite(shiftMonths) ? shiftMonths : 0;
+  const { items, unknown } = parseItems(sequence, region, calShift);
 
   if (items.length === 0) {
     return {
@@ -277,7 +398,7 @@ export function layoutSeasons(sequence: readonly string[], region: Region = "pie
     // Try each starting crop; keep the one that makes the shortest full turn (real rotations are loops).
     let best: { placed: Placed[]; cycle: number } | null = null;
     for (let offset = 0; offset < items.length; offset++) {
-      const placed = place(items, offset, region);
+      const placed = place(items, offset, region, calShift);
       const c = cycleOf(placed);
       if (!best || c < best.cycle) best = { placed, cycle: c };
     }
@@ -323,6 +444,27 @@ export function layoutSeasons(sequence: readonly string[], region: Region = "pie
   const bareMonthsPerYear = Math.round((bareMonths / (cycle / 12)) * 10) / 10;
 
   return { cycleMonths: cycle, segments, bareMonthsPerYear, unknown, months: bar, continues, restartsWith };
+}
+
+/** The shift (whole months) a live field's calendar is moved by: `_meta.seasonShiftMonths`, 0 unless it is a finite number. */
+export function seasonShiftOfField(field: { _meta?: { seasonShiftMonths?: unknown } }): number {
+  const v = field._meta?.seasonShiftMonths;
+  return typeof v === "number" && Number.isFinite(v) ? v : 0;
+}
+
+/** One crop's typical planting window in a region, in the layout's fractional months (0 = 1 January). */
+export type RegionWindow = { crop: string; plantFrom: number; plantBy: number; length: number };
+
+/**
+ * The planting windows of a region's table, moved by `shiftMonths`, for the planting calendar. Crops
+ * are named as in the table ("corn", "winter wheat forage", "cover", ...); `cover` is any cover crop.
+ */
+export function regionWindows(region: Region, shiftMonths = 0): RegionWindow[] {
+  const shift = Number.isFinite(shiftMonths) ? shiftMonths : 0;
+  return Object.entries(TABLES[region]).map(([crop, w]) => {
+    const moved = shiftWindow(w, shift);
+    return { crop, plantFrom: moved.plantFrom, plantBy: moved.plantBy, length: moved.length };
+  });
 }
 
 export const MONTH_INITIALS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"] as const;
