@@ -1,14 +1,19 @@
 // One rotation, explained: /field/[id]/rotation/[strategyId]. Prerendered for every strategy of
-// every demo field (generateStaticParams). The active what-if (?scenario=) is read on the client
-// inside the sheet, so this page stays static.
+// every demo field (generateStaticParams). A live field (a point on Earth, src/lib/fieldId.ts) is
+// rendered the first time it is asked for (the default for ids generateStaticParams did not return;
+// the segment option that would switch that off is deliberately not used). The active what-if
+// (?scenario=) is read on the client inside the sheet, so this page stays static.
 
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, unstable_rethrow } from "next/navigation";
 import { Suspense } from "react";
 
 import { RotationSheet } from "@/components/rotation/RotationSheet";
-import { LoadingState } from "@/components/shared/States";
+import { fieldInfo } from "@/components/shared/fieldMeta";
+import { FieldLoading } from "@/components/shared/FieldLoading";
 import { loadField, loadFieldIndex, loadFieldScenarios, loadGlossary } from "@/lib/content";
+
+import { loadFieldOnce } from "../../../_lib/loadFieldOnce";
 
 export async function generateStaticParams() {
   const index = await loadFieldIndex();
@@ -18,16 +23,23 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/field/[id]/rotation/[strategyId]">): Promise<Metadata> {
   const { id, strategyId } = await params;
-  const field = await loadField(id);
-  const strategy = field?.strategies.find((s) => s.id === strategyId);
-  if (!field || !strategy) return { title: "Rotation" };
-  return { title: `${strategy.name}: ${field.name}`, description: strategy.summary };
+  try {
+    const field = await loadFieldOnce(id);
+    const strategy = field?.strategies.find((s) => s.id === strategyId);
+    if (!field || !strategy) return { title: "Rotation" };
+    const info = fieldInfo(field);
+    return { title: `${strategy.name}: ${info.live ? info.place : field.name}`, description: strategy.summary };
+  } catch (error) {
+    // A public data service failed: the page itself shows the error, the title stays plain.
+    unstable_rethrow(error);
+    return { title: "Rotation" };
+  }
 }
 
 export default function RotationPage({ params }: PageProps<"/field/[id]/rotation/[strategyId]">) {
   // The ids are URL data: read them inside Suspense so opening a rotation is instant.
   return (
-    <Suspense fallback={<LoadingState label="Opening this rotation" className="py-10" />}>
+    <Suspense fallback={<FieldLoading label="Opening this rotation" />}>
       <Rotation params={params} />
     </Suspense>
   );
@@ -35,7 +47,7 @@ export default function RotationPage({ params }: PageProps<"/field/[id]/rotation
 
 async function Rotation({ params }: Pick<PageProps<"/field/[id]/rotation/[strategyId]">, "params">) {
   const { id, strategyId } = await params;
-  const [field, glossary, scenarios] = await Promise.all([loadField(id), loadGlossary(), loadFieldScenarios(id)]);
+  const [field, glossary, scenarios] = await Promise.all([loadFieldOnce(id), loadGlossary(), loadFieldScenarios(id)]);
   const strategy = field?.strategies.find((s) => s.id === strategyId);
   if (!field || !strategy) notFound();
   return <RotationSheet field={field} strategy={strategy} glossary={glossary} scenarios={scenarios} />;

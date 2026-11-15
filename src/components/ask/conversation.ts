@@ -5,6 +5,7 @@
 
 import { useSyncExternalStore } from "react";
 
+import { missingSources, type FieldInfo } from "@/components/shared/fieldMeta";
 import type { AskAnswer, AskResult } from "@/components/shared/routes";
 import type { SavedAnswer, Source } from "@/lib/types";
 
@@ -23,6 +24,23 @@ export const GENERIC_QUESTIONS: readonly string[] = [
   "How have dry spells changed on my field?",
   "What should I check with my extension agent?",
 ];
+
+/**
+ * Questions built from what is known about one place, for a field with no saved answers (a live
+ * field: any point on Earth). Like GENERIC_QUESTIONS they go to POST /api/ask and need internet.
+ * A question is left out when the public service it leans on had nothing for this spot, so the
+ * grower is never offered one we already know cannot be answered from data.
+ */
+export function placeQuestions(info: FieldInfo): string[] {
+  const questions: string[] = [];
+  if (missingSources(info, "risky-seasons").length === 0) questions.push("When does the dry season start here?");
+  questions.push(missingSources(info, "soil").length === 0 ? "Which crop suits this soil?" : "Which crop suits this climate?");
+  if (missingSources(info, "water-trend").length === 0) questions.push("How has rain changed since 2001?");
+  if (missingSources(info, "forecast").length === 0) questions.push("What do the next 16 days mean for planting?");
+  const inUs = info.units === "us";
+  questions.push(inUs ? "What should I check with my extension agent?" : "What should I check with a local agronomist?");
+  return questions;
+}
 
 type AskFailure = Extract<AskResult, { ok: false }>;
 

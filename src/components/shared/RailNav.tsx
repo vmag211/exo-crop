@@ -1,7 +1,8 @@
 "use client";
 
-// The five workspace views as large labelled items. The active view comes from ?view=, and the
-// active scenario is carried along on every link.
+// The five workspace views as labelled items. The active view comes from ?view=, and the active
+// scenario is carried along on every link. Active: a 3 px teal bar on the left, teal-soft ground,
+// teal medium-weight label. The others sit in loam-2 and lift to white on hover.
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -40,11 +41,13 @@ export function RailNavList({ fieldId, active, scenario }: { fieldId: string; ac
               <Link
                 href={fieldHref(fieldId, { view: v, scenario })}
                 aria-current={isActive ? "page" : undefined}
-                className={`flex h-12 items-center gap-3 rounded-control px-3 text-[15px] font-medium no-underline transition-colors duration-150 ${
-                  isActive ? "bg-teal-soft text-teal" : "text-loam hover:bg-teal-soft/60"
+                className={`relative flex h-11 items-center gap-3 rounded-control px-3.5 text-[15px] no-underline transition-colors duration-150 ${
+                  isActive
+                    ? "bg-teal-soft font-medium text-teal before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r-full before:bg-teal"
+                    : "text-loam-2 hover:bg-paper hover:text-loam"
                 }`}
               >
-                <Icon name={VIEW_ICON[v]} />
+                <Icon name={VIEW_ICON[v]} className="size-[18px]" />
                 {VIEW_LABEL[v]}
               </Link>
             </li>
