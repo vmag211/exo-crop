@@ -40,6 +40,8 @@ export type WelcomeMapProps = {
   /** csbid of the selected nearby field, or null. */
   selectedCsbid: string | null;
   onSelect: (csbid: string | null) => void;
+  /** The example field that is chosen, if any: its point stays filled and is announced as pressed. */
+  selectedDemoId?: string;
   /** Called when an example-field point is clicked. */
   onSelectDemo: (fieldId: string) => void;
 };
@@ -63,6 +65,7 @@ export function WelcomeMap({
   loading,
   nearbyFailed = false,
   selectedCsbid,
+  selectedDemoId,
   onSelect,
   onSelectDemo,
 }: WelcomeMapProps) {
@@ -249,7 +252,7 @@ export function WelcomeMap({
         ) : null}
 
         {focus ? <FocusMarker x={focusX} y={focusY} label={focus.label} showLabel={zoomed && !moving} frameWidth={size.w} /> : null}
-        <DemoMarkers placements={placements} onSelectDemo={onSelectDemo} />
+        <DemoMarkers placements={placements} selectedDemoId={selectedDemoId} onSelectDemo={onSelectDemo} />
 
         {selectedShape ? <SelectedLabel shape={selectedShape} frame={size} /> : null}
         {cardShape && cardOutline ? (

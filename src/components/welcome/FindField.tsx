@@ -566,6 +566,7 @@ export function FindField({ demoFields }: { demoFields: DemoFields }) {
                   loading={busy === "nearby"}
                   nearbyFailed={nearbyFailed}
                   selectedCsbid={selection?.kind === "nearby" ? selection.csbid : null}
+                  selectedDemoId={selection?.kind === "demo" ? selection.fieldId : undefined}
                   onSelect={(csbid) => {
                     setNotAnalysed(null);
                     setSelection(csbid ? { kind: "nearby", csbid } : null);

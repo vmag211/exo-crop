@@ -80,7 +80,7 @@ export function placeDemoMarkers(
     placements.push({
       id: demo.id,
       name: demo.name,
-      aria: `Open example field: ${demo.name}, ${demo.rotationLabel.replace(/→/g, "then")}${acres ? `, ${acres}` : ""}`,
+      aria: `Choose example field: ${demo.name}, ${demo.rotationLabel.replace(/→/g, "then")}${acres ? `, ${acres}` : ""}`,
       x,
       y,
       side,
@@ -91,46 +91,64 @@ export function placeDemoMarkers(
   return placements;
 }
 
+// Choosing an example only selects it (the bar under the map says which, and its button opens it),
+// so the chosen point keeps the filled look a hovered one has: teal fill, white text, white dot.
+// Class names are written out in full so Tailwind's scanner finds them.
+const PILL_IDLE = "border-line bg-paper text-loam hover:border-teal hover:bg-teal hover:text-paper";
+const PILL_CHOSEN = "border-teal bg-teal text-paper";
+const DOT_IDLE = "bg-loam group-hover:bg-paper";
+const DOT_CHOSEN = "bg-paper";
+
 export function DemoMarkers({
   placements,
+  selectedDemoId,
   onSelectDemo,
 }: {
   placements: readonly DemoPlacement[];
+  /** The example field that is chosen (see FindField's selection), if any. */
+  selectedDemoId?: string;
   onSelectDemo: (fieldId: string) => void;
 }) {
   return (
     <>
-      {placements.map((p) => (
-        <div key={p.id} className="absolute left-0 top-0" style={{ transform: `translate(${p.x}px, ${p.y}px)` }}>
-          {p.compact ? (
-            <button
-              type="button"
-              data-map-control
-              aria-label={p.aria}
-              title={p.name}
-              onClick={() => onSelectDemo(p.id)}
-              className="group absolute left-0 top-0 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-paper shadow-card transition-[background-color,border-color] duration-150 hover:border-teal hover:bg-teal focus-visible:rounded-full!"
-              style={{ width: DOT_SIZE, height: DOT_SIZE }}
-            >
-              <span aria-hidden="true" className="size-2.5 rounded-full bg-loam transition-colors duration-150 group-hover:bg-paper" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              data-map-control
-              aria-label={p.aria}
-              onClick={() => onSelectDemo(p.id)}
-              className={`group absolute top-0 flex -translate-y-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-paper text-[14px] font-medium leading-none text-loam shadow-card transition-[background-color,border-color,color] duration-150 hover:border-teal hover:bg-teal hover:text-paper focus-visible:rounded-full! ${
-                p.side === "right" ? "left-0 -translate-x-[15px] flex-row pl-2.5 pr-3.5" : "right-0 translate-x-[15px] flex-row-reverse pl-3.5 pr-2.5"
-              }`}
-              style={{ height: PILL_H }}
-            >
-              <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-loam transition-colors duration-150 group-hover:bg-paper" />
-              {p.name}
-            </button>
-          )}
-        </div>
-      ))}
+      {placements.map((p) => {
+        const selected = p.id === selectedDemoId;
+        return (
+          <div key={p.id} className="absolute left-0 top-0" style={{ transform: `translate(${p.x}px, ${p.y}px)` }}>
+            {p.compact ? (
+              <button
+                type="button"
+                data-map-control
+                aria-label={p.aria}
+                aria-pressed={selected}
+                title={p.name}
+                onClick={() => onSelectDemo(p.id)}
+                className={`group absolute left-0 top-0 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border shadow-card transition-[background-color,border-color] duration-150 focus-visible:rounded-full! ${
+                  selected ? PILL_CHOSEN : "border-line bg-paper hover:border-teal hover:bg-teal"
+                }`}
+                style={{ width: DOT_SIZE, height: DOT_SIZE }}
+              >
+                <span aria-hidden="true" className={`size-2.5 rounded-full transition-colors duration-150 ${selected ? DOT_CHOSEN : DOT_IDLE}`} />
+              </button>
+            ) : (
+              <button
+                type="button"
+                data-map-control
+                aria-label={p.aria}
+                aria-pressed={selected}
+                onClick={() => onSelectDemo(p.id)}
+                className={`group absolute top-0 flex -translate-y-1/2 items-center gap-2 whitespace-nowrap rounded-full border text-[14px] font-medium leading-none shadow-card transition-[background-color,border-color,color] duration-150 focus-visible:rounded-full! ${
+                  selected ? PILL_CHOSEN : PILL_IDLE
+                } ${p.side === "right" ? "left-0 -translate-x-[15px] flex-row pl-2.5 pr-3.5" : "right-0 translate-x-[15px] flex-row-reverse pl-3.5 pr-2.5"}`}
+                style={{ height: PILL_H }}
+              >
+                <span aria-hidden="true" className={`size-2.5 shrink-0 rounded-full transition-colors duration-150 ${selected ? DOT_CHOSEN : DOT_IDLE}`} />
+                {p.name}
+              </button>
+            )}
+          </div>
+        );
+      })}
     </>
   );
 }
