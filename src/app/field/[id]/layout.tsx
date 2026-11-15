@@ -14,6 +14,7 @@ import { FieldTag } from "@/components/shared/FieldTag";
 import { Footer } from "@/components/shared/Footer";
 import { formatCoordinates } from "@/components/shared/format";
 import { Header } from "@/components/shared/Header";
+import { Icon } from "@/components/shared/Icon";
 import { RailNav, RailNavList } from "@/components/shared/RailNav";
 import { SatelliteTile } from "@/components/shared/SatelliteTile";
 import { formatArea } from "@/components/shared/units";
@@ -24,6 +25,21 @@ import { loadFieldOnce } from "../_lib/loadFieldOnce";
 
 /** The frozen Honduras sample case (data/fields/choluteca.json). */
 const HONDURAS_FIELD_ID = "choluteca";
+
+/**
+ * The rail picture's date: north of 30 degrees the default February day is snow (a blank white
+ * square), so show a clear August day instead; elsewhere the default stays. Same rule as the
+ * map view's starting date (src/components/map/LocalMap.tsx).
+ */
+const tileDate = (lat: number) => (lat > 30 ? "2025-08-15" : undefined);
+
+/**
+ * A service name as a grower can read it. The live analysis reports raw dataset titles
+ * ("MODIS/Terra Vegetation Indices 16-Day 250 m (MOD13Q1) via ORNL DAAC"), so the greenness one
+ * becomes plain words with what happens instead; any other name stays as given.
+ */
+const plainSourceLabel = (label: string) =>
+  /modis|mod13/i.test(label) ? "Satellite greenness (NASA MODIS); bare months use the crop calendar instead" : label;
 
 export default function FieldLayout({ children, params }: LayoutProps<"/field/[id]">) {
   return (
@@ -62,7 +78,7 @@ async function Rail({ params }: Pick<LayoutProps<"/field/[id]">, "params">) {
   const info = fieldInfo(field);
   const area = formatArea(field.acres, info.units);
   const readOn = info.live ? fetchedOn(info) : null;
-  const missing = [...new Set(info.sourcesUnavailable.map(sourceLabel))];
+  const missing = [...new Set(info.sourcesUnavailable.map((name) => plainSourceLabel(sourceLabel(name))))];
   const isHonduras = field.id === HONDURAS_FIELD_ID;
 
   return (
@@ -76,10 +92,14 @@ async function Rail({ params }: Pick<LayoutProps<"/field/[id]">, "params">) {
         <FieldTag info={info} className="mt-3" />
       </div>
 
+      <Suspense fallback={<RailNavList fieldId={field.id} active={null} />}>
+        <RailNav fieldId={field.id} />
+      </Suspense>
+
       <div>
         {info.inSixCounties ? (
-          <div className="overflow-hidden rounded-control border border-line bg-cream">
-            <FieldLocator lat={field.lat} lon={field.lon} label={`${field.name}, located in ${info.place}`} size={206} />
+          <div className="w-fit overflow-hidden rounded-control border border-line bg-cream">
+            <FieldLocator lat={field.lat} lon={field.lon} label={`${field.name}, located in ${info.place}`} size={150} />
           </div>
         ) : (
           <SatelliteTile
@@ -87,28 +107,33 @@ async function Rail({ params }: Pick<LayoutProps<"/field/[id]">, "params">) {
             lon={field.lon}
             label={`Satellite view around ${field.name}`}
             halfWidthKm={5}
-            size={206}
+            size={150}
             layer="truecolor"
+            date={tileDate(field.lat)}
             caption
           />
         )}
-        {readOn ? <p className="mt-3 px-1 text-caption text-muted">Read from NASA and USDA on {readOn}</p> : null}
+        {readOn ? (
+          <p className="mt-3 px-1 text-caption text-muted">
+            {/* USDA covers the United States only; elsewhere the weather and elevation come from NASA and Open-Meteo. */}
+            {info.units === "us" ? "Read from NASA and USDA on" : "Read from NASA and Open-Meteo on"} {readOn}
+          </p>
+        ) : null}
       </div>
 
       {missing.length > 0 ? (
-        <div className="px-1">
-          <p className="text-caption font-medium text-loam-2">Not available here:</p>
-          <ul className="mt-1 space-y-0.5 text-caption text-muted">
+        <details className="group px-1">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-md text-caption font-medium text-loam-2 hover:text-loam [&::-webkit-details-marker]:hidden">
+            No data for this spot ({missing.length})
+            <Icon name="chevronDown" size={16} className="transition-transform duration-150 group-open:rotate-180" />
+          </summary>
+          <ul className="mt-1.5 space-y-1 text-caption text-muted">
             {missing.map((label) => (
               <li key={label}>{label}</li>
             ))}
           </ul>
-        </div>
+        </details>
       ) : null}
-
-      <Suspense fallback={<RailNavList fieldId={field.id} active={null} />}>
-        <RailNav fieldId={field.id} />
-      </Suspense>
 
       <div className="mt-auto flex flex-col gap-3">
         {info.sample ? (
@@ -156,11 +181,11 @@ function HondurasCard({ here }: { here: boolean }) {
         "has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-teal"
       }
     >
-      <p className="eyebrow">Sample case</p>
-      {here ? null : <p className="mt-1.5 text-small font-medium leading-snug">Choluteca, Honduras: the dry corridor</p>}
+      <p className="eyebrow">Honduras sample case</p>
+      {here ? null : <p className="mt-1.5 text-small font-medium leading-snug">Choluteca, in the Dry Corridor</p>}
       <p className={`${here ? "mt-1.5" : "mt-2"} text-small`}>
         <Link href="/honduras" className="font-medium after:absolute after:inset-0 after:rounded-control focus-visible:outline-none">
-          {here ? "Read the Honduras story" : "See the sample case"}
+          {here ? "Read the Honduras story" : "Open the Honduras sample case"}
         </Link>
       </p>
     </div>
