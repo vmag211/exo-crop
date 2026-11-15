@@ -5,13 +5,15 @@
 import type { Projection } from "@/components/shared/geo/projection";
 import type { DemoFields } from "@/components/shared/routes";
 import { formatAcres } from "@/components/shared/format";
-import type { Rect, Size } from "@/components/welcome/map/view";
+import { rectsTouch, type Rect, type Size } from "@/components/welcome/map/view";
 
 const PILL_H = 36;
+/** A point whose label would cover another example's label is drawn as a bare dot this big. */
+const DOT_SIZE = 24;
 /** Distance from the pill's end to the centre of its dot. */
 const DOT_INSET = 15;
 
-/** The width the pill will take: Red Hat Text at 14 px averages about 7.4 px a letter. */
+/** The width the pill will take: Geist at 14 px averages about 7.6 px a letter. */
 const pillWidth = (name: string) => Math.round(name.length * 7.6 + 44);
 
 export type DemoPlacement = {
@@ -22,14 +24,18 @@ export type DemoPlacement = {
   y: number;
   side: "right" | "left";
   rect: Rect;
+  /** True when the label had no room: the point is a bare dot (the name stays its accessible name and tooltip). */
+  compact: boolean;
 };
 
 /** The gap between an outline and the label that names it. */
 const OUTLINE_GAP = 8;
 
 /**
- * Where each example field's point and label go: every example is always drawn. Points outside the
- * frame are left out, and a label turns to the left when it would run off the right edge.
+ * Where each example field's point and label go. Points outside the frame are left out, and a label
+ * turns to the left when it would run off the right edge. With many examples in view the first ones
+ * keep their labels and any later one that would overlap them becomes a bare dot, so labels never
+ * pile up; every example stays a button.
  *
  * `outlineRects` holds, by example id, the screen box of that example's outline once the outline
  * is on the map. The label is then centred below the outline (above it when there is no room
@@ -42,6 +48,7 @@ export function placeDemoMarkers(
   outlineRects?: ReadonlyMap<string, Rect>,
 ): DemoPlacement[] {
   const placements: DemoPlacement[] = [];
+  const labelled: Rect[] = [];
   for (const demo of demos) {
     const [px, py] = projection.project([demo.lon, demo.lat]);
     if (px < 8 || px > size.w - 8 || py < 8 || py > size.h - 8) continue;
@@ -64,6 +71,11 @@ export function placeDemoMarkers(
       y = top + PILL_H / 2;
     }
 
+    // A label beside an outline is never squeezed: it sits next to the shape it names.
+    const compact = !outline && labelled.some((taken) => rectsTouch(taken, rect, 4));
+    if (compact) rect = { x: px - DOT_SIZE / 2, y: py - DOT_SIZE / 2, w: DOT_SIZE, h: DOT_SIZE };
+    else labelled.push(rect);
+
     const acres = formatAcres(demo.acres);
     placements.push({
       id: demo.id,
@@ -73,6 +85,7 @@ export function placeDemoMarkers(
       y,
       side,
       rect,
+      compact,
     });
   }
   return placements;
@@ -89,19 +102,33 @@ export function DemoMarkers({
     <>
       {placements.map((p) => (
         <div key={p.id} className="absolute left-0 top-0" style={{ transform: `translate(${p.x}px, ${p.y}px)` }}>
-          <button
-            type="button"
-            data-map-control
-            aria-label={p.aria}
-            onClick={() => onSelectDemo(p.id)}
-            className={`group absolute top-0 flex -translate-y-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-paper text-[14px] font-medium leading-none text-loam shadow-card transition-[background-color,border-color,color] duration-150 hover:border-teal hover:bg-teal hover:text-paper focus-visible:rounded-full! ${
-              p.side === "right" ? "left-0 -translate-x-[15px] flex-row pl-2.5 pr-3.5" : "right-0 translate-x-[15px] flex-row-reverse pl-3.5 pr-2.5"
-            }`}
-            style={{ height: PILL_H }}
-          >
-            <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-loam transition-colors duration-150 group-hover:bg-paper" />
-            {p.name}
-          </button>
+          {p.compact ? (
+            <button
+              type="button"
+              data-map-control
+              aria-label={p.aria}
+              title={p.name}
+              onClick={() => onSelectDemo(p.id)}
+              className="group absolute left-0 top-0 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-paper shadow-card transition-[background-color,border-color] duration-150 hover:border-teal hover:bg-teal focus-visible:rounded-full!"
+              style={{ width: DOT_SIZE, height: DOT_SIZE }}
+            >
+              <span aria-hidden="true" className="size-2.5 rounded-full bg-loam transition-colors duration-150 group-hover:bg-paper" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              data-map-control
+              aria-label={p.aria}
+              onClick={() => onSelectDemo(p.id)}
+              className={`group absolute top-0 flex -translate-y-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-paper text-[14px] font-medium leading-none text-loam shadow-card transition-[background-color,border-color,color] duration-150 hover:border-teal hover:bg-teal hover:text-paper focus-visible:rounded-full! ${
+                p.side === "right" ? "left-0 -translate-x-[15px] flex-row pl-2.5 pr-3.5" : "right-0 translate-x-[15px] flex-row-reverse pl-3.5 pr-2.5"
+              }`}
+              style={{ height: PILL_H }}
+            >
+              <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-loam transition-colors duration-150 group-hover:bg-paper" />
+              {p.name}
+            </button>
+          )}
         </div>
       ))}
     </>
