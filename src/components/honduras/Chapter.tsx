@@ -109,11 +109,6 @@ export function Chapter({
                 </span>
               ) : null}
             </div>
-            {marks?.basis === "headline" ? (
-              <p className="mt-3 max-w-[30em] text-caption text-muted">
-                The months come from the headline; this chart has no month data of its own.
-              </p>
-            ) : null}
             <WhatDoesThisMean glossary={glossary} glossaryKey={finding.glossaryKey} className="mt-5" />
           </>
         ) : (
