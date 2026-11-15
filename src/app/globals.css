@@ -252,6 +252,13 @@
   );
 }
 
+/* In-page links (Find your field, See how it works) glide instead of jumping thousands of pixels in one frame. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
