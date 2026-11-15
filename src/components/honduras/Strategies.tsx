@@ -38,7 +38,7 @@ export function Strategies({ field, glossary }: { field: LoadedField; glossary: 
 
       {ordered.length > 0 ? (
         <>
-          <ul aria-label="Colour key for the season bars" className="m-0 mt-8 flex list-none flex-wrap gap-x-5 gap-y-2 p-0">
+          <ul aria-label="Color key for the season bars" className="m-0 mt-8 flex list-none flex-wrap gap-x-5 gap-y-2 p-0">
             {CROP_KIND_ORDER.filter((k) => kinds.has(k)).map((k) => (
               <li key={k}>
                 <CropSwatch kind={k} label={k === "corn" ? "Maize" : undefined} />
@@ -67,7 +67,7 @@ export function Strategies({ field, glossary }: { field: LoadedField; glossary: 
 
           <p className="mt-6 max-w-3xl text-small text-muted">
             We have no source for Income and Pests, and no Honduran price data is used, so check those two with your local
-            extension technician. Satellites see kilometres, not your fence line: check locally.
+            extension technician. Satellites see kilometers, not your fence line: check locally.
           </p>
         </>
       ) : (
