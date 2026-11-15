@@ -19,12 +19,13 @@ export const HALO_BACKGROUND =
  * The dark-tone halo: a soft sky and teal-soft glow that fades to transparent, for a globe that
  * sits straight on a deep teal section with no frame. Drawn on an element whose half-width is the
  * disk radius times HALO_DARK_RATIO, so the disk edge sits at 1 / HALO_DARK_RATIO (66.7%) of the
- * gradient. Tokens only.
+ * gradient. Transparent inside the disk, so a zoomed-in globe that fades out at the frame shows the
+ * section colour behind it, not a haze. Tokens only.
  */
 export const HALO_DARK_RATIO = 1.5;
 export const HALO_DARK =
-  "radial-gradient(circle closest-side, " +
-  "color-mix(in srgb, var(--color-sky) 32%, transparent) 60%, " +
+  "radial-gradient(circle closest-side, transparent 56%, " +
+  "color-mix(in srgb, var(--color-sky) 32%, transparent) 62%, " +
   "color-mix(in srgb, var(--color-teal-soft) 30%, transparent) 66.5%, " +
   "color-mix(in srgb, var(--color-sky) 17%, transparent) 72%, " +
   "color-mix(in srgb, var(--color-sky) 7%, transparent) 84%, transparent 100%)";

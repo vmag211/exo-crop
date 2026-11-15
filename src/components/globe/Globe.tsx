@@ -193,8 +193,10 @@ export function Globe({
   const frameRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const haloRef = useRef<HTMLDivElement>(null);
+  const haloWrapRef = useRef<HTMLDivElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
   const hoverRef = useRef<HTMLDivElement>(null);
+  const controlsRef = useRef<HTMLDivElement>(null);
   const markerEls = useRef<(HTMLDivElement | null)[]>([]);
   const clusterEls = useRef<(HTMLDivElement | null)[]>([]);
   const cardAnchorRef = useRef<HTMLDivElement | null>(null);
@@ -244,6 +246,9 @@ export function Globe({
     let lastOpen = false;
     const clusterShown: { text: string; size: number; on: boolean }[] = [];
     for (let i = 0; i < CLUSTER_POOL; i++) clusterShown.push({ text: "", size: 0, on: false });
+    // Start clean: if this effect re-runs (the tone changed), earlier dots and circles must not linger.
+    for (const el of markerEls.current) if (el) el.style.visibility = "hidden";
+    for (const el of clusterEls.current) if (el) el.style.visibility = "hidden";
     const point: ScreenPoint = { x: 0, y: 0, visible: false, facing: 0 };
     const pointers = new Map<number, { x: number; y: number }>();
     const start = focusRef.current;
@@ -289,6 +294,9 @@ export function Globe({
       // With no frame, a zoomed-in disk would end in a hard rectangle: fade it out in a soft circle.
       const half = Math.min(cssW, cssH) / 2;
       const ratio = diskRadius(v, cssH) / half;
+      // The glow belongs to the limb: once the limb leaves the frame the glow goes too.
+      const wrap = haloWrapRef.current;
+      if (wrap) wrap.style.opacity = clamp((1.3 - ratio) / 0.3, 0, 1).toFixed(2);
       fadeWidth = clamp((ratio - 0.98) * 0.6, 0, 0.14);
       const q = Math.round(fadeWidth * 1000);
       if (q === lastFade) return;
@@ -860,10 +868,16 @@ export function Globe({
         m.auto = false;
         zoomTo(m.targetDist / ZOOM_STEP);
         return;
-      } else if (e.key === "Enter" || e.key === " ") {
+      } else if (e.key === "Enter") {
         e.preventDefault();
         m.auto = false;
         openCentre();
+        return;
+      } else if (e.key === " ") {
+        // Space acts on key-up, like a button: opening the card moves focus into it, and the
+        // matching key-up must not land on (and press) the card's own button.
+        e.preventDefault();
+        m.auto = false;
         return;
       } else return;
       e.preventDefault();
@@ -878,6 +892,22 @@ export function Globe({
         m.view.lat = m.targetLat;
       }
       schedule();
+    };
+
+    // A press anywhere outside the globe and its card (the dark globe has no frame, so its corners
+    // count as outside) closes the card. Presses on the globe itself are handled by onTap.
+    const onDocPointerDown = (e: PointerEvent) => {
+      if (!cardTargetRef.current || !(e.target instanceof Node)) return;
+      const t = e.target;
+      if (surface.contains(t) || cardAnchorRef.current?.contains(t) || controlsRef.current?.contains(t)) return;
+      closeCard(false);
+    };
+
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.key === " " && !e.altKey && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        openCentre();
+      }
     };
 
     const resize = new ResizeObserver(([entry]) => {
@@ -925,12 +955,14 @@ export function Globe({
         resize.observe(frame);
         seen.observe(frame);
         document.addEventListener("visibilitychange", onVisibility);
+        document.addEventListener("pointerdown", onDocPointerDown);
         surface.addEventListener("pointerdown", onPointerDown);
         surface.addEventListener("pointermove", onPointerMove);
         surface.addEventListener("pointerup", onPointerUp);
         surface.addEventListener("pointercancel", onPointerCancel);
         surface.addEventListener("pointerleave", onPointerLeave);
         surface.addEventListener("keydown", onKeyDown);
+        surface.addEventListener("keyup", onKeyUp);
         surface.addEventListener("wheel", onWheel, { passive: false });
         setMode("live");
         schedule();
@@ -959,18 +991,22 @@ export function Globe({
       resize.disconnect();
       seen.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
+      document.removeEventListener("pointerdown", onDocPointerDown);
       surface.removeEventListener("pointerdown", onPointerDown);
       surface.removeEventListener("pointermove", onPointerMove);
       surface.removeEventListener("pointerup", onPointerUp);
       surface.removeEventListener("pointercancel", onPointerCancel);
       surface.removeEventListener("pointerleave", onPointerLeave);
       surface.removeEventListener("keydown", onKeyDown);
+      surface.removeEventListener("keyup", onKeyUp);
       surface.removeEventListener("wheel", onWheel);
       renderer?.dispose();
       renderer = null;
       canvas?.remove();
       scheduleRef.current = () => {};
       apiRef.current = null;
+      cardTargetRef.current = null;
+      setCard(null);
     };
   }, [tone, autoTurn, startDist, dark]);
 
@@ -1048,12 +1084,13 @@ export function Globe({
         className={`relative aspect-square w-full select-none ${dark ? "" : "overflow-hidden rounded-card border border-line shadow-card"}`}
         style={dark ? undefined : { background: SKY_BACKGROUND }}
       >
-        <div
-          ref={haloRef}
-          aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-1/2 aspect-square -translate-x-1/2 -translate-y-1/2 rounded-full transition-opacity duration-[250ms] motion-reduce:transition-none"
-          style={{ width: haloSize, background: dark ? HALO_DARK : HALO_BACKGROUND, opacity: live ? 1 : 0 }}
-        />
+        <div ref={haloWrapRef} aria-hidden="true" className="pointer-events-none absolute inset-0">
+          <div
+            ref={haloRef}
+            className="absolute left-1/2 top-1/2 aspect-square -translate-x-1/2 -translate-y-1/2 rounded-full transition-opacity duration-[250ms] motion-reduce:transition-none"
+            style={{ width: haloSize, background: dark ? HALO_DARK : HALO_BACKGROUND, opacity: live ? 1 : 0 }}
+          />
+        </div>
         <div
           ref={hostRef}
           aria-hidden="true"
@@ -1123,7 +1160,7 @@ export function Globe({
           />
         ) : null}
         {live ? (
-          <div className="absolute bottom-3 right-3 z-10 flex flex-col gap-1.5">
+          <div ref={controlsRef} className="absolute bottom-3 right-3 z-10 flex flex-col gap-1.5">
             <button
               type="button"
               aria-label="Zoom in"

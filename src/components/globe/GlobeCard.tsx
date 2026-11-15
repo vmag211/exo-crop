@@ -42,14 +42,23 @@ export function placeGlobeCard(
   show: boolean,
 ): void {
   if (!show) {
-    if (anchor.style.visibility !== "hidden") anchor.style.visibility = "hidden";
+    // Hidden by opacity and inert, not by visibility: an element that is still fading in is not yet
+    // focusable by visibility (the reduced-motion rule makes every change a 0.01 ms transition), and
+    // inert takes effect at once. Inert also keeps a hidden card out of the tab order and the reader.
+    if (!anchor.inert) {
+      anchor.inert = true;
+      anchor.style.opacity = "0";
+    }
     return;
   }
   const h = Number(anchor.dataset.cardH) || 150;
   const flipX = x + GAP + CARD_W > frameW - EDGE && x - GAP - CARD_W >= EDGE;
   const flipY = y - GAP - h < EDGE && y + GAP + h <= frameH - EDGE;
   anchor.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
-  if (anchor.style.visibility !== "visible") anchor.style.visibility = "visible";
+  if (anchor.inert) {
+    anchor.inert = false;
+    anchor.style.opacity = "1";
+  }
   const side = `${flipX ? 1 : 0}${flipY ? 1 : 0}`;
   if (anchor.dataset.side === side) return;
   anchor.dataset.side = side;
@@ -98,6 +107,7 @@ export function GlobeCard({
 
   useEffect(() => {
     if (!focusIn) return;
+    // The layout effect above has already pinned the card, which makes it focusable.
     (primaryRef.current ?? closeRef.current)?.focus();
   }, [focusIn]);
 
@@ -138,11 +148,16 @@ export function GlobeCard({
   const go = action;
 
   return (
-    <div ref={anchorRef} className="pointer-events-none absolute left-0 top-0 z-20" style={{ visibility: "hidden" }}>
+    <div ref={anchorRef} inert className="pointer-events-none absolute left-0 top-0 z-20" style={{ opacity: 0 }}>
+      {/* Where the point is, and a thin teal leader to the card. The pale outline keeps both visible on dark ocean. */}
+      <span
+        aria-hidden="true"
+        className="absolute left-0 top-0 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-paper bg-teal"
+      />
       <span
         data-globe-leader
         aria-hidden="true"
-        className="absolute left-0 top-0 h-px bg-teal"
+        className="absolute left-0 top-0 h-px bg-teal shadow-[0_0_0_1px_rgb(255_255_255/0.55)]"
         style={{ width: LEADER, transformOrigin: "0 0", transform: "rotate(-45deg)" }}
       />
       <div
@@ -167,7 +182,14 @@ export function GlobeCard({
         </button>
         <p className="pr-8 font-display text-[17px] font-semibold leading-snug">{title}</p>
         {detail ? <p className="mt-1 text-[14px] leading-[1.45] text-muted">{detail}</p> : null}
-        <p className="figure mt-2 text-[13px] text-loam-2">{coords}</p>
+        <p className="mt-2 text-[13px] text-loam-2">
+          {coords.split(", ").map((part, i) => (
+            <span key={part}>
+              {i > 0 ? ", " : ""}
+              <span className="figure">{part}</span>
+            </span>
+          ))}
+        </p>
         {note ? <p className="mt-2 text-[14px] leading-[1.45] text-muted">{note}</p> : null}
         {go ? (
           <button
