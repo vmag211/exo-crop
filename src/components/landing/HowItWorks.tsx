@@ -116,7 +116,7 @@ const STEPS: { title: string; body: string; picture: ReactNode }[] = [
 export function HowItWorks() {
   const last = STEPS.length - 1;
   return (
-    <section id="how" aria-labelledby="how-heading" className="scroll-mt-20 py-24">
+    <section id="how" aria-labelledby="how-heading" className="scroll-mt-20 py-20">
       <div className="mx-auto w-full max-w-[1280px] px-10">
         <p className="text-[14px] font-medium text-teal">How it works</p>
         <h2
@@ -125,7 +125,7 @@ export function HowItWorks() {
         >
           From orbit to the furrow
         </h2>
-        <p className="mt-4 max-w-[62ch] text-[18px] leading-relaxed text-loam-2">
+        <p className="mt-4 max-w-[34em] text-[18px] leading-relaxed text-loam-2">
           Exo Crop reads 25 years of NASA satellite records and USDA field records for one field, then compares the
           rotations you could grow on it.
         </p>
@@ -135,11 +135,7 @@ export function HowItWorks() {
             <li key={step.title}>
               {/* Numbered node, then a line that runs on to the next node across the column gap (-mr-10). */}
               <div aria-hidden="true" className="flex items-center">
-                <span
-                  className={`figure flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-teal text-[14px] ${
-                    i === last ? "bg-teal text-paper" : "bg-cream text-teal"
-                  }`}
-                >
+                <span className="figure flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-teal bg-cream text-[14px] text-teal">
                   {String(i + 1).padStart(2, "0")}
                 </span>
                 {i < last ? <span className="-mr-10 h-px flex-1 bg-teal/50" /> : null}
