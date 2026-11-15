@@ -140,9 +140,9 @@ export function ScenarioPicker({ fieldId, activeKey, className = "" }: ScenarioP
 
   return (
     <section className={className}>
-      <h2 id={headingId} className="text-[20px]">
+      <h3 id={headingId} className="text-h4">
         What if summers change?
-      </h2>
+      </h3>
 
       <div
         role="radiogroup"

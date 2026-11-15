@@ -405,7 +405,8 @@ export function LayerMap({ layer, yearIndex, field, others, fieldCell, titleId, 
           {markers.map((m) =>
             m.current ? (
               <g key={m.id} pointerEvents="none">
-                <circle cx={m.x} cy={m.y} r={DOT_RADIUS} fill="var(--color-paper)" />
+                {/* Your field: a teal dot in a white ring (a hairline keeps the ring visible on the palest squares). */}
+                <circle cx={m.x} cy={m.y} r={DOT_RADIUS} fill="var(--color-paper)" stroke="var(--color-loam)" strokeOpacity={0.3} strokeWidth={1} />
                 <circle cx={m.x} cy={m.y} r={5.5} fill="var(--color-teal)" />
               </g>
             ) : (
@@ -419,8 +420,18 @@ export function LayerMap({ layer, yearIndex, field, others, fieldCell, titleId, 
                 onMouseLeave={() => setHotMarker(null)}
               >
                 <circle cx={m.x} cy={m.y} r={13} fill="transparent" />
-                <circle cx={m.x} cy={m.y} r={hotMarker === m.id ? DOT_RADIUS + 1.5 : 7.5} fill="var(--color-paper)" style={{ transition: "r 150ms ease-out" }} />
-                <circle cx={m.x} cy={m.y} r={4.5} fill="var(--color-paper)" stroke="var(--color-teal)" strokeWidth={2.25} />
+                {/* The other example fields: a dark loam-2 dot in a white ring, which grows when pointed at. */}
+                <circle
+                  cx={m.x}
+                  cy={m.y}
+                  r={hotMarker === m.id ? DOT_RADIUS + 1.5 : 7.5}
+                  fill="var(--color-paper)"
+                  stroke="var(--color-loam)"
+                  strokeOpacity={0.3}
+                  strokeWidth={1}
+                  style={{ transition: "r 150ms ease-out" }}
+                />
+                <circle cx={m.x} cy={m.y} r={4.5} fill="var(--color-loam-2)" />
               </g>
             ),
           )}

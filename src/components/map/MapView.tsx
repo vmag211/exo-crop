@@ -1,8 +1,12 @@
 "use client";
 
-// Map and what-ifs (?view=map): the six-county layer map on the left; layer switcher, year slider,
-// legend and the what-if picker in a right column. Everything is drawn from data/maps/*.json
-// (0.1 degree grids), offline, with hand-built SVG.
+// Map and what-ifs (?view=map). Two maps share this view:
+//
+//  - A field inside the six Charlotte-area counties gets the layer map: the map on the left; the
+//    layer switcher, year slider, legend and the what-if picker in a controls column on the right.
+//    Everything is drawn from data/maps/*.json (0.1 degree grids), offline, with hand-built SVG.
+//  - Any other field (a live field anywhere on Earth, or the frozen Honduras field) gets
+//    LocalMap: NASA satellite pictures around the point, because those grids do not reach it.
 //
 // The layer files carry no per-scenario values, so the grid always shows the years on file ("measured
 // years" once the data is real, not sample). When a what-if is active, a banner says so and links to
@@ -25,10 +29,14 @@ import {
   type ParsedLayer,
 } from "@/components/map/layerModel";
 import { DOCUMENTED_SOURCES } from "@/components/map/layerSources";
+import { LocalMap } from "@/components/map/LocalMap";
+import { MapHeader } from "@/components/map/MapHeader";
 import { ScenarioPicker } from "@/components/map/ScenarioPicker";
 import { YearSlider } from "@/components/map/YearSlider";
 import { buttonClass } from "@/components/shared/Button";
 import { Card } from "@/components/shared/Card";
+import { Chip } from "@/components/shared/Chip";
+import { fieldInfo } from "@/components/shared/fieldMeta";
 import { Icon } from "@/components/shared/Icon";
 import { fieldHref } from "@/components/shared/nav";
 import { isBaseline, scenarioFromParam } from "@/components/shared/scenarios";
@@ -71,7 +79,14 @@ function prepare(layers: MapViewProps["layers"]): Record<MapLayerId, Prepared> {
   return out;
 }
 
-export function MapView({ field, fields, layers, glossary }: MapViewProps) {
+/** The six-county layer map for a field inside the counties; satellite pictures for a field anywhere else. */
+export function MapView(props: MapViewProps) {
+  const info = fieldInfo(props.field);
+  if (!info.inSixCounties) return <LocalMap field={props.field} info={info} glossary={props.glossary} />;
+  return <SixCountyMap {...props} />;
+}
+
+function SixCountyMap({ field, fields, layers, glossary }: MapViewProps) {
   const scenario = scenarioFromParam(useSearchParams().get("scenario"));
   const [layerId, setLayerId] = useState<MapLayerId>("water-stress");
   // The year is kept as a number, so changing layer keeps the same year where the new file has it.
@@ -117,26 +132,21 @@ export function MapView({ field, fields, layers, glossary }: MapViewProps) {
 
   return (
     <section aria-labelledby={headingId}>
-      <header className="max-w-[640px]">
-        <h2 id={headingId} className="font-display text-[32px] font-semibold leading-tight tracking-tight">
-          Map and what-ifs
-        </h2>
-        <p className="mt-2 text-[17px] leading-snug text-loam-2">
-          Six counties around Charlotte, one layer at a time. Choose a layer, slide through the years, and find your field.
-        </p>
-      </header>
+      <MapHeader id={headingId} title="Map and what-ifs">
+        Six counties around Charlotte, one layer at a time. Choose a layer, slide through the years, and find your field.
+      </MapHeader>
 
-      <div className="mt-6 grid grid-cols-[minmax(0,1fr)_320px] items-start gap-6">
+      <div className="mt-8 grid grid-cols-[minmax(0,1fr)_340px] items-start gap-6">
         {/* Left: the map. */}
         <div className="min-w-0">
           <div aria-live="polite">
             {showScenario ? (
-              <div className="mb-4 rounded-control border border-sage bg-teal-soft px-5 py-4">
-                <p className="font-display text-[18px] font-semibold leading-snug tracking-tight">
+              <div className="mb-4 rounded-card border border-sage bg-teal-soft px-5 py-4">
+                <p className="text-h4">
                   {scenario.showing}
                   {scenario.detail ? `: ${scenario.detail}` : ""}
                 </p>
-                <p className="mt-1 text-[15px] leading-snug text-loam">
+                <p className="mt-1 text-small text-loam">
                   {layer ? (
                     <>
                       The map shows {layer.mock ? "the years on file" : "measured years"}, <span className="figure">{yearSpan(layer.years)}</span>, not this what-if: the map has no
@@ -147,9 +157,7 @@ export function MapView({ field, fields, layers, glossary }: MapViewProps) {
                   )}{" "}
                   Your rotation scores are where it shows up.
                 </p>
-                {/* text-paper! (important) works around the unlayered `a { color }` rule in globals.css, which
-                    would otherwise paint this label green on the green button. */}
-                <Link href={fieldHref(field.id, { view: "compare", scenario: scenario.key })} className={buttonClass("primary", "md", "mt-3 text-paper!")}>
+                <Link href={fieldHref(field.id, { view: "compare", scenario: scenario.key })} className={buttonClass("primary", "md", "mt-3")}>
                   See how the rotations compare
                   <Icon name="arrowRight" />
                 </Link>
@@ -174,24 +182,36 @@ export function MapView({ field, fields, layers, glossary }: MapViewProps) {
           {layer ? <LayerSource layer={layer} /> : null}
         </div>
 
-        {/* Right: controls, legend, what-ifs. */}
-        <div className="flex flex-col gap-3">
-          <section aria-labelledby={layerHeadingId}>
-            <h3 id={layerHeadingId} className="mb-2 font-display text-[17px] font-semibold tracking-tight">
-              Layer
-            </h3>
-            <LayerSwitcher value={layerId} onChange={setLayerId} status={status} labelledBy={layerHeadingId} />
-          </section>
+        {/* Right: one controls card (layer, year, legend, meaning), then the what-ifs. */}
+        <div className="flex flex-col gap-4">
+          <Card padded={false} className="divide-y divide-line">
+            <section aria-labelledby={layerHeadingId} className="px-5 py-4">
+              <h3 id={layerHeadingId} className="text-h4">
+                Layer
+              </h3>
+              <div className="mt-3">
+                <LayerSwitcher value={layerId} onChange={setLayerId} status={status} labelledBy={layerHeadingId} />
+              </div>
+            </section>
 
-          {layer ? (
-            <>
-              <YearSlider years={layer.years} index={yearIndex} onChange={(i) => setPickedYear(layer.years[i] ?? null)} changesOverTime={layer.changesOverTime} />
-              <LayerLegend layer={layer} yearIndex={yearIndex} />
-              {glossary ? <WhatDoesThisMean glossary={glossary} glossaryKey={GLOSSARY_KEY[layerId]} /> : null}
-            </>
-          ) : null}
+            {layer ? (
+              <>
+                <div className="px-5 py-4">
+                  <YearSlider years={layer.years} index={yearIndex} onChange={(i) => setPickedYear(layer.years[i] ?? null)} changesOverTime={layer.changesOverTime} />
+                </div>
+                <div className="px-5 py-4">
+                  <LayerLegend layer={layer} yearIndex={yearIndex} />
+                </div>
+                {glossary ? (
+                  <div className="px-5 py-4">
+                    <WhatDoesThisMean glossary={glossary} glossaryKey={GLOSSARY_KEY[layerId]} />
+                  </div>
+                ) : null}
+              </>
+            ) : null}
+          </Card>
 
-          <Card padded={false} className="mt-1 px-4 py-4">
+          <Card padded={false} className="px-5 py-4">
             <ScenarioPicker fieldId={field.id} activeKey={scenario.key} />
           </Card>
         </div>
@@ -219,34 +239,50 @@ function LayerPanel({
 }) {
   const year = layer.years[yearIndex];
   const onMap = isOnMap(field.lat, field.lon);
+  const othersOnMap = others.some((o) => isOnMap(o.lat, o.lon));
 
   return (
     <Card padded={false} className="overflow-hidden">
       <div className="flex items-start justify-between gap-4 px-5 pt-4 pb-3.5">
         <div className="min-w-0">
-          <h3 id={titleId} className="font-display text-[22px] font-semibold leading-tight tracking-tight">
-            {LAYER_LABEL[layer.id]} in <span className="figure text-[21px] font-medium">{year}</span>
+          <h3 id={titleId} className="text-h3">
+            {LAYER_LABEL[layer.id]} in <span className="figure text-[22px] font-medium">{year}</span>
           </h3>
-          <p className="mt-1 text-[14px] leading-snug text-loam-2">{layer.title}</p>
+          <p className="mt-1 text-small text-loam-2">{layer.title}</p>
         </div>
         {layer.mock ? (
-          <span className="mt-0.5 inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-cream px-3 py-1 text-[13px] font-medium leading-none text-loam-2">
-            <Icon name="info" size={16} />
+          <Chip tone="wheat" icon="info">
             Sample data
-          </span>
+          </Chip>
         ) : null}
       </div>
 
       <LayerMap layer={layer} yearIndex={yearIndex} field={field} others={others} fieldCell={fieldCell} titleId={titleId} noteId={noteId} />
 
-      <div className="px-5 pt-3 pb-4">
-        <p id={noteId} className="text-[14px] leading-snug text-loam-2">
+      <div className="px-5 pt-3.5 pb-4">
+        <p id={noteId} className="text-small text-loam-2">
           About <span className="figure">{layer.cellKm}</span> km cells: satellites see kilometres, not your fence line.
         </p>
-        <p className="mt-1 text-[13px] leading-snug text-muted">Point at a square, or tab to the map and use the arrow keys, to read its value.</p>
-        {!onMap ? <p className="mt-1 text-[13px] leading-snug text-muted">Your field lies outside these six counties, so it is not marked.</p> : null}
+        <p className="mt-1 text-caption text-muted">Point at a square, or tab to the map and use the arrow keys, to read its value.</p>
+        {onMap || othersOnMap ? (
+          <p className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-caption text-loam-2">
+            {onMap ? (
+              <span className="inline-flex items-center gap-2">
+                <span aria-hidden="true" className="size-3.5 rounded-full border-[3px] border-paper bg-teal ring-1 ring-loam/30" />
+                Your field
+              </span>
+            ) : null}
+            {othersOnMap ? (
+              <span className="inline-flex items-center gap-2">
+                <span aria-hidden="true" className="size-3.5 rounded-full border-[3px] border-paper bg-loam-2 ring-1 ring-loam/30" />
+                Other example fields (open one to see its story)
+              </span>
+            ) : null}
+          </p>
+        ) : null}
+        {!onMap ? <p className="mt-1 text-caption text-muted">Your field lies outside the area drawn here, so it is not marked.</p> : null}
         {onMap && !fieldCell ? (
-          <p className="mt-1 text-[13px] leading-snug text-muted">No grid cell covers your field, so no value is outlined for it.</p>
+          <p className="mt-1 text-caption text-muted">No grid cell covers your field, so no value is outlined for it.</p>
         ) : null}
       </div>
     </Card>
@@ -282,14 +318,14 @@ function LayerSource({ layer }: { layer: ParsedLayer }) {
   const grid = `The grid is ${cellSizeInWords(layer)}, ${yearSpan(layer.years)}.`;
 
   if (sources.length === 0) {
-    return <p className="mt-3 text-[13px] leading-snug text-muted">Source not recorded in the layer file. {grid}</p>;
+    return <p className="mt-3 text-caption text-muted">Source not recorded in the layer file. {grid}</p>;
   }
   const note = [grid, own ? null : documented.gap].filter(Boolean).join(" ");
   return (
     <div className="mt-3">
       <SourceCaption sources={sources} note={note} />
       {own ? null : (
-        <p className="mt-1 text-[13px] leading-snug text-muted">The map data does not list its sources; these are the datasets documented for this layer.</p>
+        <p className="mt-1 text-caption text-muted">The map data does not list its sources; these are the datasets documented for this layer.</p>
       )}
     </div>
   );

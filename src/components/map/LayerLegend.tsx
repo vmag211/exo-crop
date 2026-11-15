@@ -25,19 +25,19 @@ export function LayerLegend({ layer, yearIndex }: { layer: ParsedLayer; yearInde
   const edges = layer.edges;
   // Cells drawn hatched on the map: no number that year (every cell, when none has one).
   const noData = layer.cells.length - (stats ? stats.valid : 0);
-  // The two ends of the break-point row are pinned to the edges and 57 px is all each step gets.
+  // The two ends of the break-point row are pinned to the edges and about 59 px is all each step gets.
   // Labels of 5 or more characters would touch, so then the two break points beside the ends go.
   const crowded = edges !== null && edges.length > 4 && edges.some((edge) => formatValue(layer, edge).length > 4);
 
   return (
-    <div className="rounded-control border border-line bg-paper px-4 py-3.5">
-      <h3 className="text-[16px] leading-snug">
+    <div>
+      <h3 className="text-h4">
         {titleMain}
-        {titleNote ? <span className="block text-[14px] font-normal text-muted">{titleNote}</span> : null}
+        {titleNote ? <span className="block text-small font-normal text-muted">{titleNote}</span> : null}
       </h3>
-      <p className="mt-1 text-[13px] leading-snug text-muted">{scaleLine}</p>
+      <p className="mt-1 text-caption leading-snug text-muted">{scaleLine}</p>
 
-      <p className="mt-3.5 text-[13px] leading-snug text-muted">
+      <p className="mt-3.5 text-caption leading-snug text-muted">
         How many <span className="figure">{layer.cellKm}</span> km squares fall in each colour band, <span className="figure">{year}</span>
       </p>
       <ol className="mt-1.5 grid gap-x-0.5" style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}>
@@ -46,7 +46,7 @@ export function LayerLegend({ layer, yearIndex }: { layer: ParsedLayer; yearInde
           return (
             <li key={step.label} className="flex min-w-0 flex-col">
               <span aria-hidden="true" className="flex h-11 flex-col items-center justify-end">
-                <span className="figure text-[13px] leading-none text-loam-2">{cells}</span>
+                <span className="figure text-caption leading-none text-loam-2">{cells}</span>
                 <span
                   className="mt-1 w-full rounded-t-[3px] bg-loam/20 transition-[height] duration-200 ease-out"
                   style={{ height: `${((cells / peak) * BAR_MAX_PX).toFixed(1)}px` }}
@@ -58,7 +58,7 @@ export function LayerLegend({ layer, yearIndex }: { layer: ParsedLayer; yearInde
                 style={{ background: step.color }}
               />
               {edges ? null : (
-                <span aria-hidden="true" className="figure mt-1.5 text-center text-[14px] leading-none text-loam-2">
+                <span aria-hidden="true" className="figure mt-1.5 text-center text-small leading-none text-loam-2">
                   {step.label}
                 </span>
               )}
@@ -73,7 +73,7 @@ export function LayerLegend({ layer, yearIndex }: { layer: ParsedLayer; yearInde
 
       {/* Continuous layers: the number where each step starts, under the joins. */}
       {edges ? (
-        <div aria-hidden="true" className="figure relative mt-1.5 h-4 text-[14px] leading-none text-loam-2">
+        <div aria-hidden="true" className="figure relative mt-1.5 h-4 text-caption leading-none text-loam-2">
           {edges.map((edge, i) => {
             if (crowded && (i === 1 || i === edges.length - 2)) return null;
             const end = i === 0 ? "left-0" : i === edges.length - 1 ? "right-0" : "-translate-x-1/2";
@@ -86,14 +86,14 @@ export function LayerLegend({ layer, yearIndex }: { layer: ParsedLayer; yearInde
         </div>
       ) : null}
 
-      <div className="mt-2.5 flex justify-between gap-3 text-[13px] leading-snug text-loam-2">
+      <div className="mt-2.5 flex justify-between gap-3 text-caption leading-snug text-loam-2">
         <span>{layer.legendLow ?? "Lower"}</span>
         <span className="text-right">{layer.legendHigh ?? "Higher"}</span>
       </div>
 
       {/* Key for the hatched squares the map draws where a cell has no number that year. */}
       {noData > 0 ? (
-        <p className="mt-2.5 flex items-center gap-2 text-[14px] leading-snug text-loam-2">
+        <p className="mt-2.5 flex items-center gap-2 text-small leading-snug text-loam-2">
           <span aria-hidden="true" className="fill-bare-hatch h-3.5 w-6 shrink-0 rounded-[3px] border border-loam/10" />
           <span>
             No data: <span className="figure">{noData}</span> {noData === 1 ? "square" : "squares"} in <span className="figure">{year}</span>
@@ -101,7 +101,7 @@ export function LayerLegend({ layer, yearIndex }: { layer: ParsedLayer; yearInde
         </p>
       ) : null}
 
-      <p className="mt-3 border-t border-line pt-3 text-[13px] leading-snug text-loam-2">
+      <p className="mt-3 border-t border-line pt-3 text-caption leading-snug text-loam-2">
         {stats ? (
           stats.min === stats.max ? (
             <>
