@@ -15,6 +15,7 @@ import Link from "next/link";
 import { CARD_CLASS } from "@/components/shared/Card";
 import { historyParts } from "@/components/shared/crops";
 import { CropHistoryStrip } from "@/components/shared/CropHistoryStrip";
+import { uniqueSources } from "@/components/shared/format";
 import { Icon } from "@/components/shared/Icon";
 import { fieldHref } from "@/components/shared/nav";
 import { RiskLevel } from "@/components/shared/RiskLevel";
@@ -292,6 +293,8 @@ function RotationFigure({ field, mock }: { field: LoadedField; mock: boolean }) 
 
   const evidence = better && Array.isArray(better.evidence) ? better.evidence.filter((e) => isRecord(e) && typeof e.text === "string" && e.text.trim() !== "") : [];
   const evidenceSources = evidence.map((e) => e.source).filter((s) => isRecord(s) && typeof s.dataset === "string");
+  // The same list the caption prints (one line per source), so the count on the summary matches it.
+  const citedSources = uniqueSources(evidenceSources);
   const hasRows = today !== null || betterRow !== null;
 
   return (
@@ -332,9 +335,19 @@ function RotationFigure({ field, mock }: { field: LoadedField; mock: boolean }) 
             </div>
           ) : null}
 
-          <div className="mt-auto pt-7">
+          <div className="mt-7">
             {current && better ? <p className="mb-2 text-[13px] leading-snug text-muted">{FIT_NOTE}</p> : null}
-            <SourceCaption sources={evidenceSources} note={SEASON_BARS_NOTE} className="border-t border-line pt-3" />
+            <div className="border-t border-line pt-3">
+              <p className="text-caption text-muted">{SEASON_BARS_NOTE}</p>
+              {citedSources.length > 0 ? (
+                <details className="mt-2">
+                  <summary className="cursor-pointer text-[13px] text-muted hover:text-teal">
+                    Sources ({citedSources.length})
+                  </summary>
+                  <SourceCaption sources={citedSources} className="mt-2" />
+                </details>
+              ) : null}
+            </div>
             <div className="mt-4">
               <TextLink href={fieldHref(field.id, { view: "compare" })}>Compare all rotations</TextLink>
             </div>
@@ -356,6 +369,16 @@ function ClimateFigure({ field, mock }: { field: LoadedField; mock: boolean }) {
   const risky = findingById(field, "risky-seasons");
   const water = findingById(field, "water-trend");
 
+  // Both findings often cite the same record (NASA POWER): then name it once, at the foot of the card.
+  const riskyNames = new Set(risky ? sourcesOf(risky).map((s) => s.dataset) : []);
+  const waterNames = new Set(water ? sourcesOf(water).map((s) => s.dataset) : []);
+  const sharedSources =
+    risky !== null &&
+    water !== null &&
+    riskyNames.size > 0 &&
+    riskyNames.size === waterNames.size &&
+    [...riskyNames].every((name) => waterNames.has(name));
+
   return (
     <div className={`${CARD_CLASS} col-span-5 flex flex-col p-8`}>
       <article aria-labelledby="evidence-risky-title">
@@ -365,7 +388,9 @@ function ClimateFigure({ field, mock }: { field: LoadedField; mock: boolean }) {
             <div className="mt-5">
               <MonthlyBarsChart data={risky.chart?.data} />
             </div>
-            <SourceCaption sources={sourcesOf(risky)} className="mt-5 border-t border-line pt-3" />
+            {sharedSources ? null : (
+              <SourceCaption sources={sourcesOf(risky)} className="mt-5 border-t border-line pt-3" />
+            )}
           </>
         ) : (
           <>
@@ -386,7 +411,9 @@ function ClimateFigure({ field, mock }: { field: LoadedField; mock: boolean }) {
             <div className="mt-4">
               <LineChart data={water.chart?.data} />
             </div>
-            <SourceCaption sources={sourcesOf(water)} className="mt-5 border-t border-line pt-3" />
+            {sharedSources ? null : (
+              <SourceCaption sources={sourcesOf(water)} className="mt-5 border-t border-line pt-3" />
+            )}
           </>
         ) : (
           <>
@@ -399,6 +426,10 @@ function ClimateFigure({ field, mock }: { field: LoadedField; mock: boolean }) {
           </>
         )}
       </article>
+
+      {sharedSources ? (
+        <SourceCaption sources={[...sourcesOf(risky), ...sourcesOf(water)]} className="mt-8 border-t border-line pt-3" />
+      ) : null}
     </div>
   );
 }
@@ -432,22 +463,22 @@ export function EvidenceSection({ field }: { field: LoadedField | null }) {
     covered && covered.first !== covered.last ? `One field, ${covered.first}–${covered.last}` : "One field, year by year";
 
   return (
-    <section id="evidence" aria-labelledby="evidence-heading" className="scroll-mt-20 py-24">
+    <section id="evidence" aria-labelledby="evidence-heading" className="scroll-mt-20 py-20">
       <div className="mx-auto w-full max-w-[1280px] px-10">
-        <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-teal">{eyebrow}</p>
+        <p className="text-[14px] font-medium text-teal">{eyebrow}</p>
         <h2
           id="evidence-heading"
           className="mt-3 max-w-[22ch] font-display text-[40px] font-semibold leading-[1.06] tracking-[-0.03em] text-loam"
         >
-          Same field. Same rotation. Different climate.
+          What 25 years of records say about one field
         </h2>
-        <p className="mt-4 max-w-[62ch] text-[18px] leading-relaxed text-loam-2">
-          Here is {field.name}, {field.county}, as NASA and USDA data see it: the crops it has grown, when dry spells
+        <p className="mt-4 max-w-[34em] text-[18px] leading-relaxed text-loam-2">
+          Here is a field in {field.county}, as NASA and USDA data see it: the crops it has grown, when dry spells
           hit, how its water is changing, and how today&apos;s rotation compares with the alternatives.{" "}
           <TextLink href={fieldHref(field.id, { fromWelcome: true })}>Open this field</TextLink>
         </p>
 
-        <div className="mt-12 grid grid-cols-12 gap-6">
+        <div className="mt-12 grid grid-cols-12 items-start gap-6">
           <HistoryFigure field={field} mock={mock} />
           <RotationFigure field={field} mock={mock} />
           <ClimateFigure field={field} mock={mock} />
