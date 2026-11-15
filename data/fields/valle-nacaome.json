@@ -1,0 +1,1183 @@
+{
+  "_meta": {
+    "live": false,
+    "mock": false,
+    "region": "dry-corridor",
+    "country": "Honduras",
+    "countryCode": "HN",
+    "admin": "Valle",
+    "sourcesUnavailable": [
+      "MODIS/Terra Vegetation Indices 16-Day 250 m (MOD13Q1) via ORNL DAAC"
+    ],
+    "fetchedAt": "2026-11-15T00:00:00.000Z",
+    "cropHistoryAssumed": true,
+    "cropHistoryNote": "Assumed maize every year, the usual practice in the Dry Corridor: no field-level crop record was available for this point.",
+    "bareMonthsBasis": "crop-calendar",
+    "seasonShiftMonths": 0,
+    "units": "metric",
+    "coarse": true,
+    "note": "Analysed on demand from public NASA and USDA services. Not checked by hand.",
+    "frozen": true,
+    "frozenAt": "2026-11-15T00:00:00.000Z",
+    "liveId": "p-13500-n87500",
+    "locationEvidence": "No field-level crop map exists for Honduras. Point checked with OpenStreetMap reverse geocoding (Nacaome, Valle department) and Open-Meteo Copernicus DEM elevation 22 m. The Dry Corridor is a region FAO describes as characterised by recurrent droughts.",
+    "locationEvidenceUrl": "https://www.fao.org/fileadmin/user_upload/rlc/docs/DryCorridor.pdf"
+  },
+  "id": "valle-nacaome",
+  "name": "Nacaome valley field",
+  "county": "Valle, Honduras",
+  "lat": 13.5,
+  "lon": -87.5,
+  "cropHistory": [
+    {
+      "year": 2015,
+      "crop": "maize"
+    },
+    {
+      "year": 2016,
+      "crop": "maize"
+    },
+    {
+      "year": 2017,
+      "crop": "maize"
+    },
+    {
+      "year": 2018,
+      "crop": "maize"
+    },
+    {
+      "year": 2019,
+      "crop": "maize"
+    },
+    {
+      "year": 2020,
+      "crop": "maize"
+    },
+    {
+      "year": 2021,
+      "crop": "maize"
+    },
+    {
+      "year": 2022,
+      "crop": "maize"
+    },
+    {
+      "year": 2023,
+      "crop": "maize"
+    },
+    {
+      "year": 2024,
+      "crop": "maize"
+    },
+    {
+      "year": 2025,
+      "crop": "maize"
+    }
+  ],
+  "rotation": {
+    "label": "Maize every year",
+    "sequence": [
+      "maize"
+    ]
+  },
+  "findings": [
+    {
+      "id": "bare-months",
+      "headline": "Going by the usual crop calendar for maize every year (assumed), your field is likely bare October to May (no satellite greenness reading for this field). May and October bring above-average rain onto bare ground, which can wash soil away.",
+      "confidence": "low",
+      "chart": {
+        "kind": "months",
+        "data": {
+          "months": [
+            "Jan",
+            "Feb",
+            "Mar",
+            "Apr",
+            "May",
+            "Jun",
+            "Jul",
+            "Aug",
+            "Sep",
+            "Oct",
+            "Nov",
+            "Dec"
+          ],
+          "cover": [
+            "bare",
+            "bare",
+            "bare",
+            "bare",
+            "bare",
+            "crop",
+            "crop",
+            "crop",
+            "crop",
+            "bare",
+            "bare",
+            "bare"
+          ],
+          "ndvi": null,
+          "bareCount": 8
+        }
+      },
+      "sources": [
+        {
+          "dataset": "FAO GIEWS Country Brief: Honduras (primera and postrera maize seasons)",
+          "provider": "FAO",
+          "url": "https://www.fao.org/giews/countrybrief/country.jsp?code=HND"
+        }
+      ],
+      "level": "high",
+      "glossaryKey": "ndvi"
+    },
+    {
+      "id": "risky-seasons",
+      "headline": "Dry spells of 10 or more days in a row now hit July in about 27% of years (2011–2025), up from 9% in 2000–2010. There are about 208 days a year at 32 °C or hotter.",
+      "confidence": "medium",
+      "chart": {
+        "kind": "monthlyBars",
+        "data": {
+          "months": [
+            "Jan",
+            "Feb",
+            "Mar",
+            "Apr",
+            "May",
+            "Jun",
+            "Jul",
+            "Aug",
+            "Sep",
+            "Oct",
+            "Nov",
+            "Dec"
+          ],
+          "unit": "% of years",
+          "series": [
+            {
+              "key": "drySpellEarly",
+              "label": "Dry spells 2000–2010",
+              "values": [
+                100,
+                100,
+                100,
+                91,
+                27,
+                0,
+                9,
+                9,
+                0,
+                27,
+                100,
+                100
+              ]
+            },
+            {
+              "key": "drySpellRecent",
+              "label": "Dry spells 2011–2025",
+              "values": [
+                100,
+                100,
+                100,
+                93,
+                7,
+                7,
+                27,
+                13,
+                0,
+                7,
+                87,
+                100
+              ]
+            },
+            {
+              "key": "heatWave",
+              "label": "Heat waves 2011–2025",
+              "values": [
+                93,
+                100,
+                100,
+                100,
+                100,
+                60,
+                87,
+                87,
+                47,
+                20,
+                20,
+                87
+              ]
+            }
+          ]
+        }
+      },
+      "sources": [
+        {
+          "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+          "provider": "NASA",
+          "years": "2000–2026",
+          "resolution": "0.5° × 0.625° (about 50 km)",
+          "url": "https://power.larc.nasa.gov/"
+        }
+      ],
+      "level": "high",
+      "glossaryKey": "dry-spell"
+    },
+    {
+      "id": "water-trend",
+      "headline": "Your field's May–October rain shows no clear trend since 2000: the fitted rise of about 47 mm per decade cannot be told apart from year-to-year swings (average 1182 mm a season).",
+      "confidence": "medium",
+      "chart": {
+        "kind": "line",
+        "data": {
+          "metric": "May–October rainfall",
+          "unit": "mm",
+          "points": [
+            {
+              "year": 2000,
+              "value": 1296
+            },
+            {
+              "year": 2001,
+              "value": 816
+            },
+            {
+              "year": 2002,
+              "value": 1190
+            },
+            {
+              "year": 2003,
+              "value": 891
+            },
+            {
+              "year": 2004,
+              "value": 922
+            },
+            {
+              "year": 2005,
+              "value": 1250
+            },
+            {
+              "year": 2006,
+              "value": 763
+            },
+            {
+              "year": 2007,
+              "value": 1395
+            },
+            {
+              "year": 2008,
+              "value": 1733
+            },
+            {
+              "year": 2009,
+              "value": 987
+            },
+            {
+              "year": 2010,
+              "value": 1740
+            },
+            {
+              "year": 2011,
+              "value": 1573
+            },
+            {
+              "year": 2012,
+              "value": 1071
+            },
+            {
+              "year": 2013,
+              "value": 1144
+            },
+            {
+              "year": 2014,
+              "value": 1018
+            },
+            {
+              "year": 2015,
+              "value": 802
+            },
+            {
+              "year": 2016,
+              "value": 1123
+            },
+            {
+              "year": 2017,
+              "value": 1347
+            },
+            {
+              "year": 2018,
+              "value": 1164
+            },
+            {
+              "year": 2019,
+              "value": 992
+            },
+            {
+              "year": 2020,
+              "value": 1375
+            },
+            {
+              "year": 2021,
+              "value": 1130
+            },
+            {
+              "year": 2022,
+              "value": 1452
+            },
+            {
+              "year": 2023,
+              "value": 961
+            },
+            {
+              "year": 2024,
+              "value": 1393
+            },
+            {
+              "year": 2025,
+              "value": 1196
+            }
+          ],
+          "trend": {
+            "direction": "flat",
+            "perDecade": 46.7
+          }
+        }
+      },
+      "sources": [
+        {
+          "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+          "provider": "NASA",
+          "years": "2000–2026",
+          "resolution": "0.5° × 0.625° (about 50 km)",
+          "url": "https://power.larc.nasa.gov/"
+        }
+      ],
+      "level": "low",
+      "glossaryKey": "water-balance"
+    },
+    {
+      "id": "erosion",
+      "headline": "Erosion risk is medium: a flat 1.7% slope and typical soil erodibility (no soil survey here). About 7 heavy-rain days a year (over 25 mm) can wash soil off. Slope is read from a 90 m elevation model. (Rough estimate: typical values used for soil.)",
+      "confidence": "low",
+      "chart": {
+        "kind": "level",
+        "data": {
+          "level": "medium",
+          "reasons": [
+            {
+              "label": "Slope",
+              "value": "1.7% average, from a 90 m elevation model"
+            },
+            {
+              "label": "Soil",
+              "value": "No soil survey here: typical value used"
+            },
+            {
+              "label": "Heavy-rain days",
+              "value": "7 per year over 25 mm"
+            },
+            {
+              "label": "Bare months",
+              "value": "8"
+            }
+          ],
+          "index": 39.3,
+          "indexUnit": "t/ha/yr (bare-soil potential)",
+          "defaultsUsed": [
+            "soil"
+          ]
+        }
+      },
+      "sources": [
+        {
+          "dataset": "Copernicus DEM GLO-90 via the Open-Meteo Elevation API",
+          "provider": "Open-Meteo",
+          "resolution": "90 m",
+          "url": "https://open-meteo.com/en/docs/elevation-api"
+        },
+        {
+          "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+          "provider": "NASA",
+          "years": "2000–2026",
+          "resolution": "0.5° × 0.625° (about 50 km)",
+          "url": "https://power.larc.nasa.gov/"
+        }
+      ],
+      "level": "medium",
+      "glossaryKey": "erosion-risk"
+    },
+    {
+      "id": "frost",
+      "headline": "No frost risk here. Heat is the risk: March and April are the hottest months, with daytime highs averaging about 36 °C.",
+      "confidence": "high",
+      "chart": {
+        "kind": "dateRange",
+        "data": {
+          "lastSpringFrost": null,
+          "firstFallFrost": null,
+          "frostFreeDays": 365,
+          "thresholdF": 32,
+          "note": "Frost has not occurred at this site in 26 years of NASA POWER data."
+        }
+      },
+      "sources": [
+        {
+          "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+          "provider": "NASA",
+          "years": "2000–2026",
+          "resolution": "0.5° × 0.625° (about 50 km)",
+          "url": "https://power.larc.nasa.gov/"
+        }
+      ],
+      "level": "low",
+      "glossaryKey": "frost-risk"
+    }
+  ],
+  "strategies": [
+    {
+      "id": "maize-alone",
+      "name": "Maize every year",
+      "sequence": [
+        "maize"
+      ],
+      "isCurrent": true,
+      "summary": "What your field is assumed to grow now: no crop record was available for this point.",
+      "scores": {
+        "water": 65,
+        "soil": 47,
+        "erosion": 51,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 76,
+        "market": 68
+      },
+      "why": "We assume your field grows maize every year now, because no crop record was available for this point. We score it the same way as the options, so you can compare. Its weakest points here are pest-cycle break and nitrogen.",
+      "evidence": [
+        {
+          "text": "A 10+ day dry spell shows up in about 11% of growing-season months.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "About 208 days a year reach 32 °C or hotter.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "About 7 days a year bring over 25 mm of rain.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "Slope averages about 2% here; erosion risk on bare soil is medium.",
+          "source": {
+            "dataset": "Copernicus DEM GLO-90 via the Open-Meteo Elevation API",
+            "provider": "Open-Meteo",
+            "resolution": "90 m",
+            "url": "https://open-meteo.com/en/docs/elevation-api"
+          }
+        },
+        {
+          "text": "Seasonal crop water need (FAO): maize 500-800 mm.",
+          "source": {
+            "dataset": "Irrigation Water Management Training Manual 3: Irrigation Water Needs, Ch. 2 Crop water needs (Table 4 growing periods, Table 5 seasonal crop water needs)",
+            "provider": "FAO",
+            "url": "https://www.fao.org/4/s2022e/s2022e02.htm"
+          }
+        },
+        {
+          "text": "Rooting depth (FAO-56): maize 1.0-1.7 m.",
+          "source": {
+            "dataset": "FAO Irrigation and Drainage Paper 56, Crop evapotranspiration, Ch. 8 (Table 22: rooting depth and depletion fraction)",
+            "provider": "FAO",
+            "url": "https://www.fao.org/4/x0490e/x0490e0e.htm"
+          }
+        },
+        {
+          "text": "Bare months are modelled from a typical rainy-season crop calendar (primera and postrera, moved to this place's rains), not measured by satellite.",
+          "source": {
+            "dataset": "FAO GIEWS Country Brief: Honduras (primera and postrera maize seasons)",
+            "provider": "FAO",
+            "url": "https://www.fao.org/giews/countrybrief/country.jsp?code=HND"
+          }
+        }
+      ],
+      "benefits": [
+        "No new equipment, seed or markets needed: you already know how to grow it.",
+        "Its strongest score here is heat and frost fit (76/100)."
+      ],
+      "gaps": [
+        "Missing field data: how much water the soil can store (no soil survey data for this point).",
+        "No field-level crop record was available for this point, so your current rotation is an assumption.",
+        "Scores come from a crop facts table and the climate record for this point, not from trials on your field.",
+        "Market scores are general judgements here: local prices were not available for this run."
+      ],
+      "checkLocally": [
+        "Ask your national agricultural institute (DICTA in Honduras, ICTA in Guatemala, CENTA in El Salvador, INTA in Nicaragua) which single change would help your field most."
+      ]
+    },
+    {
+      "id": "maize-mucuna",
+      "name": "Maize + velvet bean (mucuna) cover",
+      "sequence": [
+        "maize",
+        "velvet bean"
+      ],
+      "isCurrent": false,
+      "summary": "Maize with velvet bean (mucuna) sown into it mid-season, left as a mulch through the dry season.",
+      "scores": {
+        "water": 59,
+        "soil": 88,
+        "erosion": 100,
+        "nitrogen": 73,
+        "pests": 20,
+        "climateFit": 83,
+        "market": 66
+      },
+      "why": "Your field is bare about 8 months a year; this rotation cuts that to about 0. More different crops break pest, disease and weed cycles. A vigorous tropical legume adds nitrogen and a thick mulch that holds soil and moisture; in northern Honduras this 'abonera' system about doubled maize yields.",
+      "evidence": [
+        {
+          "text": "A 10+ day dry spell shows up in about 11% of growing-season months.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "About 208 days a year reach 32 °C or hotter.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "About 7 days a year bring over 25 mm of rain.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "Slope averages about 2% here; erosion risk on bare soil is medium.",
+          "source": {
+            "dataset": "Copernicus DEM GLO-90 via the Open-Meteo Elevation API",
+            "provider": "Open-Meteo",
+            "resolution": "90 m",
+            "url": "https://open-meteo.com/en/docs/elevation-api"
+          }
+        },
+        {
+          "text": "Seasonal crop water need (FAO): maize 500-800 mm.",
+          "source": {
+            "dataset": "Irrigation Water Management Training Manual 3: Irrigation Water Needs, Ch. 2 Crop water needs (Table 4 growing periods, Table 5 seasonal crop water needs)",
+            "provider": "FAO",
+            "url": "https://www.fao.org/4/s2022e/s2022e02.htm"
+          }
+        },
+        {
+          "text": "Rooting depth (FAO-56): maize 1.0-1.7 m.",
+          "source": {
+            "dataset": "FAO Irrigation and Drainage Paper 56, Crop evapotranspiration, Ch. 8 (Table 22: rooting depth and depletion fraction)",
+            "provider": "FAO",
+            "url": "https://www.fao.org/4/x0490e/x0490e0e.htm"
+          }
+        },
+        {
+          "text": "Bare months are modelled from a typical rainy-season crop calendar (primera and postrera, moved to this place's rains), not measured by satellite.",
+          "source": {
+            "dataset": "FAO GIEWS Country Brief: Honduras (primera and postrera maize seasons)",
+            "provider": "FAO",
+            "url": "https://www.fao.org/giews/countrybrief/country.jsp?code=HND"
+          }
+        }
+      ],
+      "benefits": [
+        "About 8 fewer bare months a year than now.",
+        "Adds about 150 kg N/ha a year from legumes (an estimate from our crop table).",
+        "Continuous maize-mucuna fields in northern Honduras had higher organic matter, infiltration and porosity.",
+        "The mulch smothers weeds and cuts weeding labour."
+      ],
+      "gaps": [
+        "The evidence comes from the humid Atlantic coast of Honduras; a drier or different climate may grow less mucuna and gain less.",
+        "Water use of velvet bean (mucuna cover) is a rough estimate, not a measured value.",
+        "Missing field data: how much water the soil can store (no soil survey data for this point).",
+        "No field-level crop record was available for this point, so your current rotation is an assumption.",
+        "Scores come from a crop facts table and the climate record for this point, not from trials on your field.",
+        "Market scores are general judgements here: local prices were not available for this run."
+      ],
+      "checkLocally": [
+        "Ask your national agricultural institute (DICTA in Honduras, ICTA in Guatemala, CENTA in El Salvador, INTA in Nicaragua) whether mucuna survives your dry season.",
+        "Mucuna seed contains L-dopa: do not eat or feed it without processing.",
+        "Relay-sow after maize flowering so the vine does not smother the maize."
+      ]
+    },
+    {
+      "id": "maize-beans",
+      "name": "Maize (primera) → Beans (postrera)",
+      "sequence": [
+        "maize (primera)",
+        "beans (postrera)"
+      ],
+      "isCurrent": false,
+      "summary": "Maize in the first rains, then beans in the second rains, on the same plot every year.",
+      "scores": {
+        "water": 25,
+        "soil": 59,
+        "erosion": 65,
+        "nitrogen": 21,
+        "pests": 28,
+        "climateFit": 72,
+        "market": 78
+      },
+      "why": "More different crops break pest, disease and weed cycles. Your field is bare about 8 months a year; this rotation cuts that to about 6. Beans fix some nitrogen and use the second rainy season, giving a second harvest and food for the household.",
+      "evidence": [
+        {
+          "text": "A 10+ day dry spell shows up in about 11% of growing-season months.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "About 208 days a year reach 32 °C or hotter.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "About 7 days a year bring over 25 mm of rain.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "Slope averages about 2% here; erosion risk on bare soil is medium.",
+          "source": {
+            "dataset": "Copernicus DEM GLO-90 via the Open-Meteo Elevation API",
+            "provider": "Open-Meteo",
+            "resolution": "90 m",
+            "url": "https://open-meteo.com/en/docs/elevation-api"
+          }
+        },
+        {
+          "text": "Seasonal crop water need (FAO): maize 500-800 mm; beans 300-500 mm.",
+          "source": {
+            "dataset": "Irrigation Water Management Training Manual 3: Irrigation Water Needs, Ch. 2 Crop water needs (Table 4 growing periods, Table 5 seasonal crop water needs)",
+            "provider": "FAO",
+            "url": "https://www.fao.org/4/s2022e/s2022e02.htm"
+          }
+        },
+        {
+          "text": "Rooting depth (FAO-56): maize 1.0-1.7 m; beans 0.6-0.9 m.",
+          "source": {
+            "dataset": "FAO Irrigation and Drainage Paper 56, Crop evapotranspiration, Ch. 8 (Table 22: rooting depth and depletion fraction)",
+            "provider": "FAO",
+            "url": "https://www.fao.org/4/x0490e/x0490e0e.htm"
+          }
+        },
+        {
+          "text": "Bare months are modelled from a typical rainy-season crop calendar (primera and postrera, moved to this place's rains), not measured by satellite.",
+          "source": {
+            "dataset": "FAO GIEWS Country Brief: Honduras (primera and postrera maize seasons)",
+            "provider": "FAO",
+            "url": "https://www.fao.org/giews/countrybrief/country.jsp?code=HND"
+          }
+        }
+      ],
+      "benefits": [
+        "About 2 fewer bare months a year than now.",
+        "Adds about 25 kg N/ha a year from legumes (an estimate from our crop table).",
+        "More harvests per year to sell.",
+        "A second crop in the same year: beans are a staple and sell in local markets.",
+        "Beans fix some nitrogen, so the next maize needs a little less fertilizer."
+      ],
+      "gaps": [
+        "Beans in the second rains depend on September-October rain: in a dry year they can fail.",
+        "The bean pests listed in our table (bean golden mosaic virus, web blight in wet years) are general regional knowledge.",
+        "Missing field data: how much water the soil can store (no soil survey data for this point).",
+        "No field-level crop record was available for this point, so your current rotation is an assumption.",
+        "Scores come from a crop facts table and the climate record for this point, not from trials on your field.",
+        "Market scores are general judgements here: local prices were not available for this run."
+      ],
+      "checkLocally": [
+        "Ask your national agricultural institute (DICTA in Honduras, ICTA in Guatemala, CENTA in El Salvador, INTA in Nicaragua) which bean varieties suit your second rains and how to manage whitefly and web blight."
+      ]
+    },
+    {
+      "id": "sorghum-maize",
+      "name": "Sorghum (maicillo) → Maize",
+      "sequence": [
+        "sorghum",
+        "maize"
+      ],
+      "isCurrent": false,
+      "summary": "Alternate sorghum and maize: sorghum rides out the mid-summer dry spell, maize follows it.",
+      "scores": {
+        "water": 75,
+        "soil": 49,
+        "erosion": 58,
+        "nitrogen": 26,
+        "pests": 44,
+        "climateFit": 85,
+        "market": 62
+      },
+      "why": "More different crops break pest, disease and weed cycles. Your field is bare about 8 months a year; this rotation cuts that to about 7. Switching crops breaks maize pest cycles and spreads the dry-spell risk over two crops that handle it differently.",
+      "evidence": [
+        {
+          "text": "A 10+ day dry spell shows up in about 11% of growing-season months.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "About 208 days a year reach 32 °C or hotter.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "About 7 days a year bring over 25 mm of rain.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "Slope averages about 2% here; erosion risk on bare soil is medium.",
+          "source": {
+            "dataset": "Copernicus DEM GLO-90 via the Open-Meteo Elevation API",
+            "provider": "Open-Meteo",
+            "resolution": "90 m",
+            "url": "https://open-meteo.com/en/docs/elevation-api"
+          }
+        },
+        {
+          "text": "Seasonal crop water need (FAO): grain sorghum 450-650 mm; maize 500-800 mm.",
+          "source": {
+            "dataset": "Irrigation Water Management Training Manual 3: Irrigation Water Needs, Ch. 2 Crop water needs (Table 4 growing periods, Table 5 seasonal crop water needs)",
+            "provider": "FAO",
+            "url": "https://www.fao.org/4/s2022e/s2022e02.htm"
+          }
+        },
+        {
+          "text": "Rooting depth (FAO-56): grain sorghum 1.0-2.0 m; maize 1.0-1.7 m.",
+          "source": {
+            "dataset": "FAO Irrigation and Drainage Paper 56, Crop evapotranspiration, Ch. 8 (Table 22: rooting depth and depletion fraction)",
+            "provider": "FAO",
+            "url": "https://www.fao.org/4/x0490e/x0490e0e.htm"
+          }
+        },
+        {
+          "text": "Bare months are modelled from a typical rainy-season crop calendar (primera and postrera, moved to this place's rains), not measured by satellite.",
+          "source": {
+            "dataset": "FAO GIEWS Country Brief: Honduras (primera and postrera maize seasons)",
+            "provider": "FAO",
+            "url": "https://www.fao.org/giews/countrybrief/country.jsp?code=HND"
+          }
+        }
+      ],
+      "benefits": [
+        "About one fewer bare month a year than now.",
+        "Uses roughly 50 mm less water a year.",
+        "Sorghum handles heat and dry spells better than maize.",
+        "Grain from both is used for food (tortillas) and animal feed."
+      ],
+      "gaps": [
+        "Household preference for maize and local sorghum prices in the dry corridor are not in our data.",
+        "Missing field data: how much water the soil can store (no soil survey data for this point).",
+        "No field-level crop record was available for this point, so your current rotation is an assumption.",
+        "Scores come from a crop facts table and the climate record for this point, not from trials on your field.",
+        "Market scores are general judgements here: local prices were not available for this run."
+      ],
+      "checkLocally": [
+        "Ask your national agricultural institute (DICTA in Honduras, ICTA in Guatemala, CENTA in El Salvador, INTA in Nicaragua) about improved sorghum varieties and bird damage at grain fill."
+      ]
+    },
+    {
+      "id": "maize-beans-mucuna",
+      "name": "Maize + velvet bean → Beans",
+      "sequence": [
+        "maize",
+        "velvet bean",
+        "beans"
+      ],
+      "isCurrent": false,
+      "summary": "Year one maize with a velvet bean mulch, year two beans in the second rains.",
+      "scores": {
+        "water": 75,
+        "soil": 62,
+        "erosion": 66,
+        "nitrogen": 62,
+        "pests": 58,
+        "climateFit": 78,
+        "market": 69
+      },
+      "why": "More different crops break pest, disease and weed cycles. A legume adds nitrogen, so the next crop needs less fertilizer. The mulch protects and feeds the soil after maize; beans then use it before the next maize, so the plot is rarely bare.",
+      "evidence": [
+        {
+          "text": "A 10+ day dry spell shows up in about 11% of growing-season months.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "About 208 days a year reach 32 °C or hotter.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "About 7 days a year bring over 25 mm of rain.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "Slope averages about 2% here; erosion risk on bare soil is medium.",
+          "source": {
+            "dataset": "Copernicus DEM GLO-90 via the Open-Meteo Elevation API",
+            "provider": "Open-Meteo",
+            "resolution": "90 m",
+            "url": "https://open-meteo.com/en/docs/elevation-api"
+          }
+        },
+        {
+          "text": "Seasonal crop water need (FAO): maize 500-800 mm; beans 300-500 mm.",
+          "source": {
+            "dataset": "Irrigation Water Management Training Manual 3: Irrigation Water Needs, Ch. 2 Crop water needs (Table 4 growing periods, Table 5 seasonal crop water needs)",
+            "provider": "FAO",
+            "url": "https://www.fao.org/4/s2022e/s2022e02.htm"
+          }
+        },
+        {
+          "text": "Rooting depth (FAO-56): maize 1.0-1.7 m; beans 0.6-0.9 m.",
+          "source": {
+            "dataset": "FAO Irrigation and Drainage Paper 56, Crop evapotranspiration, Ch. 8 (Table 22: rooting depth and depletion fraction)",
+            "provider": "FAO",
+            "url": "https://www.fao.org/4/x0490e/x0490e0e.htm"
+          }
+        },
+        {
+          "text": "Bare months are modelled from a typical rainy-season crop calendar (primera and postrera, moved to this place's rains), not measured by satellite.",
+          "source": {
+            "dataset": "FAO GIEWS Country Brief: Honduras (primera and postrera maize seasons)",
+            "provider": "FAO",
+            "url": "https://www.fao.org/giews/countrybrief/country.jsp?code=HND"
+          }
+        }
+      ],
+      "benefits": [
+        "About 3 fewer bare months a year than now.",
+        "Uses roughly 69 mm less water a year.",
+        "Adds about 88 kg N/ha a year from legumes (an estimate from our crop table).",
+        "More months of living cover than maize alone.",
+        "Velvet bean and beans both fix nitrogen for the maize that follows."
+      ],
+      "gaps": [
+        "This exact sequence is our own combination of two documented practices, not a trial result.",
+        "The velvet bean evidence comes from the humid Atlantic coast of Honduras.",
+        "Water use of velvet bean (mucuna cover) is a rough estimate, not a measured value.",
+        "Missing field data: how much water the soil can store (no soil survey data for this point).",
+        "No field-level crop record was available for this point, so your current rotation is an assumption.",
+        "Scores come from a crop facts table and the climate record for this point, not from trials on your field."
+      ],
+      "checkLocally": [
+        "Ask your national agricultural institute (DICTA in Honduras, ICTA in Guatemala, CENTA in El Salvador, INTA in Nicaragua) whether beans planted into a mucuna mulch work in your area.",
+        "Ask a local agronomist whether it holds up through your dry season before you plant it on the whole plot."
+      ]
+    }
+  ],
+  "planting": {
+    "crop": "cover crop",
+    "days": [
+      {
+        "date": "2026-11-16",
+        "risk": 0.59,
+        "level": "high",
+        "reasons": [
+          "In 9 of 10 past years with a wet start near this date, a 10-day dry spell began within a month of sowing.",
+          "Only about 4.5 mm of rain is forecast over the week after this date.",
+          "Soil is moist enough to sow."
+        ]
+      },
+      {
+        "date": "2026-11-17",
+        "risk": 0.56,
+        "level": "high",
+        "reasons": [
+          "In 6 of 7 past years with a wet start near this date, a 10-day dry spell began within a month of sowing.",
+          "Only about 1.8 mm of rain is forecast over the week after this date.",
+          "Soil is moist enough to sow."
+        ]
+      },
+      {
+        "date": "2026-11-18",
+        "risk": 0.58,
+        "level": "high",
+        "reasons": [
+          "In 6 of 7 past years with a wet start near this date, a 10-day dry spell began within a month of sowing.",
+          "Only about 1.8 mm of rain is forecast over the week after this date.",
+          "Soil is moist enough to sow."
+        ]
+      },
+      {
+        "date": "2026-11-19",
+        "risk": 0.59,
+        "level": "high",
+        "reasons": [
+          "In 6 of 7 past years with a wet start near this date, a 10-day dry spell began within a month of sowing.",
+          "Only about 1.8 mm of rain is forecast over the week after this date.",
+          "Soil is moist enough to sow."
+        ]
+      },
+      {
+        "date": "2026-11-20",
+        "risk": 0.59,
+        "level": "high",
+        "reasons": [
+          "In 5 of 6 past years with a wet start near this date, a 10-day dry spell began within a month of sowing.",
+          "Only about 3.6 mm of rain is forecast over the week after this date.",
+          "Soil is moist enough to sow."
+        ]
+      },
+      {
+        "date": "2026-11-21",
+        "risk": 0.57,
+        "level": "high",
+        "reasons": [
+          "In 4 of 5 past years with a wet start near this date, a 10-day dry spell began within a month of sowing.",
+          "Only about 4.1 mm of rain is forecast over the week after this date.",
+          "Soil is moist enough to sow."
+        ]
+      },
+      {
+        "date": "2026-11-22",
+        "risk": 0.55,
+        "level": "high",
+        "reasons": [
+          "In 3 of 4 past years with a wet start near this date, a 10-day dry spell began within a month of sowing.",
+          "Only about 3.6 mm of rain is forecast over the week after this date.",
+          "Soil is moist enough to sow."
+        ]
+      },
+      {
+        "date": "2026-11-23",
+        "risk": 0.61,
+        "level": "high",
+        "reasons": [
+          "In 4 of 5 past years with a wet start near this date, a 10-day dry spell began within a month of sowing.",
+          "About 2.4 mm of rain is forecast over the 6 days after this date.",
+          "Soil is moist enough to sow."
+        ]
+      },
+      {
+        "date": "2026-11-24",
+        "risk": 0.63,
+        "level": "high",
+        "reasons": [
+          "In 4 of 5 past years with a wet start near this date, a 10-day dry spell began within a month of sowing.",
+          "About 2.4 mm of rain is forecast over the 5 days after this date.",
+          "Soil is moist enough to sow."
+        ]
+      },
+      {
+        "date": "2026-11-25",
+        "risk": 0.65,
+        "level": "high",
+        "reasons": [
+          "In 4 of 5 past years with a wet start near this date, a 10-day dry spell began within a month of sowing.",
+          "About 2.4 mm of rain is forecast over the 4 days after this date.",
+          "Soil is moist enough to sow."
+        ]
+      },
+      {
+        "date": "2026-11-26",
+        "risk": 0.68,
+        "level": "high",
+        "reasons": [
+          "In 5 of 5 past years with a wet start near this date, a 10-day dry spell began within a month of sowing.",
+          "About 2.4 mm of rain is forecast over the 3 days after this date.",
+          "Soil is moist enough to sow."
+        ]
+      },
+      {
+        "date": "2026-11-27",
+        "risk": 0.7,
+        "level": "high",
+        "reasons": [
+          "In 5 of 5 past years with a wet start near this date, a 10-day dry spell began within a month of sowing.",
+          "About 0.6 mm of rain is forecast over the 2 days after this date.",
+          "Soil is moist enough to sow."
+        ]
+      },
+      {
+        "date": "2026-11-28",
+        "risk": 0.73,
+        "level": "high",
+        "reasons": [
+          "In 5 of 5 past years with a wet start near this date, a 10-day dry spell began within a month of sowing.",
+          "About 0.1 mm of rain is forecast on the day after this date.",
+          "Soil is moist enough to sow."
+        ]
+      },
+      {
+        "date": "2026-11-29",
+        "risk": 0.8,
+        "level": "high",
+        "reasons": [
+          "In 6 of 6 past years with a wet start near this date, a 10-day dry spell began within a month of sowing.",
+          "Soil is moist enough to sow.",
+          "Hot days (up to 35 °C) will dry the seedbed quickly."
+        ]
+      }
+    ],
+    "bestDate": "2026-11-22",
+    "bucket": {
+      "currentPct": 43,
+      "plantLinePct": 17,
+      "forecastMm": 7,
+      "capacityMm": 150
+    },
+    "modelNote": "Look-alike seasons: for each day, the share of the past 27 years in which a sowing within a week was followed by a 10-day dry spell, blended with the 16-day forecast. A dry spell is 10 or more days in a row with under 1 mm of rain a day, starting within 30 days of sowing. No trained model is available for this place. Soil water starts from the NASA POWER root-zone wetness reading of 2026-11-11 and is moved forward with rain and evaporation. Soil water capacity is a typical value: no soil survey here."
+  },
+  "savedAnswers": [
+    {
+      "question": "Why is Maize + velvet bean (mucuna) cover ranked first?",
+      "answer": "With balanced priorities, Maize + velvet bean (mucuna) cover fits your field best: 72 out of 100, against 45 for your current Maize every year. It scores higher on nitrogen (73 against 20) and erosion cover (100 against 51). It gives up some water use (59 against 65). Each score runs 0 to 100, higher is better, and comes from your field's climate, soil and cover data. Ask your extension agent whether it fits your equipment and market.",
+      "sources": [
+        {
+          "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+          "provider": "NASA",
+          "years": "2000–2026",
+          "resolution": "0.5° × 0.625° (about 50 km)",
+          "url": "https://power.larc.nasa.gov/"
+        },
+        {
+          "dataset": "Copernicus DEM GLO-90 via the Open-Meteo Elevation API",
+          "provider": "Open-Meteo",
+          "resolution": "90 m",
+          "url": "https://open-meteo.com/en/docs/elevation-api"
+        },
+        {
+          "dataset": "Irrigation Water Management Training Manual 3: Irrigation Water Needs, Ch. 2 Crop water needs (Table 4 growing periods, Table 5 seasonal crop water needs)",
+          "provider": "FAO",
+          "url": "https://www.fao.org/4/s2022e/s2022e02.htm"
+        },
+        {
+          "dataset": "FAO Irrigation and Drainage Paper 56, Crop evapotranspiration, Ch. 8 (Table 22: rooting depth and depletion fraction)",
+          "provider": "FAO",
+          "url": "https://www.fao.org/4/x0490e/x0490e0e.htm"
+        }
+      ]
+    },
+    {
+      "question": "When should I plant cover crop?",
+      "answer": "Your best day in the next 14 is November 22, with high dry-spell risk (modelled at about 55%). Main reason: In 3 of 4 past years with a wet start near this date, a 10-day dry spell began within a month of sowing. 0 of the 14 days are rated low risk. Ratings blend past seasons with the 16-day forecast.",
+      "sources": [
+        {
+          "dataset": "Open-Meteo 16-day forecast",
+          "provider": "Open-Meteo",
+          "resolution": "daily, ~11 km (best-match models)",
+          "url": "https://open-meteo.com/en/docs"
+        },
+        {
+          "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+          "provider": "NASA",
+          "years": "2000–2026",
+          "resolution": "0.5° × 0.625° (about 50 km)",
+          "url": "https://power.larc.nasa.gov/"
+        }
+      ]
+    },
+    {
+      "question": "How sure is this?",
+      "answer": "Rain, heat and frost come from NASA POWER, a grid about 50 km wide, so your field can differ from it. Your crop history is assumed, not recorded, so the comparison with your current rotation may be off. Soil values are typical ones: the USDA soil survey covers the United States only. Satellite greenness did not come back, so bare months follow the usual crop calendar. Analysed automatically from public data; not checked by hand.",
+      "sources": [
+        {
+          "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+          "provider": "NASA",
+          "years": "2000–2026",
+          "resolution": "0.5° × 0.625° (about 50 km)",
+          "url": "https://power.larc.nasa.gov/"
+        },
+        {
+          "dataset": "Copernicus DEM GLO-90 via the Open-Meteo Elevation API",
+          "provider": "Open-Meteo",
+          "resolution": "90 m",
+          "url": "https://open-meteo.com/en/docs/elevation-api"
+        }
+      ]
+    },
+    {
+      "question": "What if I can't irrigate?",
+      "answer": "These scores already assume no irrigation. A dry spell of 10 or more days in a row touches about 11% of growing-season months here, worst in July (19% of years), and the growing season brings about 1182 mm of rain. Water-use scores run 0 to 100: Sorghum (maicillo) → Maize scores 75, your current Maize every year 65.",
+      "sources": [
+        {
+          "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+          "provider": "NASA",
+          "years": "2000–2026",
+          "resolution": "0.5° × 0.625° (about 50 km)",
+          "url": "https://power.larc.nasa.gov/"
+        }
+      ]
+    }
+  ]
+}

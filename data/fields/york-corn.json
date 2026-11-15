@@ -1,0 +1,1130 @@
+{
+  "_meta": {
+    "live": false,
+    "mock": false,
+    "region": "cornbelt",
+    "country": "United States",
+    "countryCode": "US",
+    "admin": "Nebraska",
+    "sourcesUnavailable": [
+      "MODIS/Terra Vegetation Indices 16-Day 250 m (MOD13Q1) via ORNL DAAC"
+    ],
+    "fetchedAt": "2026-11-15T00:00:00.000Z",
+    "bareMonthsBasis": "crop-calendar",
+    "seasonShiftMonths": 0,
+    "units": "us",
+    "note": "Analysed on demand from public NASA and USDA services. Not checked by hand.",
+    "frozen": true,
+    "frozenAt": "2026-11-15T00:00:00.000Z",
+    "liveId": "p-40877-n97602",
+    "locationEvidence": "USDA NASS CropScape (Cropland Data Layer) point query at 40.877, -97.602 (https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue?year=YYYY&x=&y=, EPSG:5070 metres): 2024 Corn, 2023 Soybeans, 2022 Corn. Moved 797 m from 40.87, -97.6, where CropScape's 2024 class was Developed/Low Intensity, not a crop, to the nearest point that is an annual crop in 2024 and cropland in 2023 and 2022 (3x3 neighbouring pixels checked). USDA SSURGO soil map unit at point (https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest): Hastings silt loam, 0 to 1 percent slopes; farmland class: All areas are prime farmland. Census county check: York County, NE. No field boundary: the NASS Crop Sequence Boundary layer this app reads covers Minnesota only.",
+    "locationEvidenceUrl": "https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue"
+  },
+  "id": "york-corn",
+  "name": "York County corn field",
+  "county": "York County, NE",
+  "lat": 40.877,
+  "lon": -97.602,
+  "cropHistory": [
+    {
+      "year": 2013,
+      "crop": "corn"
+    },
+    {
+      "year": 2014,
+      "crop": "soybean"
+    },
+    {
+      "year": 2015,
+      "crop": "corn"
+    },
+    {
+      "year": 2016,
+      "crop": "corn"
+    },
+    {
+      "year": 2017,
+      "crop": "corn"
+    },
+    {
+      "year": 2018,
+      "crop": "corn"
+    },
+    {
+      "year": 2019,
+      "crop": "corn"
+    },
+    {
+      "year": 2020,
+      "crop": "corn"
+    },
+    {
+      "year": 2021,
+      "crop": "corn"
+    },
+    {
+      "year": 2022,
+      "crop": "corn"
+    },
+    {
+      "year": 2023,
+      "crop": "soybean"
+    },
+    {
+      "year": 2024,
+      "crop": "corn"
+    },
+    {
+      "year": 2025,
+      "crop": "corn"
+    }
+  ],
+  "rotation": {
+    "label": "Continuous corn",
+    "sequence": [
+      "corn"
+    ]
+  },
+  "findings": [
+    {
+      "id": "bare-months",
+      "headline": "Going by the usual crop calendar for continuous corn, your field is likely bare October to May (no satellite greenness reading for this field). April and May bring above-average rain onto bare ground, which can wash soil away.",
+      "confidence": "low",
+      "chart": {
+        "kind": "months",
+        "data": {
+          "months": [
+            "Jan",
+            "Feb",
+            "Mar",
+            "Apr",
+            "May",
+            "Jun",
+            "Jul",
+            "Aug",
+            "Sep",
+            "Oct",
+            "Nov",
+            "Dec"
+          ],
+          "cover": [
+            "bare",
+            "bare",
+            "bare",
+            "bare",
+            "bare",
+            "crop",
+            "crop",
+            "crop",
+            "crop",
+            "bare",
+            "bare",
+            "bare"
+          ],
+          "ndvi": null,
+          "bareCount": 8
+        }
+      },
+      "sources": [
+        {
+          "dataset": "USDA NASS Field Crops Usual Planting and Harvesting Dates (Agricultural Handbook 628, October 2010)",
+          "provider": "USDA",
+          "url": "https://esmis.nal.usda.gov/publication/usual-planting-and-harvesting-dates-us-field-crops"
+        }
+      ],
+      "level": "high",
+      "glossaryKey": "ndvi"
+    },
+    {
+      "id": "risky-seasons",
+      "headline": "Dry spells of 10 or more days in a row now hit September in about 67% of years (2011–2025), up from 45% in 2000–2010. There are about 39 days a year at 90 °F or hotter.",
+      "confidence": "medium",
+      "chart": {
+        "kind": "monthlyBars",
+        "data": {
+          "months": [
+            "Jan",
+            "Feb",
+            "Mar",
+            "Apr",
+            "May",
+            "Jun",
+            "Jul",
+            "Aug",
+            "Sep",
+            "Oct",
+            "Nov",
+            "Dec"
+          ],
+          "unit": "% of years",
+          "series": [
+            {
+              "key": "drySpellEarly",
+              "label": "Dry spells 2000–2010",
+              "values": [
+                100,
+                100,
+                91,
+                27,
+                27,
+                27,
+                45,
+                55,
+                45,
+                100,
+                91,
+                100
+              ]
+            },
+            {
+              "key": "drySpellRecent",
+              "label": "Dry spells 2011–2025",
+              "values": [
+                93,
+                100,
+                93,
+                53,
+                33,
+                27,
+                47,
+                47,
+                67,
+                93,
+                87,
+                100
+              ]
+            },
+            {
+              "key": "heatWave",
+              "label": "Heat waves 2011–2025",
+              "values": [
+                0,
+                0,
+                0,
+                0,
+                7,
+                73,
+                93,
+                80,
+                53,
+                7,
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      },
+      "sources": [
+        {
+          "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+          "provider": "NASA",
+          "years": "2000–2026",
+          "resolution": "0.5° × 0.625° (about 50 km)",
+          "url": "https://power.larc.nasa.gov/"
+        }
+      ],
+      "level": "high",
+      "glossaryKey": "dry-spell"
+    },
+    {
+      "id": "water-trend",
+      "headline": "Your field's June–August rain shows no clear trend since 2000: the fitted rise of about 1.1 inches per decade cannot be told apart from year-to-year swings (average 10.8 inches a season).",
+      "confidence": "medium",
+      "chart": {
+        "kind": "line",
+        "data": {
+          "metric": "June–August rainfall",
+          "unit": "in",
+          "points": [
+            {
+              "year": 2000,
+              "value": 8.7
+            },
+            {
+              "year": 2001,
+              "value": 7.5
+            },
+            {
+              "year": 2002,
+              "value": 6.8
+            },
+            {
+              "year": 2003,
+              "value": 7.2
+            },
+            {
+              "year": 2004,
+              "value": 8.5
+            },
+            {
+              "year": 2005,
+              "value": 10.1
+            },
+            {
+              "year": 2006,
+              "value": 12
+            },
+            {
+              "year": 2007,
+              "value": 14
+            },
+            {
+              "year": 2008,
+              "value": 13.3
+            },
+            {
+              "year": 2009,
+              "value": 12.2
+            },
+            {
+              "year": 2010,
+              "value": 15.9
+            },
+            {
+              "year": 2011,
+              "value": 12.3
+            },
+            {
+              "year": 2012,
+              "value": 4.3
+            },
+            {
+              "year": 2013,
+              "value": 7.4
+            },
+            {
+              "year": 2014,
+              "value": 16.9
+            },
+            {
+              "year": 2015,
+              "value": 13.5
+            },
+            {
+              "year": 2016,
+              "value": 6.6
+            },
+            {
+              "year": 2017,
+              "value": 11
+            },
+            {
+              "year": 2018,
+              "value": 14.9
+            },
+            {
+              "year": 2019,
+              "value": 17.9
+            },
+            {
+              "year": 2020,
+              "value": 7.8
+            },
+            {
+              "year": 2021,
+              "value": 9.4
+            },
+            {
+              "year": 2022,
+              "value": 6.9
+            },
+            {
+              "year": 2023,
+              "value": 9.3
+            },
+            {
+              "year": 2024,
+              "value": 10.6
+            },
+            {
+              "year": 2025,
+              "value": 16.3
+            }
+          ],
+          "trend": {
+            "direction": "flat",
+            "perDecade": 1.09
+          }
+        }
+      },
+      "sources": [
+        {
+          "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+          "provider": "NASA",
+          "years": "2000–2026",
+          "resolution": "0.5° × 0.625° (about 50 km)",
+          "url": "https://power.larc.nasa.gov/"
+        }
+      ],
+      "level": "low",
+      "glossaryKey": "water-balance"
+    },
+    {
+      "id": "erosion",
+      "headline": "Erosion risk is low: a flat 0.8% slope and soil that washes easily. About 4 heavy-rain days a year (over 1 inch) can wash soil off. Slope is read from a 90 m elevation model.",
+      "confidence": "medium",
+      "chart": {
+        "kind": "level",
+        "data": {
+          "level": "low",
+          "reasons": [
+            {
+              "label": "Slope",
+              "value": "0.8% average, from a 90 m elevation model"
+            },
+            {
+              "label": "Soil",
+              "value": "Hastings silt loam, 0 to 1 percent slopes, erodibility K 0.37"
+            },
+            {
+              "label": "Heavy-rain days",
+              "value": "4 per year over 1 inch"
+            },
+            {
+              "label": "Bare months",
+              "value": "8"
+            }
+          ],
+          "index": 9.7,
+          "indexUnit": "t/ha/yr (bare-soil potential)",
+          "defaultsUsed": []
+        }
+      },
+      "sources": [
+        {
+          "dataset": "Copernicus DEM GLO-90 via the Open-Meteo Elevation API",
+          "provider": "Open-Meteo",
+          "resolution": "90 m",
+          "url": "https://open-meteo.com/en/docs/elevation-api"
+        },
+        {
+          "dataset": "USDA NRCS SSURGO soil survey via Soil Data Access",
+          "provider": "USDA",
+          "resolution": "soil map units, 1:12,000–1:24,000",
+          "url": "https://sdmdataaccess.sc.egov.usda.gov/"
+        },
+        {
+          "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+          "provider": "NASA",
+          "years": "2000–2026",
+          "resolution": "0.5° × 0.625° (about 50 km)",
+          "url": "https://power.larc.nasa.gov/"
+        }
+      ],
+      "level": "low",
+      "glossaryKey": "erosion-risk"
+    },
+    {
+      "id": "frost",
+      "headline": "Your field is usually frost-free from about April 19 to October 19, roughly 183 days. In the latest 10% of years the last spring frost comes as late as May 1, and in the earliest 10% the first fall frost comes as soon as October 8.",
+      "confidence": "medium",
+      "chart": {
+        "kind": "dateRange",
+        "data": {
+          "lastSpringFrost": {
+            "median": "04-19",
+            "early": "04-09",
+            "late": "05-01"
+          },
+          "firstFallFrost": {
+            "median": "10-19",
+            "early": "10-08",
+            "late": "10-31"
+          },
+          "frostFreeDays": 183,
+          "thresholdF": 32
+        }
+      },
+      "sources": [
+        {
+          "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+          "provider": "NASA",
+          "years": "2000–2026",
+          "resolution": "0.5° × 0.625° (about 50 km)",
+          "url": "https://power.larc.nasa.gov/"
+        }
+      ],
+      "level": "medium",
+      "glossaryKey": "frost-risk"
+    }
+  ],
+  "strategies": [
+    {
+      "id": "corn-continuous",
+      "name": "Continuous corn",
+      "sequence": [
+        "corn"
+      ],
+      "isCurrent": true,
+      "summary": "What your field grows now (USDA NASS Cropland Data Layer (CropScape)).",
+      "scores": {
+        "water": 57,
+        "soil": 47,
+        "erosion": 60,
+        "nitrogen": 20,
+        "pests": 6,
+        "climateFit": 60,
+        "market": 82
+      },
+      "why": "This is what your field grows now (Continuous corn, from the USDA NASS Cropland Data Layer (CropScape)). We score it the same way as the options, so you can compare. Its weakest points here are pest-cycle break and nitrogen.",
+      "evidence": [
+        {
+          "text": "Crop history on this field: Continuous corn.",
+          "source": {
+            "dataset": "USDA NASS Cropland Data Layer (CropScape)",
+            "provider": "USDA",
+            "years": "2013–2025",
+            "resolution": "30 m",
+            "url": "https://nassgeodata.gmu.edu/CropScape/"
+          }
+        },
+        {
+          "text": "A 10+ day dry spell shows up in about 42% of growing-season months.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "About 39 days a year reach 90 °F or hotter.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "About 4 days a year bring over 1 inch of rain.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "Slope averages about 1% here; erosion risk on bare soil is low.",
+          "source": {
+            "dataset": "Copernicus DEM GLO-90 via the Open-Meteo Elevation API",
+            "provider": "Open-Meteo",
+            "resolution": "90 m",
+            "url": "https://open-meteo.com/en/docs/elevation-api"
+          }
+        },
+        {
+          "text": "Seasonal crop water need (FAO): corn 20-31 inches.",
+          "source": {
+            "dataset": "Irrigation Water Management Training Manual 3: Irrigation Water Needs, Ch. 2 Crop water needs (Table 4 growing periods, Table 5 seasonal crop water needs)",
+            "provider": "FAO",
+            "url": "https://www.fao.org/4/s2022e/s2022e02.htm"
+          }
+        },
+        {
+          "text": "Rooting depth (FAO-56): corn 1.0-1.7 m.",
+          "source": {
+            "dataset": "FAO Irrigation and Drainage Paper 56, Crop evapotranspiration, Ch. 8 (Table 22: rooting depth and depletion fraction)",
+            "provider": "FAO",
+            "url": "https://www.fao.org/4/x0490e/x0490e0e.htm"
+          }
+        },
+        {
+          "text": "Soil erodibility (K factor) is 0.37 and the soil can store about 8 inches of plant-available water.",
+          "source": {
+            "dataset": "USDA NRCS SSURGO soil survey via Soil Data Access",
+            "provider": "USDA",
+            "resolution": "soil map units, 1:12,000–1:24,000",
+            "url": "https://sdmdataaccess.sc.egov.usda.gov/"
+          }
+        }
+      ],
+      "benefits": [
+        "No new equipment, seed or markets needed: you already know how to grow it.",
+        "Its strongest score here is market (82/100)."
+      ],
+      "gaps": [
+        "Scores come from a crop facts table and the climate record for this point, not from trials on your field.",
+        "Market scores are general judgements here: local prices were not available for this run."
+      ],
+      "checkLocally": [
+        "Ask your state extension service (for example Iowa State Extension) which single change would help your field most."
+      ]
+    },
+    {
+      "id": "corn-soy",
+      "name": "Corn → Soybean",
+      "sequence": [
+        "corn",
+        "soybean"
+      ],
+      "isCurrent": false,
+      "summary": "Corn one year, soybean the next: the usual Corn Belt rotation.",
+      "scores": {
+        "water": 66,
+        "soil": 38,
+        "erosion": 60,
+        "nitrogen": 41,
+        "pests": 52,
+        "climateFit": 66,
+        "market": 81
+      },
+      "why": "More different crops break pest, disease and weed cycles. Dry spells hit about 42% of growing-season months; it needs about 1 inches less water a year. Soybean fixes some nitrogen for the corn after it, and switching crops breaks corn rootworm and residue-borne disease cycles.",
+      "evidence": [
+        {
+          "text": "A 10+ day dry spell shows up in about 42% of growing-season months.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "About 39 days a year reach 90 °F or hotter.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "About 4 days a year bring over 1 inch of rain.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "Slope averages about 1% here; erosion risk on bare soil is low.",
+          "source": {
+            "dataset": "Copernicus DEM GLO-90 via the Open-Meteo Elevation API",
+            "provider": "Open-Meteo",
+            "resolution": "90 m",
+            "url": "https://open-meteo.com/en/docs/elevation-api"
+          }
+        },
+        {
+          "text": "Seasonal crop water need (FAO): corn 20-31 inches; soybean 18-28 inches.",
+          "source": {
+            "dataset": "Irrigation Water Management Training Manual 3: Irrigation Water Needs, Ch. 2 Crop water needs (Table 4 growing periods, Table 5 seasonal crop water needs)",
+            "provider": "FAO",
+            "url": "https://www.fao.org/4/s2022e/s2022e02.htm"
+          }
+        },
+        {
+          "text": "Rooting depth (FAO-56): corn 1.0-1.7 m; soybean 0.6-1.3 m.",
+          "source": {
+            "dataset": "FAO Irrigation and Drainage Paper 56, Crop evapotranspiration, Ch. 8 (Table 22: rooting depth and depletion fraction)",
+            "provider": "FAO",
+            "url": "https://www.fao.org/4/x0490e/x0490e0e.htm"
+          }
+        },
+        {
+          "text": "Soil erodibility (K factor) is 0.37 and the soil can store about 8 inches of plant-available water.",
+          "source": {
+            "dataset": "USDA NRCS SSURGO soil survey via Soil Data Access",
+            "provider": "USDA",
+            "resolution": "soil map units, 1:12,000–1:24,000",
+            "url": "https://sdmdataaccess.sc.egov.usda.gov/"
+          }
+        }
+      ],
+      "benefits": [
+        "Uses roughly 1 inches less water a year.",
+        "Adds about 15 lb N per acre a year from legumes (an estimate from our crop table).",
+        "Corn after soybean usually needs less fertilizer nitrogen than corn after corn.",
+        "Switching crops breaks rootworm and leaf-disease cycles."
+      ],
+      "gaps": [
+        "Your soil is bare from soybean harvest in the fall until planting in May.",
+        "Scores come from a crop facts table and the climate record for this point, not from trials on your field.",
+        "Market scores are general judgements here: local prices were not available for this run."
+      ],
+      "checkLocally": [
+        "Ask your state extension service (for example Iowa State Extension) for the nitrogen credit to use after soybean in your county.",
+        "A soil nematode assay is the only way to track soybean cyst nematode."
+      ]
+    },
+    {
+      "id": "corn-soy-rye",
+      "name": "Corn → Soybean + cereal rye cover",
+      "sequence": [
+        "corn",
+        "cereal rye",
+        "soybean",
+        "cereal rye"
+      ],
+      "isCurrent": false,
+      "summary": "Keep corn and soybean and sow cereal rye after every harvest.",
+      "scores": {
+        "water": 64,
+        "soil": 79,
+        "erosion": 93,
+        "nitrogen": 47,
+        "pests": 58,
+        "climateFit": 64,
+        "market": 77
+      },
+      "why": "More different crops break pest, disease and weed cycles. Your field is bare about 8 months a year; this rotation cuts that to about 2. A winter-hardy grass cover cuts bare months, erosion and nitrate loss without changing the cash crops.",
+      "evidence": [
+        {
+          "text": "A 10+ day dry spell shows up in about 42% of growing-season months.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "About 39 days a year reach 90 °F or hotter.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "About 4 days a year bring over 1 inch of rain.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "Slope averages about 1% here; erosion risk on bare soil is low.",
+          "source": {
+            "dataset": "Copernicus DEM GLO-90 via the Open-Meteo Elevation API",
+            "provider": "Open-Meteo",
+            "resolution": "90 m",
+            "url": "https://open-meteo.com/en/docs/elevation-api"
+          }
+        },
+        {
+          "text": "Cereal rye covers the soil November to April and typically holds 25-50 lb per acre of leftover nitrogen over winter.",
+          "source": {
+            "dataset": "Managing Cover Crops Profitably: Cereal rye",
+            "provider": "USDA",
+            "url": "https://www.sare.org/publications/managing-cover-crops-profitably/nonlegume-cover-crops/cereal-rye/"
+          }
+        },
+        {
+          "text": "Seasonal crop water need (FAO): corn 20-31 inches; soybean 18-28 inches.",
+          "source": {
+            "dataset": "Irrigation Water Management Training Manual 3: Irrigation Water Needs, Ch. 2 Crop water needs (Table 4 growing periods, Table 5 seasonal crop water needs)",
+            "provider": "FAO",
+            "url": "https://www.fao.org/4/s2022e/s2022e02.htm"
+          }
+        },
+        {
+          "text": "Rooting depth (FAO-56): corn 1.0-1.7 m; soybean 0.6-1.3 m.",
+          "source": {
+            "dataset": "FAO Irrigation and Drainage Paper 56, Crop evapotranspiration, Ch. 8 (Table 22: rooting depth and depletion fraction)",
+            "provider": "FAO",
+            "url": "https://www.fao.org/4/x0490e/x0490e0e.htm"
+          }
+        }
+      ],
+      "benefits": [
+        "About 6 fewer bare months a year than now.",
+        "Adds about 15 lb N per acre a year from legumes (an estimate from our crop table).",
+        "No change to the cash crops you already sell.",
+        "Rye holds 25-50 lb of leftover nitrogen per acre over winter that would otherwise leach (SARE)."
+      ],
+      "gaps": [
+        "Rye sown after corn in late October grows little before winter: how much cover you get depends on how early you can seed it.",
+        "Water use of cereal rye is a rough estimate, not a measured value.",
+        "Scores come from a crop facts table and the climate record for this point, not from trials on your field.",
+        "Market scores are general judgements here: local prices were not available for this run."
+      ],
+      "checkLocally": [
+        "Kill rye at least 10 days before planting corn (armyworm and nitrogen tie-up).",
+        "Ask your state extension service (for example Iowa State Extension) about termination timing ahead of soybean, and ask NRCS about EQIP cost-share for cover crops.",
+        "A soil nematode assay is the only way to track soybean cyst nematode."
+      ]
+    },
+    {
+      "id": "corn-soy-wheat-clover",
+      "name": "Corn → Soybean → Wheat + red clover",
+      "sequence": [
+        "corn",
+        "soybean",
+        "wheat",
+        "red clover"
+      ],
+      "isCurrent": false,
+      "summary": "A third crop, winter wheat, and a red clover cover after it that gives nitrogen to the corn that follows.",
+      "scores": {
+        "water": 71,
+        "soil": 55,
+        "erosion": 83,
+        "nitrogen": 54,
+        "pests": 72,
+        "climateFit": 64,
+        "market": 71
+      },
+      "why": "More different crops break pest, disease and weed cycles. Your field is bare about 8 months a year; this rotation cuts that to about 4. Three crops in three years keep your field green for most of the year, and the clover after wheat supplies nitrogen for corn.",
+      "evidence": [
+        {
+          "text": "A 10+ day dry spell shows up in about 42% of growing-season months.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "About 39 days a year reach 90 °F or hotter.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "About 4 days a year bring over 1 inch of rain.",
+          "source": {
+            "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+            "provider": "NASA",
+            "years": "2000–2026",
+            "resolution": "0.5° × 0.625° (about 50 km)",
+            "url": "https://power.larc.nasa.gov/"
+          }
+        },
+        {
+          "text": "Slope averages about 1% here; erosion risk on bare soil is low.",
+          "source": {
+            "dataset": "Copernicus DEM GLO-90 via the Open-Meteo Elevation API",
+            "provider": "Open-Meteo",
+            "resolution": "90 m",
+            "url": "https://open-meteo.com/en/docs/elevation-api"
+          }
+        },
+        {
+          "text": "Red clover can supply about 70-150 lb N per acre to the next crop.",
+          "source": {
+            "dataset": "Managing Cover Crops Profitably: Red clover",
+            "provider": "USDA",
+            "url": "https://www.sare.org/publications/managing-cover-crops-profitably/legume-cover-crops/red-clover/"
+          }
+        },
+        {
+          "text": "Seasonal crop water need (FAO): corn 20-31 inches; soybean 18-28 inches; wheat 18-26 inches.",
+          "source": {
+            "dataset": "Irrigation Water Management Training Manual 3: Irrigation Water Needs, Ch. 2 Crop water needs (Table 4 growing periods, Table 5 seasonal crop water needs)",
+            "provider": "FAO",
+            "url": "https://www.fao.org/4/s2022e/s2022e02.htm"
+          }
+        },
+        {
+          "text": "Rooting depth (FAO-56): corn 1.0-1.7 m; soybean 0.6-1.3 m; wheat 1.5-1.8 m.",
+          "source": {
+            "dataset": "FAO Irrigation and Drainage Paper 56, Crop evapotranspiration, Ch. 8 (Table 22: rooting depth and depletion fraction)",
+            "provider": "FAO",
+            "url": "https://www.fao.org/4/x0490e/x0490e0e.htm"
+          }
+        }
+      ],
+      "benefits": [
+        "About 4 fewer bare months a year than now.",
+        "Uses roughly 2 inches less water a year.",
+        "Adds about 46 lb N per acre a year from legumes (an estimate from our crop table).",
+        "Red clover can supply about 70-150 lb N per acre to the next crop, and SARE uses a first-year credit of 90 lb N per acre for corn (SARE).",
+        "A small grain breaks corn and soybean pest and weed cycles."
+      ],
+      "gaps": [
+        "Winter wheat is a minor crop in much of the Corn Belt: check that you have a buyer and the equipment.",
+        "Crimson clover often winterkills in the colder north, so red clover is used here.",
+        "Water use of red clover is a rough estimate, not a measured value.",
+        "Scores come from a crop facts table and the climate record for this point, not from trials on your field.",
+        "Market scores are general judgements here: local prices were not available for this run."
+      ],
+      "checkLocally": [
+        "Ask your state extension service (for example Iowa State Extension) which wheat varieties and seeding dates suit your county, and whether to frost-seed or drill the clover.",
+        "Kill red clover completely before soybean: bud blight can pass to soybean through volunteer clover.",
+        "A soil nematode assay is the only way to track soybean cyst nematode."
+      ]
+    }
+  ],
+  "planting": {
+    "crop": "cover crop",
+    "days": [
+      {
+        "date": "2026-11-16",
+        "risk": 0.66,
+        "level": "high",
+        "reasons": [
+          "In 8 of 8 past years with a wet start near this date, a 10-day dry spell began within a month of sowing.",
+          "Only about 0.2 in of rain is forecast over the week after this date.",
+          "Soil is moist enough to sow."
+        ]
+      },
+      {
+        "date": "2026-11-17",
+        "risk": 0.68,
+        "level": "high",
+        "reasons": [
+          "In 8 of 8 past years with a wet start near this date, a 10-day dry spell began within a month of sowing.",
+          "Only about 0.2 in of rain is forecast over the week after this date.",
+          "Soil is moist enough to sow."
+        ]
+      },
+      {
+        "date": "2026-11-18",
+        "risk": 0.69,
+        "level": "high",
+        "reasons": [
+          "In 8 of 8 past years with a wet start near this date, a 10-day dry spell began within a month of sowing.",
+          "Only about 0.1 in of rain is forecast over the week after this date.",
+          "Soil is moist enough to sow."
+        ]
+      },
+      {
+        "date": "2026-11-19",
+        "risk": 0.71,
+        "level": "high",
+        "reasons": [
+          "In 8 of 8 past years with a wet start near this date, a 10-day dry spell began within a month of sowing.",
+          "Only about 0.1 in of rain is forecast over the week after this date.",
+          "Soil is moist enough to sow."
+        ]
+      },
+      {
+        "date": "2026-11-20",
+        "risk": 0.73,
+        "level": "high",
+        "reasons": [
+          "In 7 of 7 past years with a wet start near this date, a 10-day dry spell began within a month of sowing.",
+          "Only about 0.07 in of rain is forecast over the week after this date.",
+          "Soil is moist enough to sow."
+        ]
+      },
+      {
+        "date": "2026-11-21",
+        "risk": 0.77,
+        "level": "high",
+        "reasons": [
+          "In 8 of 8 past years with a wet start near this date, a 10-day dry spell began within a month of sowing.",
+          "Only about 0.02 in of rain is forecast over the week after this date.",
+          "Soil is moist enough to sow."
+        ]
+      },
+      {
+        "date": "2026-11-22",
+        "risk": 0.79,
+        "level": "high",
+        "reasons": [
+          "In 8 of 8 past years with a wet start near this date, a 10-day dry spell began within a month of sowing.",
+          "About 0.8 in of rain is forecast over the week after this date.",
+          "Soil is moist enough to sow."
+        ]
+      },
+      {
+        "date": "2026-11-23",
+        "risk": 0.82,
+        "level": "high",
+        "reasons": [
+          "In 9 of 9 past years with a wet start near this date, a 10-day dry spell began within a month of sowing.",
+          "About 0.8 in of rain is forecast over the 6 days after this date.",
+          "Soil is moist enough to sow."
+        ]
+      },
+      {
+        "date": "2026-11-24",
+        "risk": 0.83,
+        "level": "high",
+        "reasons": [
+          "In 8 of 8 past years with a wet start near this date, a 10-day dry spell began within a month of sowing.",
+          "About 0.8 in of rain is forecast over the 5 days after this date.",
+          "Soil is moist enough to sow."
+        ]
+      },
+      {
+        "date": "2026-11-25",
+        "risk": 0.83,
+        "level": "high",
+        "reasons": [
+          "In 7 of 7 past years with a wet start near this date, a 10-day dry spell began within a month of sowing.",
+          "About 0.8 in of rain is forecast over the 4 days after this date.",
+          "Soil is moist enough to sow."
+        ]
+      },
+      {
+        "date": "2026-11-26",
+        "risk": 0.85,
+        "level": "high",
+        "reasons": [
+          "In 7 of 7 past years with a wet start near this date, a 10-day dry spell began within a month of sowing.",
+          "About 0.8 in of rain is forecast over the 3 days after this date.",
+          "Soil is moist enough to sow."
+        ]
+      },
+      {
+        "date": "2026-11-27",
+        "risk": 0.86,
+        "level": "high",
+        "reasons": [
+          "In 7 of 7 past years with a wet start near this date, a 10-day dry spell began within a month of sowing.",
+          "About 0.8 in of rain is forecast over the 2 days after this date.",
+          "Soil is moist enough to sow."
+        ]
+      },
+      {
+        "date": "2026-11-28",
+        "risk": 0.87,
+        "level": "high",
+        "reasons": [
+          "In 7 of 7 past years with a wet start near this date, a 10-day dry spell began within a month of sowing.",
+          "About 0.8 in of rain is forecast on the day after this date.",
+          "Soil is moist enough to sow."
+        ]
+      },
+      {
+        "date": "2026-11-29",
+        "risk": 0.89,
+        "level": "high",
+        "reasons": [
+          "In 8 of 8 past years with a wet start near this date, a 10-day dry spell began within a month of sowing.",
+          "Soil is moist enough to sow."
+        ]
+      }
+    ],
+    "bestDate": "2026-11-16",
+    "bucket": {
+      "currentPct": 98,
+      "plantLinePct": 31,
+      "forecastMm": 25,
+      "capacityMm": 191
+    },
+    "modelNote": "Look-alike seasons: for each day, the share of the past 27 years in which a sowing within a week was followed by a 10-day dry spell, blended with the 16-day forecast. A dry spell is 10 or more days in a row with under 0.04 in of rain a day, starting within 30 days of sowing. No trained model is available for this place. Soil water starts from the NASA POWER root-zone wetness reading of 2026-11-11 and is moved forward with rain and evaporation."
+  },
+  "savedAnswers": [
+    {
+      "question": "Why is Corn → Soybean + cereal rye cover ranked first?",
+      "answer": "With balanced priorities, Corn → Soybean + cereal rye cover fits your field best: 69 out of 100, against 46 for your current Continuous corn. It scores higher on pest-cycle break (58 against 6) and erosion cover (93 against 60). It gives up some market (77 against 82). Each score runs 0 to 100, higher is better, and comes from your field's climate, soil and cover data. Ask your extension agent whether it fits your equipment and market.",
+      "sources": [
+        {
+          "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+          "provider": "NASA",
+          "years": "2000–2026",
+          "resolution": "0.5° × 0.625° (about 50 km)",
+          "url": "https://power.larc.nasa.gov/"
+        },
+        {
+          "dataset": "Copernicus DEM GLO-90 via the Open-Meteo Elevation API",
+          "provider": "Open-Meteo",
+          "resolution": "90 m",
+          "url": "https://open-meteo.com/en/docs/elevation-api"
+        },
+        {
+          "dataset": "Managing Cover Crops Profitably: Cereal rye",
+          "provider": "USDA",
+          "url": "https://www.sare.org/publications/managing-cover-crops-profitably/nonlegume-cover-crops/cereal-rye/"
+        },
+        {
+          "dataset": "Irrigation Water Management Training Manual 3: Irrigation Water Needs, Ch. 2 Crop water needs (Table 4 growing periods, Table 5 seasonal crop water needs)",
+          "provider": "FAO",
+          "url": "https://www.fao.org/4/s2022e/s2022e02.htm"
+        }
+      ]
+    },
+    {
+      "question": "When should I plant cover crop?",
+      "answer": "Your best day in the next 14 is November 16, with high dry-spell risk (modelled at about 66%). Main reason: In 8 of 8 past years with a wet start near this date, a 10-day dry spell began within a month of sowing. 0 of the 14 days are rated low risk. Ratings blend past seasons with the 16-day forecast.",
+      "sources": [
+        {
+          "dataset": "Open-Meteo 16-day forecast",
+          "provider": "Open-Meteo",
+          "resolution": "daily, ~11 km (best-match models)",
+          "url": "https://open-meteo.com/en/docs"
+        },
+        {
+          "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+          "provider": "NASA",
+          "years": "2000–2026",
+          "resolution": "0.5° × 0.625° (about 50 km)",
+          "url": "https://power.larc.nasa.gov/"
+        },
+        {
+          "dataset": "USDA NRCS SSURGO soil survey via Soil Data Access",
+          "provider": "USDA",
+          "resolution": "soil map units, 1:12,000–1:24,000",
+          "url": "https://sdmdataaccess.sc.egov.usda.gov/"
+        }
+      ]
+    },
+    {
+      "question": "How sure is this?",
+      "answer": "Rain, heat and frost come from NASA POWER, a grid about 50 km wide, so your field can differ from it. Your crop history comes from USDA crop maps, which can misread a crop in a single year. Satellite greenness did not come back, so bare months follow the usual crop calendar. Analysed automatically from public data; not checked by hand.",
+      "sources": [
+        {
+          "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+          "provider": "NASA",
+          "years": "2000–2026",
+          "resolution": "0.5° × 0.625° (about 50 km)",
+          "url": "https://power.larc.nasa.gov/"
+        },
+        {
+          "dataset": "USDA NASS Cropland Data Layer (CropScape)",
+          "provider": "USDA",
+          "years": "2013–2025",
+          "resolution": "30 m",
+          "url": "https://nassgeodata.gmu.edu/CropScape/"
+        },
+        {
+          "dataset": "Copernicus DEM GLO-90 via the Open-Meteo Elevation API",
+          "provider": "Open-Meteo",
+          "resolution": "90 m",
+          "url": "https://open-meteo.com/en/docs/elevation-api"
+        },
+        {
+          "dataset": "USDA NRCS SSURGO soil survey via Soil Data Access",
+          "provider": "USDA",
+          "resolution": "soil map units, 1:12,000–1:24,000",
+          "url": "https://sdmdataaccess.sc.egov.usda.gov/"
+        }
+      ]
+    },
+    {
+      "question": "What if I can't irrigate?",
+      "answer": "These scores already assume no irrigation. A dry spell of 10 or more days in a row touches about 42% of growing-season months here, worst in September (58% of years), and the growing season brings about 17.7 inches of rain. Water-use scores run 0 to 100: Corn → Soybean → Wheat + red clover scores 71, your current Continuous corn 57. With dry spells this common, the rotations with the higher water score are the safer bet.",
+      "sources": [
+        {
+          "dataset": "NASA POWER Daily Agroclimatology (PRECTOTCORR rain, T2M_MAX/T2M_MIN temperature, GWETROOT root-zone wetness)",
+          "provider": "NASA",
+          "years": "2000–2026",
+          "resolution": "0.5° × 0.625° (about 50 km)",
+          "url": "https://power.larc.nasa.gov/"
+        },
+        {
+          "dataset": "USDA NRCS SSURGO soil survey via Soil Data Access",
+          "provider": "USDA",
+          "resolution": "soil map units, 1:12,000–1:24,000",
+          "url": "https://sdmdataaccess.sc.egov.usda.gov/"
+        }
+      ]
+    }
+  ]
+}
