@@ -1,7 +1,7 @@
 "use client";
 
 // One ranked rotation as a wide card: name, fit and why (left), two-year season bars (middle),
-// seven score bars (right), then the actions and the "Compare two" pick along the bottom.
+// seven score bars (right), then the actions and the "Add to compare" pick along the bottom.
 
 import Link from "next/link";
 import type { Ref } from "react";
@@ -82,7 +82,7 @@ export function RotationCard({
         <span aria-hidden="true" className="absolute inset-y-6 left-0 w-[3px] rounded-r-full bg-field-green" />
       ) : null}
 
-      <div className="grid grid-cols-[minmax(0,208px)_minmax(0,1fr)_minmax(0,248px)] gap-x-6 px-7 pb-5 pt-6">
+      <div className="grid grid-cols-[minmax(0,208px)_minmax(0,1fr)_minmax(0,272px)] gap-x-6 px-7 pb-5 pt-6">
         {/* Left: who, how well, why */}
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -135,12 +135,13 @@ export function RotationCard({
 
         {/* Right: the seven scores */}
         <div className="min-w-0">
-          <p className="mb-2 text-[13px] text-muted">Scores out of 100</p>
+          <p className="mb-2 text-[13px] text-muted">Scores out of 100. Higher is better.</p>
           <ScoreBars
             scores={s.effectiveScores}
             today={showScenarioChange ? s.scores : null}
             focus={focus}
             faded={faded}
+            scenarioActive={scenario !== null}
           />
         </div>
       </div>
@@ -183,10 +184,10 @@ export function RotationCard({
             checked={picked}
             disabled={pickDisabled}
             onChange={onPick}
-            aria-label={`Compare two: pick ${s.name}${pickDisabled ? " (two already picked)" : ""}`}
+            aria-label={`Add to compare: ${s.name}${pickDisabled ? " (two already picked)" : ""}`}
             className="size-[18px] cursor-pointer accent-field-green disabled:cursor-not-allowed"
           />
-          Compare two
+          Add to compare
           {pickDisabled ? <span className="text-[13px]">(two already picked)</span> : null}
         </label>
         <Link

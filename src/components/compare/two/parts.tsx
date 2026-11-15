@@ -130,18 +130,20 @@ const NUMBER = "figure w-[38px] text-right text-[20px] leading-none text-loam";
  */
 function ScoreBar({ value, lead }: { value: number; lead: number }) {
   const shared = value - lead;
+  // A Low score is clay, not green (the number and the word "Low" stay beside it).
+  const low = scoreWord(value) === "Low";
   return (
     <span aria-hidden="true" className="relative block h-3 min-w-0 flex-1 overflow-hidden rounded-[3px] bg-oat ring-1 ring-inset ring-line">
       {[25, 50, 75].map((tick) => (
         <span key={tick} className="absolute inset-y-0 w-px bg-line" style={{ left: `${tick}%` }} />
       ))}
       <span
-        className="absolute inset-y-0 left-0 bg-field-green/55 transition-[width] duration-200 ease-out"
+        className={`absolute inset-y-0 left-0 transition-[width] duration-200 ease-out ${low ? "bg-clay/55" : "bg-field-green/55"}`}
         style={{ width: `${shared}%` }}
       />
       {lead > 0 ? (
         <span
-          className="absolute inset-y-0 border-l border-paper bg-field-green transition-[left,width] duration-200 ease-out"
+          className={`absolute inset-y-0 border-l border-paper transition-[left,width] duration-200 ease-out ${low ? "bg-clay" : "bg-field-green"}`}
           style={{ left: `${shared}%`, width: `${lead}%` }}
         />
       ) : null}
