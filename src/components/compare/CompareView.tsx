@@ -25,6 +25,7 @@ import {
   type Change,
   type Choices,
 } from "@/components/compare/compareState";
+import type { RotationBaseline } from "@/components/compare/baseline";
 import { PriorityPanel } from "@/components/compare/PriorityPanel";
 import { RotationCard } from "@/components/compare/RotationCard";
 import { RotationName } from "@/components/compare/RotationName";
@@ -66,6 +67,15 @@ function isStrategy(v: unknown): v is Strategy {
 
 function regionOf(field: LoadedField): Region {
   return /choluteca|honduras/i.test(`${field.id} ${field.county}`) ? "choluteca" : "piedmont";
+}
+
+/** Months the satellite saw bare, from the field story's "months" finding; null when it is not on file. */
+function satelliteBareMonths(field: LoadedField): number | null {
+  const finding = Array.isArray(field.findings) ? field.findings.find((f) => f?.chart?.kind === "months") : undefined;
+  const data = finding?.chart?.data;
+  if (!data || typeof data !== "object") return null;
+  const n = (data as Record<string, unknown>).bareCount;
+  return typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 12 ? n : null;
 }
 
 const EASE = "cubic-bezier(0.2, 0, 0, 1)";
@@ -193,6 +203,18 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
     [choices.chips],
   );
 
+  // "What you grow now", for the "Compared with what you grow now" block on the other cards.
+  const now = useMemo(() => ranked.find((r) => r.isCurrent), [ranked]);
+  const baseline = useMemo<RotationBaseline | undefined>(() => {
+    if (!now) return undefined;
+    const layout = layoutSeasons(now.sequence, region, 24);
+    return {
+      scores: now.effectiveScores,
+      bareMonths: layout.unknown.length === 0 ? layout.bareMonthsPerYear : null,
+      satelliteBare: satelliteBareMonths(field),
+    };
+  }, [now, region, field]);
+
   const evidenceSources = useMemo(
     () => strategies.flatMap((s) => (Array.isArray(s.evidence) ? s.evidence.map((e) => e.source) : [])).filter(Boolean),
     [strategies],
@@ -319,6 +341,7 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
               plantingCrop={field.planting?.crop ?? ""}
               showScenarioChange={!!scenarioScores?.[s.id]}
               focus={focus}
+              baseline={baseline}
               reason={reasons[s.id]}
               picked={picked.includes(s.id)}
               pickDisabled={picked.length >= 2 && !picked.includes(s.id)}
