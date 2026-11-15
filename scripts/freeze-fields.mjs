@@ -223,8 +223,8 @@ async function getJson(url, { timeoutMs, gated }) {
       }
       return { status: res.status, headers: res.headers, body };
     } catch (err) {
-      if (abortAll.signal.aborted) throw err;
       if (isConnectionRefused(err)) throw new FatalError(`cannot connect to ${new URL(url).origin}: is the dev server running?`);
+      if (abortAll.signal.aborted) throw err;
       lastError = err;
       if (attempt === 0) {
         await sleep(RETRY_DELAY_MS);
@@ -443,6 +443,12 @@ function formatTable(rows, columns) {
   return [line((c) => c.label), line((c) => "-".repeat(widths[columns.indexOf(c)])), ...rows.map((r) => line((c) => cell(r, c)))].join("\n");
 }
 
+/** A path relative to where the command was run, or absolute when it is somewhere else. */
+function displayPath(p) {
+  const rel = path.relative(process.cwd(), p);
+  return rel === "" ? "." : rel.startsWith("..") ? p : rel;
+}
+
 function secondsText(ms) {
   return (ms / 1000).toFixed(1);
 }
@@ -485,7 +491,7 @@ async function main() {
 
   console.error(
     `freeze-fields: ${selected.length} location(s), ${todo.length} to ${args.fixture ? "copy from the fixture" : "fetch"}, ${plan.length - todo.length} skipped. ` +
-      `out=${path.relative(process.cwd(), args.outDir) || "."}${args.fixture ? ` FIXTURE=${args.fixture} (not real analyses)` : ` base=${args.base}`}`,
+      `out=${displayPath(args.outDir)}${args.fixture ? ` FIXTURE=${args.fixture} (not real analyses)` : ` base=${args.base}`}`,
   );
 
   if (args.dryRun) {
@@ -586,6 +592,9 @@ async function main() {
             await scenarioStore.write();
           });
         } else {
+          const base = scenarios["t+0_r+0"];
+          const differs = base && frozen.strategies.some((st) => base[st.id] && SCORE_KEYS.some((k) => base[st.id][k] !== st.scores?.[k]));
+          if (differs) result.notes.push("scenario t+0_r+0 differs from the field's own scores (kept as returned)");
           await serial(async () => {
             scenarioStore.set(loc.id, scenarios);
             await scenarioStore.write();
@@ -646,7 +655,7 @@ async function main() {
       id: p.loc.id,
       status: r ? r.status : "skipped",
       seconds: r ? secondsText(r.seconds) : "-",
-      sources: r ? (r.sources.length ? r.sources.join(", ") : "none") : "-",
+      sources: r && r.sources.length > 0 ? r.sources.join(", ") : r?.status === "written" ? "none" : "-",
       notes: r ? r.notes.join("; ") : p.why,
     };
   });
