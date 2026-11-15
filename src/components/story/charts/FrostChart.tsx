@@ -1,6 +1,7 @@
 // Frost window: one January-to-December bar. Between the median last spring frost and the median
 // first fall frost the bar is the frost-free window (teal, labelled on the bar); either side of it
-// frost is possible (pale sky, labelled where there is room). Under the bar, whiskers show each
+// frost is possible (pale sky, labelled where there is room, always in the same words). The month
+// lines stop at the words. Under the bar, whiskers show each
 // frost date's early-to-late range around its median. Dates are written out below ("Apr 6").
 // With no frost dates (Choluteca) the file's own note is shown instead.
 // The frost threshold is stored in °F; `units` says how to show it (°C for a metric field).
@@ -60,6 +61,9 @@ function DateColumn({ title, date, last = false }: { title: string; date: FrostD
 /** A word set on the bar itself: mono, centred, never wrapped or spilling over its segment. */
 const BAR_LABEL = "absolute inset-0 flex items-center justify-center overflow-hidden whitespace-nowrap font-mono text-[12px] leading-none";
 
+/** A pale end of the bar is labelled only when it is wide enough for "Frost possible" (a share of the bar). */
+const END_LABEL_MIN = 0.22;
+
 export function FrostChart({ data, units = "us" }: { data: unknown; units?: UnitSystem }) {
   const parsed = parseDateRange(data);
   if (!parsed.ok) return <ChartEmpty reason={parsed.reason} />;
@@ -71,6 +75,11 @@ export function FrostChart({ data, units = "us" }: { data: unknown; units?: Unit
 
   const from = hasDates ? at(spring.median) : 0;
   const to = hasDates ? at(fall.median) : 1;
+
+  // The two pale ends say the same two words or nothing: a narrow end is left unlabelled, never
+  // given a shorter word. The key below the bar stands in for any end left unlabelled.
+  const labelSpring = hasDates && from >= END_LABEL_MIN;
+  const labelFall = hasDates && 1 - to >= END_LABEL_MIN;
 
   // Where each month after January starts along the bar.
   const separators = DAYS_IN_MONTH.slice(1).map(
@@ -100,6 +109,13 @@ export function FrostChart({ data, units = "us" }: { data: unknown; units?: Unit
           </p>
         ) : null}
       </div>
+      {/* The figure is the median length over the years read; the bar is drawn between the median
+          dates. The two are different medians, so they can differ by a few days. */}
+      {hasDates && frostFreeDays !== null ? (
+        <p className="mt-2 max-w-[46ch] text-caption text-muted">
+          Median of the years read; the bar runs between the median dates, so its length can differ by a few days.
+        </p>
+      ) : null}
 
       {showBar ? (
         <div aria-hidden="true" className="mt-4">
@@ -111,7 +127,7 @@ export function FrostChart({ data, units = "us" }: { data: unknown; units?: Unit
             ))}
           </div>
 
-          <div className="relative mt-2 h-10 overflow-hidden rounded-[6px] border border-line bg-cream">
+          <div className="relative isolate mt-2 h-10 overflow-hidden rounded-[6px] border border-line bg-cream">
             {hasDates ? (
               <>
                 <span className="absolute inset-y-0 left-0" style={{ width: pct(from), background: INK.skyWash }} />
@@ -123,18 +139,24 @@ export function FrostChart({ data, units = "us" }: { data: unknown; units?: Unit
               <span key={p} className="absolute inset-y-0 w-px bg-paper/45" style={{ left: pct(p) }} />
             ))}
 
-            {/* Direct labels. The window is always wide enough; the two pale ends only in a wide card. */}
-            <span className={`${BAR_LABEL} text-paper`} style={{ left: pct(from), width: pct(to - from), right: "auto" }}>
-              {hasDates ? "Frost-free window" : "Frost-free all year"}
+            {/* Direct labels, above the month lines. Each word sits on a chip in the colour of the bar
+                under it, so a line stops at the word instead of running through it. The window is always
+                wide enough; a pale end only in a wide card, and only when it can hold the full words. */}
+            <span className={`${BAR_LABEL} z-10 text-paper`} style={{ left: pct(from), width: pct(to - from), right: "auto" }}>
+              <span className="rounded-sm bg-teal px-1.5 py-0.5">{hasDates ? "Frost-free window" : "Frost-free all year"}</span>
             </span>
-            {hasDates && from >= 0.15 ? (
-              <span className={`${BAR_LABEL} text-loam-2 @max-[30rem]:hidden`} style={{ left: 0, width: pct(from), right: "auto" }}>
-                {from >= 0.22 ? "Frost possible" : "Frost"}
+            {labelSpring ? (
+              <span className={`${BAR_LABEL} z-10 text-loam-2 @max-[30rem]:hidden`} style={{ left: 0, width: pct(from), right: "auto" }}>
+                <span className="rounded-sm px-1.5 py-0.5" style={{ background: INK.skyWash }}>
+                  Frost possible
+                </span>
               </span>
             ) : null}
-            {hasDates && 1 - to >= 0.15 ? (
-              <span className={`${BAR_LABEL} text-loam-2 @max-[30rem]:hidden`} style={{ left: pct(to), width: pct(1 - to), right: "auto" }}>
-                {1 - to >= 0.22 ? "Frost possible" : "Frost"}
+            {labelFall ? (
+              <span className={`${BAR_LABEL} z-10 text-loam-2 @max-[30rem]:hidden`} style={{ left: pct(to), width: pct(1 - to), right: "auto" }}>
+                <span className="rounded-sm px-1.5 py-0.5" style={{ background: INK.skyWash }}>
+                  Frost possible
+                </span>
               </span>
             ) : null}
           </div>
@@ -151,9 +173,10 @@ export function FrostChart({ data, units = "us" }: { data: unknown; units?: Unit
       {hasDates ? (
         <>
           <Legend className="mt-3">
-            {/* The pale ends are labelled on the bar in a wide card; in a narrow one this key stands in. */}
+            {/* The pale ends are labelled on the bar in a wide card, when both are wide enough; otherwise
+                (a narrow card, or an end too short for the words) this key stands in. */}
             <LegendItem
-              className="@min-[30rem]:hidden"
+              className={labelSpring && labelFall ? "@min-[30rem]:hidden" : undefined}
               swatch={<FillKey className="border border-line" style={{ background: INK.skyWash }} />}
             >
               Frost possible
