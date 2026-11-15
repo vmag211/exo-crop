@@ -408,7 +408,7 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
       <div className="flex flex-col gap-4">
         <header className="px-1">
           <p className="eyebrow">Compare rotations</p>
-          <h1 className="mt-1 text-h2 text-loam">Rotations for your field</h1>
+          <h1 className="mt-1 text-h1 text-loam">Rotations for your field</h1>
         </header>
         <NotEnoughData field={field} part="strategies">
           <p>
@@ -451,11 +451,12 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
       <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 px-1">
         <div className="min-w-0 flex-1">
           <p className="eyebrow">Compare rotations</p>
-          <h1 className="mt-1 text-h2 text-loam">
-            {onlyOne ? "Your rotation: " : "Best fit for your field: "}
+          <h1 className="mt-1 text-h1 text-loam">Rotations for your field</h1>
+          <p className="mt-3 text-h4 font-medium text-loam">
+            {onlyOne ? "Your rotation: " : "Best fit: "}
             <RotationName name={best.name} />
-          </h1>
-          <p aria-live="polite" className="mt-2 text-[16px] leading-normal text-loam-2">
+          </p>
+          <p aria-live="polite" className="mt-2 text-[20px] leading-normal text-loam-2">
             {onlyOne ? (
               <>
                 <span className="figure font-medium text-loam">{best.fit}</span> out of 100 for your priorities.
