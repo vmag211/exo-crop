@@ -34,7 +34,7 @@ export function YearStory({ field, glossary }: { field: LoadedField; glossary: G
         id="year-title"
         eyebrow="The year, month by month"
         title="A year in the dry corridor"
-        lede="Five findings from NASA satellite data, read for this plot and told in the order the year brings them. Each one says where it comes from."
+        lede="Five findings for this plot from NASA POWER and other public data, told in the order the year brings them. Each one names its source; the bare-months finding rests on the usual crop calendar, not a satellite reading."
       />
 
       <div className="mt-10">
