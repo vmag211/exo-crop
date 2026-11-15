@@ -80,13 +80,12 @@ function PlantPicture() {
       <rect x="4.5" y="11" width="47" height="36" rx="4.5" />
       <path d="M4.8 20.6 H51.2" />
       <path d="M16.5 7.4 V14.6 M39.5 7.6 V14.4" />
-      <circle cx="10.5" cy="34" r="1.7" />
-      <circle cx="16.4" cy="34.1" r="1.7" className="fill-teal-soft" />
-      <circle cx="22.3" cy="34" r="1.7" className="fill-teal-soft" />
-      <circle cx="28.2" cy="33.9" r="1.7" />
-      <circle cx="34.1" cy="34" r="3.1" className="fill-teal" />
-      <circle cx="40" cy="34.1" r="1.7" />
-      <circle cx="45.9" cy="34" r="1.7" />
+      <circle cx="10" cy="34" r="1.5" />
+      <circle cx="17.2" cy="34.1" r="1.5" className="fill-teal-soft" />
+      <circle cx="24.4" cy="34" r="1.5" className="fill-teal-soft" />
+      <circle cx="31.6" cy="33.9" r="2.7" className="fill-teal" />
+      <circle cx="38.8" cy="34.1" r="1.5" />
+      <circle cx="46" cy="34" r="1.5" />
     </Pictogram>
   );
 }
