@@ -1,5 +1,5 @@
-// Legend for the active map layer: the title and unit from the layer file, the 5 colour bands with
-// their numbers, the words for each end, and how many squares fall in each band in the year shown.
+// Legend for the active map layer: the title and unit from the layer file, the 5 color bands with
+// their numbers, the words for each end, and how many cells fall in each band in the year shown.
 // Every number is read from the file: the scale runs from the lowest to the highest value in it.
 
 import { type ParsedLayer, formatValue, indexRange, yearSpan, yearStats } from "@/components/map/layerModel";
@@ -38,7 +38,7 @@ export function LayerLegend({ layer, yearIndex }: { layer: ParsedLayer; yearInde
       <p className="mt-1 text-caption leading-snug text-muted">{scaleLine}</p>
 
       <p className="mt-3.5 text-caption leading-snug text-muted">
-        How many <span className="figure">{layer.cellKm}</span> km squares fall in each colour band, <span className="figure">{year}</span>
+        How many <span className="figure">{layer.cellKm}</span> km cells fall in each color band, <span className="figure">{year}</span>
       </p>
       <ol className="mt-1.5 grid gap-x-0.5" style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}>
         {layer.steps.map((step, i) => {
@@ -63,8 +63,8 @@ export function LayerLegend({ layer, yearIndex }: { layer: ParsedLayer; yearInde
                 </span>
               )}
               <span className="sr-only">
-                Colour band {step.label}
-                {layer.unit && !range ? ` ${layer.unit}` : ""}: {cells} {cells === 1 ? "square" : "squares"} in {year}.
+                Color band {step.label}
+                {layer.unit && !range ? ` ${layer.unit}` : ""}: {cells} {cells === 1 ? "cell" : "cells"} in {year}.
               </span>
             </li>
           );
@@ -91,12 +91,12 @@ export function LayerLegend({ layer, yearIndex }: { layer: ParsedLayer; yearInde
         <span className="text-right">{layer.legendHigh ?? "Higher"}</span>
       </div>
 
-      {/* Key for the hatched squares the map draws where a cell has no number that year. */}
+      {/* Key for the hatched cells the map draws where a cell has no number that year. */}
       {noData > 0 ? (
         <p className="mt-2.5 flex items-center gap-2 text-small leading-snug text-loam-2">
           <span aria-hidden="true" className="fill-bare-hatch h-3.5 w-6 shrink-0 rounded-[3px] border border-loam/10" />
           <span>
-            No data: <span className="figure">{noData}</span> {noData === 1 ? "square" : "squares"} in <span className="figure">{year}</span>
+            No data: <span className="figure">{noData}</span> {noData === 1 ? "cell" : "cells"} in <span className="figure">{year}</span>
           </span>
         </p>
       ) : null}
@@ -105,22 +105,22 @@ export function LayerLegend({ layer, yearIndex }: { layer: ParsedLayer; yearInde
         {stats ? (
           stats.min === stats.max ? (
             <>
-              In <span className="figure">{year}</span> every square is <span className="figure">{formatValue(layer, stats.min)}</span>.{" "}
+              In <span className="figure">{year}</span> every cell is <span className="figure">{formatValue(layer, stats.min)}</span>.{" "}
             </>
           ) : (
             <>
-              In <span className="figure">{year}</span> the squares run from <span className="figure">{formatValue(layer, stats.min)}</span> to{" "}
+              In <span className="figure">{year}</span> the cells run from <span className="figure">{formatValue(layer, stats.min)}</span> to{" "}
               <span className="figure">{formatValue(layer, stats.max)}</span>.{" "}
             </>
           )
         ) : (
           <>
-            No square has a number in <span className="figure">{year}</span>.{" "}
+            No cell has a number in <span className="figure">{year}</span>.{" "}
           </>
         )}
         {layer.years.length > 1 ? (
           <>
-            The colours cover every year, <span className="figure">{yearSpan(layer.years)}</span>, from <span className="figure">{formatValue(layer, layer.min)}</span> to{" "}
+            The colors cover every year, <span className="figure">{yearSpan(layer.years)}</span>, from <span className="figure">{formatValue(layer, layer.min)}</span> to{" "}
             <span className="figure">{formatValue(layer, layer.max)}</span>.
           </>
         ) : null}
