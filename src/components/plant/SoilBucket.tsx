@@ -1,7 +1,8 @@
 // Soil water bucket (When to plant, docs/fable-build-prompt.md section 5.6).
-// A card about 280 to 340 px wide that sits beside the best-day calendar: a plain verdict first,
-// then the gauge it comes from (bucket/BucketGauge.tsx, drawn to scale), then the root-zone
-// explanation and where the forecast rain comes from.
+// A card across the page: on the left a plain verdict, then the root-zone explanation; on the right
+// the gauge it comes from (bucket/BucketGauge.tsx, drawn to scale) with where the forecast rain
+// comes from and what the striped part assumes. `framed={false}` (for use inside another card) keeps
+// one narrow column of up to 340 px.
 // Every figure is taken from Planting["bucket"] (percentages, depths in mm shown as inches) or
 // from the forecast rain passed in; the sums are in bucket/model.ts. Nothing is estimated here.
 // Server-safe: no hooks, no dates read from the clock.
@@ -149,7 +150,10 @@ export function SoilBucket({
 }: SoilBucketProps) {
   const result = buildBucketModel(bucket, forecastMm, forecastSource);
   const Heading = `h${headingLevel}` as const;
-  const frame = `w-full min-w-[280px] max-w-[340px] ${framed ? `${CARD_CLASS} p-5` : ""} ${className}`;
+  // Framed: a full-width card with two columns inside. Unframed: one narrow column for another card.
+  const frame = framed
+    ? `w-full ${CARD_CLASS} p-5 ${className}`
+    : `w-full min-w-[280px] max-w-[340px] ${className}`;
 
   const header = (
     <header>
@@ -178,29 +182,53 @@ export function SoilBucket({
     ? forecastNote(model)
     : `The field data does not say where the soil water level and bucket size come from. ${forecastNote(model)}`;
 
+  const verdictBox = (
+    <div aria-live="polite" className={`mt-4 rounded-lg px-4 py-3.5 ${verdict.tint}`}>
+      <p className="flex items-center gap-2 font-display text-[21px] font-semibold leading-tight tracking-tight text-loam">
+        <Icon name={verdict.icon} size={24} className={verdict.iconClass} />
+        {verdict.title}
+      </p>
+      <p className="mt-1.5 text-[16px] leading-normal text-loam">
+        <VerdictText model={model} crop={crop} day={dayInWords(bestDate)} />
+      </p>
+      <p className="mt-2 text-[14px] leading-snug text-loam-2">
+        Advice only: you know this field, and you make the call.
+      </p>
+    </div>
+  );
+  const gauge = (
+    <figure aria-label="Root-zone water gauge, drawn to scale" className="m-0">
+      <BucketGauge model={model} />
+    </figure>
+  );
+  const whatItMeans = <WhatDoesThisMean glossary={glossary} glossaryKey="root-zone" className="mt-4" />;
+  const caption = <SourceCaption sources={sources ?? []} note={captionNote} className="mt-3" />;
+
+  if (!framed) {
+    return (
+      <section aria-label="Soil water bucket" className={frame}>
+        {header}
+        {verdictBox}
+        <div className="mt-5">{gauge}</div>
+        {whatItMeans}
+        {caption}
+      </section>
+    );
+  }
+
   return (
     <section aria-label="Soil water bucket" className={frame}>
-      {header}
-
-      <div aria-live="polite" className={`mt-4 rounded-lg px-4 py-3.5 ${verdict.tint}`}>
-        <p className="flex items-center gap-2 font-display text-[21px] font-semibold leading-tight tracking-tight text-loam">
-          <Icon name={verdict.icon} size={24} className={verdict.iconClass} />
-          {verdict.title}
-        </p>
-        <p className="mt-1.5 text-[16px] leading-normal text-loam">
-          <VerdictText model={model} crop={crop} day={dayInWords(bestDate)} />
-        </p>
-        <p className="mt-2 text-[14px] leading-snug text-loam-2">
-          Advice only: you know this field, and you make the call.
-        </p>
+      <div className="grid grid-cols-[minmax(0,1fr)_17rem] items-start gap-x-14">
+        <div className="min-w-0 max-w-[38rem]">
+          {header}
+          {verdictBox}
+          {whatItMeans}
+        </div>
+        <div className="min-w-0">
+          {gauge}
+          {caption}
+        </div>
       </div>
-
-      <figure aria-label="Root-zone water gauge, drawn to scale" className="m-0 mt-5">
-        <BucketGauge model={model} />
-      </figure>
-
-      <WhatDoesThisMean glossary={glossary} glossaryKey="root-zone" className="mt-4" />
-      <SourceCaption sources={sources ?? []} note={captionNote} className="mt-3" />
     </section>
   );
 }

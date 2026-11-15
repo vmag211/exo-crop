@@ -406,49 +406,45 @@ export function PlantView({ field, glossary }: PlantViewProps) {
         </div>
       </section>
 
-      <div className="grid grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-start gap-6">
-        <div className="min-w-0">
-          {plan.bucket ? (
-            <SoilBucket
-              bucket={plan.bucket}
-              crop={plan.crop}
-              bestDate={best?.date ?? selected.date}
-              forecastMm={forecastRainMm}
-              forecastSource={forecastRainMm !== null && status.kind === "live" ? "live" : "saved"}
-              glossary={glossary}
-            />
-          ) : (
-            <EmptyState>
-              The soil water numbers for {field.name} are missing from the field data, so the soil water gauge is not drawn.
-            </EmptyState>
-          )}
-        </div>
+      {plan.bucket ? (
+        <SoilBucket
+          bucket={plan.bucket}
+          crop={plan.crop}
+          bestDate={best?.date ?? selected.date}
+          forecastMm={forecastRainMm}
+          forecastSource={forecastRainMm !== null && status.kind === "live" ? "live" : "saved"}
+          glossary={glossary}
+        />
+      ) : (
+        <EmptyState>
+          The soil water numbers for {field.name} are missing from the field data, so the soil water gauge is not drawn.
+        </EmptyState>
+      )}
 
-        <div className="min-w-0 space-y-4">
-          <HowSure
-            modelNote={plan.modelNote}
-            isSample={isSample}
-            day={selected}
-            forecastSentence={statusSentence(status)}
-            glossary={glossary}
-          />
-          {!isBaseline(scenario) ? (
-            <p className="px-1 text-[14px] leading-snug text-muted">
-              The what-if you picked ({scenario.name}) changes the rotation scores in Compare. It does not change this {n}-day
-              planting forecast.
-            </p>
-          ) : null}
-          <div className="flex flex-wrap gap-2">
-            <Link href={askHref(savedAnswer?.question ?? `When should I sow ${plan.crop}?`)} className={LINK_BUTTON}>
-              <Icon name="chat" />
-              Ask about this
-            </Link>
-            <Link href={compareHref} className={LINK_BUTTON}>
-              <Icon name="compare" />
-              Compare rotations
-            </Link>
-          </div>
-        </div>
+      <HowSure
+        modelNote={plan.modelNote}
+        isSample={isSample}
+        day={selected}
+        forecastSentence={statusSentence(status)}
+        glossary={glossary}
+      />
+
+      {!isBaseline(scenario) ? (
+        <p className="px-1 text-[14px] leading-snug text-muted">
+          The what-if you picked ({scenario.name}) changes the rotation scores in Compare. It does not change this {n}-day
+          planting forecast.
+        </p>
+      ) : null}
+
+      <div className="flex flex-wrap gap-2">
+        <Link href={askHref(savedAnswer?.question ?? `When should I sow ${plan.crop}?`)} className={LINK_BUTTON}>
+          <Icon name="chat" />
+          Ask about this
+        </Link>
+        <Link href={compareHref} className={LINK_BUTTON}>
+          <Icon name="compare" />
+          Compare rotations
+        </Link>
       </div>
     </div>
   );

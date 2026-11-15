@@ -1,6 +1,7 @@
-// "How sure are we?": a native <details>. It quotes the model note from the field data, the
-// selected day's past-seasons line (only when the data has one), says where the forecast comes
-// from, and ends with the honest line: this is a forecast and the grower decides.
+// "How sure are we?": a native <details>, open from the start and laid out in three columns for a
+// full-width card. It quotes the model note from the field data, the selected day's past-seasons
+// line (only when the data has one), says where the forecast comes from, and ends with the honest
+// line: this is a forecast and the grower decides.
 
 import { pastSeasonReasons } from "@/components/plant/planting";
 import { CARD_CLASS } from "@/components/shared/Card";
@@ -51,8 +52,8 @@ export function HowSure({
         <Icon name="chevronDown" className="text-loam-2 transition-transform duration-150 group-open:rotate-180" />
       </summary>
 
-      <div className="space-y-5 border-t border-line px-5 pb-5 pt-4 text-[15px] leading-normal text-loam-2">
-        <div>
+      <div className="grid grid-cols-3 gap-x-8 gap-y-5 border-t border-line px-5 pb-5 pt-4 text-[15px] leading-normal text-loam-2">
+        <div className="min-w-0">
           <h3 className={SUBHEAD}>Model note from your field data</h3>
           {modelNote ? (
             <>
@@ -71,7 +72,7 @@ export function HowSure({
           )}
         </div>
 
-        <div>
+        <div className="min-w-0">
           <h3 className={SUBHEAD}>Past seasons, for {formatDay(day.date)}</h3>
           {past.length > 0 ? (
             <ul className="mt-2 space-y-1.5 text-loam">
@@ -90,7 +91,7 @@ export function HowSure({
           )}
         </div>
 
-        <div>
+        <div className="min-w-0">
           <h3 className={SUBHEAD}>Where the forecast comes from</h3>
           <p className="mt-2">{forecastSentence}</p>
           <p className="mt-2">
@@ -99,7 +100,7 @@ export function HowSure({
           </p>
         </div>
 
-        <p className="rounded-control bg-sage-soft px-3.5 py-3 text-loam">
+        <p className="col-span-3 rounded-control bg-sage-soft px-3.5 py-3 text-loam">
           This is a forecast, not a promise. Satellites see kilometres, not your fence line: check the seedbed yourself,
           talk it over with your extension agent, and decide what is right for your field.
         </p>
