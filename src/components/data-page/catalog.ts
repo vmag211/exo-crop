@@ -294,7 +294,8 @@ export const CATALOG: CatalogEntry[] = [
     group: "nasa",
     short: "Blue Marble",
     kind: "Earth image",
-    match: /Blue Marble/i,
+    // Not a GIBS picture layer, one of which is also called Blue Marble.
+    match: /^(?!.*GIBS).*Blue Marble/i,
     // public/earth/README.md
     measures: "A picture of the whole Earth with land relief and ocean depth, the December 2004 edition.",
     use: "The globe on this page and the flight down to your field. It is a picture only: no advice comes from it.",
@@ -494,6 +495,8 @@ export const CATALOG: CatalogEntry[] = [
     show: "always",
     scope: "site",
     where: ["Fields you search for"],
+    // Open-Meteo asks for a credit wherever its data are shown (https://open-meteo.com/en/license).
+    credit: { text: "Data by Open-Meteo.com", url: "https://open-meteo.com/" },
     // Source: https://api.open-meteo.com/v1/elevation (docs: https://open-meteo.com/en/docs/elevation-api).
     live: {
       endpoint: "https://api.open-meteo.com/v1/elevation",
@@ -520,6 +523,8 @@ export const CATALOG: CatalogEntry[] = [
     show: "always",
     scope: "site",
     where: ["Find your field"],
+    // Open-Meteo asks for a credit wherever its data are shown (https://open-meteo.com/en/license).
+    credit: { text: "Data by Open-Meteo.com", url: "https://open-meteo.com/" },
     // Source: https://geocoding-api.open-meteo.com/v1/search (docs: https://open-meteo.com/en/docs/geocoding-api).
     live: {
       endpoint: "https://geocoding-api.open-meteo.com/v1/search",
