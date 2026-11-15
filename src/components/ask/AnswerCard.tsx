@@ -10,7 +10,7 @@ import { Icon } from "@/components/shared/Icon";
 import type { AskAnswer } from "@/components/shared/routes";
 import type { Source } from "@/lib/types";
 
-const TAG_BASE = "inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-medium";
+const TAG_BASE = "inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-caption font-medium";
 
 /** "Saved answer" is quiet on purpose; "Live answer" is outlined. Both always carry the words. */
 export function AnswerTag({ mode }: { mode: AskAnswer["mode"] }) {
@@ -40,44 +40,43 @@ function sourceParts(source: Source): { name: string; detail: string } {
   return { name, detail };
 }
 
-function SourceChips({ sources }: { sources: readonly Source[] }) {
+/** The numbered source list: mono 12 px, one line per dataset, each a link to where the data lives. */
+function SourceList({ sources }: { sources: readonly Source[] }) {
   const list = uniqueSources(sources);
   if (list.length === 0) {
-    return <p className="text-[13px] leading-snug text-muted">No sources came back with this answer.</p>;
+    return <p className="text-caption text-muted">No sources came back with this answer.</p>;
   }
   return (
     <>
-      <p className="text-[13px] font-medium text-loam-2">{list.length === 1 ? "Source" : "Sources"}</p>
-      <ol className="mt-2 flex flex-wrap gap-2">
+      <p className="eyebrow">{list.length === 1 ? "Source" : "Sources"}</p>
+      <ol className="mt-2.5 space-y-1.5">
         {list.map((source, i) => {
           const { name, detail } = sourceParts(source);
           const body = (
             <>
-              <span className="figure mt-px flex size-5 shrink-0 items-center justify-center rounded-full bg-teal text-[12px] font-medium text-paper">
-                {i + 1}
-              </span>
+              <span className="w-4 shrink-0 text-muted">{i + 1}</span>
               <span className="min-w-0">
-                <span className="font-medium text-loam">{name}</span>
-                {detail ? <span className="figure text-loam-2">{`, ${detail}`}</span> : null}
+                <span className="text-loam">{name}</span>
+                {detail ? <span className="text-muted">{`, ${detail}`}</span> : null}
               </span>
             </>
           );
-          const chip = "flex items-start gap-2 rounded-control border border-line bg-paper py-1.5 pl-1.5 text-[13px] leading-5";
+          const row = "flex items-start gap-2 font-mono text-[12px] leading-5";
           return (
-            <li key={source.url || source.dataset} className="max-w-full">
+            <li key={source.url || source.dataset}>
               {source.url ? (
                 <a
                   href={source.url}
                   target="_blank"
                   rel="noreferrer"
-                  className={`${chip} pr-2.5 text-loam-2 no-underline transition-[background-color,border-color] duration-150 hover:border-sage hover:bg-teal-soft`}
+                  className={`${row} group w-fit max-w-full no-underline hover:text-teal`}
                 >
                   {body}
-                  <Icon name="external" size={16} className="mt-0.5 text-muted" />
+                  <Icon name="external" size={16} className="mt-0.5 size-3.5 text-muted group-hover:text-teal" />
                   <span className="sr-only">(opens in a new tab)</span>
                 </a>
               ) : (
-                <span className={`${chip} pr-3 text-loam-2`}>{body}</span>
+                <span className={row}>{body}</span>
               )}
             </li>
           );
@@ -91,7 +90,7 @@ function SourceChips({ sources }: { sources: readonly Source[] }) {
 function MatchedNote({ asked, matched }: { asked: string; matched: string }) {
   const same = normaliseQuestion(asked) === normaliseQuestion(matched);
   return (
-    <p className="mx-6 mb-5 flex items-start gap-2 rounded-lg bg-teal-soft px-3.5 py-2.5 text-[14px] leading-snug text-loam">
+    <p className="mx-7 mb-5 flex items-start gap-2 rounded-control bg-teal-soft px-3.5 py-2.5 text-small leading-snug text-loam">
       <SavedIcon size={16} className="mt-0.5 text-teal" />
       <span>
         {same ? "Matched the saved question " : "Closest saved question: "}
@@ -109,24 +108,24 @@ export function AnswerCard({ question, answer }: { question: string; answer: Ask
     .filter(Boolean);
   return (
     <article className={`${CARD_CLASS} overflow-hidden`}>
-      <header className="flex items-center justify-between gap-4 px-6 pt-5">
-        <p className="inline-flex items-center gap-2 text-[14px] font-medium text-teal">
+      <header className="flex items-center justify-between gap-4 px-7 pt-6">
+        <p className="inline-flex items-center gap-2 text-small font-medium text-teal">
           <OrbitMark size={20} />
           {answer.label || ANSWER_LABEL}
         </p>
         <AnswerTag mode={answer.mode} />
       </header>
-      <div className="space-y-3 px-6 pb-5 pt-3 text-[17px] leading-[1.6] text-loam">
+      <div className="space-y-4 px-7 pb-6 pt-4 text-lede text-loam">
         {paragraphs.map((text, i) => (
-          // 30em of 17 px text is about 70 characters a line (ch is the digit width, which runs wide).
-          <p key={i} className="max-w-[30em] whitespace-pre-line">
+          // 32em of 21 px text is about 70 characters a line (ch is the digit width, which runs wide).
+          <p key={i} className="max-w-[32em] whitespace-pre-line">
             {text}
           </p>
         ))}
       </div>
       {answer.matchedQuestion ? <MatchedNote asked={question} matched={answer.matchedQuestion} /> : null}
-      <footer className="border-t border-line bg-cream/50 px-6 py-4">
-        <SourceChips sources={answer.sources} />
+      <footer className="border-t border-line bg-cream/50 px-7 py-5">
+        <SourceList sources={answer.sources} />
       </footer>
     </article>
   );

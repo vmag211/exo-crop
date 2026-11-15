@@ -29,13 +29,13 @@ export function FieldLocator({ lat, lon, label, size = 176 }: { lat: number; lon
           strokeWidth={1}
           strokeDasharray="4 4"
         />
-        <g aria-hidden="true" transform={`translate(${size / 2 - 12} ${size / 2 - 44})`} fill="none" stroke="var(--color-muted)" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
+        <g aria-hidden="true" transform={`translate(${size / 2 - 12} ${size / 2 - 38})`} fill="none" stroke="var(--color-muted)" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
           {/* The pin glyph from shared/Icon, drawn at 24 px. */}
           <path d="M12 21s7-6.1 7-11.5A7 7 0 0 0 5 9.5C5 14.9 12 21 12 21ZM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" />
         </g>
         <text
           x={size / 2}
-          y={size / 2 + 6}
+          y={size / 2 + 12}
           textAnchor="middle"
           fill="var(--color-loam-2)"
           fontFamily="var(--font-sans)"
@@ -47,7 +47,7 @@ export function FieldLocator({ lat, lon, label, size = 176 }: { lat: number; lon
         {coordinates ? (
           <text
             x={size / 2}
-            y={size / 2 + 6 + fontSize + 6}
+            y={size / 2 + 12 + fontSize + 6}
             textAnchor="middle"
             fill="var(--color-muted)"
             fontFamily="var(--font-mono)"

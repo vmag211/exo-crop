@@ -17,8 +17,10 @@ import { Header } from "@/components/shared/Header";
 import { RailNav, RailNavList } from "@/components/shared/RailNav";
 import { SatelliteTile } from "@/components/shared/SatelliteTile";
 import { formatArea } from "@/components/shared/units";
-import { loadField, type LoadedField } from "@/lib/content";
+import type { LoadedField } from "@/lib/content";
 import { parseLiveFieldId } from "@/lib/fieldId";
+
+import { loadFieldOnce } from "../_lib/loadFieldOnce";
 
 /** The frozen Honduras sample case (data/fields/choluteca.json). */
 const HONDURAS_FIELD_ID = "choluteca";
@@ -28,7 +30,7 @@ export default function FieldLayout({ children, params }: LayoutProps<"/field/[i
     <>
       <Header />
       <div className="mx-auto flex w-full max-w-[1600px] flex-1">
-        <aside className="sticky top-16 flex h-[calc(100vh-4rem)] w-60 shrink-0 flex-col gap-5 overflow-y-auto border-r border-line px-4 py-6">
+        <aside className="sticky top-16 flex h-[calc(100vh-4rem)] w-60 shrink-0 flex-col gap-4 overflow-y-auto border-r border-line px-4 py-5">
           {/* The field id is URL data: read it inside Suspense so the shell is instant. */}
           <Suspense fallback={<FieldLoading compact />}>
             <Rail params={params} />
@@ -48,7 +50,7 @@ async function Rail({ params }: Pick<LayoutProps<"/field/[id]">, "params">) {
 
   let field: LoadedField | null;
   try {
-    field = await loadField(id);
+    field = await loadFieldOnce(id);
   } catch (error) {
     // A public data service failed while a live field was being read. The page beside the rail shows
     // the error (error.tsx) with a way to retry; the rail still lets the grower leave.

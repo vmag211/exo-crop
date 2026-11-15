@@ -1,7 +1,7 @@
 // One rotation, explained: /field/[id]/rotation/[strategyId]. Prerendered for every strategy of
 // every demo field (generateStaticParams). A live field (a point on Earth, src/lib/fieldId.ts) is
-// rendered the first time it is asked for; `dynamicParams` is not a setting with Cache Components,
-// ids generateStaticParams did not return are simply rendered on request. The active what-if
+// rendered the first time it is asked for (the default for ids generateStaticParams did not return;
+// the segment option that would switch that off is deliberately not used). The active what-if
 // (?scenario=) is read on the client inside the sheet, so this page stays static.
 
 import type { Metadata } from "next";
@@ -13,6 +13,8 @@ import { fieldInfo } from "@/components/shared/fieldMeta";
 import { FieldLoading } from "@/components/shared/FieldLoading";
 import { loadField, loadFieldIndex, loadFieldScenarios, loadGlossary } from "@/lib/content";
 
+import { loadFieldOnce } from "../../../_lib/loadFieldOnce";
+
 export async function generateStaticParams() {
   const index = await loadFieldIndex();
   const fields = await Promise.all(index.map((f) => loadField(f.id)));
@@ -22,7 +24,7 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/field/[id]/rotation/[strategyId]">): Promise<Metadata> {
   const { id, strategyId } = await params;
   try {
-    const field = await loadField(id);
+    const field = await loadFieldOnce(id);
     const strategy = field?.strategies.find((s) => s.id === strategyId);
     if (!field || !strategy) return { title: "Rotation" };
     const info = fieldInfo(field);
@@ -45,7 +47,7 @@ export default function RotationPage({ params }: PageProps<"/field/[id]/rotation
 
 async function Rotation({ params }: Pick<PageProps<"/field/[id]/rotation/[strategyId]">, "params">) {
   const { id, strategyId } = await params;
-  const [field, glossary, scenarios] = await Promise.all([loadField(id), loadGlossary(), loadFieldScenarios(id)]);
+  const [field, glossary, scenarios] = await Promise.all([loadFieldOnce(id), loadGlossary(), loadFieldScenarios(id)]);
   const strategy = field?.strategies.find((s) => s.id === strategyId);
   if (!field || !strategy) notFound();
   return <RotationSheet field={field} strategy={strategy} glossary={glossary} scenarios={scenarios} />;

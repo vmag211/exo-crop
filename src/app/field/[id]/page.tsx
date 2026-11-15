@@ -2,11 +2,11 @@
 //
 // Two kinds of id share this route. Frozen fields (data/fields) are prerendered by
 // generateStaticParams. Any other id, a live field (a point on Earth, src/lib/fieldId.ts), is
-// rendered the first time it is asked for: with Cache Components on, that is the default for ids
-// generateStaticParams did not return, and `dynamicParams` is not a setting here, so it is left
-// alone (it would only be there to turn this off). The server reads the public NASA and USDA
-// services for a live field, which takes seconds: the Suspense fallback says so (FieldLoading), and
-// a service that fails lands in error.tsx.
+// rendered the first time it is asked for. That is the default for ids generateStaticParams did not
+// return; the segment option that would switch it off is deliberately not used (and with Cache
+// Components on it is not available at all).
+// The server reads the public NASA and USDA services for a live field, which takes seconds: the
+// Suspense fallback says so (FieldLoading), and a service that fails lands in error.tsx.
 // Source: node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/02-route-segment-config/dynamicParams.md
 
 import type { Metadata } from "next";
@@ -22,7 +22,9 @@ import { fieldInfo } from "@/components/shared/fieldMeta";
 import { FieldLoading } from "@/components/shared/FieldLoading";
 import { ViewSwitch } from "@/components/shared/ViewSwitch";
 import { StoryView } from "@/components/story/StoryView";
-import { loadField, loadFieldIndex, loadFieldScenarios, loadGlossary, loadMapLayers } from "@/lib/content";
+import { loadFieldIndex, loadFieldScenarios, loadGlossary, loadMapLayers } from "@/lib/content";
+
+import { loadFieldOnce } from "../_lib/loadFieldOnce";
 
 export async function generateStaticParams() {
   const index = await loadFieldIndex();
@@ -32,7 +34,7 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/field/[id]">): Promise<Metadata> {
   const { id } = await params;
   try {
-    const field = await loadField(id);
+    const field = await loadFieldOnce(id);
     if (!field) return { title: "Field" };
     const info = fieldInfo(field);
     // A live field has no name worth a tab title, only a place.
@@ -56,7 +58,7 @@ export default function FieldPage({ params }: PageProps<"/field/[id]">) {
 async function FieldViews({ params }: Pick<PageProps<"/field/[id]">, "params">) {
   const { id } = await params;
   const [field, index, glossary, scenarios, layers] = await Promise.all([
-    loadField(id),
+    loadFieldOnce(id),
     loadFieldIndex(),
     loadGlossary(),
     loadFieldScenarios(id),

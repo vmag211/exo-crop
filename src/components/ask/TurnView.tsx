@@ -1,5 +1,6 @@
-// One turn of the conversation: the grower's question as a bubble on the right, then what came
-// back on the left (a typing indicator, an answer card, or a clear error). Client only.
+// One turn of the conversation: the grower's question as a teal-soft bubble on the right, then what
+// came back on the left (a typing indicator, an answer card, or a clear error with the reason).
+// Client only.
 
 import type { Ref } from "react";
 
@@ -23,6 +24,35 @@ function failureTitle(reason: "offline" | "unavailable" | "failed", online: bool
   return online ? "Live answers did not come back" : "You are offline";
 }
 
+/** The route's own words for "I do not know this field id" (src/app/api/ask/route.ts, 404). */
+const UNKNOWN_FIELD = /no field with id/i;
+
+/**
+ * What to tell the grower. A live field (a spot searched for, not one of the example fields) can be
+ * unknown to the answer route; its "No field with id ..." is plain-worded here, and only then.
+ */
+function plainMessage(message: string, live: boolean): { text: string; replaced: boolean } {
+  return live && UNKNOWN_FIELD.test(message)
+    ? { text: "Live answers are not available for this spot yet.", replaced: true }
+    : { text: message, replaced: false };
+}
+
+/** The reason a question failed, in plain words, and what the grower can do. */
+function FailureText({ message, reason, live }: { message: string; reason: "offline" | "unavailable" | "failed"; live: boolean }) {
+  const { text, replaced } = plainMessage(message, live);
+  return (
+    <>
+      <p>{text}</p>
+      {live && !replaced && reason !== "offline" ? (
+        <p className="mt-1.5 text-caption text-muted">
+          A spot you searched for has no saved answers, so each question needs the live answer service.
+        </p>
+      ) : null}
+      <p className="mt-1.5 text-caption text-muted">Your question is kept, so you can try again.</p>
+    </>
+  );
+}
+
 function TypingIndicator() {
   return (
     <div
@@ -34,7 +64,7 @@ function TypingIndicator() {
         <span className="size-2 animate-pulse rounded-full bg-teal [animation-delay:200ms]" />
         <span className="size-2 animate-pulse rounded-full bg-teal [animation-delay:400ms]" />
       </span>
-      <span className="text-[15px] text-loam-2">Writing an answer from your field&rsquo;s data</span>
+      <span className="text-small text-loam-2">Writing an answer from your field&rsquo;s data</span>
     </div>
   );
 }
@@ -43,19 +73,22 @@ export function TurnView({
   turn,
   onRetry,
   busy = false,
+  live = false,
   ref,
 }: {
   turn: Turn;
   onRetry: (question: string) => void;
   /** Another answer is on its way, so Try again waits for it. */
   busy?: boolean;
+  /** A live field (any point on Earth): it has no saved answers, so the failure says why that matters. */
+  live?: boolean;
   ref?: Ref<HTMLLIElement>;
 }) {
   const online = useOnline();
   return (
     <li ref={ref} className="scroll-mb-64 scroll-mt-24 space-y-3">
       <div className="flex justify-end">
-        <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-card rounded-br-md border border-sage bg-teal-soft px-4 py-2.5 text-[16px] leading-relaxed text-loam">
+        <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-card rounded-br-md bg-teal-soft px-4 py-3 text-body text-loam">
           <span className="sr-only">You asked: </span>
           {turn.question}
         </p>
@@ -79,7 +112,7 @@ export function TurnView({
             </Button>
           }
         >
-          {turn.message}
+          <FailureText message={turn.message} reason={turn.reason} live={live} />
         </ErrorState>
       ) : null}
     </li>

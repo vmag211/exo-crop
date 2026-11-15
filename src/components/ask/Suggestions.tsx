@@ -1,11 +1,11 @@
 // The left column of Ask Exo Crop: the field's saved questions first (answered in the browser, no
-// network), then a few generic questions that go to the live route and need internet.
+// network), then questions that go to the live route and need internet. A field with no saved
+// answers (a live field) skips the saved list and gets questions built from its place instead.
 // Client only (imported by AskView).
 
 import { OrbitMark, SignalIcon, SignalOffIcon } from "@/components/ask/AskIcons";
 import { ANSWER_LABEL, normaliseQuestion } from "@/components/ask/conversation";
 import { Icon } from "@/components/shared/Icon";
-import { EmptyState } from "@/components/shared/States";
 import type { SavedAnswer } from "@/lib/types";
 
 const ITEM =
@@ -44,8 +44,8 @@ function Suggestion({
         className={`${ITEM} ${tone}`}
       >
         <span className="min-w-0 flex-1">
-          <span className="block text-[16px] font-medium leading-snug text-loam">{question}</span>
-          {hint ? <span className="mt-1.5 flex items-center gap-1.5 text-[13px] leading-none text-muted">{hint}</span> : null}
+          <span className="block text-body font-medium leading-snug tracking-[-0.01em] text-loam">{question}</span>
+          {hint ? <span className="mt-1.5 flex items-center gap-1.5 text-caption leading-none text-muted">{hint}</span> : null}
         </span>
         {asked ? (
           <>
@@ -67,6 +67,7 @@ function Suggestion({
 export function Suggestions({
   saved,
   generic,
+  placeAware = false,
   turnKeys,
   online,
   busy,
@@ -74,7 +75,10 @@ export function Suggestions({
   onLive,
 }: {
   saved: readonly SavedAnswer[];
+  /** Questions for the live route: generic ones, or built from the place when `placeAware`. */
   generic: readonly string[];
+  /** The field has no saved answers, so `generic` was built from what is known about its place. */
+  placeAware?: boolean;
   /** normaliseQuestion of every question already answered in the conversation. */
   turnKeys: ReadonlySet<string>;
   online: boolean;
@@ -85,15 +89,15 @@ export function Suggestions({
 }) {
   return (
     <div className="space-y-7">
-      <section aria-labelledby="ask-saved-heading">
-        <h3 id="ask-saved-heading" className="font-display text-[18px] font-semibold tracking-tight">
-          Saved for your field
-        </h3>
-        <p className="mt-1 flex items-start gap-1.5 text-[14px] leading-snug text-muted">
-          <OrbitMark size={16} className="mt-px text-teal" />
-          <span>{ANSWER_LABEL}. Works without internet.</span>
-        </p>
-        {saved.length > 0 ? (
+      {saved.length > 0 ? (
+        <section aria-labelledby="ask-saved-heading">
+          <h3 id="ask-saved-heading" className="text-h4">
+            Saved for your field
+          </h3>
+          <p className="mt-1.5 flex items-start gap-1.5 text-small leading-snug text-muted">
+            <OrbitMark size={16} className="mt-0.5 text-teal" />
+            <span>{ANSWER_LABEL}. Works without internet.</span>
+          </p>
           <ul className="mt-3 space-y-2">
             {saved.map((s) => (
               <Suggestion
@@ -104,20 +108,22 @@ export function Suggestions({
               />
             ))}
           </ul>
-        ) : (
-          <EmptyState className="mt-3" title="No saved answers yet">
-            This field has none saved, so only the questions below work, and they need internet.
-          </EmptyState>
-        )}
-      </section>
+        </section>
+      ) : null}
 
       <section aria-labelledby="ask-live-heading">
-        <h3 id="ask-live-heading" className="font-display text-[18px] font-semibold tracking-tight">
-          Ask live
+        <h3 id="ask-live-heading" className="text-h4">
+          {placeAware ? "Questions for this spot" : "Ask live"}
         </h3>
-        <p className="mt-1 flex items-start gap-1.5 text-[14px] leading-snug text-muted">
-          {online ? <SignalIcon size={16} className="mt-px" /> : <SignalOffIcon size={16} className="mt-px text-clay" />}
-          <span>{online ? "These need internet." : "You are offline, so these cannot be answered right now."}</span>
+        <p className="mt-1.5 flex items-start gap-1.5 text-small leading-snug text-muted">
+          {online ? <SignalIcon size={16} className="mt-0.5" /> : <SignalOffIcon size={16} className="mt-0.5 text-clay" />}
+          <span>
+            {online
+              ? placeAware
+                ? "Answered live from this spot's data. Needs internet; there are no saved answers here."
+                : "These need internet."
+              : "You are offline, so these cannot be answered right now."}
+          </span>
         </p>
         <ul className="mt-3 space-y-2">
           {generic.map((question) => (
