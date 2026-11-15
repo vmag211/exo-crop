@@ -53,8 +53,9 @@ export type LiveAnalysis = { field: LoadedField; scenarios: FieldScenarios };
 
 // NASA POWER publishes the latest few days late; ask for data up to this many days ago.
 const POWER_LAG_DAYS = 4;
-// Earliest Cropland Data Layer year asked for.
-const CDL_FIRST_YEAR = 2008;
+// Earliest Cropland Data Layer year asked for: 2013 to the last full year is about 12 seasons, enough to name a rotation, and
+// fewer calls than 2008 on the slowest first-visit path (the history stops after 12 s in fetchCdlHistory).
+const CDL_FIRST_YEAR = 2013;
 // A crop record needs this many crop-class years before it may name a rotation. The crop-map service is slow and a
 // call can lose most of its years; one or two years must not pass for "continuous corn".
 const MIN_HISTORY_YEARS = 4;

@@ -114,8 +114,8 @@ export async function fetchCdlHistory(
   for (let yr = firstYear; yr < lastYear; yr++) years.push(yr);
 
   // At most six requests in flight; a year that fails is dropped, not retried.
-  // The whole history stops after 20 s so a slow service cannot hold up the page.
-  const budget = AbortSignal.timeout(20000);
+  // The whole history stops after 12 s so a slow service cannot hold up the page.
+  const budget = AbortSignal.timeout(12000);
   let next = 0;
   const worker = async () => {
     while (next < years.length && !budget.aborted) {
