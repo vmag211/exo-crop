@@ -132,28 +132,31 @@ export async function HowItWorks() {
           {t("landing.how.lede")}
         </p>
 
-        <ol className="mt-10 grid grid-cols-1 gap-x-10 gap-y-12 sm:grid-cols-2 md:mt-14 lg:grid-cols-4">
+        <ol className="mt-10 grid grid-cols-1 gap-x-10 gap-y-10 sm:grid-cols-2 sm:gap-y-12 md:mt-14 lg:grid-cols-4">
           {STEPS.map((step, i) => (
             <li key={step.title}>
-              {/* Numbered node, then a line that runs on to the next node across the column gap (-mr-10). */}
-              <div aria-hidden="true" className="flex items-center">
-                <span className="figure flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-teal bg-cream text-[14px] text-teal">
-                  {String(i + 1).padStart(2, "0")}
-                </span>
-                {i < last ? <span className="-mr-10 hidden h-px flex-1 bg-teal/50 lg:block" /> : null}
+              {/* On a phone the number and the picture share one row above the title; from sm they stack, as before. */}
+              <div className="flex items-center gap-4 sm:block">
+                {/* Numbered node, then a line that runs on to the next node across the column gap (-mr-10). */}
+                <div aria-hidden="true" className="flex items-center">
+                  <span className="figure flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-teal bg-cream text-[14px] text-teal">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  {i < last ? <span className="-mr-10 hidden h-px flex-1 bg-teal/50 lg:block" /> : null}
+                </div>
+                <div className="flex sm:mt-6 sm:block md:mt-8">{step.picture}</div>
               </div>
-              <div className="mt-6 md:mt-8">{step.picture}</div>
-              <h3 className="mt-6 font-display text-[22px] font-semibold leading-tight tracking-[-0.02em] text-loam">
+              <h3 className="mt-4 font-display text-[22px] font-semibold leading-tight tracking-[-0.02em] text-loam sm:mt-6">
                 {t(step.title)}
               </h3>
-              <p className="mt-3 text-[16px] leading-relaxed text-loam-2">{t(step.body)}</p>
+              <p className="mt-2 text-[16px] leading-relaxed text-loam-2 sm:mt-3">{t(step.body)}</p>
             </li>
           ))}
         </ol>
 
         <Link
           href="/data"
-          className="group mt-14 inline-flex items-center gap-2 rounded-sm text-[16px] font-medium text-teal underline decoration-teal/40 underline-offset-4 transition-colors duration-150 hover:decoration-teal"
+          className="group mt-10 inline-flex items-center gap-2 rounded-sm text-[16px] font-medium text-teal underline decoration-teal/40 underline-offset-4 transition-colors duration-150 hover:decoration-teal sm:mt-14"
         >
           {t("landing.how.dataLink")}
           <Icon name="arrowRight" className="transition-transform duration-150 group-hover:translate-x-0.5" />

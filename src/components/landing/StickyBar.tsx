@@ -3,12 +3,15 @@
 // The slim cream bar that slides down once the hero (#top) has scrolled out of view: the wordmark,
 // the same section links as the hero's nav, and the "Find your field" button. While the hero is on
 // screen the bar is off screen above the page, and it is also aria-hidden and inert, so a keyboard
-// or a screen reader never lands on a control nobody can see.
+// or a screen reader never lands on a control nobody can see. Below 640 px the button is a 44 px
+// magnifier (its words stay as screen-reader text) so the mark, the button and the language switch
+// fit one line at 360 px and up.
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { LanguageToggle } from "@/components/i18n/LanguageToggle";
+import { Icon } from "@/components/shared/Icon";
 import { Wordmark } from "@/components/shared/Wordmark";
 import { useT } from "@/lib/i18n/client";
 
@@ -42,11 +45,11 @@ export function StickyBar() {
       }`}
     >
       <div className="mx-auto flex h-full w-full max-w-[1440px] items-center justify-between px-4 sm:px-6 md:px-10">
-        <Link href="/" aria-label={t("landing.nav.homeLabel")} className="rounded-sm no-underline">
+        <Link href="/" aria-label={t("landing.nav.homeLabel")} className="shrink-0 rounded-sm no-underline">
           <Wordmark />
         </Link>
 
-        <nav aria-label={t("landing.nav.sectionsLabel")} className="flex items-center gap-9">
+        <nav aria-label={t("landing.nav.sectionsLabel")} className="flex items-center gap-2 sm:gap-4 lg:gap-9">
           <a href="#how" className={`${LINK} hidden lg:inline`}>
             {t("landing.nav.how")}
           </a>
@@ -58,9 +61,10 @@ export function StickyBar() {
           </Link>
           <a
             href="#find"
-            className="inline-flex h-11 items-center rounded-control lg:h-10 bg-teal px-4 text-[15px] font-medium text-paper no-underline transition-colors duration-150 hover:bg-loam"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center whitespace-nowrap rounded-control bg-teal text-[15px] font-medium text-paper no-underline transition-colors duration-150 hover:bg-loam sm:w-auto sm:px-4 lg:h-10"
           >
-            {t("landing.nav.find")}
+            <Icon name="search" size={20} className="sm:hidden" />
+            <span className="sr-only sm:not-sr-only">{t("landing.nav.find")}</span>
           </a>
           <LanguageToggle tone="dark" />
         </nav>
