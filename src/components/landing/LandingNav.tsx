@@ -1,9 +1,11 @@
 // The top bar over the dark hero: the Exo Crop mark in white, three links and a small outlined
 // "Find your field" button. It sits on top of the hero (absolute) and scrolls away with it; the
 // StickyBar takes over once the hero is out of view. Server component: it has no state.
+// The optional account control (a client component) sits last in the bar, after the language switch.
 
 import Link from "next/link";
 
+import { AccountControl } from "@/components/auth/AccountControl";
 import { LanguageToggle } from "@/components/i18n/LanguageToggle";
 import { getT } from "@/lib/i18n/server";
 
@@ -56,6 +58,7 @@ export async function LandingNav() {
             {t("landing.nav.find")}
           </a>
           <LanguageToggle tone="light" />
+          <AccountControl pathname="/" />
         </nav>
       </div>
     </header>

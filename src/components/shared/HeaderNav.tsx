@@ -3,11 +3,13 @@
 // The header's links, white on the deep teal header. A small client component so the link for the
 // page you are on can say so (aria-current and a white pill), without any page passing a prop.
 // Honduras carries a small "Sample" chip: it is the worked example of the whole product.
+// The optional account control (Sign in, or the signed-in menu) sits after the language switch.
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+import { AccountControl } from "@/components/auth/AccountControl";
 import { LanguageToggle } from "@/components/i18n/LanguageToggle";
 import { Chip } from "@/components/shared/Chip";
 import { Icon } from "@/components/shared/Icon";
@@ -37,6 +39,7 @@ export function HeaderNavList({ changeField, pathname }: { changeField: boolean;
       {/* Below 1024 px the links fold into a menu; the key resets it (closed) on every navigation. */}
       {/* The language switch stays in the bar at every width, beside the menu button on phones. */}
       <LanguageToggle tone="light" className="ml-2" />
+      <AccountControl pathname={pathname} className="ml-2" />
       <MobileMenu key={pathname ?? ""} items={items} pathname={pathname} />
     </>
   );
