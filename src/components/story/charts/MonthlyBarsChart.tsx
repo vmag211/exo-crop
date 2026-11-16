@@ -121,7 +121,7 @@ export async function MonthlyBarsChart({ data }: { data: unknown }) {
                     }}
                   />
                 ))}
-                <div className={`${READOUT_CLASS} bottom-full mb-1 ${readoutAlign(i, 12, 3)}`}>
+                <div className={`${READOUT_CLASS} bottom-full mb-1 ${readoutAlign(i, 12, 4)}`}>
                   <p className="mb-1 text-[13px] font-medium leading-none text-loam">{m}</p>
                   {series.map((s, si) => (
                     <p key={s.key} className="flex items-center gap-2 py-px text-[12px] leading-snug text-loam-2">
