@@ -39,13 +39,16 @@ export async function AtAGlance({ field }: { field: LoadedField }) {
       </h2>
       <ul className={`mt-3 grid gap-px overflow-hidden rounded-card border border-line bg-line shadow-card ${COLUMNS[figures.length]}`}>
         {figures.map((f) => (
-          <li key={f.id} className="grid min-w-0 bg-paper">
+          <li key={f.id} className="@container grid min-w-0 bg-paper">
             <a
               href={`#finding-${f.id}`}
               className="flex h-full min-w-0 flex-col gap-3 p-4 text-loam sm:p-6 no-underline transition-colors duration-150 hover:bg-teal-soft/50 focus-visible:-outline-offset-2"
             >
-              <span className="flex min-h-6 items-center justify-between gap-3">
-                <span className="truncate text-[14px] font-medium text-loam-2">{f.label}</span>
+              {/* In a narrow tile (two across on a phone) the risk chip sits under the label, so the label is
+                  never cut; from 13.5rem up it sits beside it, as before. The stacked row keeps the height of a
+                  label plus a chip, so the value rows still line up across tiles that have no chip. */}
+              <span className="flex min-h-[3.25rem] flex-col items-start gap-1.5 @min-[13.5rem]:min-h-6 @min-[13.5rem]:flex-row @min-[13.5rem]:items-center @min-[13.5rem]:justify-between @min-[13.5rem]:gap-3">
+                <span className="text-[14px] font-medium text-loam-2 @min-[13.5rem]:truncate">{f.label}</span>
                 {f.level ? <RiskChip level={f.level} locale={locale} /> : null}
               </span>
               {/* Value over unit, every tile the same height: the value row is as tall as a 44 px figure,
@@ -63,7 +66,7 @@ export async function AtAGlance({ field }: { field: LoadedField }) {
                 </span>
                 <span className="block min-h-[1.5rem] text-small text-loam-2">{f.unit}</span>
               </span>
-              {f.detail ? <span className="mt-auto line-clamp-2 text-caption text-muted">{f.detail}</span> : null}
+              {f.detail ? <span className="mt-auto line-clamp-2 text-caption text-muted @max-[13.5rem]:line-clamp-3">{f.detail}</span> : null}
             </a>
           </li>
         ))}
