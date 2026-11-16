@@ -175,7 +175,7 @@ async function DatasetRow({ item, axis }: { item: ResolvedDataset; axis: YearAxi
             </p>
           ) : null}
         </div>
-        <dl className="divide-y divide-line border-l border-line bg-cream/50">
+        <dl className="divide-y divide-line border-t border-line bg-cream/50 md:border-l md:border-t-0">
           <Fact label={t("dataPage.list.resolution")}>
             {source.resolution ? <FactText text={localizeFact(source.resolution, locale)} /> : <NotStated />}
           </Fact>

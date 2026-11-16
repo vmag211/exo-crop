@@ -145,7 +145,7 @@ export async function Chapter({
 
       <div className="min-w-0">
         {finding ? (
-          <div className={`${CARD_CLASS} p-6`}>
+          <div className={`${CARD_CLASS} p-5 sm:p-6`}>
             <FindingChart finding={finding} units={fieldInfo(field).units} />
             <SourceCaption sources={Array.isArray(finding.sources) ? finding.sources : []} className="mt-5 border-t border-line pt-3" />
           </div>

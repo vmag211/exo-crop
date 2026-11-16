@@ -84,7 +84,7 @@ export function AccountPanel({
 
   return (
     <aside id="account" aria-labelledby="account-panel-title" className="scroll-mt-24 lg:sticky lg:top-24 lg:self-start">
-      <Card className="space-y-6">
+      <Card padded={false} className="space-y-6 p-5 sm:p-6">
         <div>
           <h2 id="account-panel-title" className="text-h3">
             {t("auth.account.section.account")}

@@ -99,7 +99,7 @@ export async function RotationSheet({ field, strategy, glossary, scenarios }: Ro
         {summary ? <p className="mt-4 max-w-[52ch] text-lede text-on-dark-muted">{summary}</p> : null}
       </header>
 
-      <section aria-labelledby="rotation-seasons" className={`${CARD_CLASS} p-10`}>
+      <section aria-labelledby="rotation-seasons" className={`${CARD_CLASS} p-5 sm:p-10`}>
         <p className="eyebrow">{t("rotation.calendar.eyebrow")}</p>
         <h2 id="rotation-seasons" className="mt-1 text-h3 text-loam">
           {t("rotation.calendar.heading")}
@@ -124,7 +124,7 @@ export async function RotationSheet({ field, strategy, glossary, scenarios }: Ro
         </div>
       </section>
 
-      <div className={`${CARD_CLASS} p-10`}>
+      <div className={`${CARD_CLASS} p-5 sm:p-10`}>
         <RotationScores
           fieldId={field.id}
           strategyId={strategy.id}
@@ -134,7 +134,7 @@ export async function RotationSheet({ field, strategy, glossary, scenarios }: Ro
         />
       </div>
 
-      <div className={`${CARD_CLASS} p-10`}>
+      <div className={`${CARD_CLASS} p-5 sm:p-10`}>
         <FivePart strategy={strategy} glossary={glossary} />
       </div>
     </article>
