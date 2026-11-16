@@ -11,7 +11,7 @@
 // a closed panel still tells the truth; open, it is three sliders a row, then limits and climate side by
 // side, and the grower can watch the cards re-rank as they slide.
 
-import { useId, useOptimistic, useTransition, type CSSProperties } from "react";
+import { useId, useOptimistic, useTransition, type CSSProperties, type ReactNode } from "react";
 
 import {
   BALANCED_WEIGHT,
@@ -49,6 +49,8 @@ export type PriorityPanelProps = {
   onScenario?: (key: string) => void;
   /** False when this field has no what-if scores (a live field): the climate chips are switched off and say why. */
   whatIfsAvailable?: boolean;
+  /** Extra control shown right beside Reset (the signed-in "Save this setup" button). Nothing changes without it. */
+  saveSlot?: ReactNode;
 };
 
 const NBSP = " ";
@@ -152,6 +154,7 @@ export function PriorityPanel({
   scenarioKey = null,
   onScenario,
   whatIfsAvailable = true,
+  saveSlot,
 }: PriorityPanelProps) {
   const t = useT();
   const locale: Locale = useLocale();
@@ -174,6 +177,18 @@ export function PriorityPanel({
   const shownDef = SCENARIOS.find((c) => c.key === shownKey);
   const climateName = onScenario && shownDef ? scenarioText(shownDef, locale).name : null;
 
+  const resetButton = (
+    <button
+      type="button"
+      onClick={onReset}
+      disabled={!canReset}
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-1 text-small font-medium text-teal underline decoration-sage pointer-coarse:min-h-11 underline-offset-4 transition-colors duration-150 hover:text-loam disabled:cursor-default disabled:text-muted disabled:no-underline"
+    >
+      <Icon name="reset" size={16} />
+      {t("compare.panel.reset")}
+    </button>
+  );
+
   return (
     <section aria-labelledby="priorities-title" className="rounded-card border border-line bg-paper shadow-card">
       {/* Closed by default: the sliders and chips are one click away, and the summary says what is set. */}
@@ -195,15 +210,7 @@ export function PriorityPanel({
             <p className="max-w-[40em] text-small text-loam-2">
               {t("compare.panel.intro", { max: MAX_WEIGHT, balanced: BALANCED_WEIGHT })}
             </p>
-            <button
-              type="button"
-              onClick={onReset}
-              disabled={!canReset}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-1 text-small font-medium text-teal underline decoration-sage pointer-coarse:min-h-11 underline-offset-4 transition-colors duration-150 hover:text-loam disabled:cursor-default disabled:text-muted disabled:no-underline"
-            >
-              <Icon name="reset" size={16} />
-              {t("compare.panel.reset")}
-            </button>
+            {saveSlot ? <div className="flex shrink-0 items-center gap-4">{resetButton}{saveSlot}</div> : resetButton}
           </div>
 
           <div role="group" aria-label={t("compare.panel.title")} className="mt-4 grid grid-cols-1 gap-x-9 gap-y-3.5 sm:grid-cols-2 lg:grid-cols-3">

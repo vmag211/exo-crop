@@ -38,6 +38,8 @@ import {
 import type { RotationBaseline } from "@/components/compare/baseline";
 import { PriorityPanel } from "@/components/compare/PriorityPanel";
 import { RotationCard } from "@/components/compare/RotationCard";
+import { SaveSetupControl } from "@/components/compare/SaveSetupControl";
+import { SavedSetupNote } from "@/components/compare/SavedSetupNote";
 import { fillNodes } from "@/components/compare/richText";
 import { RotationName } from "@/components/shared/RotationName";
 import { CLOSE_CALL_POINTS } from "@/components/compare/two/diff";
@@ -58,6 +60,7 @@ import type { FieldScenarios, LoadedField } from "@/lib/content";
 import { useLocale, useT } from "@/lib/i18n/client";
 import type { TFunction } from "@/lib/i18n/translate";
 import { BASELINE_WEIGHT, LIVESTOCK_FORAGE_BONUS, PENALTY, rankStrategies, type RankedStrategy } from "@/lib/ranking";
+import { getFieldConfig, useSession } from "@/lib/saved";
 import type { Glossary, LimitKey, PriorityKey, ScoreKey, Strategy, StrategyScores } from "@/lib/types";
 
 /** `scenarios`: this field's slice of data/scenarios.json (scenarioKey -> strategyId -> scores). */
@@ -196,6 +199,27 @@ function ScenarioVerdict({ today, future }: { today: readonly RankedStrategy[]; 
 
 const EASE = "cubic-bezier(0.2, 0, 0, 1)";
 
+/** `${userId}:${fieldId}` of every field whose saved setup was already looked up on this page visit. */
+const restoreTried = new Set<string>();
+
+/** True when this visit holds no choices for the field yet (nothing stored, or only the balanced start). */
+function choicesUntouched(fieldId: string): boolean {
+  const raw = readChoicesRaw(fieldId);
+  return raw === null || isDefaultChoices(parseChoices(raw));
+}
+
+/**
+ * The current address with ?scenario= set to `key` (removed for today, or for null), keeping every other
+ * param (view, crop, q) and the hash. Only call from an event handler or an effect.
+ */
+function withScenario(key: string | null): string {
+  const next = new URLSearchParams(window.location.search);
+  if (key === null || isBaseline(scenarioFromParam(key))) next.delete("scenario");
+  else next.set("scenario", key);
+  const query = next.toString();
+  return `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`;
+}
+
 function prefersReducedMotion(): boolean {
   try {
     return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -208,6 +232,9 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
   const t = useT();
   const locale = useLocale();
   const params = useSearchParams();
+  // The signed-in grower's id (null when signed out, still checking, or saving is not set up).
+  const session = useSession();
+  const userId = session.ready && session.configured ? (session.user?.id ?? null) : null;
   const scenarioDef = scenarioFromParam(params.get("scenario"));
   const scenarioActive = !isBaseline(scenarioDef);
   const scenarioKey = scenarioActive ? scenarioDef.key : null;
@@ -259,6 +286,8 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
   const [said, setSaid] = useState<{ scenario: string | null; text: string } | null>(null);
   const summary = said && said.scenario === scenarioKey ? said.text : null;
   const [picked, setPicked] = useState<string[]>([]);
+  // Set when a signed-in grower's saved setup was loaded for this field; the note says so until they change anything.
+  const [restored, setRestored] = useState<{ fieldId: string; scenarioSet: boolean } | null>(null);
 
   const apply = useCallback(
     (next: Choices, change: Change) => {
@@ -267,6 +296,7 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
       setMoved({ scenario: scenarioKey, reasons: moveReasons(before, after, change, locale) });
       animateNext.current = true;
       setSaid({ scenario: scenarioKey, text: changeSummary(before, after, change, locale) });
+      setRestored(null);
       writeChoices(field.id, next);
     },
     [strategies, choices, scenarioScores, scenarioKey, field.id, locale],
@@ -288,12 +318,56 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
   const router = useRouter();
   const onScenario = (key: string) => {
     animateNext.current = true;
-    const next = new URLSearchParams(window.location.search);
-    if (isBaseline(scenarioFromParam(key))) next.delete("scenario");
-    else next.set("scenario", key);
-    const query = next.toString();
-    router.replace(`${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`, { scroll: false });
+    setRestored(null);
+    router.replace(withScenario(key), { scroll: false });
   };
+
+  // A signed-in grower who opens a field they have not touched this visit gets their saved setup back:
+  // the weights and limits through the store, and the climate through ?scenario= unless the link names one.
+  // Once per field per page visit, never during render, and silent when there is nothing saved or the
+  // request fails (the page works the same without it). A setup the grower starts changing first wins.
+  useEffect(() => {
+    if (!userId || strategies.length === 0) return;
+    const key = `${userId}:${field.id}`;
+    if (restoreTried.has(key)) return;
+    restoreTried.add(key);
+    if (!choicesUntouched(field.id)) return;
+
+    let cancelled = false;
+    let settled = false;
+    getFieldConfig(field.id)
+      .then((result) => {
+        if (cancelled) return;
+        settled = true;
+        if (!result.ok || !result.data?.compare) return;
+        if (!choicesUntouched(field.id)) return; // the grower moved a slider while this loaded
+        const saved = result.data.compare;
+
+        // Whatever came back goes through the same validation as anything read from storage.
+        const savedChoices = parseChoices(JSON.stringify({ weights: saved.weights, limits: saved.limits }));
+        let applied = false;
+        if (!isDefaultChoices(savedChoices)) {
+          writeChoices(field.id, savedChoices); // no slide: animateNext stays off
+          applied = true;
+        }
+
+        // A climate in the link wins over the saved one.
+        let scenarioSet = false;
+        const def = scenarioFromParam(typeof saved.scenario === "string" ? saved.scenario : null);
+        if (whatIfsAvailable && !isBaseline(def) && !new URLSearchParams(window.location.search).has("scenario")) {
+          router.replace(withScenario(def.key), { scroll: false });
+          scenarioSet = true;
+          applied = true;
+        }
+        if (applied) setRestored({ fieldId: field.id, scenarioSet });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+      // Cleaned up before the answer came (React's development double run, or leaving the view): let the next run ask again.
+      if (!settled) restoreTried.delete(key);
+    };
+  }, [userId, field.id, strategies.length, whatIfsAvailable, router]);
 
   // Today's order under the same priorities, for the banner's "in this future" sentence.
   const todayRanked = useMemo(
@@ -414,6 +488,17 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
     titleRef.current?.focus();
   };
 
+  /** Hides the note and parks focus on the list heading, so the button that was pressed does not leave focus on nothing. */
+  const hideRestoredNote = () => {
+    setRestored(null);
+    titleRef.current?.focus({ preventScroll: true });
+  };
+  const onBackToDefaults = () => {
+    onReset();
+    if (restored?.scenarioSet) router.replace(withScenario(null), { scroll: false });
+    hideRestoredNote();
+  };
+
   // The line is quiet until the grower starts picking: the checkbox says what it does.
   const pickStatus =
     pa && pb
@@ -472,6 +557,10 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
         ) : null}
       </header>
 
+      {restored?.fieldId === field.id ? (
+        <SavedSetupNote onBackToDefaults={onBackToDefaults} onDismiss={hideRestoredNote} />
+      ) : null}
+
       <PriorityPanel
         choices={choices}
         onWeight={onWeight}
@@ -482,6 +571,7 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
         scenarioKey={scenarioKey}
         onScenario={onScenario}
         whatIfsAvailable={whatIfsAvailable}
+        saveSlot={<SaveSetupControl fieldId={field.id} choices={choices} scenarioKey={scenarioKey} />}
       />
 
       {scenarioActive ? (
