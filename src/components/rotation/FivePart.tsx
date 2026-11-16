@@ -126,7 +126,21 @@ const TH = "py-2 text-left font-mono text-[12px] font-medium uppercase tracking-
 
 function EvidenceTable({ id, rows, strategyName, t }: { id: string; rows: Evidence[]; strategyName: string; t: TFunction }) {
   return (
-    <div className="relative overflow-x-auto scroll-fade-x">
+    <>
+    {/* Below `md` a two-column table would be 544 px wide, so each fact is a stacked item with its source under it. */}
+    <ul aria-label={t("rotation.five.table.caption", { name: strategyName })} className="m-0 list-none border-y border-loam/40 p-0 md:hidden">
+      {rows.map((row, i) => (
+        <li key={`${id}-${i}`} className="border-b border-line py-3.5 last:border-b-0">
+          <p className="text-[16px] leading-[1.6] text-loam-2">
+            <FigureText text={row.text} />
+          </p>
+          <div className="mt-2.5">
+            <SourceCell source={row.source} t={t} />
+          </div>
+        </li>
+      ))}
+    </ul>
+    <div className="relative hidden overflow-x-auto scroll-fade-x md:block">
     <table className="w-full min-w-[34rem] table-fixed border-collapse border-y border-loam/40 text-left">
       <caption className="sr-only">
         {t("rotation.five.table.caption", { name: strategyName })}
@@ -159,6 +173,7 @@ function EvidenceTable({ id, rows, strategyName, t }: { id: string; rows: Eviden
       </tbody>
     </table>
     </div>
+    </>
   );
 }
 
@@ -230,7 +245,7 @@ function Part({
   return (
     <section
       aria-labelledby={`${id}-title`}
-      className={`grid grid-cols-[40px_minmax(0,1fr)] items-baseline gap-x-3 ${last ? "" : "mb-8 border-b border-line pb-8"}`}
+      className={`grid grid-cols-[28px_minmax(0,1fr)] items-baseline gap-x-2 sm:grid-cols-[40px_minmax(0,1fr)] sm:gap-x-3 ${last ? "" : "mb-8 border-b border-line pb-8"}`}
     >
       <span aria-hidden="true" className={`figure text-[13px] font-medium ${tone === "clay" ? "text-clay" : "text-teal"}`}>
         {pad(n)}
@@ -324,7 +339,7 @@ export async function FivePart({ strategy, headingLevel = 2, expertLabel, glossa
       </Part>
 
       <Part n={5} id={`${id}-check`} title={t("rotation.five.check.title", { expert })} level={headingLevel} tone="clay" last>
-        <div className="rounded-control border border-clay bg-[color-mix(in_oklab,var(--color-clay)_7%,var(--color-paper))] p-5 text-loam">
+        <div className="rounded-control border border-clay bg-[color-mix(in_oklab,var(--color-clay)_7%,var(--color-paper))] p-4 text-loam sm:p-5">
           <p className="max-w-[32em] text-[15px] leading-[1.55] text-loam-2">
             {t("rotation.five.check.intro", { expert })}
           </p>

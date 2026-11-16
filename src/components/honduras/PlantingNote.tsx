@@ -277,7 +277,7 @@ export async function PlantingNote({ field, glossary }: { field: LoadedField; gl
       {heading}
 
       <div className={`${CARD_CLASS} mt-8 p-5 sm:p-8`}>
-        <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-14">
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-14">
           <div className="min-w-0">
             <p className="eyebrow">{t("honduras.note.least")}</p>
             <p className="mt-2 text-h1 text-loam">
@@ -310,7 +310,8 @@ export async function PlantingNote({ field, glossary }: { field: LoadedField; gl
             <WhatDoesThisMean glossary={glossary} glossaryKey="dry-spell" className="mt-5" />
           </div>
 
-          <div className="min-w-0 border-l border-line pl-14">
+          {/* Beside the strip from `lg`: a hairline and 56 px of room. Stacked below it, so the gauge keeps the full width of the card. */}
+          <div className="min-w-0 border-t border-line pt-8 lg:border-l lg:border-t-0 lg:pl-14 lg:pt-0">
             {bucket ? (
               <SoilBucket bucket={bucket} crop={cropWord} />
             ) : (

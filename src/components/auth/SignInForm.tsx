@@ -162,7 +162,7 @@ function FormFields({
 /** Same card, same size, controls off: shown while the page waits for the search params. */
 export function SignInFormFallback() {
   return (
-    <Card padded={false} className="p-8">
+    <Card padded={false} className="p-5 sm:p-8">
       <form noValidate onSubmit={(event) => event.preventDefault()}>
         <FormFields email="" onEmail={() => {}} disabled pending={false} error={null} />
       </form>
@@ -218,7 +218,7 @@ export function SignInForm() {
   if (session.ready && session.user) {
     const who = session.user.email;
     return (
-      <Card padded={false} className="p-8">
+      <Card padded={false} className="p-5 sm:p-8">
         <h2 className="text-h3">{t("auth.signin.signedIn.title")}</h2>
         {who ? <p className="mt-3 break-words text-base text-loam-2">{t("auth.signin.signedIn.body", { email: who })}</p> : null}
         <Link href={next} className={buttonClass("primary", "lg", "mt-6 w-full")}>
@@ -298,7 +298,7 @@ export function SignInForm() {
   const spokenSeconds = Math.ceil(seconds / 10) * 10;
 
   return (
-    <Card padded={false} className="p-8">
+    <Card padded={false} className="p-5 sm:p-8">
       {!configured ? (
         <EmptyState title={t("auth.signin.unconfigured.title")} className="mb-6">
           {t("auth.signin.unconfigured.body")}

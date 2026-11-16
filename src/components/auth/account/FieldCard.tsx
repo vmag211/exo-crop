@@ -145,7 +145,7 @@ export function FieldCard({
 
   return (
     <li className="flex">
-      <Card className="flex w-full flex-col">
+      <Card padded={false} className="flex w-full flex-col p-5 sm:p-6">
         {saved === null ? (
           <div className="mb-3">
             <Chip tone="wheat" size="sm">

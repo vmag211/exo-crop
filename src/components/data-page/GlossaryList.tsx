@@ -1,6 +1,7 @@
 // Science terms in plain words, straight from data/glossary.json, so the page and the
-// "What does this mean?" panels in the app always say the same thing. Two columns of small type,
-// read down the first column and then down the second.
+// "What does this mean?" panels in the app always say the same thing. Two columns of small type from the
+// `sm` breakpoint (one on a phone, where two columns would be about 150 px wide), read down the first column
+// and then down the second.
 
 import { EmptyState } from "@/components/shared/States";
 import { intlTag } from "@/lib/i18n/locales";
@@ -20,7 +21,7 @@ export async function GlossaryList({ glossary }: { glossary: Glossary }) {
   }
 
   return (
-    <dl className="columns-2 gap-x-12">
+    <dl className="columns-1 gap-x-12 sm:columns-2">
       {entries.map((e) => (
         <div key={e.key} id={`term-${e.key}`} className="break-inside-avoid border-t border-line py-4">
           <dt className="text-small font-semibold tracking-[-0.01em] text-loam">{e.term}</dt>

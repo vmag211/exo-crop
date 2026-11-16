@@ -94,7 +94,7 @@ function MatchedNote({ asked, matched }: { asked: string; matched: string }) {
   const t = useT();
   const same = normaliseQuestion(asked) === normaliseQuestion(matched);
   return (
-    <p className="mx-7 mb-5 flex items-start gap-2 rounded-control bg-teal-soft px-3.5 py-2.5 text-small leading-snug text-loam">
+    <p className="mx-5 mb-5 flex items-start gap-2 rounded-control bg-teal-soft px-3.5 py-2.5 text-small leading-snug text-loam sm:mx-7">
       <SavedIcon size={16} className="mt-0.5 text-teal" />
       <span>
         {same ? t("ask.matched.same") : t("ask.matched.near")}
@@ -113,14 +113,14 @@ export function AnswerCard({ question, answer }: { question: string; answer: Ask
     .filter(Boolean);
   return (
     <article className={`${CARD_CLASS} overflow-hidden`}>
-      <header className="flex items-center justify-between gap-4 px-7 pt-6">
+      <header className="flex items-center justify-between gap-4 px-5 pt-6 sm:px-7">
         <p className="inline-flex items-center gap-2 text-small font-medium text-teal">
           <OrbitMark size={20} />
           {answer.label && answer.label !== ANSWER_LABEL ? answer.label : t("ask.answer.label")}
         </p>
         <AnswerTag mode={answer.mode} />
       </header>
-      <div className="space-y-4 px-7 pb-6 pt-4 text-lede text-loam">
+      <div className="space-y-4 px-5 pb-6 pt-4 text-lede text-loam sm:px-7">
         {paragraphs.map((text, i) => (
           // 32em of 21 px text is about 70 characters a line (ch is the digit width, which runs wide).
           <p key={i} className="max-w-[32em] whitespace-pre-line">
@@ -129,7 +129,7 @@ export function AnswerCard({ question, answer }: { question: string; answer: Ask
         ))}
       </div>
       {answer.matchedQuestion ? <MatchedNote asked={question} matched={answer.matchedQuestion} /> : null}
-      <footer className="border-t border-line bg-cream/50 px-7 py-5">
+      <footer className="border-t border-line bg-cream/50 px-5 py-5 sm:px-7">
         <SourceList sources={answer.sources} />
       </footer>
     </article>

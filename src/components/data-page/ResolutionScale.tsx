@@ -128,7 +128,8 @@ export async function ResolutionScale({
           ) : null}
         </figcaption>
 
-        {/* On a phone the scale keeps its width and scrolls sideways in its own box. */}
+        {/* On a phone the scale keeps its width and scrolls sideways in its own box; the note says so. */}
+        <p className="mt-4 text-caption text-muted md:hidden">{t("dataPage.diagram.swipe")}</p>
         <div className="relative -mx-1 overflow-x-auto px-1 scroll-fade-x">
         <div className="relative mt-5 min-w-[40rem]">
           {/* Field-width label, sitting above the band it names. */}

@@ -100,6 +100,7 @@ async function WindowDiagram({ sources }: { sources: Source[] }) {
           <p className="mt-1 text-small text-muted">{t("dataPage.method.win.sub")}</p>
         </figcaption>
 
+        <p className="mt-4 text-caption text-muted md:hidden">{t("dataPage.diagram.swipe")}</p>
         <div className="relative -mx-1 overflow-x-auto px-1 scroll-fade-x">
         <div
           role="img"

@@ -88,7 +88,7 @@ export function AccountView({ known }: { known: KnownField[] }) {
 
   if (!session.user) {
     return (
-      <Card className="max-w-xl">
+      <Card padded={false} className="max-w-xl p-5 sm:p-6">
         <h2 ref={signedOutHeading} tabIndex={-1} className="text-h3 outline-none">
           {t("auth.account.signedOut.title")}
         </h2>
@@ -285,7 +285,7 @@ function SignedIn({ email, known, onSignedOut }: { email: string | null; known: 
         </p>
 
         {/* Always in the page, so a screen reader hears it appear. Its content only shows while the 10 seconds last. */}
-        <div role="status" className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-8">
+        <div role="status" className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-4 sm:px-8">
           {removed ? (
             <div
               ref={undoBar}
@@ -314,7 +314,7 @@ function SignedIn({ email, known, onSignedOut }: { email: string | null; known: 
             </Link>
           </EmptyState>
         ) : (
-          <ul className="mt-5 grid gap-6 md:grid-cols-2">
+          <ul className="mt-5 grid grid-cols-1 gap-6 md:grid-cols-2">
             {cards.map((item) => (
               <FieldCard
                 key={`${item.fieldId}:${item.saved ? "saved" : "setup"}`}
@@ -337,7 +337,7 @@ function SignedIn({ email, known, onSignedOut }: { email: string | null; known: 
         {announcement.text}
         {announcement.n % 2 === 0 ? "" : " "}
       </p>
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0">{main}</div>
         <AccountPanel email={email} onDeleted={handleDeleted} onAnnounce={announce} onSignedOut={onSignedOut} />
       </div>
