@@ -40,9 +40,10 @@ The repo's Supabase MCP is read-only. So the project owner applies the migration
 
 **Authentication -> URL Configuration:**
 
-- Site URL: `https://fieldshift-dun.vercel.app`
+- Site URL: `https://exo-crop.earth`
 - Redirect URLs, add each one:
-  - `https://fieldshift-dun.vercel.app/**`
+  - `https://exo-crop.earth/**`
+  - `https://fieldshift-dun.vercel.app/**` (the Vercel address, if you still use it)
   - `http://localhost:3000/**`
   - `http://localhost:3100/**`
 
