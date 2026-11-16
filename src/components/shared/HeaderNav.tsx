@@ -38,8 +38,11 @@ export function HeaderNavList({ changeField, pathname }: { changeField: boolean;
       </nav>
       {/* Below 1024 px the links fold into a menu; the key resets it (closed) on every navigation. */}
       {/* The language switch stays in the bar at every width, beside the menu button on phones. */}
-      <LanguageToggle tone="light" className="ml-2" />
-      <AccountControl pathname={pathname} className="ml-2" />
+      {/* One wrapper holds the language switch and the account control, so the bar keeps three flex items at lg. */}
+      <div className="ml-2 flex items-center gap-2">
+        <LanguageToggle tone="light" />
+        <AccountControl pathname={pathname} />
+      </div>
       <MobileMenu key={pathname ?? ""} items={items} pathname={pathname} />
     </>
   );

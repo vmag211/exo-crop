@@ -22,7 +22,7 @@ import { Card } from "@/components/shared/Card";
 import { Chip } from "@/components/shared/Chip";
 import { fieldHref } from "@/components/shared/nav";
 import { useLocale, useT } from "@/lib/i18n/client";
-import { removeField, renameField, type SavedField } from "@/lib/saved";
+import { removeField, renameField, type FieldConfig, type SavedField } from "@/lib/saved";
 
 type Mode = "view" | "rename" | "remove";
 type Failure = "rename" | "remove" | null;
@@ -34,13 +34,16 @@ export function FieldCard({
   known,
   onRenamed,
   onRemoved,
+  onRemoveFailed,
 }: {
   item: CardItem;
   known: KnownField | undefined;
   /** The saved field after a rename (the row the data layer returned). */
   onRenamed: (field: SavedField) => void;
-  /** The saved field that was removed, and the name the grower saw on its card (for the Undo bar). */
-  onRemoved: (field: SavedField, name: string) => void;
+  /** The saved field that was removed, the name the grower saw on its card, and its setup (for the Undo bar). */
+  onRemoved: (field: SavedField, name: string, config: FieldConfig | null) => void;
+  /** Removing failed. The setup may already be gone, so the page reloads its lists to show what is really saved. */
+  onRemoveFailed?: () => void;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -120,10 +123,11 @@ export function FieldCard({
     setPending(false);
     if (!r.ok) {
       setFailure("remove");
+      onRemoveFailed?.();
       return;
     }
     setMode("view");
-    onRemoved(saved, title);
+    onRemoved(saved, title, item.config);
   }
 
   // Escape closes whichever step is open, as Cancel and "Keep it" do.
@@ -149,6 +153,11 @@ export function FieldCard({
             </Chip>
           </div>
         ) : null}
+
+        {/* The heading is always here (hidden while renaming), so the buttons and links can name the card. */}
+        <h2 id={titleId} className={mode === "rename" ? "sr-only" : "break-words text-h3"}>
+          {title}
+        </h2>
 
         {mode === "rename" ? (
           <form onSubmit={submitRename} onKeyDown={escapeRename} noValidate>
@@ -184,11 +193,7 @@ export function FieldCard({
               </p>
             ) : null}
           </form>
-        ) : (
-          <h2 id={titleId} className="break-words text-h3">
-            {title}
-          </h2>
-        )}
+        ) : null}
 
         <p className="mt-1.5 text-small text-loam-2">{region ? `${place} · ${region}` : place}</p>
 

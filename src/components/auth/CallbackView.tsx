@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+import { landingPath } from "@/components/auth/paths";
 import { buttonClass } from "@/components/shared/Button";
 import { Icon } from "@/components/shared/Icon";
 import { LoadingState } from "@/components/shared/States";
@@ -39,20 +40,14 @@ function start(): Promise<Outcome> {
   return pending;
 }
 
-/** A path worth landing on: not the sign-in pages themselves (a loop) and no control characters. */
-function landingPath(path: string | null | undefined): string | null {
-  if (typeof path !== "string") return null;
-  if (/[\u0000-\u001f\u007f]/.test(path)) return null;
-  if (path.startsWith("/signin") || path.startsWith("/auth/")) return null;
-  return path;
-}
-
 type Problem = "expired" | "failed" | "offline" | "unconfigured";
 
 function problemFor(reason: SavedReason, expiredInUrl: boolean): Problem {
   if (reason === "offline") return "offline";
   if (reason === "unconfigured") return "unconfigured";
-  if (reason === "invalid" || reason === "not-found" || expiredInUrl) return "expired";
+  // Only Supabase's own "expired link" error in the URL says expired. A link opened in another browser or
+  // already used also comes back as "invalid", and the "failed" words cover those cases.
+  if (expiredInUrl) return "expired";
   return "failed";
 }
 

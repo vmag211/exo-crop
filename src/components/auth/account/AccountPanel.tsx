@@ -18,8 +18,11 @@ export function AccountPanel({
   email,
   onDeleted,
   onAnnounce,
+  onSignedOut,
 }: {
   email: string | null;
+  /** Called after a successful sign-out, just before the page shows its signed-out state (it takes focus). */
+  onSignedOut: () => void;
   /** Called once every saved field and setup is gone, so the page can clear its cards. */
   onDeleted: () => void;
   /** Says something in the page's polite live region. */
@@ -64,12 +67,19 @@ export function AccountPanel({
   async function runSignOut() {
     setPending("signOut");
     setFailure(null);
-    const r = await signOut();
-    // On success the session changes and the page swaps to its signed-out state, so this panel goes away.
-    if (!r.ok) {
-      setPending(null);
-      setFailure({ what: "signOut", reason: r.reason });
+    let r: Awaited<ReturnType<typeof signOut>>;
+    try {
+      r = await signOut();
+    } catch {
+      r = { ok: false, reason: "failed", message: "" };
     }
+    if (r.ok) {
+      // The page swaps to its signed-out state and this panel goes away, so ask it to move focus there.
+      onSignedOut();
+      return;
+    }
+    setPending(null);
+    setFailure({ what: "signOut", reason: r.reason });
   }
 
   return (
@@ -92,10 +102,10 @@ export function AccountPanel({
           >
             {t("auth.account.signOut")}
           </button>
-          {/* There is no wording for a failed sign-out, so only the one cause we can name is said. */}
-          {failure?.what === "signOut" && failure.reason === "offline" ? (
+          {/* Every failed sign-out is said; offline gets its own words. */}
+          {failure?.what === "signOut" ? (
             <p role="alert" className="mt-2 text-small text-clay">
-              {t("auth.account.offline.title")}
+              {failure.reason === "offline" ? t("auth.account.offline.title") : t("auth.nav.signOutFailed")}
             </p>
           ) : null}
         </div>

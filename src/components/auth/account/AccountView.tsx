@@ -19,6 +19,7 @@ import {
   listFieldConfigs,
   listSavedFields,
   saveField,
+  saveFieldConfig,
   useSession,
   type FieldConfig,
   type SavedField,
@@ -49,6 +50,17 @@ function useOnline(): boolean {
 export function AccountView({ known }: { known: KnownField[] }) {
   const t = useT();
   const session = useSession();
+  const online = useOnline();
+  // After a successful sign-out the panel with the button is gone: keyboard focus moves to the signed-out heading.
+  const focusSignedOut = useRef(false);
+  const signedOutHeading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (session.ready && !session.user && focusSignedOut.current) {
+      focusSignedOut.current = false;
+      signedOutHeading.current?.focus();
+    }
+  }, [session.ready, session.user]);
 
   if (!session.configured) {
     return (
@@ -62,13 +74,24 @@ export function AccountView({ known }: { known: KnownField[] }) {
   }
 
   if (!session.ready) {
+    // Offline, the saved session can wait a long time: say so instead of spinning. The server render
+    // assumes online, so it still shows the spinner and hydration matches.
+    if (!online) {
+      return (
+        <EmptyState title={t("auth.account.offline.title")}>
+          <p>{t("auth.account.offline.body")}</p>
+        </EmptyState>
+      );
+    }
     return <LoadingState label={t("auth.account.loading")} className="min-h-[320px]" />;
   }
 
   if (!session.user) {
     return (
       <Card className="max-w-xl">
-        <h2 className="text-h3">{t("auth.account.signedOut.title")}</h2>
+        <h2 ref={signedOutHeading} tabIndex={-1} className="text-h3 outline-none">
+          {t("auth.account.signedOut.title")}
+        </h2>
         <p className="mt-2 text-base text-loam-2">{t("auth.account.signedOut.body")}</p>
         <Link href="/signin?next=%2Faccount" className={buttonClass("primary", "md", "mt-5")}>
           {t("auth.account.signedOut.cta")}
@@ -78,11 +101,20 @@ export function AccountView({ known }: { known: KnownField[] }) {
   }
 
   // Keyed on the grower, so another sign-in starts from a clean page.
-  return <SignedIn key={session.user.id} email={session.user.email} known={known} />;
+  return (
+    <SignedIn
+      key={session.user.id}
+      email={session.user.email}
+      known={known}
+      onSignedOut={() => {
+        focusSignedOut.current = true;
+      }}
+    />
+  );
 }
 
 type Loaded = { phase: "ready"; fields: SavedField[]; configs: FieldConfig[] } | { phase: "error"; reason: SavedReason };
-type Removed = { field: SavedField; name: string };
+type Removed = { field: SavedField; name: string; config: FieldConfig | null };
 type Announcement = { text: string; n: number };
 
 /** Reads both lists. Never throws: any failure comes back as an error outcome. */
@@ -101,7 +133,7 @@ async function loadAll(): Promise<Loaded> {
   }
 }
 
-function SignedIn({ email, known }: { email: string | null; known: KnownField[] }) {
+function SignedIn({ email, known, onSignedOut }: { email: string | null; known: KnownField[]; onSignedOut: () => void }) {
   const t = useT();
   const online = useOnline();
   // null while the lists are being read. A try-again click bumps `attempt`, which runs the effect again.
@@ -109,6 +141,8 @@ function SignedIn({ email, known }: { email: string | null; known: KnownField[] 
   const [attempt, setAttempt] = useState(0);
   const [removed, setRemoved] = useState<Removed | null>(null);
   const [undoing, setUndoing] = useState(false);
+  // Set when Undo could not save the field or its setup; cleared whenever a new field is removed or Undo is tried again.
+  const [undoFailed, setUndoFailed] = useState(false);
   const [announcement, setAnnouncement] = useState<Announcement>({ text: "", n: 0 });
   const listTop = useRef<HTMLParagraphElement>(null);
   const undoBar = useRef<HTMLDivElement>(null);
@@ -123,15 +157,16 @@ function SignedIn({ email, known }: { email: string | null; known: KnownField[] 
     };
   }, [attempt]);
 
-  // The Removed bar goes away by itself. If keyboard focus was on its Undo button, it moves to the list first.
+  // The Removed bar goes away by itself, but not while Undo is working. If keyboard focus was on its Undo
+  // button, it moves to the list first.
   useEffect(() => {
-    if (!removed) return;
+    if (!removed || undoing) return;
     const timer = window.setTimeout(() => {
       if (undoBar.current?.contains(document.activeElement)) listTop.current?.focus();
       setRemoved(null);
     }, UNDO_MS);
     return () => window.clearTimeout(timer);
-  }, [removed]);
+  }, [removed, undoing]);
 
   const byId = useMemo(() => new Map(known.map((field) => [field.id, field])), [known]);
   const ready = loaded?.phase === "ready" ? loaded : null;
@@ -152,22 +187,64 @@ function SignedIn({ email, known }: { email: string | null; known: KnownField[] 
     announce(t("auth.account.renamed"));
   }
 
-  function handleRemoved(field: SavedField, name: string) {
-    changeFields((fields) => fields.filter((f) => f.fieldId !== field.fieldId));
-    setRemoved({ field, name });
+  function handleRemoved(field: SavedField, name: string, config: FieldConfig | null) {
+    // One update drops the field and its setup together, so no "setup only" card is left behind.
+    setLoaded((previous) =>
+      previous?.phase === "ready"
+        ? {
+            ...previous,
+            fields: previous.fields.filter((f) => f.fieldId !== field.fieldId),
+            configs: previous.configs.filter((c) => c.fieldId !== field.fieldId),
+          }
+        : previous,
+    );
+    setUndoFailed(false);
+    setRemoved({ field, name, config });
     // The card that held focus is gone: put it on the list, so the next Tab reaches Undo.
     listTop.current?.focus();
   }
 
+  /** Removing failed. The setup may already be deleted, so read both lists again; the live region says why. */
+  function handleRemoveFailed() {
+    announce(t("auth.account.removeFailed"));
+    retry();
+  }
+
   async function undo() {
     if (!removed || undoing) return;
-    const { field, name } = removed;
+    const { field, name, config } = removed;
     setUndoing(true);
+    setUndoFailed(false);
     const r = await saveField({ fieldId: field.fieldId, name: field.name, lat: field.lat, lon: field.lon });
-    setUndoing(false);
-    // There is no wording for a failed undo, so the bar simply stays (until its time is up) and can be tried again.
-    if (!r.ok) return;
+    if (!r.ok) {
+      // The bar stays, says so, and can be tried again.
+      setUndoing(false);
+      setUndoFailed(true);
+      return;
+    }
     changeFields((fields) => [...fields.filter((f) => f.fieldId !== r.data.fieldId), r.data]);
+
+    let restoredConfig: FieldConfig | null = null;
+    if (config) {
+      const c = await saveFieldConfig(field.fieldId, { compare: config.compare, plantCrop: config.plantCrop });
+      if (!c.ok) {
+        // The field is already back, and a second Undo is safe (saving a field twice keeps one row).
+        setUndoing(false);
+        setUndoFailed(true);
+        return;
+      }
+      restoredConfig = c.data;
+    }
+
+    setUndoing(false);
+    if (restoredConfig) {
+      const restored = restoredConfig;
+      setLoaded((previous) =>
+        previous?.phase === "ready"
+          ? { ...previous, configs: [...previous.configs.filter((c) => c.fieldId !== restored.fieldId), restored] }
+          : previous,
+      );
+    }
     setRemoved(null);
     announce(t("auth.account.undone", { name }));
     listTop.current?.focus();
@@ -215,6 +292,7 @@ function SignedIn({ email, known }: { email: string | null; known: KnownField[] 
               className="on-dark pointer-events-auto flex items-center gap-4 rounded-control bg-teal-deep py-2 pl-5 pr-2 text-small shadow-lift"
             >
               <span>{t("auth.account.removed", { name: removed.name })}</span>
+              {undoFailed ? <span role="alert" className="text-wheat">{t("auth.account.undoFailed")}</span> : null}
               <button
                 type="button"
                 className={buttonClass("inverse", "sm")}
@@ -244,6 +322,7 @@ function SignedIn({ email, known }: { email: string | null; known: KnownField[] 
                 known={byId.get(item.fieldId)}
                 onRenamed={handleRenamed}
                 onRemoved={handleRemoved}
+                onRemoveFailed={handleRemoveFailed}
               />
             ))}
           </ul>
@@ -260,7 +339,7 @@ function SignedIn({ email, known }: { email: string | null; known: KnownField[] 
       </p>
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0">{main}</div>
-        <AccountPanel email={email} onDeleted={handleDeleted} onAnnounce={announce} />
+        <AccountPanel email={email} onDeleted={handleDeleted} onAnnounce={announce} onSignedOut={onSignedOut} />
       </div>
     </>
   );

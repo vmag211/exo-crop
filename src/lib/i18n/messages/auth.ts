@@ -46,13 +46,14 @@ export const en = {
   "signin.signedIn.title": "You are signed in",
   "signin.signedIn.body": "Signed in as {email}.",
   "signin.signedIn.continue": "Go to My fields",
+  "signin.signedIn.continueNext": "Continue",
 
   // ---- callback page
   "callback.wait": "Signing you in",
   "callback.done": "You are signed in. Taking you back",
   "callback.expired.title": "This sign-in link has expired",
   "callback.expired.body":
-    "Each link works once and only for a short time. Ask for a new one and open it soon.",
+    "Each link works once and only for a short time. Ask for a new one and open it soon, in this same browser.",
   "callback.failed.title": "We could not finish signing you in",
   "callback.failed.body":
     "This usually means the link was already used, or it was opened in a different browser from the one you asked from. Ask for a new link and open it in this browser.",
@@ -125,6 +126,7 @@ export const en = {
   "account.removed": "Removed {name}.",
   "account.undo": "Undo",
   "account.undone": "{name} is back in your fields.",
+  "account.undoFailed": "We could not put it back. Try again.",
   "account.removeFailed": "We could not remove it. Try again.",
   "account.section.account": "Account",
   "account.email": "Email",
@@ -186,13 +188,14 @@ export const es: Record<keyof typeof en, string> = {
   "signin.signedIn.title": "Ya inició sesión",
   "signin.signedIn.body": "Sesión iniciada como {email}.",
   "signin.signedIn.continue": "Ir a Mis campos",
+  "signin.signedIn.continueNext": "Continuar",
 
   // ---- callback page
   "callback.wait": "Iniciando su sesión",
   "callback.done": "Ya inició sesión. Lo llevamos de regreso",
   "callback.expired.title": "Este enlace para entrar ya venció",
   "callback.expired.body":
-    "Cada enlace funciona una sola vez y solo por poco tiempo. Pida uno nuevo y ábralo pronto.",
+    "Cada enlace funciona una sola vez y solo por poco tiempo. Pida uno nuevo y ábralo pronto, en este mismo navegador.",
   "callback.failed.title": "No pudimos terminar de iniciar su sesión",
   "callback.failed.body":
     "Por lo general, esto pasa porque el enlace ya se usó o se abrió en un navegador distinto del que usó para pedirlo. Pida un enlace nuevo y ábralo en este navegador.",
@@ -266,6 +269,7 @@ export const es: Record<keyof typeof en, string> = {
   "account.removed": "Quitamos {name}.",
   "account.undo": "Deshacer",
   "account.undone": "{name} volvió a sus campos.",
+  "account.undoFailed": "No pudimos devolverlo. Intente de nuevo.",
   "account.removeFailed": "No pudimos quitarlo. Intente de nuevo.",
   "account.section.account": "Cuenta",
   "account.email": "Correo",

@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent, type RefObject } from "react";
 
+import { landingPath } from "@/components/auth/paths";
 import { Button, buttonClass } from "@/components/shared/Button";
 import { Card } from "@/components/shared/Card";
 import { Icon } from "@/components/shared/Icon";
@@ -61,8 +62,7 @@ function useOnline(): boolean {
 
 /** Where to go after signing in: a same-site path, never back to the sign-in or callback pages. */
 function destinationAfterSignIn(next: string | null): string {
-  const safe = safeNextPath(next, "/account");
-  return safe.startsWith("/signin") || safe.startsWith("/auth/") ? "/account" : safe;
+  return safeNextPath(landingPath(next), "/account");
 }
 
 /** Asks for a link and turns every result, including a throw, into one outcome. */
@@ -222,7 +222,7 @@ export function SignInForm() {
         <h2 className="text-h3">{t("auth.signin.signedIn.title")}</h2>
         {who ? <p className="mt-3 break-words text-base text-loam-2">{t("auth.signin.signedIn.body", { email: who })}</p> : null}
         <Link href={next} className={buttonClass("primary", "lg", "mt-6 w-full")}>
-          {t("auth.signin.signedIn.continue")}
+          {next === "/account" ? t("auth.signin.signedIn.continue") : t("auth.signin.signedIn.continueNext")}
         </Link>
       </Card>
     );
