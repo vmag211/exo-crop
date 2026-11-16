@@ -46,7 +46,7 @@ Before committing code changes, `pnpm lint && pnpm typecheck && pnpm build` must
 
 ## Supabase
 
-- Client: `import { supabase } from "@/lib/supabase"`.
+- Client: `getSupabase()` from `@/lib/supabase` returns the browser client, or null on the server and when the env vars are missing. App code goes through `@/lib/saved` (optional sign-in with an email magic link, saved fields and setups). Schema: `supabase/migrations/`, setup steps in `supabase/README.md`.
 - MCP: `.mcp.json` adds the Supabase MCP at project scope, read-only and scoped to this project. First use needs the `/mcp` OAuth login.
 - New tables are NOT exposed to the Data API by default (new projects since 2026-05-30, all projects since 2026-10-30). Each public-read table needs, in this order:
   ```sql
