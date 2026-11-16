@@ -15,10 +15,18 @@
 //
 // The data holds a planting forecast for one crop per field (planting.crop). Any other crop gets
 // a plain "no forecast yet" state: numbers are never reused across crops.
+//
+// Optional sign-in: a signed-in grower's crop pick is saved per field (fire and forget, never
+// blocking) and, when the page opens without a ?crop= link, a saved pick that has a forecast here is
+// put back. Signed out, offline or without Supabase set up, nothing of this runs.
+// The memory is dormant while the data holds one forecast crop per field: supportedCrops returns
+// [plan.crop], so CropSelector renders a plain label and never calls onSelect, and no saved crop
+// could be put back. It takes effect once a field has two or more forecast crops, and no Supabase
+// request is sent before then.
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useEffectEvent, useId, useState } from "react";
 
 import { CropSelector } from "@/components/plant/CropSelector";
 import { DayCalendar, type WeatherState } from "@/components/plant/DayCalendar";
@@ -55,6 +63,7 @@ import { EmptyState, LoadingState } from "@/components/shared/States";
 import type { LoadedField } from "@/lib/content";
 import { useLocale, useT } from "@/lib/i18n/client";
 import type { MessageKey, TFunction } from "@/lib/i18n/translate";
+import { getFieldConfig, saveFieldConfig, useSession } from "@/lib/saved";
 import type { Glossary, Source } from "@/lib/types";
 
 export type PlantViewProps = { field: LoadedField; glossary: Glossary };
@@ -93,6 +102,12 @@ function statusSentence(status: ForecastStatus, t: TFunction): string {
 
 const LINK_BUTTON = buttonClass("secondary", "sm");
 
+/** The longest crop name that is saved or put back. */
+const MAX_CROP_LENGTH = 64;
+
+/** Fields whose saved crop was already looked up (or chosen by hand) on this page visit: once per field. */
+const cropRestoreTried = new Set<string>();
+
 /** Today as "YYYY-MM-DD" in the grower's time zone. Only ever called after mount. */
 function localToday(): string {
   const now = new Date();
@@ -109,6 +124,9 @@ export function PlantView({ field, glossary }: PlantViewProps) {
   const scenarioParam = params.get("scenario");
   const scenario = scenarioFromParam(scenarioParam);
   const detailId = useId();
+  // Signed-in grower, or null (signed out, still checking, or Supabase not set up).
+  const session = useSession();
+  const userId = session.ready && session.configured ? (session.user?.id ?? null) : null;
 
   const plan = readPlanting(field.planting);
   const crops = supportedCrops(plan);
@@ -143,7 +161,8 @@ export function PlantView({ field, glossary }: PlantViewProps) {
     return () => cancelAnimationFrame(frame);
   }, []);
 
-  function selectCrop(next: string) {
+  // Shows a crop by putting it in the address (the forecast crop needs no ?crop=). Saves nothing.
+  function showCrop(next: string) {
     const href = fieldHref(field.id, {
       view: "plant",
       scenario: scenarioParam,
@@ -152,6 +171,64 @@ export function PlantView({ field, glossary }: PlantViewProps) {
     // Next keeps useSearchParams in step with the native history API, so no server round trip.
     window.history.replaceState(null, "", href);
   }
+
+  // The grower picked a crop: show it and, when signed in, remember it for this field. The save is
+  // fire and forget (it never throws and never blocks), and it only runs from this click handler.
+  function selectCrop(next: string) {
+    showCrop(next);
+    if (!userId) return;
+    // A hand-made choice stands: the saved crop is not put back over it later on this visit.
+    cropRestoreTried.add(`${userId}:${field.id}`);
+    const crop = next.trim().slice(0, MAX_CROP_LENGTH);
+    if (!crop || !(crops.some((c) => sameCrop(c, crop)) || sameCrop(requestedCrop, crop))) return;
+    void saveFieldConfig(field.id, { plantCrop: crop });
+  }
+
+  // Puts a saved crop back, but only one that has a forecast here and is not the one already shown:
+  // the page never lands on "no forecast for this crop" because of something remembered.
+  // An effect event, so the effect below does not restart on every render.
+  const restoreCrop = useEffectEvent((saved: string) => {
+    const match = crops.find((c) => sameCrop(c, saved.trim().slice(0, MAX_CROP_LENGTH)));
+    if (!match || sameCrop(match, plan.crop)) return;
+    showCrop(match);
+  });
+
+  // Signed in: ask once per field for the crop saved last time. A ?crop= link wins, and so does any
+  // pick made on this visit. With fewer than two forecast crops there is nothing to choose between,
+  // so no request is sent. Never during render, and a slow or failed answer changes nothing (a failed
+  // lookup is forgotten, so the next visit to this field asks again).
+  useEffect(() => {
+    if (!userId || requestedCrop || crops.length < 2) return;
+    const key = `${userId}:${field.id}`;
+    if (cropRestoreTried.has(key)) return;
+    cropRestoreTried.add(key);
+    let cancelled = false;
+    let answered = false;
+    getFieldConfig(field.id)
+      .then((r) => {
+        answered = true;
+        if (cancelled) return;
+        if (!r.ok) {
+          // The lookup failed (offline, signed out): let the next run ask again. An ok answer, even
+          // one with nothing saved, keeps the key.
+          cropRestoreTried.delete(key);
+          return;
+        }
+        if (!r.data || typeof r.data.plantCrop !== "string") return;
+        // The address may have gained a crop while the answer was on its way.
+        if (new URLSearchParams(window.location.search).has("crop")) return;
+        restoreCrop(r.data.plantCrop);
+      })
+      .catch(() => {
+        answered = true;
+        if (!cancelled) cropRestoreTried.delete(key);
+      });
+    return () => {
+      cancelled = true;
+      // Left before an answer came (a remount, or a link arrived): let the next run ask again.
+      if (!answered) cropRestoreTried.delete(key);
+    };
+  }, [userId, field.id, requestedCrop, crops.length]);
 
   const { days, best } = plan;
   const dates = days.map((d) => d.date);

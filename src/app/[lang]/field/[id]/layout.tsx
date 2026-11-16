@@ -10,6 +10,7 @@ import Link from "next/link";
 import { notFound, unstable_rethrow } from "next/navigation";
 import { Suspense } from "react";
 
+import { SaveFieldButton } from "@/components/saved/SaveFieldButton";
 import { fieldInfo, fetchedOn, sourceLabel } from "@/components/shared/fieldMeta";
 import { FieldLoading } from "@/components/shared/FieldLoading";
 import { FieldLocator } from "@/components/shared/FieldLocator";
@@ -105,6 +106,7 @@ async function Rail({ params }: Pick<LayoutProps<"/[lang]/field/[id]">, "params"
         <p className="text-caption text-muted">{info.regionLabel}</p>
         {area ? <p className="figure mt-1.5 text-small text-loam">{area}</p> : null}
         <FieldTag info={info} className="mt-3" />
+        <SaveFieldButton fieldId={field.id} name={field.name} lat={field.lat} lon={field.lon} className="mt-3" />
       </div>
 
       <div className={NAV_SLOT}>
