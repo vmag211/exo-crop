@@ -31,21 +31,33 @@ const NETWORK = /failed to fetch|networkerror|network request failed|load failed
 
 /** The SavedReason for an error from supabase-js (auth or PostgREST) or from fetch itself. */
 export function reasonFor(error: unknown): SavedReason {
-  if (isOffline() || isAuthRetryableFetchError(error)) return "offline";
+  if (isOffline()) return "offline";
+  // auth-js wraps a fetch that got no answer (no network, or our own timeout) as status 0, and a 5xx
+  // from the server as the same error class with that status: only the first one means offline.
+  if (isAuthRetryableFetchError(error)) return (error as { status?: unknown }).status === 0 ? "offline" : "failed";
   if (error instanceof TypeError && NETWORK.test(error.message)) return "offline";
   if (error && typeof error === "object") {
     const e = error as { code?: unknown; status?: unknown; message?: unknown };
     const code = typeof e.code === "string" ? e.code : "";
     if (typeof e.message === "string" && NETWORK.test(e.message)) return "offline";
     if (code === "PGRST116") return "not-found";
-    if (code === "PGRST301" || code === "PGRST302" || code === "42501" || e.status === 401) return "signed-out";
-    if (["23514", "22P02", "23502", "22001", "PGRST204"].includes(code)) return "invalid";
+    // The tables are not in the project (the migration has not been applied): the same as no sign-in set up.
+    if (code === "PGRST205" || code === "42P01") return "unconfigured";
+    // 42501 (row-level security or a missing privilege) is not a missing session: requireUser reports that.
+    if (code === "PGRST301" || code === "PGRST302" || e.status === 401) return "signed-out";
+    // 54000 is the per-grower row cap in the migration.
+    if (["23514", "22P02", "23502", "22001", "PGRST204", "54000"].includes(code)) return "invalid";
   }
   return "failed";
 }
 
+const LIMIT_REACHED = "You have reached the limit of 200 saved items.";
+
 export function failFrom<T>(error: unknown): Result<T> {
-  return fail(reasonFor(error));
+  const reason = reasonFor(error);
+  const code = error && typeof error === "object" ? (error as { code?: unknown }).code : undefined;
+  if (reason === "invalid" && code === "54000") return fail("invalid", LIMIT_REACHED);
+  return fail(reason);
 }
 
 export type Ready = { client: SupabaseClient; userId: string };

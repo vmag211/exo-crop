@@ -12,7 +12,7 @@
 --
 -- Applied by the repo owner, either pasted into the Supabase SQL editor or run
 -- with `supabase db push` (see supabase/README.md). Safe to re-run: tables use
--- IF NOT EXISTS, the trigger and policies are dropped before they are created.
+-- IF NOT EXISTS, the triggers and policies are dropped before they are created.
 
 begin;
 
@@ -77,7 +77,67 @@ create trigger field_configs_touch_updated_at
   before update on public.field_configs
   for each row execute function public.field_configs_touch_updated_at();
 
--- 4. Row Level Security and grants -----------------------------------------
+-- 4. Per-grower row cap ----------------------------------------------------
+-- A signed-in grower may keep at most 200 rows in each table, so one account
+-- cannot fill the database. The trigger runs as the caller (security invoker),
+-- so row-level security limits count(*) to the caller's own rows, which is
+-- what is wanted. An upsert that only re-saves a row the grower already has
+-- is let through at the cap (the row would not be a new one). The error code
+-- 54000 (program_limit_exceeded) is what src/lib/saved turns into a calm
+-- "limit reached" message. Two parallel inserts can overshoot by a row or two;
+-- that is fine for a limit whose only job is to keep accounts bounded.
+create or replace function public.saved_fields_enforce_cap()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  if (select count(*) from public.saved_fields where user_id = new.user_id) >= 200
+     and not exists (
+       select 1 from public.saved_fields
+       where user_id = new.user_id and field_id = new.field_id
+     )
+  then
+    raise exception 'saved item limit reached' using errcode = '54000';
+  end if;
+  return new;
+end;
+$$;
+
+create or replace function public.field_configs_enforce_cap()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  if (select count(*) from public.field_configs where user_id = new.user_id) >= 200
+     and not exists (
+       select 1 from public.field_configs
+       where user_id = new.user_id and field_id = new.field_id
+     )
+  then
+    raise exception 'saved item limit reached' using errcode = '54000';
+  end if;
+  return new;
+end;
+$$;
+
+revoke execute on function public.saved_fields_enforce_cap() from public, anon, authenticated;
+revoke execute on function public.field_configs_enforce_cap() from public, anon, authenticated;
+
+drop trigger if exists saved_fields_enforce_cap on public.saved_fields;
+create trigger saved_fields_enforce_cap
+  before insert on public.saved_fields
+  for each row execute function public.saved_fields_enforce_cap();
+
+drop trigger if exists field_configs_enforce_cap on public.field_configs;
+create trigger field_configs_enforce_cap
+  before insert on public.field_configs
+  for each row execute function public.field_configs_enforce_cap();
+
+-- 5. Row Level Security and grants -----------------------------------------
 -- Turn RLS on, strip every default privilege from anon and public, then grant
 -- the four table privileges to signed-in users only. RLS still decides which
 -- rows each signed-in user can touch.
@@ -89,7 +149,7 @@ alter table public.field_configs enable row level security;
 revoke all on table public.field_configs from anon, public;
 grant select, insert, update, delete on table public.field_configs to authenticated;
 
--- 5. Policies --------------------------------------------------------------
+-- 6. Policies --------------------------------------------------------------
 -- Owner-only, one policy per command, all `to authenticated`. The check is
 -- written (select auth.uid()) rather than auth.uid() so Postgres evaluates it
 -- once per statement instead of once per row (Supabase RLS performance
@@ -141,7 +201,7 @@ create policy "field_configs: owner can delete" on public.field_configs
   for delete to authenticated
   using ((select auth.uid()) = user_id);
 
--- 6. Indexes ---------------------------------------------------------------
+-- 7. Indexes ---------------------------------------------------------------
 -- None beyond the unique and primary keys. Both lead with user_id, which is
 -- the filter every policy and every query uses, so they already cover it.
 

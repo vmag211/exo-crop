@@ -6,6 +6,15 @@ const CALLBACK_PATH = /^\/(?:(?:en|es)\/)?auth\/callback\/*$/i;
 
 const MAX_LENGTH = 512;
 
+/** True when the text holds a control character, DEL or any whitespace. */
+function hasControlOrSpace(text: string): boolean {
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    if (code < 0x20 || code === 0x7f) return true;
+  }
+  return /\s/.test(text);
+}
+
 /** True when the value is a same-site path that is safe to redirect to. */
 function isSafePath(value: unknown): value is string {
   if (typeof value !== "string" || value.length < 1 || value.length > MAX_LENGTH) return false;
@@ -14,20 +23,27 @@ function isSafePath(value: unknown): value is string {
   if (value.includes("\\")) return false;
   // Browsers strip tabs and newlines from URLs, so "/\t/evil.com" would turn into "//evil.com".
   // Reject control characters, DEL and any whitespace outright.
-  for (let i = 0; i < value.length; i++) {
-    const code = value.charCodeAt(i);
-    if (code < 0x20 || code === 0x7f) return false;
-  }
-  if (/\s/.test(value)) return false;
+  if (hasControlOrSpace(value)) return false;
   if (value.includes("://")) return false;
   const path = value.split(/[?#]/, 1)[0];
-  return !CALLBACK_PATH.test(path);
+  // The path part is also checked once decoded, so "/%2Fevil.com", "/%5Cevil.com" and "/%65n/auth/callback"
+  // cannot slip past the checks above. Only the part before ? or # is decoded, so a query such as
+  // "?scenario=t%2B2_r-20" stays valid. `next` is used as-is: never decodeURIComponent it again before navigating.
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(path);
+  } catch {
+    return false;
+  }
+  if (decoded.startsWith("//") || decoded.includes("\\") || hasControlOrSpace(decoded)) return false;
+  return !CALLBACK_PATH.test(path) && !CALLBACK_PATH.test(decoded);
 }
 
 /**
  * A same-site path for redirects (used for every redirect target). Anything that is not a plain path on
  * this site (another host, a scheme, a protocol-relative "//", a backslash, control characters or
- * whitespace, over 512 characters, or the sign-in callback page itself) becomes the fallback. If the
+ * whitespace, any of those hidden behind percent-encoding in the path, over 512 characters, or the
+ * sign-in callback page itself) becomes the fallback. If the
  * fallback is not safe either, it becomes "/account".
  */
 export function safeNextPath(next: string | null | undefined, fallback = "/account"): string {

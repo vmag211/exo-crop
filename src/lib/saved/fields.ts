@@ -53,7 +53,9 @@ export async function isFieldSaved(fieldId: string): Promise<Result<boolean>> {
 
 /**
  * Save a field, or update it when it is already saved. Only the values given are written, so saving
- * again without a name keeps the name the grower chose. A live field's place comes from its id.
+ * again without a name keeps the name the grower chose. A live field's place comes only from its id
+ * (a given lat or lon is ignored); a frozen field's place is optional, but a latitude needs its
+ * longitude and the other way round.
  */
 export async function saveField(input: {
   fieldId: string;
@@ -68,13 +70,22 @@ export async function saveField(input: {
   // A place that was given but is not a real latitude or longitude is a mistake, not "no place".
   if ((input.lat != null && givenLat === null) || (input.lon != null && givenLon === null)) return fail("invalid");
 
+  const point = parseLiveFieldId(fieldId);
+  let lat: number | null;
+  let lon: number | null;
+  if (point) {
+    lat = point.lat;
+    lon = point.lon;
+  } else {
+    if ((givenLat === null) !== (givenLon === null)) return fail("invalid");
+    lat = givenLat;
+    lon = givenLon;
+  }
+
   const ready = await requireUser();
   if (!ready.ok) return ready;
   const { client, userId } = ready.data;
 
-  const point = parseLiveFieldId(fieldId);
-  const lat = givenLat ?? point?.lat ?? null;
-  const lon = givenLon ?? point?.lon ?? null;
   const name = cleanName(input.name);
   const row: Record<string, unknown> = { user_id: userId, field_id: fieldId };
   if (name !== null) row.name = name;
@@ -120,33 +131,37 @@ export async function renameField(fieldId: string, name: string): Promise<Result
   }
 }
 
-/** Remove a saved field and the setup kept for it, so a removed field leaves nothing behind. */
+/**
+ * Remove a saved field and the setup kept for it, so a removed field leaves nothing behind. The field
+ * goes first: if the second delete fails, only an orphan setup is left, which shows nothing on My
+ * fields and comes back harmlessly if the field is saved again.
+ */
 export async function removeField(fieldId: string): Promise<Result<null>> {
   if (!isSavedFieldId(fieldId)) return fail("invalid");
   const ready = await requireUser();
   if (!ready.ok) return ready;
   const { client, userId } = ready.data;
   try {
-    const configs = await client.from("field_configs").delete().eq("user_id", userId).eq("field_id", fieldId);
-    if (configs.error) return failFrom(configs.error);
     const fields = await client.from("saved_fields").delete().eq("user_id", userId).eq("field_id", fieldId);
     if (fields.error) return failFrom(fields.error);
+    const configs = await client.from("field_configs").delete().eq("user_id", userId).eq("field_id", fieldId);
+    if (configs.error) return failFrom(configs.error);
     return ok(null);
   } catch (error) {
     return failFrom(error);
   }
 }
 
-/** Delete every saved field and setup of the signed-in grower. The account itself stays. */
+/** Delete every saved field and setup of the signed-in grower. The account itself stays. Fields go first, as in removeField. */
 export async function deleteAllMyData(): Promise<Result<null>> {
   const ready = await requireUser();
   if (!ready.ok) return ready;
   const { client, userId } = ready.data;
   try {
-    const configs = await client.from("field_configs").delete().eq("user_id", userId);
-    if (configs.error) return failFrom(configs.error);
     const fields = await client.from("saved_fields").delete().eq("user_id", userId);
     if (fields.error) return failFrom(fields.error);
+    const configs = await client.from("field_configs").delete().eq("user_id", userId);
+    if (configs.error) return failFrom(configs.error);
     return ok(null);
   } catch (error) {
     return failFrom(error);
