@@ -1,23 +1,40 @@
 "use client";
 
 // "Save field" toggle for the field rail, shown only to people who can sign in (optional account).
-// States: a quiet same-size placeholder until the browser knows the session; nothing at all when
-// sign-in is not set up (no Supabase env vars); a "Save this field" link to /signin when signed out;
-// when signed in, a pressed/unpressed Save toggle with a link to My fields, a six-second Undo after
-// removing, and one polite, plain error line. It never blocks the page: nothing from "@/lib/saved"
-// that touches the network is called while rendering, only from an effect (is it saved?) or a click.
+// States: nothing at all when sign-in is not set up (no Supabase env vars, not even a placeholder);
+// otherwise a quiet same-size placeholder until the browser knows the session; a "Save this field"
+// link to /signin when signed out; when signed in, a Save / Saved toggle (its name carries the visible
+// label plus the field name for screen readers) with a link to My fields, a six-second Undo after
+// removing that really restores the field (its name and its saved setup), and one polite, plain error
+// line (with a "Sign in again" link when the session ended). It never blocks the page: nothing from
+// "@/lib/saved" that touches the network is called while rendering, only from an effect (is it
+// saved?) or a click.
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
+import { SignInLink } from "@/components/saved/SignInLink";
 import { Button } from "@/components/shared/Button";
 import { useT } from "@/lib/i18n/client";
 import type { MessageKey } from "@/lib/i18n/translate";
-import { isFieldSaved, removeField, saveField, useSession, type Result, type SavedReason } from "@/lib/saved";
+import {
+  getFieldConfig,
+  isFieldSaved,
+  listSavedFields,
+  removeField,
+  saveField,
+  saveFieldConfig,
+  useSession,
+  type FieldConfig,
+  type Result,
+  type SavedReason,
+} from "@/lib/saved";
 
 type Props = { fieldId: string; name: string; lat: number | null; lon: number | null; className?: string };
+/** What is running now (undo shows the saving label). */
 type Pending = "save" | "remove" | null;
+/** What a click asks for. "undo" saves the field again together with the name and setup it had. */
+type Action = "save" | "remove" | "undo";
 type ErrorKind = "offline" | "invalid" | "signedOut" | "failed" | "removeFailed";
 
 const ERROR_KEY = {
@@ -32,11 +49,14 @@ const ERROR_KEY = {
 const WRAP = "min-h-[4.25rem]";
 /** How long the Undo row stays after a field is removed. */
 const UNDO_MS = 6000;
+const FAILED: Result<never> = { ok: false, reason: "failed", message: "" };
 const TEXT_LINK =
   "rounded-md font-medium text-teal underline decoration-sage underline-offset-4 transition-colors duration-150 hover:text-loam";
 
 export function SaveFieldButton({ className = "", ...props }: Props) {
   const session = useSession();
+  // Sign-in is not set up: show nothing at all, not even the wrapper or the placeholder.
+  if (!session.configured) return null;
   if (!session.ready) {
     // Same size as the real control; no animation, so nothing to switch off for reduced motion.
     return (
@@ -45,8 +65,6 @@ export function SaveFieldButton({ className = "", ...props }: Props) {
       </div>
     );
   }
-  // Sign-in is not set up: show nothing at all, not even the wrapper.
-  if (!session.configured) return null;
   if (!session.user) return <SignedOutLink className={className} />;
   // Keyed by grower and field, so another field or another account starts fresh (and checks again).
   return <SignedInToggle key={`${session.user.id}:${props.fieldId}`} className={className} {...props} />;
@@ -55,31 +73,13 @@ export function SaveFieldButton({ className = "", ...props }: Props) {
 /** Signed out: a quiet link to the sign-in page that brings the grower back to this exact view. */
 function SignedOutLink({ className }: { className: string }) {
   const t = useT();
-  const router = useRouter();
-  const pathname = usePathname();
   const hintId = useId();
-
-  function onClick(e: MouseEvent<HTMLAnchorElement>) {
-    // Read the address bar only here, in the click, never while rendering: the query string (sliders,
-    // scenario, crop) is part of "this view". Modified clicks (new tab) follow the anchor's href.
-    const target = `/signin?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
-    e.currentTarget.href = target;
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-    // next/link navigates to its href prop (the path alone), so a plain click goes through the router.
-    e.preventDefault();
-    router.push(target);
-  }
 
   return (
     <div className={`${WRAP} ${className}`}>
-      <Link
-        href={`/signin?next=${encodeURIComponent(pathname)}`}
-        onClick={onClick}
-        aria-describedby={hintId}
-        className={`inline-flex items-center text-small pointer-coarse:min-h-11 ${TEXT_LINK}`}
-      >
+      <SignInLink describedBy={hintId} className={`inline-flex items-center text-small pointer-coarse:min-h-11 ${TEXT_LINK}`}>
         {t("saved.field.signedOutLink")}
-      </Link>
+      </SignInLink>
       <p id={hintId} className="text-caption text-muted">
         {t("saved.field.signedOutHint")}
       </p>
@@ -114,6 +114,8 @@ function SignedInToggle({ fieldId, name, lat, lon, className = "" }: Props & { c
   const [unavailable, setUnavailable] = useState(false);
   const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mounted = useRef(false);
+  /** What the field had when it was removed (its name and saved setup), so Undo can put it all back. */
+  const kept = useRef<{ name: string | null; config: FieldConfig | null } | null>(null);
 
   // Is this field already in My fields? Failing to find out (offline, Supabase down) leaves the Save
   // button usable and says nothing until the grower clicks.
@@ -153,36 +155,84 @@ function SignedInToggle({ fieldId, name, lat, lon, className = "" }: Props & { c
     setUndoOffered(true);
     undoTimer.current = setTimeout(() => {
       undoTimer.current = null;
+      kept.current = null;
       if (mounted.current) setUndoOffered(false);
     }, UNDO_MS);
   }
 
-  /** Runs one save or remove: shows the pending label, then the new state or one plain error line. */
-  async function run(action: "save" | "remove") {
+  /** Shows an error line for a failed Result, or hides the control when sign-in is not set up. */
+  function fail(reason: SavedReason, action: "save" | "remove") {
+    const kind = errorFor(reason, action);
+    if (kind === null) setUnavailable(true);
+    else setError(kind);
+  }
+
+  /** Runs one save, remove or undo: shows the pending label, then the new state or one plain error line. */
+  async function run(action: Action) {
     if (pending) return;
+    // Take what Undo needs before stopUndo; the timer only clears it when the six seconds run out.
+    const restore = action === "undo" ? kept.current : null;
     stopUndo();
     setError(null);
-    setPending(action);
+    setPending(action === "remove" ? "remove" : "save");
     let result: Result<unknown>;
+    /** Undo saved the field again but could not put its setup back. */
+    let setupFailure: SavedReason | null = null;
     try {
-      result =
-        action === "save"
-          ? await saveField({ fieldId, name, lat, lon })
-          : await removeField(fieldId);
+      if (action === "remove") {
+        // Look up the name and setup first, so Undo can restore them. If that fails, keep the field:
+        // removing it now would make Undo lose them.
+        const [cfg, list] = await Promise.all([getFieldConfig(fieldId), listSavedFields()]);
+        if (!cfg.ok) result = cfg;
+        else if (!list.ok) result = list;
+        else {
+          kept.current = { name: list.data.find((f) => f.fieldId === fieldId)?.name ?? null, config: cfg.data };
+          result = await removeField(fieldId);
+          if (!result.ok) kept.current = null;
+        }
+      } else if (action === "save") {
+        kept.current = null;
+        // Already saved (in another tab, or the state here was stale)? Do not write: saving again
+        // would overwrite the name the grower may have changed in My fields.
+        // If the lookup itself fails, go on and try the save: the save reports its own error.
+        const known = await isFieldSaved(fieldId).catch(() => FAILED);
+        if (known.ok && known.data) {
+          if (mounted.current) {
+            setSaved(true);
+            setPending(null);
+          }
+          return;
+        }
+        result = await saveField({ fieldId, name, lat, lon });
+      } else {
+        result = await saveField({ fieldId, name: restore?.name ?? name, lat, lon });
+        if (result.ok) {
+          const config = restore?.config;
+          if (config && (config.compare !== null || config.plantCrop !== null)) {
+            try {
+              const second = await saveFieldConfig(fieldId, { compare: config.compare, plantCrop: config.plantCrop });
+              if (!second.ok) setupFailure = second.reason;
+            } catch {
+              setupFailure = "failed";
+            }
+          }
+          kept.current = null;
+        }
+      }
     } catch {
       // The saved functions return a Result and never throw; this keeps the button from sticking if one ever does.
-      result = { ok: false, reason: "failed", message: "" };
+      result = FAILED;
     }
     if (!mounted.current) return;
     setPending(null);
     if (result.ok) {
-      setSaved(action === "save");
+      setSaved(action !== "remove");
       if (action === "remove") offerUndo();
+      // The field is saved either way; only its setup could not be put back.
+      if (setupFailure !== null) fail(setupFailure, "save");
       return;
     }
-    const kind = errorFor(result.reason, action);
-    if (kind === null) setUnavailable(true);
-    else setError(kind);
+    fail(result.reason, action === "remove" ? "remove" : "save");
   }
 
   if (unavailable) return null;
@@ -190,7 +240,17 @@ function SignedInToggle({ fieldId, name, lat, lon, className = "" }: Props & { c
   const checking = saved === null;
   const isSaved = saved === true;
   const busy = checking || pending !== null;
-  const label = pending === "save" ? t("saved.field.saving") : pending === "remove" ? t("saved.field.removing") : isSaved ? t("saved.field.saved") : t("saved.field.save");
+  // While the saved state is read the label is neutral ("Checking…"), not "Save field", so it never
+  // offers an action it may have to take back.
+  const label = checking
+    ? t("saved.field.checkingShort")
+    : pending === "save"
+      ? t("saved.field.saving")
+      : pending === "remove"
+        ? t("saved.field.removing")
+        : isSaved
+          ? t("saved.field.saved")
+          : t("saved.field.save");
   const errorText = error === null ? null : t(ERROR_KEY[error]);
 
   return (
@@ -202,14 +262,15 @@ function SignedInToggle({ fieldId, name, lat, lon, className = "" }: Props & { c
         disabled={checking}
         aria-disabled={pending !== null || undefined}
         aria-busy={busy || undefined}
-        aria-pressed={checking ? undefined : isSaved}
-        aria-label={busy ? undefined : isSaved ? t("saved.field.ariaRemove", { name }) : t("saved.field.ariaSave", { name })}
         className={isSaved ? "border-teal! bg-teal-soft! text-teal-deep!" : ""}
         onClick={() => void run(isSaved ? "remove" : "save")}
       >
         <StarIcon filled={isSaved} className={isSaved ? "text-teal" : ""} />
         {label}
-        {checking ? <span className="sr-only">{t("saved.field.checking")}</span> : null}
+        {/* The accessible name starts with the visible label and adds what it does and to which field. */}
+        {checking || pending !== null ? null : (
+          <span className="sr-only"> {isSaved ? t("saved.field.srRemove", { name }) : t("saved.field.srSave", { name })}</span>
+        )}
       </Button>
 
       <div className="mt-1.5 min-h-[1.2rem]">
@@ -218,12 +279,20 @@ function SignedInToggle({ fieldId, name, lat, lon, className = "" }: Props & { c
           {errorText ? (
             <p className="flex items-start gap-1.5">
               <AlertMark />
-              <span>{errorText}</span>
+              <span>
+                {errorText}
+                {error === "signedOut" ? (
+                  <>
+                    {" "}
+                    <SignInLink className={TEXT_LINK}>{t("saved.error.signInAgain")}</SignInLink>
+                  </>
+                ) : null}
+              </span>
             </p>
           ) : undoOffered ? (
             <p className="text-loam-2">
               {t("saved.field.removed")}{" "}
-              <button type="button" onClick={() => void run("save")} className={TEXT_LINK}>
+              <button type="button" onClick={() => void run("undo")} className={TEXT_LINK}>
                 {t("saved.field.undo")}
               </button>
             </p>
