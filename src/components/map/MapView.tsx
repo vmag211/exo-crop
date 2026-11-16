@@ -246,7 +246,8 @@ function LayerPanel({
 
   return (
     <Card padded={false} className="overflow-hidden">
-      <div className="flex items-start justify-between gap-4 px-5 pt-4 pb-3.5">
+      {/* On a phone the placeholder tag sits under the title block, not beside it: the tag does not wrap, so beside it the title would be squeezed to a word a line. */}
+      <div className="flex flex-col items-start gap-3 px-5 pt-4 pb-3.5 sm:flex-row sm:justify-between sm:gap-4">
         <div className="min-w-0">
           <h3 id={titleId} className="text-h3">
             {t("map.panel.title", { layer: t(`map.layer.${layer.id}`) })} <span className="tabular-nums">{year}</span>

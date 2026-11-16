@@ -280,7 +280,7 @@ export function LayerMap({ layer, yearIndex, field, others, fieldCell, titleId, 
 
   return (
     <div className="relative border-y border-line bg-paper">
-      <svg viewBox={`0 0 ${MAP_W} ${MAP_H}`} role="group" aria-labelledby={titleId} className="block h-auto w-full select-none">
+      <svg viewBox={`0 0 ${MAP_W} ${MAP_H}`} role="group" aria-labelledby={titleId} className="block h-auto w-full select-none overflow-hidden">
         <defs>
           <pattern id={hatchId} width={6} height={6} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <rect width={6} height={6} fill="var(--color-cream)" />

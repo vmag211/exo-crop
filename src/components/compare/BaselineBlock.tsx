@@ -39,7 +39,7 @@ function Row({
         {label}
         {note ? <span className="block text-[13px] leading-tight text-muted">{note}</span> : null}
       </span>
-      <span className="min-w-0 flex-1 whitespace-nowrap text-loam">{children}</span>
+      <span className="min-w-0 flex-1 text-loam sm:whitespace-nowrap">{children}</span>
       <span className={`figure shrink-0 text-right font-medium ${TONE[tone]}`}>
         <span aria-hidden="true">{delta}</span>
         {delta ? <span className="sr-only">{spoken}</span> : null}
