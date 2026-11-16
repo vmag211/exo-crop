@@ -19,6 +19,10 @@
 // Optional sign-in: a signed-in grower's crop pick is saved per field (fire and forget, never
 // blocking) and, when the page opens without a ?crop= link, a saved pick that has a forecast here is
 // put back. Signed out, offline or without Supabase set up, nothing of this runs.
+// The memory is dormant while the data holds one forecast crop per field: supportedCrops returns
+// [plan.crop], so CropSelector renders a plain label and never calls onSelect, and no saved crop
+// could be put back. It takes effect once a field has two or more forecast crops, and no Supabase
+// request is sent before then.
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -190,27 +194,41 @@ export function PlantView({ field, glossary }: PlantViewProps) {
   });
 
   // Signed in: ask once per field for the crop saved last time. A ?crop= link wins, and so does any
-  // pick made on this visit. Never during render, and a slow or failed answer changes nothing.
+  // pick made on this visit. With fewer than two forecast crops there is nothing to choose between,
+  // so no request is sent. Never during render, and a slow or failed answer changes nothing (a failed
+  // lookup is forgotten, so the next visit to this field asks again).
   useEffect(() => {
-    if (!userId || requestedCrop) return;
+    if (!userId || requestedCrop || crops.length < 2) return;
     const key = `${userId}:${field.id}`;
     if (cropRestoreTried.has(key)) return;
     cropRestoreTried.add(key);
     let cancelled = false;
     let answered = false;
-    getFieldConfig(field.id).then((r) => {
-      answered = true;
-      if (cancelled || !r.ok || !r.data || typeof r.data.plantCrop !== "string") return;
-      // The address may have gained a crop while the answer was on its way.
-      if (new URLSearchParams(window.location.search).has("crop")) return;
-      restoreCrop(r.data.plantCrop);
-    });
+    getFieldConfig(field.id)
+      .then((r) => {
+        answered = true;
+        if (cancelled) return;
+        if (!r.ok) {
+          // The lookup failed (offline, signed out): let the next run ask again. An ok answer, even
+          // one with nothing saved, keeps the key.
+          cropRestoreTried.delete(key);
+          return;
+        }
+        if (!r.data || typeof r.data.plantCrop !== "string") return;
+        // The address may have gained a crop while the answer was on its way.
+        if (new URLSearchParams(window.location.search).has("crop")) return;
+        restoreCrop(r.data.plantCrop);
+      })
+      .catch(() => {
+        answered = true;
+        if (!cancelled) cropRestoreTried.delete(key);
+      });
     return () => {
       cancelled = true;
       // Left before an answer came (a remount, or a link arrived): let the next run ask again.
       if (!answered) cropRestoreTried.delete(key);
     };
-  }, [userId, field.id, requestedCrop]);
+  }, [userId, field.id, requestedCrop, crops.length]);
 
   const { days, best } = plan;
   const dates = days.map((d) => d.date);
