@@ -21,6 +21,7 @@ import { CompareTwo } from "@/components/compare/CompareTwo";
 import {
   BALANCED_WEIGHT,
   CHIPS,
+  clearAllChoices,
   DEFAULT_CHOICES,
   isDefaultChoices,
   MAX_WEIGHT,
@@ -28,10 +29,12 @@ import {
   scoreLabel,
   changeSummary,
   parseChoices,
+  readChoicesOwner,
   readChoicesRaw,
   subscribeChoices,
   toPriorities,
   writeChoices,
+  writeChoicesOwner,
   type Change,
   type Choices,
 } from "@/components/compare/compareState";
@@ -202,10 +205,13 @@ const EASE = "cubic-bezier(0.2, 0, 0, 1)";
 /** `${userId}:${fieldId}` of every field whose saved setup was already looked up on this page visit. */
 const restoreTried = new Set<string>();
 
-/** True when this visit holds no choices for the field yet (nothing stored, or only the balanced start). */
+/**
+ * True when this visit holds no choices for the field yet. Only apply() writes the store, so a stored
+ * balanced start means the grower reset on purpose: that must not be overwritten by the saved setup on
+ * the next load.
+ */
 function choicesUntouched(fieldId: string): boolean {
-  const raw = readChoicesRaw(fieldId);
-  return raw === null || isDefaultChoices(parseChoices(raw));
+  return readChoicesRaw(fieldId) === null;
 }
 
 /**
@@ -327,7 +333,12 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
   // Once per field per page visit, never during render, and silent when there is nothing saved or the
   // request fails (the page works the same without it). A setup the grower starts changing first wins.
   useEffect(() => {
-    if (!userId || strategies.length === 0) return;
+    if (!userId) return;
+    // Another account on this browser never starts from the previous one's sliders: forget them first.
+    const owner = readChoicesOwner();
+    if (owner !== null && owner !== userId) clearAllChoices();
+    writeChoicesOwner(userId);
+    if (strategies.length === 0) return;
     const key = `${userId}:${field.id}`;
     if (restoreTried.has(key)) return;
     restoreTried.add(key);
@@ -339,7 +350,12 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
       .then((result) => {
         if (cancelled) return;
         settled = true;
-        if (!result.ok || !result.data?.compare) return;
+        if (!result.ok) {
+          // The lookup failed (offline, signed out): let the next visit to this field ask again.
+          restoreTried.delete(key);
+          return;
+        }
+        if (!result.data?.compare) return;
         if (!choicesUntouched(field.id)) return; // the grower moved a slider while this loaded
         const saved = result.data.compare;
 
@@ -361,7 +377,11 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
         }
         if (applied) setRestored({ fieldId: field.id, scenarioSet });
       })
-      .catch(() => {});
+      .catch(() => {
+        if (cancelled) return;
+        settled = true;
+        restoreTried.delete(key);
+      });
     return () => {
       cancelled = true;
       // Cleaned up before the answer came (React's development double run, or leaving the view): let the next run ask again.
@@ -557,8 +577,18 @@ export function CompareView({ field, scenarios, glossary }: CompareViewProps) {
         ) : null}
       </header>
 
+      {/* Always mounted, so a screen reader hears the restore when it happens; the note below is for the eyes. */}
+      <div role="status" className="sr-only">
+        {restored?.fieldId === field.id
+          ? `${t("saved.compare.restored")}. ${t(restored.scenarioSet ? "saved.compare.restoredBody" : "saved.compare.restoredBodyNoClimate")}`
+          : ""}
+      </div>
       {restored?.fieldId === field.id ? (
-        <SavedSetupNote onBackToDefaults={onBackToDefaults} onDismiss={hideRestoredNote} />
+        <SavedSetupNote
+          scenarioSet={restored.scenarioSet}
+          onBackToDefaults={onBackToDefaults}
+          onDismiss={hideRestoredNote}
+        />
       ) : null}
 
       <PriorityPanel

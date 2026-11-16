@@ -195,6 +195,47 @@ export function writeChoices(fieldId: string, choices: Choices): void {
   listeners.forEach((l) => l());
 }
 
+/** The sessionStorage keys of every field's choices start with this (the owner key below does not). */
+const CHOICES_PREFIX = storageKey("");
+
+/** Forgets every field's choices (memory and sessionStorage) and tells the controls. Event or effect only. */
+export function clearAllChoices(): void {
+  memory.clear();
+  try {
+    const keys: string[] = [];
+    for (let i = 0; i < window.sessionStorage.length; i++) {
+      const key = window.sessionStorage.key(i);
+      if (key !== null && key.startsWith(CHOICES_PREFIX)) keys.push(key);
+    }
+    keys.forEach((key) => window.sessionStorage.removeItem(key));
+  } catch {
+    // Storage blocked: the in-memory copy is already gone.
+  }
+  listeners.forEach((l) => l());
+}
+
+// Who the stored choices belong to (the signed-in grower's id), so another account never starts from them.
+const OWNER_KEY = "exo-crop:compare-owner";
+let ownerMemory: string | null = null;
+
+export function readChoicesOwner(): string | null {
+  if (ownerMemory !== null) return ownerMemory;
+  try {
+    return window.sessionStorage.getItem(OWNER_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function writeChoicesOwner(id: string): void {
+  ownerMemory = id;
+  try {
+    window.sessionStorage.setItem(OWNER_KEY, id);
+  } catch {
+    // Storage blocked: the in-memory copy still holds the owner for this visit.
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Why it moved
 

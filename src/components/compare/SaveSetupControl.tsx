@@ -7,18 +7,18 @@
 // the page looks exactly as it did before accounts. Nothing here runs during render: the save is sent
 // only from the click handler.
 
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useRef, useState, type MouseEvent } from "react";
+import { useRef, useState } from "react";
 
 import type { Choices } from "@/components/compare/compareState";
+import { SignInLink } from "@/components/saved/SignInLink";
 import { Icon } from "@/components/shared/Icon";
 import { useT } from "@/lib/i18n/client";
 import { saveFieldConfig, useSession, type SavedReason } from "@/lib/saved";
 
 // The same look as the Reset button in PriorityPanel: a small teal text button with an underline.
+// While it is saving or saved it is aria-disabled (not disabled), so keyboard focus stays on it.
 const TEXT_BUTTON =
-  "inline-flex shrink-0 items-center gap-1.5 rounded-md px-1 text-small font-medium text-teal underline decoration-sage pointer-coarse:min-h-11 underline-offset-4 transition-colors duration-150 hover:text-loam disabled:cursor-default disabled:text-muted disabled:no-underline";
+  "inline-flex shrink-0 items-center gap-1.5 rounded-md px-1 text-small font-medium text-teal underline decoration-sage pointer-coarse:min-h-11 underline-offset-4 transition-colors duration-150 not-aria-disabled:hover:text-loam aria-disabled:cursor-default aria-disabled:text-muted aria-disabled:no-underline";
 
 /** What was last sent for which setup: the status below only counts while the setup is still the same. */
 type Outcome = { snapshot: string } & ({ kind: "saved" } | { kind: "error"; reason: SavedReason });
@@ -43,9 +43,6 @@ function BookmarkIcon() {
   );
 }
 
-/** The sign-in page with a way back to the page the grower is on now (path and query). */
-const signInHref = (next: string) => `/signin?next=${encodeURIComponent(next)}`;
-
 export function SaveSetupControl({
   fieldId,
   choices,
@@ -58,8 +55,6 @@ export function SaveSetupControl({
 }) {
   const t = useT();
   const session = useSession();
-  const pathname = usePathname();
-  const router = useRouter();
   const [pending, setPending] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const inFlight = useRef(false);
@@ -67,22 +62,7 @@ export function SaveSetupControl({
   if (!session.ready || !session.configured) return null;
 
   if (!session.user) {
-    // Next's <Link> navigates with the href it was rendered with (the path alone, so the first paint
-    // is the same on the server). A plain click therefore goes through the router with the query added;
-    // a click that opens a new tab or window follows the anchor, so its href is brought up to date too.
-    const onSignIn = (event: MouseEvent<HTMLAnchorElement>) => {
-      const href = signInHref(`${window.location.pathname}${window.location.search}`);
-      event.currentTarget.href = href;
-      const plain = event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
-      if (!plain) return;
-      event.preventDefault();
-      router.push(href);
-    };
-    return (
-      <Link href={signInHref(pathname)} onClick={onSignIn} className={TEXT_BUTTON}>
-        {t("saved.compare.signIn")}
-      </Link>
-    );
+    return <SignInLink className={TEXT_BUTTON}>{t("saved.compare.signIn")}</SignInLink>;
   }
 
   const snapshot = JSON.stringify({ fieldId, weights: choices.weights, limits: choices.limits, scenario: scenarioKey });
@@ -92,7 +72,8 @@ export function SaveSetupControl({
   if (failed === "unconfigured") return null;
 
   const onSave = async () => {
-    if (inFlight.current) return;
+    // The button is aria-disabled (still focusable) while saving or saved, so a click can still arrive.
+    if (inFlight.current || saved) return;
     inFlight.current = true;
     setPending(true);
     const sent = snapshot;
@@ -121,7 +102,7 @@ export function SaveSetupControl({
 
   return (
     <span className="inline-flex items-center">
-      <button type="button" onClick={onSave} disabled={pending || saved} className={TEXT_BUTTON}>
+      <button type="button" onClick={onSave} aria-disabled={pending || saved || undefined} className={TEXT_BUTTON}>
         <BookmarkIcon />
         {pending ? t("saved.compare.saving") : t("saved.compare.save")}
       </button>
@@ -134,7 +115,17 @@ export function SaveSetupControl({
         ) : errorText ? (
           <span className="ml-3 inline-flex items-center gap-1.5 text-small text-loam-2">
             <Icon name="alert" size={16} className="text-clay" />
-            {errorText}
+            <span>
+              {errorText}
+              {failed === "signed-out" ? (
+                <>
+                  {" "}
+                  <SignInLink className="font-medium text-teal underline decoration-sage underline-offset-4 hover:text-loam">
+                    {t("saved.error.signInAgain")}
+                  </SignInLink>
+                </>
+              ) : null}
+            </span>
           </span>
         ) : null}
       </span>
